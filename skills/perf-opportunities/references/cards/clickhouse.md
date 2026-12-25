@@ -67,9 +67,9 @@ Lens: algorithms · Source: ClickHouse
 Principle: Least-significant-digit radix sort moves records back and forth between two buffers. Let the last pass undo the key transformation and write only what the caller wants, such as the row number, straight to the destination.
 Why it is faster: An odd number of passes otherwise needs a full copy back, and a separate loop reads all records again to extract the index and restore the keys. Both disappear.
 Applies elsewhere: Web / backend: Typed-array radix sort that returns a permutation. • Native / systems: Suffix array construction, bucketed partitioning in joins. • Audio / DSP / graphics: Sorting draw keys and emitting only draw indices. • Embedded: Avoids the third buffer.
-Watch out: Prefetch distances and unrolling depend on the processor. Pick the variant at run time and measure on each family. Let the first pass read the key column directly too. Measured for this catalogue on a Ryzen 9 7900X: writing row numbers in the last pass gained 1.03-1.07x with digits of 8 bits and 0.90-1.06x with 11 bits.
+Watch out: Prefetch distances and unrolling depend on the processor. Pick the variant at run time and measure on each family. Let the first pass read the key column directly too. Measured for this catalogue on a Ryzen 9 7900X: writing row numbers in the last pass gained 1.00-1.15x with digits of 8 bits and 0.89-1.10x with 11 bits; a first pass that reads the key column gained another 1.01-1.13x and 0.98-1.11x.
 Seen in ClickHouse: 34eb533842 2020-05-23 Removes redundant data moves by writing directly to the destination on the last pass. • 9386d32847 2025-09-04 Unrolls the scatter loop for vector code, and prefetches in software only on Intel processors, where measurements showed a gain; on AMD x86 and ARM it did not help or slowed the sort.
-Where it doesn't help: for fewer than about a million rows: it gained nothing measurable; from a million rows on only up to 1.13x
+Where it doesn't help: for a large gain: with row numbers it brought at most 1.15x, at any size from 1,000 to 10 million rows
 
 ### clickhouse-015 — Accept a whole index range once it cannot fail the filter
 Lens: algorithms · Source: ClickHouse · Also: DataFusion, Lucene

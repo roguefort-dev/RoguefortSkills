@@ -411,7 +411,7 @@ S same
 > size: any | places, (random|nearly in order)$
 X answers-back-to-the-old-order | if values that were computed in sorted order must go back
 N The order must hold every number from 0 to n - 1 once.
-
+X place-of-a-coefficient-in-the-scan | if the order is a fixed scan of a small block
 == answers-back-to-the-old-order
 M places-from-a-sorted-order
 P Values were computed in sorted order; bring them back to the order the items had before.

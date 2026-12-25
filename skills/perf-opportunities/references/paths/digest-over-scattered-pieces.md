@@ -20,4 +20,4 @@ Search words: concatenate, scatter-gather, iovec
 
 ## Notes
 
-- See the path `message-in-pieces` if the pieces are sent, not hashed.
+- See the path `send-a-reply-of-many-pieces` if the pieces are sent, not hashed.

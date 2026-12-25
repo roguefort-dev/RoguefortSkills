@@ -1,4 +1,4 @@
-# Problems: amortization (53)
+# Problems: amortization (54)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -34,6 +34,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - owner-of-each-item-in-a-batch | Each item of a batch names its owner by a number; add a value of the owner to each item. | join, dictionary, run, broadcast
 - pictures-through-a-bounded-cache | Draw items whose finished pictures are kept in a cache with a limit in bytes. | glyph cache, lru, eviction, texture atlas, sprite
 - pointer-stores-reported-while-marking | While a garbage collector marks, every store of a reference must tell it the new target. | write barrier, concurrent mark, garbage collection, snapshot
+- queue-with-holes-at-its-end | Items are added at the end of a queue, and the oldest one that fits the asker is taken, often from the middle. | deque, compaction, tombstone, task queue, vecdeque
 - rare-requests-to-a-hot-loop | Let a hot loop notice rare requests of other threads (stop, collect, a new version of its code). | safepoint, interrupt, polling, page protection
 - read-announcements-for-a-loaded-file | Tell the system which part of a mapped file will be read next, but without a system call for every read when the file is in memory anyway. | read-ahead, madvise, page cache
 - references-held-in-variables | An interpreter copies counted references between variables, arguments and shared cells. | reference count, refcount, borrow

@@ -711,13 +711,12 @@ A mixed | if low bits of the hashes can be alike, as with addresses or multiples
 3 `mimalloc-028` hash times the stored reciprocal; the low half of the product times the size gives the remainder in its upper half
 5 {powers} `postgresql-007` the hash is mixed, then the low bits are taken
 6 {powers mixed} `postgresql-007` only the low bits are taken
-> size: 32-bit hashes, the bucket alone | ^(one size|runs of 64|random size), dependent
-> size: 64-bit hashes, the bucket alone | ^64-bit hash, 
-> order: whole lookups, keys random or one after the other | ^lookups, (sequential|random)
-> order: whole lookups, keys are multiples of a power of two | ^lookups, multiples of 1024
+> size: 32-bit hashes | ^(one size|runs of 64|random size), dependent
+> size: 64-bit hashes | ^64-bit hash, 
+U ^lookups, | whole look-ups: see the page slot-in-a-table-whose-size-is-a-prime
 U ^a column of | a whole column with one number of targets: see the other page
 X column-of-hashes-to-targets | if a whole column is mapped with the same number of targets
-X slot-in-a-table-whose-size-is-a-prime | the buckets hold chains of entries and the number is its own hash
+X slot-in-a-table-whose-size-is-a-prime | if entries are looked up with that number at once
 N D and E are exact for 32-bit hashes with a reciprocal of 64 bits. For 64-bit hashes E was measured in another form: a reciprocal of 65 bits gives the quotient with a multiplication, an addition and a shift, and a subtraction gives the remainder.
 N A table of size 1 needs a case of its own: its reciprocal does not fit.
 
@@ -1053,29 +1052,11 @@ A direct | if the program must see or change the bytes, or if the system cannot 
 > size: about 20 KB | ^20 KB passed on: time
 > size: 1 MB or more | ^(1|256) MB passed on: time
 U ^a message of | a message in pieces: see the other page
-X message-in-pieces | if the data lies in memory in several pieces
+X send-a-reply-of-many-pieces | if the data lies in memory in several pieces
 N This is a counted model with assumed costs for a call, a copied KB and a moved page: measure them on your system.
 N What waits in the writer's buffer must be sent before data goes past it.
 N A pipe from a pool must be empty before it goes back; throw it away after an error.
 X file-sent-over-a-connection | if the source is a whole file
-== message-in-pieces
-M bytes-passed-between-two-ends
-P Send a message that lies in memory in several pieces.
-K writev, scatter-gather, sendmsg, iovec, coalesce
-S same
-14 a write call for each piece
-15 all pieces are copied into one buffer, then one call
-16 `tokio-045` pieces are collected in a buffer of 4 KB, larger ones are written directly
-17 `redis-156` one call gets a list of the pieces, up to 1,024 of them
-> size: pieces of some dozen to a hundred bytes | pieces of (100|40) bytes: time
-> size: pieces of about 16 KB | pieces of 16000 bytes: time
-U passed on: | data that is passed on: see the other page
-X bytes-passed-between-two-ends | if the data comes from a file or another connection
-X send-a-reply-of-many-pieces | the pieces go to a socket, and timed figures are wanted
-X digest-over-scattered-pieces | a digest or a check sum is made over the pieces
-N This is a counted model with assumed costs for a call and a copied KB.
-N The call may take only a part of the list: go on inside the piece where it stopped.
-
 == bytes-times-a-full-matrix
 P Multiply a vector of unsigned bytes (0 to 127) with a full matrix of signed bytes; the results have 32 bits.
 K dot product, matrix vector, vnni, maddubs, neural network

@@ -372,21 +372,34 @@ N The conversion of a row must not have an effect outside, because C and D do no
 N B needs an n of at least 1. D keeps whole batches in memory until the end, also those of which only a few rows are needed.
 
 == kernel-for-this-processor
-P Call the kernel that fits the instructions of the processor the program runs on.
-K cpuid, function pointer, runtime dispatch, cpu feature
+P Call the version of a function or kernel that suits the processor the program runs on.
+K cpuid, function pointer, runtime dispatch, ifunc
 S same
 A start-step | if no code can run before the first call
-0 the processor is asked in each call
+A own-loop | if the calls come from many places
+A build | if one program must run on different processors
+0 the processor is asked with its instruction (cpuid) in each call
 1 a table of kernels made at the first call and read under a lock
-2 `h2o-097` a flag is read with acquire order; only if it is not set, the lock is taken and the flag is tested again
-3 `duckstation-260` the once cell of the library around the table
-4 {start-step} `ffmpeg-295` asked when the program is loaded; a byte is tested in each call and the kernel is called directly
-5 {start-step} `duckstation-156` a table of function pointers is filled at the start; each call goes through a pointer
+2 `h2o-097` a flag is read with acquire order; only if it is not set, a function apart takes the lock and tests the flag again
+3 `duckstation-260` the once cell of the library around the table, with its usual call "get or make"
+7 `duckstation-260` the once cell is only read; if it is empty, a function apart fills it and does the call
 6 the test function of the standard library, which keeps the answer, then a direct call
-> size: any | ^[18] threads, \d+ numbers$
+11 the answer is kept as a number, which is tested in each call; "not asked yet" is one of its values
+8 `volk-003` a pointer that first leads to a chooser, which puts the best kernel in its place
+9 `volk-003` the same for a whole table: at first a table of choosers
+10 {start-step} `dolphin-335` a pointer that is set at the start of the program
+5 {start-step} `duckstation-156` a table of function pointers is filled at the start; each call goes through a pointer
+4 {start-step} `ffmpeg-295` asked when the program is loaded; a byte is tested in each call and the kernel is called directly
+12 {own-loop} `dolphin-099` asked once before the loop over all calls
+13 {build} the program is built for this processor, with a direct call
+> threads: one | ^1 threads, 
+> threads: several | ^6 threads, 
 U ^thread count, | another job: number-of-threads-for-a-job
 X number-of-threads-for-a-job | if the question to the system is how many processors there are
-X best-function-for-this-processor | a single short function has several versions and no lock guards the choice
+N Only A and B are far behind, B most of all with several threads. The others are nearly alike: take the one that fits your code. Small differences between them are noise.
+N D and F lose a little where the choice stands in a small function of its own and the kernel has little to do. The versions that leave the first call to a function apart do not.
+N With H several threads may choose at once: this is harmless only if the pointer is read and written atomically. In I two threads may both make a table; one of the two is then lost.
+N M asks again for each loop. That pays only if a loop has many calls or long ones.
 N Ask also whether the system saves the wide registers, not only whether the processor has the instructions.
 N Kernels of different width add real numbers in different order, and some round a product and a sum only once. Their sums differ in the last bits from processor to processor.
 
@@ -396,14 +409,16 @@ P Decide in each call of a routine whether one thread or all processors do the j
 K startup, cpu count
 S same
 A fixed-count | if the number of processors for this program can change while it runs
-7 the number of processors is asked first, then the size of the job is tested
-8 the size is tested first; the system is asked only for a large job
-9 {fixed-count} `duckstation-260` asked at the first call and kept in a once cell
+14 the number of processors is asked first, then the size of the job is tested
+15 the size is tested first; the system is asked only for a large job
+16 {fixed-count} `duckstation-260` asked at the first call and kept in a once cell
 > size: jobs too small for a second thread | ^thread count, small job$
 > size: jobs large enough for all processors | ^thread count, large job$
-U threads, \d+ numbers$ | another job
+U ^[16] threads, | another job
 X kernel-for-this-processor | if the question is which instructions the processor has
 X pool-for-a-short-command | if a command has several jobs of its own
+N For small jobs B and C are alike: which one is ahead changes between the two builds.
+
 == kernels-for-two-directions
 P Predict a block along a slant from the column at its left, when a kernel for the row above exists already.
 K intra prediction, transpose, directional

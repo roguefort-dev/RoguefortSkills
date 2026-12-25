@@ -201,7 +201,7 @@ N NaN must be sorted out first. As whole numbers -0 comes before +0, so add 0.0 
 N K takes keys from zero on only. Its order is off by up to about 6 percent of the key.
 N The table of K in the measurement ends at keys of about 8 billion: all larger ones share the last place and stay in no order, and -0 lands there too. For larger keys give it 4,096 rows, and add 0.0 to each key first.
 N At about 500 keys F and J are equally good: which one is ahead changes between lists for which both do the same steps.
-
+X radix-sort-row-numbers | if the keys are whole numbers
 == order-of-64-bit-keys
 M order-of-float-keys
 P Give the numbers of the items of a list in the order of the lowest 50 bits of a 64-bit key, by five passes of 10 bits over a list of indices.
@@ -434,14 +434,13 @@ S within rounding, since the numbers are added in another order
 5 `openblas-058` `eigen-008` the same with strips of 2,048 results
 6 `fftw-027` the whole output is copied to a dense buffer, changed there, and copied back
 7 `fftw-027` `eigen-008` the same with four columns per pass
-> shape: the output has no gaps; size: one column | rows, 1 columns, step 1$
-> shape: the output has no gaps; size: 8 columns or more | rows, (8|64) columns, step 1$
-> shape: the output has gaps; size: one column | rows, 1 columns, step (2|16|500)$
-> shape: the output has gaps; size: 8 columns or more | rows, (8|64) columns, step (2|16|500)$
+> size: one column | rows, 1 columns, step (2|16|500)$
+> size: 8 columns or more | rows, (8|64) columns, step (2|16|500)$
+U , step 1$ | an output without gaps: see the page matrix-by-columns-times-one-vector
 X matrix-by-one-vector | the matrix is stored by rows
-X matrix-by-columns-times-one-vector | the items of the output lie side by side
-N Write a loop of its own for step 1, so that the compiler can use vectors in A and B.
-N With one column A and B run the same steps, and so do E and F with up to 256 rows. They still got different times, so a small lead of one over the other says nothing there.
+X matrix-by-columns-times-one-vector | the items of the output lie side by side, step 1
+N If the step can be 1, write a loop of its own for it, so that the compiler can use vectors.
+N With one column A and B run the same steps, and so do D and E, and G and H; with up to 256 rows F is the same as E. They still got different times, so a small lead of one over the other says nothing there.
 
 == overlaps-in-a-list-of-slots
 P Test that no two slots of a list overlap.

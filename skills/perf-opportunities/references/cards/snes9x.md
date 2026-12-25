@@ -751,7 +751,7 @@ Lens: algorithms · Source: Snes9x
 Principle: Instead of decrementing a separate counter per rate, run one shared counter and work out whether a given rate fires as `(counter + offset[rate]) % period[rate] == 0`. Per-tick work stays constant regardless of how many rates are in use.
 Why it is faster: —
 Applies elsewhere: cron-like schedulers that test `tick % interval`; LFOs sharing a master phase; game systems firing every N frames off one frame counter.
-Watch out: Measured for this catalogue on a Ryzen 9 7900X: 4.37-4.66x faster than a counter for each voice if 1 voice in 16 asks, but 0.27-0.30x if all ask at every tick. Better in both cases: at the start of a tick make one word with a bit for each rate that fires, and let the voices test it (at least 6x, and 0.55-0.89x).
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: 4.42-4.67x faster than a counter for each voice if 1 voice in 16 asks, but 0.27-0.30x if all ask at every tick. Better in both cases: at the start of a tick make one word with a bit for each rate that fires, from 32 counters or from a table of all ticks, and let the voices test it (6.1-13.9x, and 0.55-0.97x).
 Seen in Snes9x: `SPC_DSP::run_counters()` just decrements `m.counter` over `simple_counter_range` (30720). Envelope code calls `read_counter(rate)` = `((unsigned) m.counter + counter_offsets[rate]) % counter_rates[rate]`, with the 32-entry rate and offset tables. current code: apu/bapu/dsp/SPC_DSP.cpp
 
 ### snes9x-157 — Skip unchanged input with a shadow copy

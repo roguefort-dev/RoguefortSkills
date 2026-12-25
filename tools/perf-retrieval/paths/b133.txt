@@ -198,6 +198,7 @@ N Second tables for codes longer than the index are not part of this page.
 X codes-in-counting-order-turned-around | if only the codes are wanted, not the table
 X next-symbol-of-a-prefix-code | for the decoding itself
 X short-codes-turned-around | a list of finished codes only has to be turned around, as for an encoder
+X codes-for-symbols-by-their-lengths | if only the codes are wanted, not turned around
 == text-through-a-general-output
 P Write formatted text to any kind of output: a growing list, a counter, a field of fixed length.
 K printf, virtual call, iterator

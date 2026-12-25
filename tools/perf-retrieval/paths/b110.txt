@@ -564,7 +564,7 @@ N With hundreds of edges for a node an index pays sooner, with fewer searches th
 N If memory is tight, take the loops, A or B, as for few searches.
 N If the index is made again, use the memory of the last one: memory that is new from the system costs extra at its first use.
 N The hash map was timed with a cheap hash. A hash that resists chosen keys, which many libraries take by default, is slower.
-
+X neighbours-by-shared-edge | if every edge of a mesh must find its partner in another triangle
 == edges-for-many-modes
 P Try many prediction modes for one block; each mode wants the edge samples of the block plain or smoothed with one of three strengths.
 K satd, rate-distortion, intra prediction

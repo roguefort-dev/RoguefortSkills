@@ -50,4 +50,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wave-read-at-a-moving-phase | Read one stored cycle of a wave at a place that moves by a constant step for each sample, and blend the two neighbours. | wavetable, phase accumulator, linear interpolation
 - weights-for-any-fraction | Read a signal between its samples: a sum of 16 or 32 samples whose weights depend on the fraction, for example to change the rate. | sinc, resample, polyphase, fir, interpolation
 
-Pages in other lists that use a technique of this lens: 124. The lines of ../../index/lookup-tables.md name them.
+Pages in other lists that use a technique of this lens: 125. The lines of ../../index/lookup-tables.md name them.

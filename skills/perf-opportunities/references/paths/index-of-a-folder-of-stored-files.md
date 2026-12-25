@@ -27,6 +27,7 @@ Search words: directory, manifest
 
 ## Notes
 
+- See the path `sizes-of-all-files-of-a-cache` if the sizes of all files are wanted at the start.
 - The timings are for listings that the system has in memory. From a cold disk each folder more costs a wait.
 - The file of E must change with every file that is added or removed. Files that were added after the start are not seen by A, D and E.
 - The versions agree only if no file is added or removed while the program runs.

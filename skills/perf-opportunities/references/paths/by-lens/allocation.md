@@ -73,7 +73,6 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - memory-of-many-results-back-soon | Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free. | deallocate, destructor, thread pool
 - memory-reset-between-requests | Set a large private memory back to zero after each request, when only a part of its pages was written. | madvise, memset, dirty page, wasm
 - merge-two-hash-tables | Add all entries of one hash table to another one that uses the same hash. | rehash, hash seed, aggregation
-- message-in-pieces | Send a message that lies in memory in several pieces. | writev, scatter-gather, sendmsg, iovec, coalesce
 - message-through-stages-that-rarely-change-it | A message goes through four stages; each one looks at some bytes, and one of them changes one message in ten. | copy-on-write, zero-copy, proxy, middleware
 - messages-cut-by-reads | Take whole messages out of a stream whose reads end anywhere. | framing, length prefix, ring buffer, parser, partial read
 - messages-kept-for-two-rounds | Keep messages readable for two rounds, then drop them. | double buffering, arena
@@ -116,6 +115,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - registers-given-before-the-steps-are-ordered | A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits. | instruction scheduling, false dependency
 - reply-with-its-length-in-front | Write a reply of many numbers and short texts whose total length stands in front of it. | length prefix, backpatch, serialize
 - rest-of-a-private-buffer | A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area? | tlab, bump allocator, waste, garbage collection
+- results-of-uneven-size-to-keep | Build many results of different sizes piece by piece; the caller keeps each one for a while. | string builder, shrink to fit, serializer, capacity
 - results-remembered-for-several-arguments | Remember the results of a function with several arguments, and find the result again when the same arguments come. | cache key, hash table, tuple
 - results-that-are-mostly-ok | Give back the result of a function that nearly always says "ok", through several layers. | error handling, exception, status
 - results-with-few-missing-values | Compute a column in which some results are missing, and a bitmap that says which ones are there. | validity bitmap, null bitmap, nullable, two pass
@@ -124,7 +124,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - room-behind-a-growing-array | Grow an array whose memory comes from an allocator that rounds sizes up. | realloc, malloc usable size, capacity, vector growth
 - room-for-a-sparse-product | Reserve memory for the result of a product of two sparse matrices before its size is known. | spgemm, csr, upper bound, symbolic, two pass
 - scopes-where-a-name-is-live | For each variable, find the scopes between its declaration and its uses, in a tree of scopes. | dominator, lca, ancestor, closure
-- send-a-reply-of-many-pieces | Send a reply that consists of many separate pieces of memory over a socket. | writev, iovec, coalesce, http, scatter-gather
+- send-a-reply-of-many-pieces | Send a reply or message that consists of many separate pieces of memory over a socket. | writev, iovec, coalesce, scatter-gather, sendmsg
 - several-buffers-in-one-call | A function needs three buffers of known size in each call. | arena, scratch, single allocation
 - shared-resource-made-once | Every request of several threads needs a table that is dear to make and never changes. | lazy initialization, call_once, double-checked
 - short-scratch-in-each-call | A function that is called very often needs some working memory for numbers in each call. | thread-local, alloca, small buffer

@@ -21,6 +21,7 @@ Search words: iterative, recursion, bisect, bit stack, explicit stack
 ## Notes
 
 - See the path `sum-over-a-tree-that-may-be-deep` if the depth has no small limit.
+- See the path `large-read-with-bad-places` if the test is a read that fails on bad sectors.
 - B has room for 32 levels in its array, C for 31 in a 32-bit number. Test the depth, or use a wider number.
 - D needs two lists as long as the most pieces of a level. If the search can end at the first piece it finds, take B or C.
 - C works because every step is an exact half. For uneven cuts take B.

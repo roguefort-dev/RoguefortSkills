@@ -26,6 +26,7 @@ Search words: page allocator, allocator, bit trick, free pages
 - See the path `free-place-for-several-registers` if the map is a few words.
 - See the path `allocate-block-number` if single units are taken.
 - See the path `run-of-pages-in-a-free-list` if the free units are kept as sorted lists of numbers.
+- See the path `run-of-numbers-in-a-sorted-list` if the free units are one sorted list of numbers.
 - The numbers of E and F were brought up to date at each change, and that is part of the time.
 - The map had been in use for long: its front is full, and free runs lie far behind. In a fresh map every version finds a place at once.
 - The time also holds the taking and giving back. Several threads need a lock around all of it.

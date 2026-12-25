@@ -26,6 +26,7 @@ Search words: stat, readdir, directory, system call, getdents
 - See the path `start-of-a-file-asked-again` for the first bytes of a file.
 - See the path `many-files-checked-for-changes` if the facts are known from before and only the changed files are wanted.
 - See the path `file-names-looked-up-beside-a-listing` if only the existence of a few names is asked, and the folder is listed anyway.
+- See the path `sizes-of-all-files-of-a-cache` if a program needs the sizes of its own files when it starts.
 - Measured on Windows with the files in the cache of the system. The facts in the list of a folder can be a little old there for a file that is being written.
 - Each file that stays open takes a handle, of which a process may have only so many.
 - A, B and D need the right to read each file, and as written here they cannot open a folder. C, E and F need neither.

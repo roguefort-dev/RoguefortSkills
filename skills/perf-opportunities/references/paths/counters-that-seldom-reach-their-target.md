@@ -20,5 +20,6 @@ Search words: event, countdown, emulation, timer
 
 ## Notes
 
+- See the path `many-rates-from-one-clock` if all counters move by one at each tick of a common clock.
 - In D the count must be made anew when a target, a speed or a counter is written.
 - The dear work of the program finds the most urgent of 32 signal sources. A does it after each step, the others only after an event.

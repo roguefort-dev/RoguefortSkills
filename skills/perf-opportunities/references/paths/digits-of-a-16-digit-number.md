@@ -16,4 +16,5 @@ Search words: itoa, swar, trailing zeros, float formatting
 ## Notes
 
 - See the path `shortest-text-of-a-double` if the shortest digits of a double must be found first.
+- See the path `point-inside-a-row-of-digits` if a point goes in front of, among or behind the digits.
 - The number must not be zero, and it must have 16 digits, or B writes zeros in front.

@@ -215,9 +215,9 @@ N B turns a NaN into infinity if its upper ten digits are zero. Test for NaN fir
 N E, F and G take whole groups of 8 numbers; a shorter rest needs one of the others that rounds in the same way.
 N The instruction takes the way of rounding as a constant; pass "to nearest" to get the results of A.
 == half-of-a-symmetric-product
-P Multiply a matrix by its own transpose; the result is symmetric.
+P Multiply a matrix by its own transpose, or add that product to a result; the result is symmetric.
 K syrk, covariance, triangle, micro-kernel, gemm
-S same
+S within rounding: the products of each sum are added in another order; whole numbers give the same result
 A half | if the entries above the diagonal are read too and cannot be mirrored afterwards
 0 every pair of rows is multiplied, also the pairs that were done the other way round
 1 {half} only pairs on and below the diagonal, one pair after the other
@@ -225,15 +225,21 @@ A half | if the entries above the diagonal are read too and cannot be mirrored a
 3 {half} `eigen-004` `cmsisdsp-005` the lower half in tiles; squares of 12 on the diagonal go through a small buffer, of which only the half is copied
 4 {half} `eigen-004` `cmsisdsp-005` the same with squares of 48 on the diagonal
 5 {half} `eigen-004` `cmsisdsp-005` the lower half in tiles, and the pairs in the small squares on the diagonal one by one
-> size: about 8 rows, 8 numbers each | ^8 rows of 8$
-> size: 8 to 50 rows, 50 numbers or more each | ^(8 rows of 256|50 rows of (50|512))$
-> size: 200 rows and more | ^(200|400|1024) rows of
-X multiply-large-matrices | the two factors are different matrices
-X product-with-its-own-transpose | strips of the rows are copied to a buffer before the product, and only the lower half is needed
-N B, D, E, F and G leave what was above the diagonal as it is. Copying the lower half there afterwards is cheap for long rows.
-N Here all versions add the products of one pair of rows in the same order. With real numbers, a loop that adds them in another order rounds differently.
 6 {half} `eigen-004` `cmsisdsp-005` only the tiles that touch the lower half; a tile across the diagonal goes through a buffer of its own size, and the edges get smaller tiles
-N The sums of a tile need registers, and so do the rows just loaded. Without AVX2, use tiles of 2 by 2 sums; larger ones go to memory in each step.
+7 {half memory} `eigen-004` the rows are copied to two buffers, one in strips of 4 rows, one in strips as wide as a vector of 256 bits; a tile has 4 by 1 such vectors of sums
+8 {half} `eigen-004` `openblas-017` the same tiles, but only the wide strips are copied, and both sides read them
+9 {half memory} `eigen-004` as H, but the wide strips and the tiles are two vectors wide
+10 {half} `eigen-004` `openblas-017` as I, but the strips and the tiles are two vectors wide
+> size: rows of 8 numbers | rows of 8$
+> size: rows of about 50 to 128 numbers, 50 rows or more | (50 rows of 50|(64|200) rows of 64|1024 rows of 128)$
+> size: rows of 256 numbers or more, or few rows of 64 numbers | (16 rows of 64|rows of (256|512))$
+X multiply-large-matrices | the two factors are different matrices
+N B and D to K leave what was above the diagonal as it is. Copying the lower half there afterwards is cheap for long rows.
+N The length of the rows decides. Copied strips win with short rows. With long rows the tiles read each row in one go where it stands, and the copy only costs.
+N Without AVX2 the sums of the wide tiles J and K do not fit in the registers and go to memory in each step. In C to G take tiles of 2 by 2 sums there; larger ones do the same.
+N In I and K the side of 4 rows reads its numbers out of the wider strips, with a step. This is right only while both sides read the same buffer in the order in which it was copied.
+N With 1,024 rows of 512 numbers D to G lie close together. The narrow tiles H and I fall far behind there with AVX2, but not without it.
+N The copy needs room for the matrix once in I and K, twice in H and J. Rows that are missing in the last strip are filled with zeros.
 
 == half-sample-errors-around-a-block
 P Compare a block of a picture with the four places half a sample to the left, right, above and below in another picture; each half sample is the rounded mean of two neighbours.

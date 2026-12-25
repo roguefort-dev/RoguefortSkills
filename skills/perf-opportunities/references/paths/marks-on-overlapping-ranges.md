@@ -23,4 +23,5 @@ Search words: difference array, sweep, interval, coverage
 ## Notes
 
 - See the path `how-often-each-position-is-covered` if the number of ranges over each position is wanted.
+- See the path `classes-of-bytes-from-ranges` if items covered by the same ranges must be found as one class.
 - With a sweep, no flag can be read before all ranges are known.

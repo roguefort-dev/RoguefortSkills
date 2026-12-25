@@ -451,30 +451,40 @@ N If only the best factor is wanted and the error is a plain square, no steps ar
 
 == slot-in-a-table-whose-size-is-a-prime
 P Look up whole numbers in a hash table that uses the number itself as its hash and has a prime number of buckets.
-K modulo, multiply-high, fastmod
+K modulo, multiply-high, fastmod, open addressing
 S same
 A two-power | if the number of buckets must stay a prime
 A no-steps | if keys can come in regular steps, such as addresses
 0 the bucket is the remainder of a 32-bit division
-1 the bucket is the remainder of a 64-bit division
-2 `mimalloc-028` a multiplier for the size is stored beside it, and two multiplications give the remainder
+1 the same with a test before: a number below the size is its own remainder, without a division (the compiler may put the test there for a 64-bit division)
+9 a switch over the sizes with a constant in each branch, the branches kept apart
 3 `wgn-007` the number is multiplied with 1 / size in 64-bit floats, cut to a whole number and multiplied back
+2 `mimalloc-028` a multiplier for the size is stored beside it, and two multiplications of 64 bits give the remainder
+8 `mimalloc-028` the stored reciprocal gives the quotient, and the remainder comes from a subtraction
+7 `mimalloc-028` the number times the stored reciprocal; the low half of the product times the size gives the remainder in its upper half
 4 {two-power no-steps} `netty-095` the size is a power of two, and the low bits of the number are the bucket
+10 {two-power} `netty-095` `postgresql-007` the size is a power of two; two rounds of mixing, then the low bits are the bucket
 5 {two-power} `netty-095` `varnish-004` the size is a power of two; the number is multiplied with a constant, and the high bits are the bucket
 6 {two-power} `netty-095` `varnish-004` the same, but both halves of the 128-bit product are joined by XOR, and the low bits are the bucket
-> order: random keys | , random keys$
-> order: addresses in steps of 64; size: about 50 keys, or about 1 million keys | ^(50|1000000) keys, addresses in steps of 64$
-> order: addresses in steps of 64; size: about 5,000 keys | ^5000 keys, addresses in steps of 64$
-> order: numbers in order, or multiples of 1,024 | , (numbers in order|multiples of 1,024)$
+> order: random keys; size: up to about 5,000 keys | , (50|5000) keys, random keys$
+> order: random keys; size: about 1 million keys | , 1000000 keys, random keys$
+> order: small numbers in order, all below the number of buckets; shape: open slots | ^open slots, .*, numbers in order$
+> order: small numbers in order, about half of them above the number of buckets; shape: chains | ^chains, .*, numbers in order$
+> order: addresses in steps of 64, or multiples of 1,024; size: up to about 5,000 keys | , (50|5000) keys, (addresses in steps of 64|multiples of 1,024)$
 U ^the remainder alone$ | only a part of a look-up; a note says more
 X slot-of-a-size-known-late | if only the remainder is wanted, not a look-up
-N In a loop that does nothing but take remainders, C was at least twice as fast as the division. In a look-up the other work hides most of that.
-N With keys in regular steps nearly all of them fell into few buckets in E: chains of dozens to hundreds of entries.
-N If strangers choose the keys, all these versions can be driven into one long chain; take a hash with a secret key.
-N A to E fold a 64-bit key to 32 bits first.
 X code-parameter-from-a-known-sum | if a quotient is wanted and only the place of its highest bit counts
-X bucket-from-hash-few-sizes | the table has open slots without chains, or only the bucket numbers are computed
-N How evenly F and G spread keys in steps changes with the step and the number of buckets. Count the entries looked at for your own keys.
+X bucket-from-hash-few-sizes | only the numbers of the buckets are computed, without a look-up
+N With a prime size, F and G gained most over the division in small tables, both about the same.
+N In a loop that does nothing but take remainders, E, F and G were far ahead of the division. In a look-up the other work hides most of that.
+N With keys in regular steps nearly all of them fell into few buckets in H: chains of dozens to hundreds of entries.
+N How evenly J and K spread keys in steps changes with the step and the number of buckets: J was far ahead with 50 addresses in steps of 64 and mostly behind with 5,000. Count the entries looked at for your own keys.
+N If strangers choose the keys, all these versions can be driven into one long chain; take a hash with a secret key.
+N All versions but J and K fold a 64-bit key to 32 bits first. E, F and G are exact for these 32 bits.
+N The test in B pays only if nearly all numbers are below the size. If half of them are, the processor cannot guess it, and B is slower than A.
+N With a million keys each measurement began with the table out of the cache. Loading the entries then takes most of the time: with a prime size no other way to the bucket was clearly faster than A.
+N C needs a new branch for each new size, and the sizes must be fixed when the program is built.
+> order: addresses in steps of 64, or multiples of 1,024; size: about 1 million keys | , 1000000 keys, (addresses in steps of 64|multiples of 1,024)$
 
 == slot-of-a-ring
 P Put items into a ring and take them out again, one thread, with a size that is known only at run time.

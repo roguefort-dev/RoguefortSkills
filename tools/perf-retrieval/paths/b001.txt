@@ -757,6 +757,7 @@ A limit | if the result has no known upper limit, or its unused room cannot be s
 > hits: the first guess is right | guess is right
 > hits: the first guess is too small | guess is (half|a sixteenth)
 N A first guess of 0 never grows by doubling: start with some bytes.
+X results-of-uneven-size-to-keep | if many results are built piece by piece and kept
 == depth-first-order-of-a-graph
 P Walk a graph depth first and list each node after its children.
 K post-order, recursion, topological sort, traversal
@@ -880,7 +881,7 @@ A change | if the function takes only one piece and cannot be changed
 3 {change} `boringssl-118` `victoriametrics-058` the same, but small pieces are gathered in a small buffer first
 > size: pieces of 800 bytes or more | (one piece|header|20 pieces|16 pieces)
 > size: pieces of a few bytes to about 100 bytes | (1,500 pieces|200 bytes in 3)
-X message-in-pieces | the pieces are sent, not hashed
+X send-a-reply-of-many-pieces | the pieces are sent, not hashed
 == documents-cut-from-a-stream
 P Cut a stream of JSON objects into single documents that are parsed later.
 K bracket matching, quote, ndjson, prefix xor

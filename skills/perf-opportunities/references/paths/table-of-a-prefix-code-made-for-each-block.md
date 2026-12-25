@@ -25,5 +25,6 @@ Search words: huffman, canonical, bit reversal, deflate
 - See the path `codes-in-counting-order-turned-around` if only the codes are wanted, not the table.
 - See the path `next-symbol-of-a-prefix-code` for the decoding itself.
 - See the path `short-codes-turned-around` if a list of finished codes only has to be turned around, as for an encoder.
+- See the path `codes-for-symbols-by-their-lengths` if only the codes are wanted, not turned around.
 - C and D leave old entries behind where a code is not complete: refuse such a code before, or clear the table.
 - Second tables for codes longer than the index are not part of this page.

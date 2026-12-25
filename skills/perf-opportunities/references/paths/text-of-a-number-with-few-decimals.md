@@ -22,6 +22,8 @@ Search words: float to string, itoa, printf, fixed point, precision
 
 - See the path `decimal-text-of-a-number` if whole numbers are written.
 - See the path `zeros-behind-the-last-digit-of-a-text` if the 16 digits stand there already and only the zeros at the end must go.
+- See the path `double-with-very-many-digits` if more decimals are wanted, up to thousands.
+- See the path `point-inside-a-row-of-digits` if 16 digits and the place of the point are known already.
 - Tested with values up to 100,000. A 64-bit float does not keep the exact product with a power of ten, so its last digit can differ.
 - The product must be rounded to even on a tie, as the library does.
 - If numbers can be out of these limits, test for that first and send them to the general routine.

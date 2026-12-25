@@ -192,7 +192,7 @@ S same
 > rate: an event in every third step; use: dear work behind the tests | every third step.*dear work
 N In D the count must be made anew when a target, a speed or a counter is written.
 N The dear work of the program finds the most urgent of 32 signal sources. A does it after each step, the others only after an event.
-
+X many-rates-from-one-clock | if all counters move by one at each tick of a common clock
 == counts-that-give-a-vector-its-number
 P Give a vector of n whole numbers, whose magnitudes add up to k, its number among all such vectors.
 K pvq, combinatorial number, enumeration, binomial, opus

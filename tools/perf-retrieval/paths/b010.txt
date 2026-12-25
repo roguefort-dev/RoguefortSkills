@@ -178,6 +178,7 @@ A length-sent | if the sender does not write the decoded length
 N Refuse a length above your limit before you ask for memory (E), and stop decoding above it in all versions.
 N With E test that the message ends exactly at the length that was sent: a wrong length must be an error, not a cut message.
 N The kept list stays as large as the largest message so far: give it back after an unusually large one.
+X results-of-uneven-size-to-keep | if many results are made and each is kept for a while
 == decoded-blocks-in-a-small-cache
 P Keep the recently decoded blocks of a texture in a small cache for single reads.
 K tag, bucket, movemask, texture cache

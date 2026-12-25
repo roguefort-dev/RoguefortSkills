@@ -22,5 +22,6 @@ Search words: delete vector, tombstone
 
 ## Notes
 
+- See the path `counts-that-leave-out-listed-parts` if the bytes in the ranges that are left are only counted.
 - The end of a run was found word by word in the bitmap, and in the list with steps that double and then by halves.
 - The list must be sorted and hold each row once.

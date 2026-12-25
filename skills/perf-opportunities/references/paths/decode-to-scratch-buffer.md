@@ -23,6 +23,7 @@ Search words: decompress, output buffer, size estimate
 
 ## Notes
 
+- See the path `results-of-uneven-size-to-keep` if many results are made and each is kept for a while.
 - Refuse a length above your limit before you ask for memory (E), and stop decoding above it in all versions.
 - With E test that the message ends exactly at the length that was sent: a wrong length must be an error, not a cut message.
 - The kept list stays as large as the largest message so far: give it back after an unusually large one.

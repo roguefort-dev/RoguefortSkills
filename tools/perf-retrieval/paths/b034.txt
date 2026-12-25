@@ -1,0 +1,327 @@
+== counts-that-leave-out-listed-parts
+P Count how often each byte occurs in a text, but leave out some listed parts, such as its comments.
+K histogram, byte frequency, excluded ranges, entropy
+S same
+A sorted | if the parts come in no order
+0 {sorted} a loop over all bytes with a cursor in the list; it asks at each byte whether it lies in a listed part
+1 `esbuild-009` all bytes are counted without a question, then the bytes of the listed parts are counted once more and taken off
+2 {sorted} only the stretches from the end of one part to the start of the next are counted
+> hits: the parts take a few percent of the text | take 2%$
+> hits: the parts take about a third of the text | take 30%$
+> hits: the parts take most of the text | take 90%$
+N No two parts may overlap. B would take the common bytes off twice, and in C a stretch would end before it begins. Join such parts first.
+N B needs a count that can be taken back, so it does not work for the largest value, for example. C does.
+X rows-left-between-excluded-runs | if the ranges that are left are wanted themselves, or the excluded places are bits
+
+== energy-in-overlapping-bands
+P Work out the energy in 8 to 80 overlapping triangular bands of a spectrum, or spread a gain for each band back over the elements.
+K mel, filterbank, bark scale, band matrix, critical band
+S within rounding: C adds in another order
+0 a full matrix of weights, bands x elements, with a zero wherever a band does not reach
+1 `openblas-004` each band keeps the place of its first weight that is not zero and only the weights from there to its last one
+2 `openblas-004` `duckstation-233` the same rows, and each sum is kept in 8 lanes that are added at the end
+3 `speexdsp-044` one loop over the elements: each has the number of its lower band and two weights
+> size: any; use: the energy of each band | energy of the bands$
+> size: about 64 elements; use: gains spread back over the elements | ^64 .*gains spread
+> size: 160 elements or more; use: gains spread back over the elements | ^(160|512|2048) .*gains spread
+N C was not measured for spreading gains back, because that has no sum over a row.
+N D works only if no element lies in more than two bands, and these are neighbours. B and C take bands of any shape.
+N An element that is infinite or NaN spoils every band in A, but only its own bands in B and C. In D it spoils both bands that it names, even one for which its weight is zero.
+X sparse-matrix-times-vector | if the weights of a row do not lie side by side
+
+== classes-of-bytes-from-ranges
+P Put characters into classes: two characters get the same class if every rule, a few ranges each, treats them alike.
+K equivalence class, character class, alphabet compression
+S same
+A certain | if two classes must never be joined by chance
+0 a label for each character; each rule gives new labels to all characters in its ranges
+1 `re2-031` a sorted list of interval ends with a label for each interval; a rule splits the intervals at its borders and gives new labels to those inside
+3 `re2-031` the same, but the ends are bits in four words and the labels stand at the ends, so nothing is moved (for 256 values)
+2 {certain} each rule gets a random word of 64 bits; for each range the place where it begins and the place behind its end are put into a list, which is sorted; one walk switches the words on and off with XOR, and a hash table finds equal words: they are one class
+> shape: 256 byte values; size: a handful of rules | ^bytes, 4 rules
+> shape: 256 byte values; size: about 64 rules; use: ranges of a few values | ^bytes, 64 rules, narrow
+> shape: 256 byte values; size: about 64 rules; use: some ranges cover up to a quarter of the values | ^bytes, 64 rules, some
+> shape: 256 byte values; size: about 1,000 rules | ^bytes, 1000 rules
+> shape: about a million characters; size: any number of rules | ^characters
+N D: the ranges of one rule must not overlap, because XOR would switch the common part off again. Join them first. The other versions do not mind.
+N D: the place behind the last character must fit into the type: 256 does not fit into a byte.
+N D: draw the words at random when the program starts if strangers write the rules. Someone who knows the words can make two different sets of rules look equal.
+X marks-on-overlapping-ranges | if the only question is whether a place is covered
+
+== codes-for-symbols-by-their-lengths
+P Number the codes of a prefix code: every symbol has a code length, and codes are given out by length and then by symbol.
+K huffman, canonical, deflate, bit length
+S same
+0 one pass over all symbols for each possible length
+1 `ffmpeg-026` the lengths are counted, the first code of each length follows from the counts, and one pass hands the codes out
+2 the symbols with a length are sorted by length and number, then numbered in this order
+3 `ffmpeg-026` a list of the symbols with a length is made first, without a branch; lengths are counted and codes handed out along this list
+> hits: all symbols are used | , all used$
+> hits: about 1 symbol in 10 is used | , 1 in 10 used$
+N D needs room for one number for each symbol, used or not. With 19 symbols, of which about 1 in 10 is used, C and D are close.
+N C as measured keeps length and symbol in one 32-bit number, with 24 bits for the symbol.
+N Check a list of lengths from outside first: with too many short codes a code no longer fits into its length.
+X codes-in-counting-order-turned-around | if each code is needed with its last bit first
+X table-of-a-prefix-code-made-for-each-block | if a table for decoding is wanted
+X short-codes-turned-around | if finished codes only have to be turned around
+
+== many-rates-from-one-clock
+P Many voices each act at every p-th tick of a common clock, with p out of a table of 32 rates.
+K envelope, countdown, modulo, divider, synthesizer
+S same
+0 each voice has a counter of its own, which is counted down at every tick
+1 `snes9x-152` one counter for all; a voice that asks takes the remainder of counter plus offset by its period
+2 at the start of a tick 32 counters give one word with a bit for each rate that fires; the voices test their bit
+3 {memory} `mgba-181` the same word is read from a table with an entry for each tick, until all rates repeat
+> rate: every voice asks at every tick | all ask at every tick$
+> rate: about 1 voice in 16 asks, the others are silent; size: about 64 voices | ^64 voices, 1 in 16 asks$
+N C and D let a rate fire at the same ticks for all voices, and so does B with one offset for each rate. If each voice counts from its own start, take A, or give each voice an offset of its own in B; that was not measured.
+N B: let the common counter begin again after a number of ticks that all periods divide. If it simply overflows, the rates fire at wrong ticks from then on.
+N The counters of A run for silent voices too. If a silent voice may stand still, leave it out of the loop.
+N D needs as many entries as the ticks after which all rates repeat, here 30,720 words.
+X counters-that-seldom-reach-their-target | if the counters move by different steps, and hardly any reaches its end
+> rate: about 1 voice in 16 asks, the others are silent; size: about 500 voices | ^512 voices, 1 in 16 asks$
+
+== codes-of-cells-along-a-row
+P Compare the eight corners of each cell of a grid with a limit; the answers make a code of 8 bits that picks the case in a table.
+K marching cubes, isosurface, voxel
+S same
+0 a loop reads and compares all eight corners for each cell
+2 the eight corners are put into two vectors of four, each compared at once
+1 `meshopt-027` the four corners that are shared with the last cell are moved over by a shift; four tests in a loop give the new ones
+3 `meshopt-027` the same shift; the four new numbers are put into one vector with plain loads and compared at once
+4 `netty-104` a first loop over the row gives each place its half of the code, a second loop joins neighbours
+> size: about 16 places on a side | ^16 places
+> size: 64 places on a side or more | ^(64|256) places
+N In the build with AVX-512 the compiler turned the four tests of C into a gather instruction, which made C the slowest version. Look at the machine code if the tests stand in a loop.
+N In the build with AVX-512, E was a little faster than D on grids of 64 places or more; in the plain build it was slower.
+N The carried half must be made anew at the start of each row.
+
+== layers-switched-off-inside-windows
+P Draw a picture row by row from four layers; two rectangles and the area outside them say which layers may be seen.
+K scanline, compositing, clip, tile renderer, sprite
+S same
+0 the loop of each layer asks for each pixel in which rectangle it lies, and stores behind the test
+1 the same question, but the pixel is chosen and always stored
+2 `melonds-030` once for each row a byte for each pixel is made, with a bit for each layer; the loops test the bit
+3 `snes9x-128` the row is cut at the edges of the rectangles into at most five runs; each layer asks once for each run, not for each pixel, whether it may be seen
+> size: rows of a single pixel | ^rows of 1 pixels
+> size: rows of 256 pixels or more; use: no rectangle is switched on | ^rows of (256|1920) .*no windows$
+> size: rows of about 256 pixels; use: layers are drawn inside and outside the rectangles | ^rows of 256 .*two windows$
+> size: rows of about 1,920 pixels; use: layers are drawn inside and outside the rectangles | ^rows of 1920 .*two windows$
+> size: rows of about 256 pixels; use: nothing is drawn outside the rectangles | ^rows of 256 .*all layers off outside$
+> size: rows of about 1,920 pixels; use: nothing is drawn outside the rectangles | ^rows of 1920 .*all layers off outside$
+N In all versions a pixel with the value 0 is transparent, and the layer drawn last wins.
+N C and D: cut the rectangles to the width of the row first. A and B take any edges.
+N The runs of D have few pixels if the rectangles are small. C does the same work for each pixel wherever the edges lie.
+X inner-loop-with-modes | if the settings are the same for the whole row
+
+== large-read-with-bad-places
+P A large read fails because some sectors are bad; save all good sectors of the range.
+K disk error, salvage, bisection, scrub, retry
+S same
+0 every sector is read again on its own
+1 the failed range is halved until a read succeeds or a single bad sector is left; then the whole rest behind it is tried as one piece again
+2 `tigerbeetle-140` the same search, but behind that place it goes on with the length it had reached, not with the whole rest; the length doubles after each success
+3 a failed range is cut into two halves, and both are treated in the same way
+> hits: one bad sector, or a few scattered ones; use: a failed read takes no longer than a good one | ^(one bad sector|16 bad ones scattered) | @requests
+> hits: a few bad sectors side by side; use: a failed read takes no longer than a good one | ^16 bad neighbours | @requests
+> hits: every sector is bad; use: a failed read takes no longer than a good one | ^all bad | @requests
+> hits: at least one bad sector; use: a failed read takes about 100 times as long as a good one | ^(one bad|16 bad|all bad).*costs 10 ms | @ms
+N Nothing was timed: requests were counted for 256 sectors, and times were computed with 0.1 ms for a request, 2 us for each sector and 10 ms for a slow failure.
+N A sector that failed on its own was not read a second time. Set a limit for all attempts together, so that a dying disk cannot hold up the program.
+X stack-of-halving-search | if the search with halves must do without calls of itself
+
+== double-with-very-many-digits
+P Print a 64-bit float exactly, with as many decimals as the user asks for, up to thousands.
+K printf, dtoa, tofixed, bignum, arbitrary precision
+S same
+0 the fraction, a number of many words, is multiplied by 10^9 for every nine digits that are asked for
+1 `fmt-005` the same steps, but only up to the last decimal that can differ from zero, which follows from the exponent; the rest is filled with zeros
+2 `dotnet-008` the same steps; words at the low end that have become zero are left out, and the work ends when none is left
+3 the formatting function of the library
+> size: up to about 17 decimals | , (2|17) decimals$
+> size: 100 decimals or more; use: numbers of ordinary size | ^(prices|random numbers below 1), (100|1000|5000) decimals$
+> size: about 100 decimals; use: numbers as small as 1e-300 | ^numbers near 1e-300, 100 decimals$
+> size: 1,000 decimals or more; use: numbers as small as 1e-300 | ^numbers near 1e-300, (1000|5000) decimals$
+N For numbers of ordinary size B and C are equal within a few percent.
+N Numbers near 1e-300 have only zeros among their first 100 decimals. A test of the exponent could write these at once; that was not measured.
+N All versions round halves to even: A to C look at the words that are left of the fraction after the last digit.
+N D is the function of the standard library of Rust; those of other languages can behave differently.
+N A to C as measured take numbers from 0 to below 2^63. Write the sign first, treat infinity and NaN apart, and use another way for the part in front of the point of larger numbers.
+X text-of-a-number-with-few-decimals | if at most 6 decimals are wanted
+X shortest-text-of-a-double | if the text only has to give the same number back
+
+== nearest-good-cell-on-each-side
+P Fill each bad cell of a grid with a mean of the nearest good cells to its left, right, top and bottom, weighted by nearness.
+K error concealment, inpainting, interpolation, distance
+S same
+0 for each bad cell a search goes outward in the four directions
+1 `ffmpeg-014` a sweep for each direction stores the last good value and its distance for every cell; then the four answers are joined
+2 `ffmpeg-014` `netty-104` the answers from below come from one sweep over the grid, those from the right from a sweep over each row just before it is written; left and top are carried along in the loop that writes the result
+> shape: single bad cells, up to about a third of all | single cells bad$
+> shape: runs of about 60 bad cells or bad bands of rows | (runs of 60 cells|a band of rows) bad$
+> shape: nearly all cells are bad | all but 1 in 2,000 cells bad$
+N The search of A has no small limit: if strangers send the data, a picture with hardly any good cell takes many times as long. B and C visit each cell a fixed number of times.
+N Where a side has no good cell, all versions take a fixed grey value at a distance of 9,999. B and C also stop counting there, so for a larger grid choose a larger limit.
+N B keeps four values and four distances for each cell, C one of each and two rows more.
+X last-present-entries-before-a-row | if there is one direction only, or a window that ends the search
+
+== point-inside-a-row-of-digits
+P Make a decimal text from 16 digits and the place of the point, with zeros in front or behind where they are needed.
+K dtoa, float to string, fixed notation, store forwarding
+S same
+0 a loop writes byte by byte and tests at each step for the place of the point
+1 the digits before and behind the point are copied as two pieces of varying length
+2 `yyjson-034` the area is filled with "0", all digits are written, a fixed block behind the point is moved by one, then the point is stored
+3 `simdutf-031` the same, but the digits behind the point are shifted out of the two 8-byte registers that hold all 16, not loaded from the text again
+> shape: the point always behind the first digit; use: the digits are made from a number right before | ^from a number, .*behind the first digit$
+> shape: the point at any place; use: the digits are made from a number right before | ^from a number, .*(any place inside|before the digits, 0 to 5 zeros|all forms mixed)$
+> shape: the point at any place, or always behind the first digit; use: the 16 digits stand ready in memory or in a register | ^ready digits,
+N C and D always write 40 bytes, more than the text has. The output needs this room, counted from the start of the text.
+N With ready digits, C and D are equal if the point stands in front of them; with all places mixed, C was a little faster on 16 texts and clearly slower on 2,048.
+N Measured with at most five zeros in front or behind. For a larger exponent another notation is needed.
+X digits-of-a-16-digit-number | for the digits themselves
+X text-of-a-number-with-few-decimals | if a float with at most 6 decimals is written
+
+== queue-with-holes-at-its-end
+P Items are added at the end of a queue, and the oldest one that fits the asker is taken, often from the middle.
+K deque, compaction, tombstone, task queue, vecdeque
+S same
+A short | if the queue lives long, so that the array of A would grow without end
+0 {short memory} a taken item leaves a mark in the array; when the end is reached, the array doubles
+1 `onetbb-011` at the end the living items are counted and moved down if that frees at least 16 places; else the array grows
+2 `onetbb-011` the same, if it frees at least a quarter of the array
+3 a plain list; the items behind the taken one move up at once
+4 {memory} a list with links, its nodes in one array
+5 a ring (the deque of the library); the gap is closed at once from the nearer end
+> use: always the first item is taken; size: about 10 or about 1,000 waiting | ^about (10|1,000) items wait.*first one is taken$
+> use: always the first item is taken; size: about 47 waiting, close to three quarters of the smallest array | ^about 47 items wait.*first one is taken$
+> use: always the first item is taken; size: about 20,000 waiting | ^about 20,000 items wait.*first one is taken$
+> use: items are taken from the middle; size: up to about 50 waiting | ^about (10|47) items wait.*(kinds is taken|stays at the front)$
+> use: items are taken from the middle; size: 1,000 waiting or more | ^about (1,000|20,000) items wait.*(kinds is taken|stays at the front)$
+N In B, C, D and F waiting items move, so nobody may keep the place of an item.
+N The array of A grows with all items that were ever added, not with those that wait: only for a queue with a short life.
+N As long as the array has its smallest size, here 64 places, B and C do the same. Take C: with about 1,000 waiting and always the first taken, B moves all items again and again.
+N The walk to the item that fits is part of the time. In A, B and C it also passes over the marks.
+N If always the first item is taken, the times of A are unsteady: in four runs they differed by up to more than twice, those of the others by less than a third. With about 20,000 waiting A was clearly the fastest in all but one measurement, where F was equal.
+X first-in-first-out-queue | if items leave only at the ends
+
+== run-of-numbers-in-a-sorted-list
+P Find the first n numbers that follow each other without a gap in a sorted list without repeats.
+K consecutive, free list, page allocator, contiguous
+S same
+0 a loop counts the length of the run and starts again at each gap
+1 `lmdb-005` the numbers at i and i + n - 1 are compared, with a plain index: no gap if they differ by n - 1
+2 `lmdb-005` the same over two slices of equal length, 32 places at a time without a branch for each
+3 `mimalloc-004` the same comparison; if it fails, a walk back from the far end finds the last gap, and the search goes on behind it
+> size: runs of 2 to about 8 | , run of (2|8),
+> size: runs of about 64; shape: a gap after nearly every number | , run of 64, few neighbours,
+> size: runs of about 64; shape: many stretches nearly as long as the run | , run of 64, long runs,
+N The list must be sorted and must hold no number twice. B to D do not notice it if that is not so, and give a wrong place.
+X run-of-free-units-in-a-map | if the free numbers are bits
+X run-of-pages-in-a-free-list | if the numbers lie in many lists that are read one after the other
+
+== roots-of-the-first-whole-numbers
+P Make a table of a root or a power of every whole number below n.
+K sieve, lookup table, cbrt, powf, multiplicative
+S within the last digit: B and C multiply rounded factors, so now and then a float is the neighbour of the right one
+2 the function of the library is called for every entry
+3 `ffmpeg-017` it is called for primes only; a sieve multiplies the value of each prime into all its multiples, and once more into those of its square, its cube and so on
+4 it is called for primes only; a linear sieve finds the smallest prime factor p of each n, and f(n) = f(p) * f(n / p)
+> size: about 64 entries; use: a cube root or a power function | ^i\^.*, 64 entries$
+> size: 1,000 to 10,000 entries; use: a cube root or a power function | ^i\^.*, (1024|8192) entries( \(ns\))?$
+> size: 100,000 entries or more; use: a cube root or a power function | ^i\^.*, (131072|2000000) entries( \(ns\))?$
+> size: any; use: a square root, which is one instruction | ^square root
+N It works only if f(a * b) = f(a) * f(b), as for roots and powers. A logarithm needs sums in place of products.
+N Keep the products in 64-bit floats and round at the end. Set the entry of 0 by itself; that of 1 is 1.
+N B knows a prime by its entry, which is still 1. If the function can give 1 for a prime, keep a separate mark.
+N The same table was made again and again. A program that makes its table once may gain a little less with 64 or 1,000 entries, because the processor has not learnt the branches.
+N While it is made, B needs a 64-bit float for each entry, C also a 32-bit number and a list of the primes.
+
+== results-of-uneven-size-to-keep
+P Build many results of different sizes piece by piece; the caller keeps each one for a while.
+K string builder, shrink to fit, serializer, capacity
+S same
+0 {memory} each result gets a new buffer with room for 1 KB, which becomes the result
+1 each result gets a new buffer without room, which grows as needed
+2 `varnish-062` one buffer is kept for building; each result is copied into memory of its exact size
+3 `simdjson-034` one buffer; it is handed over if it is more than half full, else the result is copied and the buffer kept
+> size: results of up to about 900 bytes | ^results of (1 to 20|40 to 80|300 to 900) bytes$
+> size: results of 3 to 6 KB, or small ones with a large one now and then | ^results of (3 to 6 KB|40 to 80 bytes, 1 of 200 has 100 KB)$
+> size: results of 100 KB or more | ^results of 100 to 200 KB$
+> size: any; use: the memory that the kept results hold counts | , memory$ | @bytes
+N The kept buffer stays as large as the largest result so far: give it back after an unusually large one.
+N Several threads need a buffer each.
+X decode-to-scratch-buffer | if a result is used up before the next one is made
+X decoded-text-of-unknown-size | if one result is made and a limit for its size is known
+
+== words-that-end-in-a-zero
+P Cut words and numbers out of a text in a buffer, each for a function that wants a zero byte at its end.
+K tokenizer, null-terminated, c string, in-situ parsing, csv
+S same
+A apart | if the step that ends a word cannot hand its separator to the step that comes next
+0 each word is copied to memory of its own, with a zero behind it
+1 the words are copied one after the other into a second buffer, each with a zero behind it
+2 `yyjson-008` the text is changed in place: the end of the last word is remembered, and its zero is written when the next word begins
+3 {apart} the text is changed in place: the separator is read into a register, the zero is written over it at once, and the register decides what comes next
+> size: any | ^(200 bytes|20 KB|8 MB), words of
+N C and D destroy the text, and the words live only as long as its buffer.
+N In C a word has no zero behind it until the next one begins. Write the last zero at the end of the text.
+N If no separator stands behind the last word, the buffer needs one byte more for its zero.
+N B: give the second buffer its full size first, or keep places, not addresses: when it grows, the words move.
+N In D nothing has to be remembered. Where one loop ends the word and also reads the separator, it is the simpler way.
+
+== sizes-of-all-files-of-a-cache
+P At its start a cache needs the name and the size of each of its files.
+K stat, readdir, manifest, startup, metadata
+S same
+A listed | if the system lists only names and kinds of files, not their sizes (Linux and most others except Windows)
+A named | if the names of the files cannot be chosen
+A closed | if the program may have ended without writing the list, or others change the folder
+0 the folder is listed, and the system is asked for the size of each file by its name
+1 {listed} the folder is listed, and the size comes with each entry
+2 {named} `clickhouse-111` the folder is listed; the size stands in the name, which the file got when it was complete
+3 {closed} one file with all names and sizes, written when the cache was closed, is read; the folder is not listed
+> size: about 100 files | ^100 files$
+> size: thousands of files | ^3000 files$
+U ^1 file$ | with one file the time is that of opening the folder or the list
+N Measured on Windows with folder and list in the cache of the system. Writing the list and giving the files their names are not in the times.
+N D: remove the list once it is read, so that a start after a crash finds none and lists the folder.
+N C and D do not notice a file that was cut short. Test the length when the file is first read.
+X facts-about-many-files | if more than the size is asked for, or only for some files
+X index-of-a-folder-of-stored-files | if the files of one key are looked for
+N B: the size in the listing can be a little old for a file that is still being written, and for a link it is that of the link itself.
+
+== place-of-a-coefficient-in-the-scan
+P A stream names the last used coefficient of a block by column and line; find its number in the scan order.
+K hevc, video decoder, inverse permutation, diagonal scan
+S same
+0 the table of the scan is gone through from its end until column and line agree
+1 the same walk over groups of 4 x 4 first, then inside one group
+2 `ffmpeg-125` square blocks: the number follows from column and line by a formula; other blocks: the walk of B
+3 `ffmpeg-125` a formula for blocks with any two sides
+4 `pcsx2-147` a table for each block size, made once, holds the number for each column and line
+> size: any | last coefficient (near|anywhere)
+N The tables of E for all 25 sizes from 4 x 4 to 64 x 64 have 15,376 places, of one or two bytes each. They were in the cache when this was timed.
+N B to D fit only a scan along diagonals in groups of 4 x 4. A and E take any order.
+N Test column and line against the sides of the block first. For a place outside, A walks past the front of its table, and E reads a wrong place.
+X places-from-a-sorted-order | if the table of E is to be made from the scan
+
+== two-smallest-of-a-few-numbers
+P Find the smallest and the second smallest of 4 or 9 numbers, such as distances to points around a place.
+K sorting network, branchless, top two, worley noise
+S within the special values: with NaN among the numbers, or zeros of both signs, the versions can differ
+0 the numbers are sorted, and the first two are taken
+1 one loop keeps the best two with comparisons and branches
+2 `libdeflate-032` one loop keeps the best two without a branch: second = min(second, max(first, x)), then first = min(first, x)
+3 `wgn-006` the numbers as rows of 2 or 3: smaller and larger ones lane by lane, then a few exchanges in the last row
+4 `wgn-006` the same exchange, with 8 groups at once, one in each lane
+> size: 4 numbers; use: many groups lie one after the other in an array, and one loop goes over them | ^4 numbers,
+> size: 9 numbers; use: many groups lie one after the other in an array, and one loop goes over them | ^9 numbers,
+> size: 4 numbers; use: one group at a time, with other work between the groups | ^4 numbers one group at a time,
+> size: 9 numbers; use: one group at a time, with other work between the groups | ^9 numbers one group at a time,
+N In one loop over many groups the compiler joins neighbouring groups of C into lanes. It cannot do so if other work stands between them. With 9 numbers, one group at a time, C and D are equal within a few percent.
+N B, C and E begin with infinity in both places. The largest finite number would be wrong if a distance is infinite.
+N Only the values are found. If the places are wanted too, each exchange must also carry them.
+X cell-with-random-points | if only the nearest point is wanted

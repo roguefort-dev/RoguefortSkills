@@ -22,4 +22,5 @@ Search words: hash function, square root, noise, worley noise, voronoi
 ## Notes
 
 - See the path `soft-spots-around-random-points` if the points have spots of limited radius that are added up.
+- See the path `two-smallest-of-a-few-numbers` if the distances to the two nearest points are wanted.
 - Not exactly the same result: within the pattern: C and D take other random points of the same quality.

@@ -36,6 +36,7 @@ Search words: radix sort, argsort, depth sort
 ## Notes
 
 - See the path `order-of-64-bit-keys` if the keys have 64 bits.
+- See the path `radix-sort-row-numbers` if the keys are whole numbers.
 - NaN must be sorted out first. As whole numbers -0 comes before +0, so add 0.0 to each key first if both must count as equal.
 - K takes keys from zero on only. Its order is off by up to about 6 percent of the key.
 - The table of K in the measurement ends at keys of about 8 billion: all larger ones share the last place and stay in no order, and -0 lands there too. For larger keys give it 4,096 rows, and add 0.0 to each key first.

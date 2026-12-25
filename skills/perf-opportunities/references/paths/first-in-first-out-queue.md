@@ -37,6 +37,7 @@ Search words: deque, circular buffer, linked list, chunked
 
 - See the path `queue-between-two-threads` if one thread adds and another one takes.
 - See the path `take-from-front-of-buffer` if bytes wait and each write takes some of them.
+- See the path `queue-with-holes-at-its-end` if items also leave from the middle.
 - A ring that doubles copies all items at that moment; linked blocks never move an item.
 - The versions with links in one direction (B, C, D, E, F) cannot take from the end and were not measured as a stack.
 - At the limit, F and L must refuse the element or let the sender wait. Without this test a ring writes over elements that still wait.

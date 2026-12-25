@@ -1,0 +1,13 @@
+{"versions":["start: a label for each character","re2-031: a label for each interval","a random word for each rule, XOR over sorted ends (not in a card)","re2-031 with a bitmap of the ends"],"cases":{
+"bytes, 4 rules, narrow ranges":{"unit":"ns","base":{"0":107.8,"1":85.63,"2":78.35,"3":55.9},"native":{"0":110.1,"1":88.53,"2":73.33,"3":53.25}},
+"bytes, 4 rules, some ranges cover up to a quarter":{"unit":"ns","base":{"0":128.9,"1":87,"2":78.95,"3":65.2},"native":{"0":127.2,"1":89.37,"2":75.85,"3":63.68}},
+"bytes, 64 rules, narrow ranges":{"unit":"ns","base":{"0":62.8,"1":153.2,"2":90.96,"3":67.59},"native":{"0":62.54,"1":154.6,"2":83.17,"3":65.68}},
+"bytes, 64 rules, some ranges cover up to a quarter":{"unit":"ns","base":{"0":124.3,"1":166,"2":81.2,"3":102.9},"native":{"0":125.2,"1":163.6,"2":73.46,"3":99.01}},
+"bytes, 1000 rules, narrow ranges":{"unit":"ns","base":{"0":137.8,"1":208.3,"2":44.23,"3":152},"native":{"0":138.9,"1":207.5,"2":43.57,"3":151.5}},
+"bytes, 1000 rules, some ranges cover up to a quarter":{"unit":"ns","base":{"0":432.8,"1":501.8,"2":41.36,"3":472.2},"native":{"0":427.8,"1":511.3,"2":40.2,"3":486.2}},
+"characters, 4 rules, narrow ranges":{"unit":"ns","base":{"0":220700,"1":84.13,"2":75.83},"native":{"0":209200,"1":86.03,"2":69.35}},
+"characters, 4 rules, some ranges cover up to a quarter":{"unit":"ns","base":{"0":222500,"1":87.33,"2":79.13},"native":{"0":210800,"1":89.5,"2":74.85}},
+"characters, 64 rules, narrow ranges":{"unit":"ns","base":{"0":13550,"1":194.1,"2":93.65},"native":{"0":13620,"1":195,"2":85.34}},
+"characters, 64 rules, some ranges cover up to a quarter":{"unit":"ns","base":{"0":96870,"1":239.3,"2":104.3},"native":{"0":64070,"1":242.3,"2":98.61}},
+"characters, 1000 rules, narrow ranges":{"unit":"ns","base":{"0":1392,"1":1017,"2":121.9},"native":{"0":1365,"1":1016,"2":111.8}}
+}}

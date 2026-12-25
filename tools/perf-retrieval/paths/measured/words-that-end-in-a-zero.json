@@ -1,0 +1,11 @@
+{"versions":["a copy of its own for each word","copies one after the other in a second buffer","yyjson-008 the zero is written when the next word begins","the separator is read first, the zero written at once"],"cases":{
+"200 bytes, words of up to 3 bytes":{"unit":"ns","base":{"0":28.22,"1":6.972,"2":4.595,"3":4.282},"native":{"0":26.89,"1":6.996,"2":4.571,"3":4.287}},
+"200 bytes, words of up to 16 bytes":{"unit":"ns","base":{"0":31.62,"1":10.15,"2":6.881,"3":6.457},"native":{"0":30.61,"1":10.42,"2":6.933,"3":6.481}},
+"200 bytes, words of up to 200 bytes":{"unit":"ns","base":{"0":72.14,"1":37.5,"2":26.29,"3":25.84},"native":{"0":56.06,"1":33.58,"2":26.09,"3":25.77}},
+"20 KB, words of up to 3 bytes":{"unit":"ns","base":{"0":28.66,"1":6.893,"2":4.841,"3":4.348},"native":{"0":27.57,"1":7.246,"2":4.793,"3":4.375}},
+"20 KB, words of up to 16 bytes":{"unit":"ns","base":{"0":34.91,"1":9.811,"2":6.572,"3":6.289},"native":{"0":33.96,"1":9.802,"2":6.57,"3":6.297}},
+"20 KB, words of up to 200 bytes":{"unit":"ns","base":{"0":69.17,"1":36.25,"2":24.13,"3":23.85},"native":{"0":52.57,"1":32.03,"2":24.12,"3":23.76}},
+"8 MB, words of up to 3 bytes":{"unit":"ns","base":{"0":35.2,"1":6.802,"2":4.638,"3":4.338},"native":{"0":35.01,"1":7.068,"2":4.6,"3":4.364}},
+"8 MB, words of up to 16 bytes":{"unit":"ns","base":{"0":41.43,"1":9.417,"2":6.92,"3":6.784},"native":{"0":41.22,"1":9.812,"2":6.681,"3":6.549}},
+"8 MB, words of up to 200 bytes":{"unit":"ns","base":{"0":113.9,"1":38.74,"2":26.45,"3":26.3},"native":{"0":97.5,"1":33.7,"2":26.39,"3":26.33}}
+}}

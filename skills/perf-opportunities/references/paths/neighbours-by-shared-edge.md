@@ -19,6 +19,7 @@ Search words: half-edge, adjacency, hash table
 
 ## Notes
 
+- See the path `edge-between-two-nodes` if the edge from one node to another is asked for in a graph.
 - If three or more triangles meet at one edge, the versions name different partners.
 - E marks a free slot with a number that no edge may have.
 - The hash maps were timed with a cheap hash. A hash that resists chosen keys, which many libraries take by default, is slower.

@@ -5,7 +5,6 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - additions-that-must-stay-in-53-bits | Add two whole numbers that are in the range of 53 bits, and find out whether the sum is still in it. | overflow check, small integer
 - arc-sine-of-array | Compute the arc sine of many floats between -1 and 1. | asin, square root, trigonometry
 - base64-text-in-lines | Decode a Base64 text that may be cut into lines, and find wrong characters. | mime, whitespace, compress store
-- best-function-for-this-processor | Call the version of a short function that suits the processor on which the program runs. | runtime dispatch, cpuid, function pointer, ifunc
 - bounds-of-numbers-that-may-be-bad | Find the smallest and largest of many floats and say whether one of them is NaN or infinite. | isnan, min/max, validation
 - candidates-whose-answer-is-not-needed | A filter gives candidates (place, string); report the real ones for which at least one rule is waiting at this moment. | aho-corasick, multi-pattern, regex
 - chain-of-loose-differences | Subtract many numbers modulo 2^255 - 19 one after the other from the same number. | reduction, field arithmetic, elliptic curve
@@ -89,9 +88,10 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - text-with-both-neighbours | Go over a text in a loop that needs the byte before and the byte behind each place, with 0 outside of the text. | sentinel, bounds check, boundary, peeled
 - texts-with-cleared-padding | Write texts one after the other so that each one begins at a multiple of 8 bytes, with zeros in the gap. | alignment, memcpy, page boundary, over-read, zero fill
 - two-bytes-from-a-list | Count the places in a text where one of a few given pairs of bytes stands. | substring search, bigram, movemask, memchr
+- two-smallest-of-a-few-numbers | Find the smallest and the second smallest of 4 or 9 numbers, such as distances to points around a place. | sorting network, branchless, top two, worley noise
 - values-under-one-of-two-rules | Compute for each number of a list one of two formulas; a comparison decides which. | loop unswitching, blend
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first. | ray tracing, sorting network, octant, traversal order
 - walk-with-clamped-ends | Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row. | gradient, fixed point, scanline, palette
 - window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer. | fir, delay line, double buffer, wrap
 
-Pages in other lists that use a technique of this lens: 119. The lines of ../../index/branching-fast-paths.md name them.
+Pages in other lists that use a technique of this lens: 120. The lines of ../../index/branching-fast-paths.md name them.

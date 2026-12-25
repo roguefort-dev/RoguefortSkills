@@ -167,7 +167,7 @@ N The timings are for listings that the system has in memory. From a cold disk e
 N The file of E must change with every file that is added or removed. Files that were added after the start are not seen by A, D and E.
 N The versions agree only if no file is added or removed while the program runs.
 N The files of one key can come in another order in each version. Sort them if the order matters.
-
+X sizes-of-all-files-of-a-cache | if the sizes of all files are wanted at the start
 == index-of-blocks-of-keys
 P Find a key in a sorted dictionary that stays in memory, or walk over all of its keys.
 K trie, front coding, b-tree
@@ -219,6 +219,7 @@ N The loops were built ahead by the compiler for all 64 combinations, as in `dol
 N E is right only if the flags of a stored span do not change after its pointer was chosen.
 N In a build with wide vectors, B is faster than D only while the texture index does not wrap around inside the span. If it wraps, B takes much longer than D, also in short spans.
 X units-called-for-small-blocks | if many small units with a mode each are called one after the other
+X layers-switched-off-inside-windows | if rectangles switch layers on and off inside a row
 == inner-program-that-gets-parameters
 P Run a small program again and again on blocks of samples, when a caller gives it inputs and takes its result.
 K vm, shader, vectorized, interpreter

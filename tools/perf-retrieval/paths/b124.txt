@@ -360,23 +360,6 @@ S within rounding; for a whole offset, an infinite value or NaN no longer reache
 > hits: all offsets are whole | ^all offsets whole
 N Offset plus length must fit in 32 bits, so test for infinity and NaN first. The row must not be empty.
 
-== row-numbers-in-key-order
-P Return the numbers of the rows in the order of their keys, with a radix sort of 8 bits for each pass.
-K argsort, counting sort, permutation
-S same
-0 records of key and row number go through all passes; then the row numbers are copied out
-1 `clickhouse-013` the last pass writes only the row numbers, straight into the result
-2 `clickhouse-013` the same, and the first pass reads the keys from their column
-3 only row numbers are moved, and each pass reads the key of its row from the column; after each pass the result is copied back
-4 the same, but the two lists change places after each pass
-5 `meshopt-081` as E, but before each pass the digit of every key is copied to an array of bytes
-> size: about 1,000 rows | ^1000 rows
-> size: 30,000 rows or more | ^(30000|1000000|10000000) rows
-X radix-sort-row-numbers | the number of bits in a pass is open, or the library sorts now
-N A to C need two buffers of records, D to F one list of row numbers, and F one byte more for each row.
-N E and F need an even number of passes, as with keys of 32 or 64 bits, or the result ends in the wrong list.
-N The keys are whole numbers without a sign. Change the top bit of signed ones first.
-
 == row-of-a-table-read-in-secret
 P Read one row of a small table so that neither the time nor the memory accesses show which row it was.
 K cache timing, side channel, conditional move, masked
@@ -558,7 +541,7 @@ S same
 > shape: a sorted list; hits: runs of 1,000 excluded rows or more | in runs of 1000+, sorted list
 N The end of a run was found word by word in the bitmap, and in the list with steps that double and then by halves.
 N The list must be sorted and hold each row once.
-
+X counts-that-leave-out-listed-parts | if the bytes in the ranges that are left are only counted
 == rows-of-a-filled-outline
 P Fill an outline of straight edges row by row: find for every row the spans that lie inside.
 K scanline, polygon fill, edge list, rasterizer, active edge

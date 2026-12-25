@@ -14,13 +14,13 @@ Search words: modulo, bucket, multiply-high, fastrange
 
 ## Go straight to
 
-- size: 32-bit hashes; shape: n is a power of two: **C** (`mimalloc-028`). Gain over A 23-24x, B 1.01-1.68x.
-- size: 32-bit hashes; shape: n is not a power of two: **B**. Gain over A 14-23x, C 4.7-6.2x.
+- size: 32-bit hashes; shape: n is a power of two: **C** (`mimalloc-028`). Gain over A 23-24x, B 1.01-1.70x.
+- size: 32-bit hashes; shape: n is not a power of two: **B**. Gain over A 14-22x, C 4.7-6.2x.
   - If the targets must be those of the remainder, for example because other parts of the system use it: **C** (`mimalloc-028`). Gain over A 3.0-3.6x.
-- size: 64-bit hashes; shape: n is a power of two: **E** (`mimalloc-028`). Gain over A 18-20x, B 5.3-5.9x, D 0.99-1.01x.
+- size: 64-bit hashes; shape: n is a power of two: **D** (`mimalloc-028`). Gain over A 18-20x, B 5.3-5.9x, E 1.00-1.01x.
 - size: 64-bit hashes; shape: n is not a power of two:
-  - Compiled for plain x86-64: **D** (`mimalloc-028`). Gain over A 2.9-3.0x, B 1.00x, E 1.16-1.17x.
-  - Compiled with AVX-512 allowed: **E** (`mimalloc-028`). Gain over A 4.6-4.7x, B 1.23-1.27x, D 1.59-1.60x.
+  - Compiled for plain x86-64: **D** (`mimalloc-028`). Gain over A 2.9x, B 0.98-1.02x, E 1.16-1.17x.
+  - Compiled with AVX-512 allowed: **E** (`mimalloc-028`). Gain over A 4.6-4.7x, B 1.24x, D 1.60x.
 - Anything else: **A**, the best over all measured cases without special needs.
 
 ## Notes

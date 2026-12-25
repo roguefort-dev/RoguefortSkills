@@ -223,7 +223,7 @@ N The turned code must be shifted right by 16 minus its length; a length of 0 ne
 N E gets much of its speed from the instructions that the compiler may use. In a build for every x86-64 processor it is far behind F.
 X codes-in-counting-order-turned-around | if the codes are being made from a list of lengths
 X table-of-a-prefix-code-made-for-each-block | the look-up table of a decoder is made from the lengths
-
+X codes-for-symbols-by-their-lengths | if the codes must first be made from their lengths
 == codes-in-counting-order-turned-around
 M short-codes-turned-around
 P Make the codes of a prefix code from a list of lengths, with each code turned around so that its last bit comes first.
@@ -237,6 +237,7 @@ S same
 N A list of lengths from outside must be checked first: too many short codes let a counter run over its length.
 X short-codes-turned-around | if the codes exist already
 X table-of-a-prefix-code-made-for-each-block | if the look-up table is filled with the codes
+X codes-for-symbols-by-their-lengths | if the codes are wanted as they are, not turned around
 == short-critical-section-lock
 P Several threads change a small record, one thread at a time, for a few nanoseconds each.
 K spin lock, mutex, backoff, critical section

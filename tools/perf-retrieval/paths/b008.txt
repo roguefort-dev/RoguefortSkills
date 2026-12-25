@@ -241,6 +241,7 @@ A new-pattern | if the pattern must stay as it is
 > size: any | ^nearest point
 U ^sum of spots | about spots around the points, see the other page
 X soft-spots-around-random-points | if the points have spots of limited radius that are added up
+X two-smallest-of-a-few-numbers | if the distances to the two nearest points are wanted
 == soft-spots-around-random-points
 M cell-with-random-points
 P Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place.

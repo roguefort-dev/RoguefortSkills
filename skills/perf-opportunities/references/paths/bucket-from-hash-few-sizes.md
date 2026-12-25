@@ -16,17 +16,15 @@ Search words: modulo, multiply-high, hash table
 
 ## Go straight to
 
-- size: 32-bit hashes, the bucket alone: **G** (`postgresql-007`). Gain over A 4.7-5.1x, B 4.5-4.7x, C 4.6-10x, D 3.2-3.4x, E 2.9-3.0x, F 4.9-5.0x.
-  - If the size is not a power of two, or the numbers of the buckets are fixed: **E** (`mimalloc-028`). Gain over A 1.58-1.68x, B 1.53-1.57x, C 1.53-3.4x, D 1.09-1.12x.
-- size: 64-bit hashes, the bucket alone: **E** (`mimalloc-028`). Gain over A 1.66-2.0x, C 1.66-6.0x.
-- order: whole lookups, keys random or one after the other: **E** (`mimalloc-028`). Gain over A 1.19-3.0x, B 1.26-3.0x, C 1.23-3.0x, D 1.02-2.0x, F 1.09-9.3x, G 0.85-1.27x. Slower than G in "lookups, sequential keys" (compiled for plain x86-64).
-- order: whole lookups, keys are multiples of a power of two: **E** (`mimalloc-028`). Gain over A 3.0x, B 3.0x, C 3.0x, D 1.83-2.1x, F 8.4-8.6x, G 420-439x.
-- Anything else: **E** (`mimalloc-028`), the best over all measured cases without special needs. Gain over A 1.19-3.0x.
+- size: 32-bit hashes: **G** (`postgresql-007`). Gain over A 1.98-5.9x, B 1.97-5.8x, C 2.1-13x, D 1.50-3.9x, E 1.32-3.5x, F 1.44-6.0x.
+  - If the size is not a power of two, or the numbers of the buckets are fixed: **E** (`mimalloc-028`). Gain over A 1.49-1.76x, B 1.48-1.68x, C 1.55-7.8x, D 1.13-1.25x.
+- size: 64-bit hashes: **E** (`mimalloc-028`). Gain over A 1.71-2.0x, C 1.75-6.1x.
+- Anything else: **E** (`mimalloc-028`), the best over all measured cases without special needs. Gain over A 1.49-2.0x.
 
 ## Notes
 
 - See the path `column-of-hashes-to-targets` if a whole column is mapped with the same number of targets.
-- See the path `slot-in-a-table-whose-size-is-a-prime` if the buckets hold chains of entries and the number is its own hash.
+- See the path `slot-in-a-table-whose-size-is-a-prime` if entries are looked up with that number at once.
 - D and E are exact for 32-bit hashes with a reciprocal of 64 bits. For 64-bit hashes E was measured in another form: a reciprocal of 65 bits gives the quotient with a multiplication, an addition and a shift, and a subtraction gives the remainder.
 - A table of size 1 needs a case of its own: its reciprocal does not fit.
 - Not exactly the same result: within the numbers of the buckets: F and G give other ones than the remainder.

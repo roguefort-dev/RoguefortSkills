@@ -1,4 +1,4 @@
-# Problems: storage-engine (9)
+# Problems: storage-engine (10)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -6,6 +6,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - commit-several-parts | Write a commit that has several parts (record, summary, mark) so that after a crash it is there as a whole or not at all. | fsync, transaction, atomic commit, write-ahead log, checksum
 - durable-append | Append records of 200 bytes to a log, each one safe on the disk before the next. | wal, fsync, write-ahead log, preallocate, journal
 - filter-in-front-of-a-table | Look up keys in a large hash table; a small filter can tell for many absent keys that they are not there. | bloom filter, join, probe, cache miss, blocked
+- large-read-with-bad-places | A large read fails because some sectors are bad; save all good sectors of the range. | disk error, salvage, bisection, scrub, retry
 - level-for-the-result-of-a-merge | A store with levels of growing size has merged all its files; choose the level for the result. | lsm, compaction, placement
 - newest-range-covering-key | Find for a key the range with the highest number among all ranges that contain it. | interval, range tombstone, fragment, stabbing
 - room-found-by-cleaning-pages | No free block of memory is large enough; decide which pages to clean of dead objects before the program goes on. | lazy sweep, garbage collector, compaction, fragmentation

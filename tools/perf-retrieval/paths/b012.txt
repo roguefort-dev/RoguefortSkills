@@ -221,6 +221,7 @@ N A, B and D need the right to read each file, and as written here they cannot o
 N The time to open the files (D) or to ask the first time (G) is not in the gains.
 X many-files-checked-for-changes | if the facts are known from before and only the changed files are wanted
 X file-names-looked-up-beside-a-listing | only the existence of a few names is asked, and the folder is listed anyway
+X sizes-of-all-files-of-a-cache | if a program needs the sizes of its own files when it starts
 == start-of-a-file-asked-again
 M facts-about-many-files
 P Answer questions about the first 16 bytes of a file, again and again.

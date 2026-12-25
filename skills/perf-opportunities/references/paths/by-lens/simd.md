@@ -100,4 +100,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - vector-loop-tail | A loop with vectors over numbers of 32 bits leaves some items at the end that do not fill a vector. | masked load, overlapping, remainder, avx-512, scalar loop
 - vertical-filter-over-rows | Compute each 8-bit pixel of a line as the weighted sum of the pixels above and below it. | convolution, deblocking, fixed point
 
-Pages in other lists that use a technique of this lens: 250. The lines of ../../index/simd.md name them.
+Pages in other lists that use a technique of this lens: 251. The lines of ../../index/simd.md name them.

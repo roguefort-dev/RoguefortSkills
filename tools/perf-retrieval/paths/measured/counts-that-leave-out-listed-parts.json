@@ -1,0 +1,17 @@
+{"versions":["start: ask at every byte","esbuild-009: count all, subtract the listed parts","count between the parts (not in a card)"],"cases":{
+"4 KB, parts of about 12 bytes take 2%":{"unit":"ns","base":{"0":0.5446,"1":0.2832,"2":0.2745},"native":{"0":0.4202,"1":0.2909,"2":0.2776}},
+"4 KB, parts of about 400 bytes take 2%":{"unit":"ns","base":{"0":0.3229,"1":0.2778,"2":0.2742},"native":{"0":0.2742,"1":0.2845,"2":0.2802}},
+"4 KB, parts of about 12 bytes take 30%":{"unit":"ns","base":{"0":0.7699,"1":0.4823,"2":0.3145},"native":{"0":0.6346,"1":0.4886,"2":0.3315}},
+"4 KB, parts of about 400 bytes take 30%":{"unit":"ns","base":{"0":0.4876,"1":0.3498,"2":0.2051},"native":{"0":0.4214,"1":0.3596,"2":0.2051}},
+"4 KB, parts of about 400 bytes take 90%":{"unit":"ns","base":{"0":0.4055,"1":0.5158,"2":0.0359},"native":{"0":0.4699,"1":0.538,"2":0.0374}},
+"256 KB, parts of about 12 bytes take 2%":{"unit":"ns","base":{"0":0.5566,"1":0.2766,"2":0.2697},"native":{"0":0.4304,"1":0.2876,"2":0.2727}},
+"256 KB, parts of about 400 bytes take 2%":{"unit":"ns","base":{"0":0.5259,"1":0.2741,"2":0.2669},"native":{"0":0.4066,"1":0.2842,"2":0.27}},
+"256 KB, parts of about 12 bytes take 30%":{"unit":"ns","base":{"0":0.7156,"1":0.4765,"2":0.3088},"native":{"0":0.6283,"1":0.4884,"2":0.327}},
+"256 KB, parts of about 400 bytes take 30%":{"unit":"ns","base":{"0":0.5019,"1":0.3564,"2":0.1905},"native":{"0":0.4339,"1":0.365,"2":0.1941}},
+"256 KB, parts of about 400 bytes take 90%":{"unit":"ns","base":{"0":0.4038,"1":0.5215,"2":0.0321},"native":{"0":0.4692,"1":0.5325,"2":0.0322}},
+"16384 KB, parts of about 12 bytes take 2%":{"unit":"ns","base":{"0":0.5686,"1":0.2925,"2":0.274},"native":{"0":0.4391,"1":0.3101,"2":0.2814}},
+"16384 KB, parts of about 400 bytes take 2%":{"unit":"ns","base":{"0":0.5542,"1":0.2811,"2":0.2679},"native":{"0":0.425,"1":0.2919,"2":0.2707}},
+"16384 KB, parts of about 12 bytes take 30%":{"unit":"ns","base":{"0":0.7475,"1":0.481,"2":0.31},"native":{"0":0.6295,"1":0.4933,"2":0.3337}},
+"16384 KB, parts of about 400 bytes take 30%":{"unit":"ns","base":{"0":0.5297,"1":0.3738,"2":0.1947},"native":{"0":0.44,"1":0.3885,"2":0.1988}},
+"16384 KB, parts of about 400 bytes take 90%":{"unit":"ns","base":{"0":0.4203,"1":0.5289,"2":0.0738},"native":{"0":0.4691,"1":0.5441,"2":0.0786}}
+}}

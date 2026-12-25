@@ -354,26 +354,27 @@ N C, E and F were timed with rows whose number of segments is divisible by 4. An
 N The copy that restores the picture before each call is in all times; it is small.
 
 == send-a-reply-of-many-pieces
-P Send a reply that consists of many separate pieces of memory over a socket.
-K writev, iovec, coalesce, http, scatter-gather
+P Send a reply or message that consists of many separate pieces of memory over a socket.
+K writev, iovec, coalesce, scatter-gather, sendmsg
 S same
 A held | if a piece can change or be freed before the call has sent it
 0 a system call for each piece
-1 {held} `seastar-051` one call with a list of pointers to all pieces
+1 {held} `seastar-051` `redis-156` one call with a list of pointers to all pieces, up to 1,024 of them
 2 all pieces are copied into one buffer, then one call
 3 {held} `netty-141` pieces below 32 bytes are copied together, larger ones go into the list by pointer
 4 {held} `netty-141` `h2o-025` the same with a limit of 1 KB
 5 {held} `netty-141` `h2o-025` the same with a limit of 16 KB
 6 `redis-162` pieces are copied into a chain of buffers of 16 KB, which are sent with one list
-> size: 100 values of 8 bytes to 1 KB | ^100 values of
-> size: 20 values of 8 KB | ^20 values of 8 KB
-> size: 4 values of 128 KB | ^4 values of 128 KB
-> size: one value of about 100 bytes | ^1 value of 100 bytes
-X message-in-pieces | the prices of a call and of a copied KB are known; the figures there are counted with such prices, not timed
+7 `tokio-045` pieces are gathered in a buffer of 4 KB, which is sent when it is full; larger ones are sent directly
+> size: pieces of up to 16 KB, some hundred KB in all | ^(100 values of (8 bytes|100 bytes|1 KB)(, in cache)?|1 value of 100 bytes|\d+ pieces of \d+ bytes|20 values of 8 KB(, in cache)?)$
+> size: pieces of 128 KB or more | ^(4 values of 128 KB(, in cache)?|1 value of 4 MB)$
+X bytes-passed-between-two-ends | if the data comes from a file or another connection
+X digest-over-scattered-pieces | a digest or a check sum is made over the pieces
 N Measured on Windows over the loopback, sender and reader on two cores of one die. A network card was not part of it.
-N One call takes at most 1,024 pieces. With a non-blocking socket the pieces must stay until the last byte is sent.
-N Small differences between the limits of D, E and F are noise. What matters is one call instead of hundreds.
-> size: one value of 4 MB | ^1 value of 4 MB
+N One call takes at most 1,024 pieces. With a non-blocking socket the pieces must stay until the last byte is sent, and the call may take only a part of the list: go on inside the piece where it stopped.
+N With thousands of tiny pieces the list costs more than the copy. With pieces of 8 to 16 KB the list was a little ahead of the copy, and from 128 KB on more so.
+N H is slow as soon as its small buffer has to be sent several times: each time is a call.
+N Small differences between B, D, E and F are noise. What matters is one call instead of hundreds.
 
 == separators-of-a-tree-node
 P Find the child of a search tree node: the first separator text that is not below the key.

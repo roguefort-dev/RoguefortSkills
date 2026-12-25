@@ -1,0 +1,10 @@
+{"versions":["full matrix","each band with its own range","each band with its own range, sums in 8 lanes","speexdsp-044 one band number and two weights"],"cases":{
+"64 elements, 8 bands: energy of the bands":{"unit":"ns","base":{"0":2.72,"1":0.4807,"2":0.3867,"3":1.984},"native":{"0":2.796,"1":0.4927,"2":0.3545,"3":1.988}},
+"64 elements, 8 bands: gains spread back over the elements":{"unit":"ns","base":{"0":0.683,"1":0.5115,"3":0.9552},"native":{"0":0.4682,"1":0.5451,"3":0.9755}},
+"160 elements, 24 bands: energy of the bands":{"unit":"ns","base":{"0":9.419,"1":0.5279,"2":0.4131,"3":1.927},"native":{"0":9.787,"1":0.5369,"2":0.3833,"3":1.894}},
+"160 elements, 24 bands: gains spread back over the elements":{"unit":"ns","base":{"0":1.474,"1":0.5648,"3":0.9383},"native":{"0":1.008,"1":0.5725,"3":0.9483}},
+"512 elements, 40 bands: energy of the bands":{"unit":"ns","base":{"0":20.01,"1":0.5795,"2":0.2594,"3":2.06},"native":{"0":20.05,"1":0.5977,"2":0.2189,"3":2.053}},
+"512 elements, 40 bands: gains spread back over the elements":{"unit":"ns","base":{"0":2.402,"1":0.3701,"3":0.9313},"native":{"0":1.615,"1":0.3647,"3":0.9378}},
+"2048 elements, 80 bands: energy of the bands":{"unit":"ns","base":{"0":43.05,"1":0.7026,"2":0.2005,"3":2.132},"native":{"0":42.47,"1":0.7239,"2":0.1601,"3":2.107}},
+"2048 elements, 80 bands: gains spread back over the elements":{"unit":"ns","base":{"0":4.928,"1":0.2555,"3":0.945},"native":{"0":3.12,"1":0.2538,"3":0.9475}}
+}}

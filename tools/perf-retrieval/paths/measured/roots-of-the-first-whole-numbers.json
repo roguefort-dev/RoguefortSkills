@@ -1,0 +1,23 @@
+{"versions":["ffmpeg-017: floats that differ","linear sieve: floats that differ","start: the library for every entry","ffmpeg-017: the library for primes, a sieve for the rest","smallest prime factor by a linear sieve (not in a card)"],"cases":{
+"i^(4/3), cube root of the library, 8192 entries":{"unit":"entries","base":{"0":0,"1":0},"native":{"0":0,"1":0}},
+"i^(4/3), cube root of the library, 2000000 entries":{"unit":"entries","base":{"0":1,"1":1},"native":{"0":1,"1":1}},
+"i^(4/3), cube root of the library, 64 entries":{"unit":"ns","base":{"2":8.706,"3":4.155,"4":4.686},"native":{"2":17.57,"3":5.623,"4":5.211}},
+"i^(4/3), cube root of the library, 1024 entries":{"unit":"ns","base":{"2":9.283,"3":3.263,"4":3.055},"native":{"2":18.76,"3":3.71,"4":3.483}},
+"i^(4/3), cube root of the library, 8192 entries (ns)":{"unit":"ns","base":{"2":9.381,"3":2.967,"4":2.702},"native":{"2":18.65,"3":3.175,"4":2.983}},
+"i^(4/3), cube root of the library, 131072 entries":{"unit":"ns","base":{"2":9.418,"3":3.182,"4":2.81},"native":{"2":19.16,"3":3.136,"4":2.876}},
+"i^(4/3), cube root of the library, 2000000 entries (ns)":{"unit":"ns","base":{"2":8.839,"3":4.17,"4":3.566},"native":{"2":18.05,"3":4.171,"4":3.48}},
+"i^0.75, power function of the library, 8192 entries":{"unit":"entries","base":{"0":0,"1":0},"native":{"0":0,"1":0}},
+"i^0.75, power function of the library, 2000000 entries":{"unit":"entries","base":{"0":0,"1":0},"native":{"0":0,"1":0}},
+"i^0.75, power function of the library, 64 entries":{"unit":"ns","base":{"2":8.625,"3":3.781,"4":4.294},"native":{"2":8.378,"3":5.398,"4":5.109}},
+"i^0.75, power function of the library, 1024 entries":{"unit":"ns","base":{"2":8.763,"3":2.654,"4":2.784},"native":{"2":8.479,"3":3.805,"4":3.283}},
+"i^0.75, power function of the library, 8192 entries (ns)":{"unit":"ns","base":{"2":8.762,"3":2.462,"4":2.475},"native":{"2":8.491,"3":3.303,"4":2.816}},
+"i^0.75, power function of the library, 131072 entries":{"unit":"ns","base":{"2":8.807,"3":2.949,"4":2.678},"native":{"2":8.535,"3":3.282,"4":2.811}},
+"i^0.75, power function of the library, 2000000 entries (ns)":{"unit":"ns","base":{"2":8.841,"3":3.861,"4":3.376},"native":{"2":8.636,"3":4.166,"4":3.417}},
+"square root, one instruction, 8192 entries":{"unit":"entries","base":{"0":0,"1":0},"native":{"0":0,"1":0}},
+"square root, one instruction, 2000000 entries":{"unit":"entries","base":{"0":0,"1":0},"native":{"0":0,"1":0}},
+"square root, one instruction, 64 entries":{"unit":"ns","base":{"2":0.7651,"3":0.8849,"4":1.634},"native":{"2":0.358,"3":0.8443,"4":1.409}},
+"square root, one instruction, 1024 entries":{"unit":"ns","base":{"2":0.7589,"3":1.005,"4":1.353},"native":{"2":0.3579,"3":0.9401,"4":1.209}},
+"square root, one instruction, 8192 entries (ns)":{"unit":"ns","base":{"2":0.7918,"3":1.213,"4":1.29},"native":{"2":0.3599,"3":1.213,"4":1.176}},
+"square root, one instruction, 131072 entries":{"unit":"ns","base":{"2":0.7729,"3":2.139,"4":1.907},"native":{"2":0.358,"3":2.027,"4":1.843}},
+"square root, one instruction, 2000000 entries (ns)":{"unit":"ns","base":{"2":0.8475,"3":3.208,"4":2.737},"native":{"2":0.3682,"3":3.355,"4":2.683}}
+}}

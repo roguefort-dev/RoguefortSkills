@@ -1,4 +1,4 @@
-# Problems: cpu-microopt (329)
+# Problems: cpu-microopt (330)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -183,6 +183,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - pixels-between-four-texels | Mix 16 bytes from four rows with two weights of 0 to 256, first along x, then along y. | bilinear, lerp, saturating, fixed point, warp
 - place-of-the-nth-character | Find the byte position of the n-th character of a UTF-8 text. | substring, popcount, continuation byte
 - plain-text-with-few-marks | Copy a text, drop each backslash and turn each line end into a space. | unescape, memchr, attribute
+- point-inside-a-row-of-digits | Make a decimal text from 16 digits and the place of the point, with zeros in front or behind where they are needed. | dtoa, float to string, fixed notation, store forwarding
 - polynomial-check-sum-of-a-message | Work out the check sum h = (h + block) * r modulo 2^130 - 5 (Poly1305) of one message with a key of its own. | mac, limb, reduction
 - polynomial-of-many-terms | Evaluate a polynomial with 6 or 12 coefficients in 64-bit floats. | horner, estrin, fma, dependency chain
 - polynomial-with-twice-the-digits | Evaluate a polynomial with 6 to 20 coefficients and give the result as a pair of 64-bit floats, with more digits than one float has. | double-double, horner, fma, compensated, precision
@@ -262,7 +263,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - sliding-sum-with-bad-values | Give the sum of every window of w neighbouring 64-bit floats, and NaN if the window holds a NaN or an infinite value. | rolling sum, sliding window, moving average, kahan
 - slope-of-an-error-function | Improve a factor x step by step until a * x fits b best over a long list; each step needs the summed error at three places near x. | newton, parabola, squared error, one pass, quantized
 - slot-for-a-word-in-a-match-table | Work out where a compressor looks up the next bytes in its table of earlier positions. | hash function, multiply-shift, lz4, crc, match finder
-- slot-in-a-table-whose-size-is-a-prime | Look up whole numbers in a hash table that uses the number itself as its hash and has a prime number of buckets. | modulo, multiply-high, fastmod
+- slot-in-a-table-whose-size-is-a-prime | Look up whole numbers in a hash table that uses the number itself as its hash and has a prime number of buckets. | modulo, multiply-high, fastmod, open addressing
 - slot-of-a-ring | Put items into a ring and take them out again, one thread, with a size that is known only at run time. | power of two, wrap, conditional subtract
 - slot-of-a-size-known-late | The remainder of a signed whole number and a positive size that is known only at run time; the result has the sign of the number. | modulo, floor, multiply-high
 - small-angle-between-two-signals | Find the angle between a complex sample and its reference; the angle is nearly always small and serves as an error signal. | pll, atan2, phase detector, carrier recovery, small angle
@@ -332,4 +333,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - zeros-at-the-end-of-a-number | Take the zeros at the end of a whole number off and count them. | trailing zeros, modular inverse, divisible, rotate, shortest
 - zeros-behind-the-last-digit-of-a-text | Write a number of 16 digits as text without the zeros at its end. | float to string, itoa, swar, decimal, bcd
 
-Pages in other lists that use a technique of this lens: 337. The lines of ../../index/cpu-microopt.md name them.
+Pages in other lists that use a technique of this lens: 340. The lines of ../../index/cpu-microopt.md name them.

@@ -1,4 +1,4 @@
-# Problems: platform (20)
+# Problems: platform (19)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -6,7 +6,6 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - error-landing-set-up-for-each-block | Small blocks of work can meet a rare fatal error that ends them from deep inside. | exception, longjmp, trap, unwind
 - four-small-colours-in-generated-code | Generated code spreads four colours of 4 bits each over the four bytes of a register. | pdep, nibble, expand, unpack
 - hash-of-bytes-on-a-64-bit-machine | Compute a fast hash of a block of bytes on a processor with 64-bit registers. | xxhash, multiply, hash function
-- kernel-for-this-processor | Call the kernel that fits the instructions of the processor the program runs on. | cpuid, function pointer, runtime dispatch, cpu feature
 - larger-of-two-with-missing-values | The larger of two floats, pair by pair, where NaN stands for a missing value and the other number is wanted. | fmax
 - memory-shared-by-two-programs | Make a block of memory that two programs can map, use it and drop it. | shared memory, mmap, memfd, shm
 - number-of-the-parent-process | Find the number of the process that started this one, on Windows. | toolhelp, getppid, ntquery, system call
@@ -23,4 +22,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wide-result-of-a-helper | A helper returns a value of 16 bytes to generated code. | calling convention, xmm, abi
 - written-lines-pushed-out-of-the-cache | Bring a range of memory that was just written out of the caches, so that a device that does not look into them sees it. | cache flush, clwb, clflush, dma, coherence
 
-Pages in other lists that use a technique of this lens: 36. The lines of ../../index/platform.md name them.
+Pages in other lists that use a technique of this lens: 37. The lines of ../../index/platform.md name them.

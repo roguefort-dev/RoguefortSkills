@@ -13,9 +13,9 @@ Search words: gemv, dot product, matrix vector
 
 ## Go straight to
 
-- size: up to a few thousand rows and columns (16 MB): **C** (`cmsisdsp-020`). Gain over A 1.08-2.2x, B 0.95-1.54x, D 0.90-1.16x.
-- size: matrices of 100 MB or more: **D** (`cmsisdsp-020`). Gain over A 1.70-1.81x, B 1.59-1.76x, C 1.03-1.07x.
-- Anything else: **C** (`cmsisdsp-020`), the best over all measured cases without special needs. Gain over A 1.08-2.2x.
+- size: up to a few thousand rows and columns (16 MB): **C** (`cmsisdsp-020`). Gain over A 1.06-2.2x, B 0.79-1.59x, D 0.91-1.15x. Slower than B in "2048 x 2048 stored by rows" (compiled with AVX-512).
+- size: matrices of 100 MB or more: **D** (`cmsisdsp-020`). Gain over A 1.67-1.83x, B 1.61-1.80x, C 0.99-1.08x.
+- Anything else: **C** (`cmsisdsp-020`), the best over all measured cases without special needs. Gain over A 1.06-2.2x.
 
 ## Notes
 

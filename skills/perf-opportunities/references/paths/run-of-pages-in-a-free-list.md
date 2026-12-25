@@ -30,6 +30,7 @@ Search words: freelist, page allocator, span, best fit
 ## Notes
 
 - See the path `run-of-free-units-in-a-map` if the free pages are kept as bits.
+- See the path `run-of-numbers-in-a-sorted-list` if all free numbers lie in one sorted list.
 - The lists lay in memory. On a disk each list is at least one read.
 - Where enough free runs exist, the limits of D to F were never reached, and all three did what B does.
 - A limit that grows with the request (E and F) does not help a large request that cannot be met: it still reads thousands of lists. Ask first whether a run of that length can exist, or take D.

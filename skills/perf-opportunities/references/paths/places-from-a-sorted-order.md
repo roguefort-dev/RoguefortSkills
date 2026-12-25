@@ -18,4 +18,5 @@ Search words: inverse permutation, rank, scatter, argsort
 ## Notes
 
 - See the path `answers-back-to-the-old-order` if values that were computed in sorted order must go back.
+- See the path `place-of-a-coefficient-in-the-scan` if the order is a fixed scan of a small block.
 - The order must hold every number from 0 to n - 1 once.

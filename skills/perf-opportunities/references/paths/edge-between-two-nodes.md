@@ -27,6 +27,7 @@ Search words: hash table, adjacency
 
 ## Notes
 
+- See the path `neighbours-by-shared-edge` if every edge of a mesh must find its partner in another triangle.
 - Between two nodes there may be several edges: all versions give the first one. A table must not replace it by a later one.
 - The index must be made again when the graph changes.
 - With hundreds of edges for a node an index pays sooner, with fewer searches than edges. The time for sorting in C was not measured.

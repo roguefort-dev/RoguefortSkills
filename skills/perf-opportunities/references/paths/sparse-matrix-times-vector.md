@@ -20,6 +20,7 @@ Search words: spmv, csr
 
 - See the path `symmetric-sparse-matrix-times-vector` if the matrix is symmetric.
 - See the path `sparse-columns-with-equal-rows-times-vector` if neighbouring columns have items in the same rows.
+- See the path `energy-in-overlapping-bands` if the weights of each row lie side by side, as in overlapping bands.
 - The column numbers are trusted. If a matrix comes from a stranger, test them once when it is loaded.
 - With a million rows at random places A, D and E were close together, and C was clearly slower. The runs do not show why.
 - Not exactly the same result: within rounding: D and E add the products of a row in another order.

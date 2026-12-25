@@ -52,7 +52,7 @@ S same
 N If three or more triangles meet at one edge, the versions name different partners.
 N E marks a free slot with a number that no edge may have.
 N The hash maps were timed with a cheap hash. A hash that resists chosen keys, which many libraries take by default, is slower.
-
+X edge-between-two-nodes | if the edge from one node to another is asked for in a graph
 == neighbours-of-listed-cells
 P Read the mean of a cell and its four neighbours in a large grid of floats, for each cell of a list of rows and columns.
 K stencil, sampling, cache miss
@@ -714,7 +714,7 @@ X shortest-digits-of-a-double | the digits and the power of ten are wanted as nu
 X doubles-that-are-mostly-whole-as-text | most numbers are whole, or the same numbers come again and again
 N "Not a number" never reads back as equal. A must stop there on its own.
 N Next to a power of two the gap to the smaller neighbour is only half as wide. There A can need one digit more than B.
-
+X double-with-very-many-digits | if a given number of decimals is wanted, however many
 == digits-of-a-16-digit-number
 M number-kernels-without-the-right-instruction
 P Write the digits of a whole number with exactly 16 digits, without the zeros at the end.
@@ -725,6 +725,7 @@ S same
 > size: any | ^digits of a 16-digit number
 X shortest-text-of-a-double | if the shortest digits of a double must be found first
 N The number must not be zero, and it must have 16 digits, or B writes zeros in front.
+X point-inside-a-row-of-digits | if a point goes in front of, among or behind the digits
 == short-strings-out-of-json
 M number-kernels-without-the-right-instruction
 P Decode strings from a JSON text into string objects that hold short texts inside themselves.

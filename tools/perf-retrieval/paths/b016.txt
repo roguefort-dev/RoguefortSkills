@@ -408,6 +408,7 @@ A in-order | if the rows are asked in any order
 > shape: windows of about ten rows, or one entry in a hundred or more present | ^last in (10 rows|\d+ rows, (half|1%) present)
 > shape: large windows, and hardly any entry present | ^last in (1000|100000) rows, 0.01
 X nth-present-entry-before-a-row | if a certain number of present entries must be counted back
+X nearest-good-cell-on-each-side | if the nearest entry is wanted on all four sides in a grid
 == nth-present-entry-before-a-row
 M last-present-entries-before-a-row
 P Find for each row the entry that lies a fixed number of present entries back.

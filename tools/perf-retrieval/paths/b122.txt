@@ -101,21 +101,6 @@ N The whole numbers are taken modulo 2^61 - 1. The sum of all products of a step
 N The versions for floats use fused multiply-add. A compiler keeps the order of additions of floats as it is written, but may change that of whole numbers.
 N The number of blocks must be a multiple of the step; handle the rest one by one.
 
-== product-with-its-own-transpose
-P Add the product of a matrix and its own transpose to a result, of which only the lower half is needed.
-K syrk, triangle, symmetric, gemm, covariance
-S same
-0 `eigen-004` tiles of 4 by 4 results; the strips of 4 rows are copied to a buffer twice, once for each side; tiles on the diagonal go through a small square
-1 `eigen-004` `openblas-017` the same tiles, but the strips are copied once, and both sides read the same buffer
-2 `eigen-004` tiles of 4 by 8 results, with strips of 4 rows for one side and strips of 8 rows for the other
-> size: 16 rows, or 64 rows of 8 numbers | ^(16 rows of \d+|64 rows of 8)$
-> size: 64 rows of 64 numbers or more | ^64 rows of (64|256)$
-> size: 256 rows or more | ^(256|1024) rows of \d+$
-X half-of-a-symmetric-product | the rows are multiplied where they stand, or the entries above the diagonal are read too
-N Only the lower half is written. The upper half keeps its old values, so readers must not use it.
-N One buffer for both sides is right only while both sides want strips of the same width and order.
-N The numbers of rows were multiples of 8. Smaller tiles are needed for the rest of other sizes.
-
 == product-with-its-rounding-error
 P Find the exact rounding error of each product of two 64-bit floats, so that product and error together are exact.
 K fma, fused multiply-add, dot product, two product
@@ -689,25 +674,35 @@ N The factor needs 33 bits, so the shift is done in two parts. Test it for divis
 N The two divisions of A were kept apart on purpose. Compilers usually join them, and A is then the same as B.
 
 == radix-sort-row-numbers
-P Sort row numbers by a 32-bit key.
+P Sort row numbers by a 32-bit or 64-bit key.
 K argsort, radix sort, counting sort, indirect, permutation
 S same
-4 key and row in one 64-bit number, sorted by the library
-0 `tigerbeetle-005` a radix sort of these numbers, four passes of 8 bits; the rows are copied out afterwards
+4 key and row in one record, sorted by the library
+0 `tigerbeetle-005` a radix sort of these records, 8 bits in each pass; the rows are copied out afterwards
 1 `tigerbeetle-005` `clickhouse-013` the same; the last pass writes the row numbers straight to the result
-2 `tigerbeetle-005` three passes of 11 bits; the rows are copied out afterwards
-3 `tigerbeetle-005` `clickhouse-013` three passes of 11 bits, and the last one writes the row numbers to the result
-> size: 5,000 to 200,000 rows | ^n=(5000|200000)$
-> size: about 4 million rows | ^n=4000000$
+5 `tigerbeetle-005` `clickhouse-013` the same, and the first pass reads the keys from their column
+2 `tigerbeetle-005` 11 bits in each pass; the rows are copied out afterwards
+3 `tigerbeetle-005` `clickhouse-013` 11 bits in each pass, and the last one writes the row numbers to the result
+6 `tigerbeetle-005` `clickhouse-013` the same, and the first pass reads the keys from their column
+7 only row numbers are moved, 8 bits in each pass; each pass reads the key of its row from the column, and the result is copied back
+8 the same, but the two lists change places after each pass
+9 `tigerbeetle-005` only row numbers are moved, 11 bits in each pass
+10 `meshopt-081` only row numbers are moved, 8 bits in each pass; before each pass the digit of every key is copied to an array of bytes
+> size: about 1,000 rows | ^1000 rows
+> size: 5,000 to 1 million rows | ^(5000|30000|200000|1000000) rows
+> size: 4 million rows or more | ^(4000000|10000000) rows
+X order-of-float-keys | if the keys are floats
 X one-pass-of-a-byte-sort | if the time of a single pass matters
-X row-numbers-in-key-order | the passes of 8 bits are settled, and it is open what they carry
 X sort-wide-records | whole records are put in order, not only their numbers
 X sort-wide-records-in-place | whole records must be moved within their own array
-N Rows with equal keys stay in their order in all versions; A gets that from the row number in the lower half.
-N B to E need a second array of the same size while they run, and tables of counters for each pass.
-N Signed keys need their top bit turned round first; floats need more.
-N The gain of a last pass that writes the result is small: C and E are never more than a few hundredths faster than B and D.
-N Only keys in no order were measured. If the keys often come sorted, time A as well: a sort of the library can notice that.
+N Rows with equal keys stay in their order in all versions; A gets that from the row number in the record.
+N B to G need two arrays of records while they run, H to J two lists of row numbers, and K one byte more for each row. All but A need tables of counters for each pass.
+N E, F and G lie close together. The first pass that reads the column was ahead in nearly all sizes.
+N In I to K the two lists change places after each pass. Count the passes of your key first, and let the first pass write to the list from which the last one ends in the result; else a copy is needed at the end.
+N Passes of 11 bits need more counters and write to more places at once. That pays while the records fit in the cache; with millions of rows it costs more than the passes it saves.
+N H to K read the column in the order of the rows so far. With millions of rows nearly each read misses the cache.
+N Signed keys need their top bit turned round first.
+N Keys that are sorted already were not measured. If yours often are, time A as well: a sort of the library can notice that.
 
 == random-flags-one-by-one
 P Fill an array with random flags, one byte each, that are 1 with a chance of one half.

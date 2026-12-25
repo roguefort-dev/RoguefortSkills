@@ -1,0 +1,10 @@
+{"versions":["start: a pass for each length","ffmpeg-026: count, first codes, one pass","sort by length, then number (not in a card)","ffmpeg-026 over a list of the used symbols"],"cases":{
+"19 symbols, up to 7 bits, all used":{"unit":"ns","base":{"0":8.372,"1":1.33,"2":7.091,"3":1.879},"native":{"0":9.168,"1":1.298,"2":6.126,"3":1.868}},
+"19 symbols, up to 7 bits, 1 in 10 used":{"unit":"ns","base":{"0":3.688,"1":1.907,"2":0.9493,"3":0.9574},"native":{"0":2.319,"1":1.698,"2":0.8212,"3":0.8716}},
+"288 symbols, up to 15 bits, all used":{"unit":"ns","base":{"0":10.14,"1":0.7449,"2":5.611,"3":1.384},"native":{"0":10.22,"1":0.8944,"2":5.691,"3":1.41}},
+"288 symbols, up to 15 bits, 1 in 10 used":{"unit":"ns","base":{"0":6.202,"1":2.286,"2":0.9458,"3":0.515},"native":{"0":3.556,"1":2.384,"2":0.7962,"3":0.5125}},
+"4096 symbols, up to 15 bits, all used":{"unit":"ns","base":{"0":9.793,"1":1.294,"2":7.076,"3":1.626},"native":{"0":9.03,"1":1.333,"2":7.131,"3":1.678}},
+"4096 symbols, up to 15 bits, 1 in 10 used":{"unit":"ns","base":{"0":5.993,"1":2.323,"2":1.154,"3":0.4945},"native":{"0":3.459,"1":2.433,"2":0.9862,"3":0.4946}},
+"65536 symbols, up to 32 bits, all used":{"unit":"ns","base":{"0":15.97,"1":0.6681,"2":8.638,"3":1.399},"native":{"0":11.93,"1":0.7904,"2":8.624,"3":1.401}},
+"65536 symbols, up to 32 bits, 1 in 10 used":{"unit":"ns","base":{"0":12.27,"1":2.331,"2":1.437,"3":0.497},"native":{"0":6.726,"1":2.426,"2":1.314,"3":0.5003}}
+}}

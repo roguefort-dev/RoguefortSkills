@@ -134,4 +134,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - values-of-all-entries | Read the values of all entries of a table in order, when the table must also tell the owner of each entry. | cache miss, storage layout, indirection, array of structs
 - wide-rows-in-sorted-order | Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches. | parquet, take, external sort
 
-Pages in other lists that use a technique of this lens: 290. The lines of ../../index/memory-layout.md name them.
+Pages in other lists that use a technique of this lens: 292. The lines of ../../index/memory-layout.md name them.

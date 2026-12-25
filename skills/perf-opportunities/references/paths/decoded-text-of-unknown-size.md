@@ -22,4 +22,5 @@ Search words: output size, upper bound, realloc, shrink
 
 ## Notes
 
+- See the path `results-of-uneven-size-to-keep` if many results are built piece by piece and kept.
 - A first guess of 0 never grows by doubling: start with some bytes.

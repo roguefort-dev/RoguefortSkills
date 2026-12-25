@@ -21,4 +21,5 @@ Search words: huffman, canonical, bit reversal, deflate
 
 - See the path `short-codes-turned-around` if the codes exist already.
 - See the path `table-of-a-prefix-code-made-for-each-block` if the look-up table is filled with the codes.
+- See the path `codes-for-symbols-by-their-lengths` if the codes are wanted as they are, not turned around.
 - A list of lengths from outside must be checked first: too many short codes let a counter run over its length.

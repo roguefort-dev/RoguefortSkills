@@ -23,3 +23,4 @@ Search words: bit scan, forward fill, last value, window function
 ## Notes
 
 - See the path `nth-present-entry-before-a-row` if a certain number of present entries must be counted back.
+- See the path `nearest-good-cell-on-each-side` if the nearest entry is wanted on all four sides in a grid.

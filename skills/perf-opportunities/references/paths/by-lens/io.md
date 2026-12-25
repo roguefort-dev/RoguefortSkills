@@ -1,4 +1,4 @@
-# Problems: io (59)
+# Problems: io (60)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -46,6 +46,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - settings-for-another-part-of-the-program | Hand 20 settings to another part of the same program. | configuration, struct, builder, serialize, parameter
 - short-messages-between-two-processes | Send messages of 64 bytes from one side to another one on the same machine. | shared memory, ipc, pipe, unix socket, ring buffer
 - size-of-reads-from-a-disk | Choose the size of a read for a file that is read from start to end from a solid-state disk, past the cache of the system. | direct io, block size, read-ahead, throughput
+- sizes-of-all-files-of-a-cache | At its start a cache needs the name and the size of each of its files. | stat, readdir, manifest, startup, metadata
 - slots-cleaned-before-the-next-use | The slots of a pool are used by one user after the other; the pages of a slot must be empty again before the next user gets it. | madvise, decay, dirty pages, lazy cleanup, munmap
 - small-commit-record-behind-its-data | Make a group of blocks and a small record that names them safe on the disk, so that a crash leaves either the old or the new state. | journal, ext4, write-ahead log, atomic commit, barrier
 - small-files-read-whole | Read a whole file, already in the cache of the system, into memory of exactly its size. | fstat, mmap, system call
@@ -62,4 +63,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - writers-and-a-flush-of-memory | Writers fill a limited memory whose contents are written to a slower disk in the background; decide when to write out and when to hold the writers back. | dirty page, throttle, checkpoint, backpressure, buffer pool
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already. | dirty flag, change detection, redundant, emulation
 
-Pages in other lists that use a technique of this lens: 62. The lines of ../../index/io.md name them.
+Pages in other lists that use a technique of this lens: 61. The lines of ../../index/io.md name them.

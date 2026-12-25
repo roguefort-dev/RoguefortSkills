@@ -401,7 +401,7 @@ A hint | if an item without its flag makes the result wrong
 > shape: every range covers at least half of thousands of items | ^(3000|100000) items, 2000 of a half to all
 X how-often-each-position-is-covered | the number of ranges over each position is wanted
 N With a sweep, no flag can be read before all ranges are known.
-
+X classes-of-bytes-from-ranges | if items covered by the same ranges must be found as one class
 == marks-on-rows-with-equal-keys
 P Mark all stored rows whose key occurs in a probe, then list the rows without a mark.
 K anti-join, outer join, hash join
@@ -580,13 +580,16 @@ S within rounding
 9 `opus-089` 32 or 64 results stay in registers over 128 columns, then the next rows; then the next 128 columns
 10 `opus-089` `cmsisdsp-025` `pcsx2-262` the same; the last rows go under a mask, read from a table of ones and zeros with a sliding start
 11 `opus-089` `cmsisdsp-025` `pcsx2-262` 16 results over all columns; the last rows go under a mask
-> size: up to about 64 rows, a multiple of 8 | ^(8|32|64) x \d+ stored by columns$
-> size: up to about 64 rows, not a multiple of 8 | ^(37|63) x \d+ stored by columns$
-> size: hundreds of rows or more | ^(256|2000|2048|4096|4000) x \d+ stored by columns$
+> shape: up to about 64 rows, a multiple of 8 | ^(8|32|64) x \d+ stored by columns$
+> shape: up to about 64 rows, not a multiple of 8 | ^(37|63) x \d+ stored by columns$
+> shape: hundreds of rows or more, one column | ^\d{4,} x 1 stored by columns$
+> shape: hundreds of rows or more, several columns; size: a matrix of up to 1 MB, or more than about 4,000 rows | ^(256 x 256|1024 x (8|64|300)|16384 x (8|64|300)) stored by columns$
+> shape: hundreds to about 4,000 rows, many columns; size: a matrix of 2 MB or more | ^(256 x 2048|1024 x 1000|2000 x \d+|2048 x \d+|4096 x \d+|4000 x \d+) stored by columns$
 X matrix-by-one-vector | if the matrix is stored by rows
 X output-with-gaps | the items of the output lie a fixed step apart in memory
 N Without masked loads the mask is a copy through a small buffer, and it brings nothing.
-N D and E go from column to column. If the number of rows is a power of two such as 2,048, all columns fall into the same few places of the cache, and D takes two to four times as long as with 2,000 rows. A few unused rows at the end of each column avoid this.
+N D and E go from column to column. If the number of rows is a power of two such as 1,024 or 2,048, all columns fall into the same few places of the cache, and D takes several times as long as with 2,000 rows. A few unused rows at the end of each column avoid this.
+N With a single column A and B run the same steps.
 
 == median-of-the-last-samples
 P Give the median of the last n samples after each new sample.

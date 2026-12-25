@@ -1,4 +1,4 @@
-# Problems: laziness (51)
+# Problems: laziness (53)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -22,6 +22,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - functions-checked-now-and-built-later | Load a program text with many functions and translate those that are called. | lazy compilation, lazy initialization
 - index-or-scan-for-a-small-part | Find the nearest vectors to a query in a part of a collection, when the parts have very different sizes. | brute force, ivf, knn
 - keep-the-last-rows | Keep the last n rows of a stream of batches, where each row must be converted. | ring buffer
+- kernel-for-this-processor | Call the version of a function or kernel that suits the processor the program runs on. | cpuid, function pointer, runtime dispatch, ifunc
 - last-matching-rows | Find the last few rows that pass a test. | zone map, late materialization
 - last-matching-rows-stored-as-differences | Find the last few rows that pass a test, in a column that stores each value as the difference to the one before. | delta, checkpoint, scan
 - lookups-rebuilt-between-passes | Run many passes over a list; each pass asks one or both of two lookups (uses of a value, entries of a block), and some passes change the list. | dirty flag, invalidation, use list
@@ -52,6 +53,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - voices-that-fade-after-their-release | Voices that were released fade out, and all places of the pool are worked out and added for every block. | polyphony, silence, active list, swap remove, envelope
 - waiting-requests-that-are-cancelled | Take cancelled requests out of a queue and hand out the rest in order. | lazy deletion, tombstone, intrusive, linked list, semaphore
 - weighted-sums-over-a-window-that-is-often-silent | Some weighted sums over the last W samples follow each new sample by its difference to the oldest one, also while the whole window is silent. | silence, running sum, sliding window, drift, audio
+- words-that-end-in-a-zero | Cut words and numbers out of a text in a buffer, each for a function that wants a zero byte at its end. | tokenizer, null-terminated, c string, in-situ parsing, csv
 - work-memory-filled-in-several-passes | Fill a large work area in one or more passes, as the hash of a password does, and leave no secret in it. | argon2, memory hard, page fault, huge page, zeroing
 
-Pages in other lists that use a technique of this lens: 193. The lines of ../../index/laziness.md name them.
+Pages in other lists that use a technique of this lens: 191. The lines of ../../index/laziness.md name them.

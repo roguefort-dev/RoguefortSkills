@@ -33,7 +33,7 @@ Search words: splice, sendfile, zero-copy, proxy, relay
 
 ## Notes
 
-- See the path `message-in-pieces` if the data lies in memory in several pieces.
+- See the path `send-a-reply-of-many-pieces` if the data lies in memory in several pieces.
 - See the path `file-sent-over-a-connection` if the source is a whole file.
 - This is a counted model with assumed costs for a call, a copied KB and a moved page: measure them on your system.
 - What waits in the writer's buffer must be sent before data goes past it.

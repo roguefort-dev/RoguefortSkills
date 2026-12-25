@@ -1,0 +1,16 @@
+{"versions":["start: search outward from each bad cell","ffmpeg-014: a sweep for each direction","two sweeps, left and top carried along (not in a card)"],"cases":{
+"40 x 30 cells, 1% single cells bad":{"unit":"ns","base":{"0":1.662,"1":3.216,"2":2.329},"native":{"0":1.68,"1":3.242,"2":2.484}},
+"40 x 30 cells, 30% single cells bad":{"unit":"ns","base":{"0":6.066,"1":10.16,"2":7.031},"native":{"0":6.045,"1":10.43,"2":6.948}},
+"40 x 30 cells, runs of 60 cells bad":{"unit":"ns","base":{"0":5.05,"1":4.204,"2":3.217},"native":{"0":5.317,"1":4.151,"2":3.262}},
+"40 x 30 cells, a band of rows bad":{"unit":"ns","base":{"0":7.331,"1":4.467,"2":3.53},"native":{"0":7.281,"1":4.439,"2":3.554}},
+"40 x 30 cells, all but 1 in 2,000 cells bad":{"unit":"ns","base":{"0":32.6,"1":8.153,"2":6.833},"native":{"0":34.45,"1":8.177,"2":6.775}},
+"240 x 135 cells, 1% single cells bad":{"unit":"ns","base":{"0":1.597,"1":3.294,"2":2.333},"native":{"0":1.589,"1":3.201,"2":2.36}},
+"240 x 135 cells, 30% single cells bad":{"unit":"ns","base":{"0":5.873,"1":9.864,"2":6.846},"native":{"0":5.741,"1":10.39,"2":6.696}},
+"240 x 135 cells, runs of 60 cells bad":{"unit":"ns","base":{"0":6.892,"1":4.133,"2":3.15},"native":{"0":6.423,"1":4.085,"2":3.193}},
+"240 x 135 cells, a band of rows bad":{"unit":"ns","base":{"0":26.9,"1":4.449,"2":3.584},"native":{"0":23.14,"1":4.392,"2":3.492}},
+"240 x 135 cells, all but 1 in 2,000 cells bad":{"unit":"ns","base":{"0":135.1,"1":8.219,"2":6.875},"native":{"0":143.1,"1":8.218,"2":6.858}},
+"1024 x 1024 cells, 1% single cells bad":{"unit":"ns","base":{"0":1.773,"1":4.676,"2":2.583},"native":{"0":1.737,"1":4.237,"2":2.624}},
+"1024 x 1024 cells, 30% single cells bad":{"unit":"ns","base":{"0":6.173,"1":10,"2":7.258},"native":{"0":5.784,"1":10.37,"2":6.77}},
+"1024 x 1024 cells, runs of 60 cells bad":{"unit":"ns","base":{"0":6.907,"1":5.365,"2":3.381},"native":{"0":6.946,"1":5.069,"2":3.279}},
+"1024 x 1024 cells, a band of rows bad":{"unit":"ns","base":{"0":12.68,"1":4.004,"2":2.45},"native":{"0":11.31,"1":4.112,"2":2.494}}
+}}

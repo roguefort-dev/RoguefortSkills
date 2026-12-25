@@ -418,7 +418,7 @@ X symmetric-sparse-matrix-times-vector | if the matrix is symmetric
 X sparse-columns-with-equal-rows-times-vector | if neighbouring columns have items in the same rows
 N The column numbers are trusted. If a matrix comes from a stranger, test them once when it is loaded.
 N With a million rows at random places A, D and E were close together, and C was clearly slower. The runs do not show why.
-
+X energy-in-overlapping-bands | if the weights of each row lie side by side, as in overlapping bands
 == symmetric-sparse-matrix-times-vector
 M sparse-matrix-times-vector
 P Multiply a symmetric sparse matrix by a vector, often and with the same matrix.
@@ -642,6 +642,7 @@ N B has room for 32 levels in its array, C for 31 in a 32-bit number. Test the d
 N D needs two lists as long as the most pieces of a level. If the search can end at the first piece it finds, take B or C.
 N C works because every step is an exact half. For uneven cuts take B.
 X sum-over-a-tree-that-may-be-deep | if the depth has no small limit
+X large-read-with-bad-places | if the test is a read that fails on bad sectors
 == stack-of-rare-values
 P Walk through a tree and keep a value of 40 bytes for those open levels that need one.
 K sentinel, null object, default, override, exception list

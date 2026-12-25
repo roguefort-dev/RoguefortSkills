@@ -202,7 +202,8 @@ N If numbers can be out of these limits, test for that first and send them to th
 X decimal-text-of-a-number | if whole numbers are written
 X zeros-behind-the-last-digit-of-a-text | the 16 digits stand there already and only the zeros at the end must go
 N All versions write a small negative number that is rounded to zero as "0", without its sign.
-
+X double-with-very-many-digits | if more decimals are wanted, up to thousands
+X point-inside-a-row-of-digits | if 16 digits and the place of the point are known already
 == text-order-of-a-language
 P Compare or sort texts by the rules of a language: letters first, then accents, then upper and lower case.
 K collation, sort key, unicode, ascii, icu
