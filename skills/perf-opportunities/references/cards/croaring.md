@@ -137,12 +137,13 @@ Watch out: Lazy counts hide a full block. Decide whether counting during the uni
 Seen in CRoaring: 9e29a896a5 2016-11-09 Unions that fill a bitmap container turn it into a single full run, in the normal and the lazy version. • 1358757457 2026-09-17 Later found that a macro ordering error had compiled both shortcuts out of the single-file build, and added a test that a full union collapses. • Also seen in HarfBuzz (harfbuzz-094): a0c2366075 2016-03-01 Left the loop over the axes at the first zero factor. • e69b3c4159 2025-05-22 Skipped the multiplication and the read of the delta for a zero scalar, 15% in an advance benchmark according to the message.
 
 ### croaring-026 — Ask "is it empty" with a cheaper test than counting
-Lens: laziness · Source: CRoaring
+Lens: laziness · Source: CRoaring · Also: DPDK
 Principle: After an operation that may leave nothing behind, test for emptiness directly. A structure that stores runs or words can answer this from its first element, while the exact size needs a full sum.
 Why it is faster: A full count reads the whole structure. The emptiness test usually ends at the first word or is one field read, so hot paths such as single removals stop scaling with the block size.
 Applies elsewhere: Web / backend: Use `LIMIT 1` or `size > 0` on a cached field instead of loading a list to test its length. • Native / systems: Older linked lists compute size by walking; call `empty()` instead. • Audio / DSP / graphics: Test whether an event queue has a head element instead of counting events. • Embedded: Compare the head and tail indices of a ring buffer rather than computing its fill level under a lock.
-Watch out: This relies on the invariant that empty runs or tombstones are never stored. If they can be, the shortcut lies.
-Seen in CRoaring: fd520e1d60 2025-03-14 Removing a value now asks for a non-zero cardinality, which is less work for bitmaps and runs than the full count. • 328d264eb7 2025-06-09 The same replacement in other places.
+Watch out: This relies on the invariant that empty runs or tombstones are never stored. If they can be, the shortcut lies. For a ring, comparing both positions also leaves out the line that holds mask and capacity.
+Seen in CRoaring: fd520e1d60 2025-03-14 Removing a value now asks for a non-zero cardinality, which is less work for bitmaps and runs than the full count. • 328d264eb7 2025-06-09 The same replacement in other places. • Also seen in DPDK (dpdk-031): 4b7284a71f 2020-05-19 Changed the empty test of the ring to compare the tails of producer and consumer. The message says this lowers the number of possible cache misses from 3 to 2 in theory because the mask is no longer read.
+Where it doesn't help: if one thread asks many queues again and again, and every sender can be changed: use `tokio-004` (Keep an occupancy bitmap so searches skip empty candidates); one bit for each queue that holds items ran 1.32-30.4x faster than comparing both positions of each queue
 
 ### croaring-028 — Drop shared blocks directly instead of making them private first
 Lens: laziness · Source: CRoaring
@@ -233,12 +234,12 @@ Seen in CRoaring: edc6fe04a2 2017-09-07 The skewed list intersection processes t
 Where it doesn't help: in a native build where the compiler turns the lanes into gather loads: it ran at 0.43-1.02x of a single search without branches • when the array holds pointers to items that are out of the cache: two searches one after the other ran 1.09-1.56x faster
 
 ### croaring-045 — Collect a batch of pointers first, then load the targets
-Lens: cpu-microopt · Source: CRoaring
+Lens: cpu-microopt · Source: CRoaring · Also: DPDK
 Principle: When a walk over an index alternates with reads of the blocks it points to, gather a small batch of references first and then visit the blocks in a second loop. The walk must not depend on the contents of the blocks.
 Why it is faster: In the mixed loop, a miss on a block delays the next tree step, because the CPU window fills with dependent work. In the second loop the addresses are all known, so the out-of-order core has many misses in flight at once.
 Applies elsewhere: Web / backend: Collect keys first and fetch the rows with one multi-get. • Native / systems: Hash join probes and graph traversals: gather addresses, prefetch, then process. • Audio / DSP / graphics: Cull to a list of visible ids first, then read their transforms. • Embedded: Queue several external-memory reads by DMA before using the results.
-Watch out: The batch must be small enough for the misses to stay within the hardware's limit, and the scratch array should not be cleared per batch.
-Seen in CRoaring: 9b672088c9 2026-10-29 The 64-bit size computation reads containers in batches of 64 leaves. The code comment says this lets their cache misses overlap instead of each one waiting behind the tree walk.
+Watch out: The batch must be small enough for the misses to stay within the hardware's limit, and the scratch array should not be cleared per batch. For deferred copies note source, target and length, copy large pieces at once, and tell the other side only after the second loop.
+Seen in CRoaring: 9b672088c9 2026-10-29 The 64-bit size computation reads containers in batches of 64 leaves. The code comment says this lets their cache misses overlap instead of each one waiting behind the tree walk. • Also seen in DPDK (dpdk-035): e5c494a7a2 2017-09-08 The virtual network queue collects copies of up to 256 bytes per burst. The message reports great gains for small packets and unchanged speed for big ones. • c89e52d9c8 2018-05-29 Keeping the list length in the queue itself, instead of copying it to the stack and back for each packet, gained another 3%.
 Where it doesn't help: when finding the next reference is cheap: visiting each block at once ran 1.20-2.94x faster • for blocks beyond the caches behind a costly cursor: it gained 2x, but requesting the blocks 8 places ahead gained 3x
 
 ### croaring-049 — Find the k-th set bit by halving the word with population counts

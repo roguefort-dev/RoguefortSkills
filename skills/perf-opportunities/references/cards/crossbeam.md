@@ -49,6 +49,7 @@ Why it is faster: For small items batching spreads the cost of the shared queue.
 Applies elsewhere: Web / backend: Log batching: flush by count or by bytes, whichever comes first. • Native / systems: Epoch or RCU reclamation, remote-free lists in allocators, write-behind caches. • Audio / DSP / graphics: Release replaced sample banks at once, and small events in batches, always off the audio thread. • Embedded: Return large DMA buffers to the pool directly.
 Watch out: If all items are large, the batching effect is gone; choose the threshold above the usual node size.
 Seen in crossbeam: 30d63521 2017-11-05 The first version of the deque crate flushes the thread-local garbage when a replaced buffer reaches a threshold of 1 KiB.
+Where it doesn't help: readers do 5 us of other work in each batch: one number for 32 removed items gained nothing over one for each, 0.98-1.00x
 
 ### crossbeam-018 — Do not issue a second full fence when a neighbouring step has just executed one
 Lens: cpu-microopt · Source: crossbeam

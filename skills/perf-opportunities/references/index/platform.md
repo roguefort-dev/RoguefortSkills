@@ -1,4 +1,4 @@
-# Lens: platform (127 techniques)
+# Lens: platform (128 techniques)
 
 OS- and hardware-specific features, per-platform paths, power and mobile constraints.
 
@@ -24,6 +24,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dolphin-202 | Use bitfield and combined-logic instructions | Modern ISAs have single instructions for patterns that otherwise take three or four: and-not, bitfield extract/insert, logical ops with encoded immediates, scaled LEA for shift-and-add. [path: and-not-in-generated-code, four-small-colours-in-generated-code]
 - dolphin-249 | Choose code paths by measured speed, not only by whether a feature exists | "The CPU supports instruction X" doesn't mean X is fast. (also: VOLK, FFmpeg, xxHash, dav1d, x264, libjpeg-turbo, BoringSSL)
 - dolphin-300 | Coalesce adjacent OS mappings into one call | Each mmap or MapViewOfFile call has a fixed kernel cost, and that cost is large on some OSes.
+- dpdk-150 | Register memory with a device in whole large pages | When giving a device access to a memory pool, round the start down and the end up to the boundary of the large pages that back it.
 - dragonfly-118 | Allocate task stacks from small pages and only as large as needed | The system gives physical memory page by page at the first touch.
 - duckstation-044 | Raise OS timer resolution for sleep-based pacing | On Windows the default timer granularity is about 15.6 ms, so `Sleep(1)` can oversleep by a whole frame. [path: sleep-of-one-millisecond]
 - duckstation-084 | Pace frames against absolute deadlines with precise sleeps | "Sleep for the remaining time" accumulates drift, and default OS sleeps round up to whole milliseconds.
@@ -52,10 +53,10 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - git-168 | Let a watcher name what changed | Instead of asking for each file whether it changed, ask a service that has been listening to the events of the file system since a given point. [path: many-files-checked-for-changes]
 - hashbrown-057 | Choose the word size by what the machine computes natively, not by pointer width | Word-parallel code should use the widest integer the target handles in single instructions.
 - hashbrown-058 | Convert byte order at the last step where it matters | Operations that treat all bytes alike give the same result in any byte order. [path: lookup-in-a-table-with-high-byte-first]
-- highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written. (also: OpenBLAS)
+- highway-109 | Wait for a cache-line write with a monitor instruction rather than spinning | Recent CPUs let user code arm a monitor on an address and sleep lightly until the line is written. (also: OpenBLAS, DPDK)
 - highway-111 | Do the work in a register and store it plainly when the memory form of an instruction is slow | An instruction that combines computation with a partial or irregular store may be implemented in microcode on some CPUs. (also: simdutf)
 - highway-112 | Choose the variant with the weaker guarantee if your data does not need the stronger one | Library and portable instruction sets define strict results for NaN, negative zero or out-of-range input. [path: larger-of-two-with-missing-values]
-- highway-114 | Use the widest vector unit only if the work is large enough to pay for switching it on | Some CPUs power up wide units on demand and run at reduced throughput for a while. (also: OpenCV)
+- highway-114 | Use the widest vector unit only if the work is large enough to pay for switching it on | Some CPUs power up wide units on demand and run at reduced throughput for a while. (also: OpenCV, DPDK)
 - jemalloc-115 | Use the lightest native lock primitive on each OS | Platform lock types differ widely in size and cost. (also: Tokio) [path: state-used-by-one-thread]
 - jemalloc-117 | Match atomics to what the platform does natively | Provide atomics through the best backend each toolchain offers (inline assembly, C11 atomics, compiler builtins), know the ISA's implicit semantics, and keep hot atomics word-sized on platforms where wider…
 - jpegturbo-088 | Compare emulated SIMD with plain code and disable the kernels that lose | Compatibility layers map intrinsics of one architecture to another.

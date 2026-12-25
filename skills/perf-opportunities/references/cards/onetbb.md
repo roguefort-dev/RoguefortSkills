@@ -123,12 +123,13 @@ Watch out: The modulo has a small bias for large n. The high-water mark never sh
 Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbb/arena.cpp: the victim index skips the thief's own slot this way, my_limit records the high-water mark of occupied slots, and the victim's pool is tested before locking.
 
 ### onetbb-022 — Draw a geometric random level with one random number and a bit scan
-Lens: cpu-microopt · Source: oneTBB · Also: Valkey
+Lens: cpu-microopt · Source: oneTBB · Also: Valkey, DPDK
 Principle: A skip list needs levels where each next level is half as likely. Rather than tossing a coin per level, take one uniform random integer and use the position of its highest set bit. This works wherever a geometric distribution with ratio one half is needed.
 Why it is faster: The loop needs on average two random numbers and ends with an unpredictable branch. The bit scan is one instruction with fixed latency and one draw. The random state can be kept per thread, so inserts share nothing here.
 Applies elsewhere: Web / backend: Exponential retry jitter or sampling traces at 1, 1/2, 1/4 rates. • Native / systems: Skip lists, treaps, probabilistic counters. • Audio / DSP / graphics: Voss-style pink noise, where the row to update has a geometric distribution. • Embedded: Sampling log levels without floating point.
-Watch out: Use the high-quality bits of the generator. The +1 keeps the bit scan away from zero, which has no highest bit. If each further level has a chance of 1 in 4, halve the count of leading zeros and round down.
-Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/detail/_concurrent_skip_list.h, concurrent_geometric_level_generator: max_level - log2(random + 1) - 1 with a per-thread engine. • f71cccc7 2026-02-24 Moved the engine into the same per-thread record as the size counter. • Also seen in Valkey (valkey-057): d21d529851 2025-09-22 Skip list inserts take the level from one 64-bit random number with a count-leading-zeros instruction. The skip list was replaced by a tree in 2026.
+Watch out: Use the high-quality bits of the generator. The +1 keeps the bit scan away from zero, which has no highest bit. If each further level has a chance of 1 in 4, halve the count of leading zeros and round down. As a store for timers the skip list itself was slower than a heap with known places at 100, 10,000 and a million entries.
+Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/detail/_concurrent_skip_list.h, concurrent_geometric_level_generator: max_level - log2(random + 1) - 1 with a per-thread engine. • f71cccc7 2026-02-24 Moved the engine into the same per-thread record as the size counter. • Also seen in Valkey (valkey-057): d21d529851 2025-09-22 Skip list inserts take the level from one 64-bit random number with a count-leading-zeros instruction. The skip list was replaced by a tree in 2026. • Also seen in DPDK (dpdk-009): 9b15ba895b 2013-09-18 Replaced the sorted list of timers per core by a skip list. The level comes from the lowest set bit of a pseudo-random number with a probability of 1/4 per level, and is limited to one more than the highest level in use.
+Where it doesn't help: the skip list only keeps timers in order: use `netty-016` (Indexed heaps and eager removal for cancellable scheduled tasks); a heap with known places was 1.33-9.08x faster
 
 ### onetbb-025 — Keep wait queues in one global table, hashed by address
 Lens: memory-layout · Source: oneTBB · Also: CPython
@@ -299,12 +300,12 @@ Watch out: A helper may pick up unrelated tasks if the work is not isolated, whi
 Seen in oneTBB: bf1f2ab6 2021-06-02 Added collaborative_call_once: the state word holds the runner pointer and a reference count in its low bits, and late threads join the runner's arena to take part in its tasks.
 
 ### onetbb-064 — Park items that arrive out of order instead of blocking a thread
-Lens: scheduling · Source: oneTBB
+Lens: scheduling · Source: oneTBB · Also: DPDK
 Principle: An ordered stage may only process item number k after item k - 1. If a worker arrives with a later item, it stores the item in a small ring indexed by sequence number and goes to do other work. Whoever finishes the current item takes the next one from the ring and continues.
 Why it is faster: No thread ever waits for its turn, so cores stay busy with the parallel stages. The ring gives constant-time access by number. The number of items in flight is limited by tokens, which bounds the ring and keeps the working set in cache.
 Applies elsewhere: Web / backend: Reassemble responses of parallel fetches into an ordered stream. • Native / systems: Parallel compression with ordered output, log merging. • Audio / DSP / graphics: Video encoding where frames finish out of order but must be written in order. • Embedded: Reordering packets from several radio slots.
 Watch out: The ring must be at least as large as the token limit, or two items share an entry. Cancelled items need to pass through the stage too, or everything behind them stays parked.
-Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbb/parallel_pipeline.cpp: input_buffer::try_put_token stores a task by token number in a power-of-two array, and the finishing task spawns the parked successor. Tokens limit the items in flight.
+Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. src/tbb/parallel_pipeline.cpp: input_buffer::try_put_token stores a task by token number in a power-of-two array, and the finishing task spawns the parked successor. Tokens limit the items in flight. • Also seen in DPDK (dpdk-016): b70b56032b 2015-02-18 Library for restoring the packet order after parallel processing. The place follows from the difference between the sequence number and the lowest open one. If a number lies just beyond the window, gaps are given up and the window moves on. • abaa473297 2023-04-17 Rearranged fields save one cache line of padding in this structure.
 
 ### onetbb-065 — Take several items at a time from a source only one task can read
 Lens: scheduling · Source: oneTBB · Also: Apache Arrow

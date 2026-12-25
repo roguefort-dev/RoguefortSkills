@@ -1,4 +1,4 @@
-# Lens: scheduling (237 techniques)
+# Lens: scheduling (239 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -48,6 +48,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dav1d-083 | Size pipeline depth with the square root of the thread count | If two forms of parallelism multiply (items in flight times workers per item), giving each about the square root of the thread count keeps all threads busy. [path: pieces-of-several-pictures-at-once]
 - dav1d-084 | Enable look-ahead buffering only if the feature that needs it is active | Holding back an item until the next one arrives is sometimes necessary to decide which to output.
 - dotnet-242 | Keep timers that are due soon apart from the others | Hold two unsorted lists: one with timers due before a threshold in the near future and one with all others. [path: entries-with-own-lifetimes]
+- dpdk-130 | Visit waiting stages in dependency order so that merging stages get full batches | Number the stages of a processing graph so that each stage comes after its inputs.
+- dpdk-132 | Adjust each polling interval until a call finds the wanted amount of work | Let every polling job report how much it found.
 - dragonfly-094 | Run queued work early if it shares nothing with the work before it | A queue in strict order lets one slow or waiting item stop all others.
 - dragonfly-095 | Return a pooled object before you start to wait | End the use of a scarce object as soon as its work is done.
 - dragonfly-097 | Use a fence of bytes instead of waiting for an empty queue | Count all bytes that were ever queued and all bytes that were ever written.
@@ -149,7 +151,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - memcached-108 | Spread periodic scans over time and sleep until the earliest deadline | Walk a large table in slices with sleeps between them, rather than in one burst.
 - memcached-109 | Give background retries a total time budget with a per-item cap | Bound how long a background phase waits overall, then cap the wait for each item, so it neither gives up too early (losing work) nor falls hopelessly behind.
 - mesa-128 | End a repeated round at the step that changed something last | A sequence of steps is repeated until a full round changes nothing. [path: passes-repeated-until-nothing-changes]
-- mesa-140 | Measure a periodic flush from the last one, whoever caused it | If work must be flushed at least every k steps, count the steps since the last flush of any kind. [path: flush-at-least-every-few-steps]
+- mesa-140 | Measure a periodic flush from the last one, whoever caused it | If work must be flushed at least every k steps, count the steps since the last flush of any kind. (also: DPDK) [path: flush-at-least-every-few-steps]
 - mesa-142 | Use measurements of the previous run to choose the method | If the best method depends on something known only after the work, store a measured value under a key of the task and use it for the next, similar task. [path: tiles-or-direct-drawing]
 - mimalloc-060 | Reclaim shared work only when it fits the thread that found it | When a thread touches an orphaned resource it could adopt it.
 - mold-082 | Traverse graphs with work stealing, and recurse a few levels before creating a task | For parallel reachability, do not synchronise after every frontier.
@@ -170,7 +172,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - onetbb-060 | Split a range in proportion to the workers on each side | Halving a range gives a power-of-two number of pieces, which is uneven when the number of workers is not a power of two.
 - onetbb-061 | Let idle workers linger briefly before they go to sleep | Parallel sections often follow each other within a short time.
 - onetbb-063 | Let threads that wait for a one-time initialisation join its work | When one thread runs an expensive one-time computation that is itself parallel, others that need the result should not just block. [path: shared-set-up-of-late-workers]
-- onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1. [path: blocks-coded-by-threads-written-in-order, parts-written-as-they-finish, restore-block-order, results-that-finish-out-of-order]
+- onetbb-064 | Park items that arrive out of order instead of blocking a thread | An ordered stage may only process item number k after item k - 1. (also: DPDK) [path: blocks-coded-by-threads-written-in-order, parts-written-as-they-finish, restore-block-order, results-that-finish-out-of-order]
 - onetbb-065 | Take several items at a time from a source only one task can read | An input iterator or generator can be advanced by one task only. (also: Apache Arrow)
 - openblas-076 | Prepare the next serial step while others finish the current one | In a loop of "serial step, then parallel update", the next serial step needs only a small part of the update.
 - openblas-078 | Split the work in two dimensions so that the pieces are nearly square | For a two-dimensional job, arrange the threads as a grid. [path: threads-on-a-wide-or-square-product]
@@ -213,7 +215,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - tokio-008 | Private per-worker queues plus one shared injection queue, with an atomic length in front of its lock | Give each worker a private run queue for work it creates, and send work from outside the pool to a single shared queue that any free worker drains. (also: HAProxy, Go) [path: tasks-that-make-tasks]
 - tokio-009 | Same-thread submissions skip synchronization | If the code scheduling work is already running on the thread that owns the target queue, push to an unsynchronized local structure.
 - tokio-011 | Steal half of the victim's queue in one claim, and run one stolen task immediately | An idle worker should take a batch (half of what the victim has), not one item. (also: crossbeam, Git) [path: partners-for-differences-in-a-window, partners-that-wake-each-other, tasks-that-make-tasks]
-- tokio-012 | Spill and refill in batches: one lock per half-queue, and spill the newest half | When a bounded local queue overflows, move half of it to the shared queue in one locked operation.
+- tokio-012 | Spill and refill in batches: one lock per half-queue, and spill the newest half | When a bounded local queue overflows, move half of it to the shared queue in one locked operation. (also: DPDK)
 - tokio-013 | Check the shared queue first every N ticks, with N tuned from measured task cost | Prefer cheap local work, but every Nth scheduling tick look at the shared queue first.
 - tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d, Rayon) [path: submit-tasks-to-sleeping-workers]
 - tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon, crossbeam, Bun) [path: short-job-for-a-waiting-team, submit-tasks-to-sleeping-workers]

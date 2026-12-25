@@ -659,12 +659,12 @@ Watch out: —
 Seen in Mesen2: A Linux workaround for blank SDL output set `LIBGL_ALWAYS_INDIRECT=true` and relaunched the process. It was removed because "it causes it to have much higher CPU usage than normal". Users were pointed to the new software renderer option instead. 1d7285d5 2023-12 “Linux: Remove LIBGL_ALWAYS_INDIRECT patch…”
 
 ### mesen2-123 — Cache "is this hook overridden?" as a plain flag
-Lens: branching-fast-paths · Source: Mesen2
+Lens: branching-fast-paths · Source: Mesen2 · Also: DPDK
 Principle: A virtual hook that most subclasses leave empty still costs an indirect call on every invocation. Have each subclass declare once, at setup, whether it uses the hook, and store the answer in a bool. The hot path tests the bool and makes the virtual call only when it is set.
 Why it is faster: —
 Applies elsewhere: plugin systems that record which callbacks a plugin implements, middleware chains that skip handlers with no-op `onRequest`, game-engine components with an `wantsUpdate` flag.
-Watch out: —
-Seen in Mesen2: NES mappers gained `EnableCpuClockHook()`, `EnableCustomVramRead()` and `EnableVramAddressHook()`. `BaseMapper::Initialize` caches them into `_hasCpuClockHook` and related fields, and only the few mappers that need a hook return true. PPU VRAM reads now take the inline default unless a mapper opted in: `if(!_hasCustomReadVram) { value = InternalReadVram(addr); } else { value = MapperReadVram(addr, type); }` 4c1579d8 2024-09 “NES: Small performance improvements”
+Watch out: The inline default becomes part of the binary interface, so programs built against it must be recompiled if it changes.
+Seen in Mesen2: NES mappers gained `EnableCpuClockHook()`, `EnableCustomVramRead()` and `EnableVramAddressHook()`. `BaseMapper::Initialize` caches them into `_hasCpuClockHook` and related fields, and only the few mappers that need a hook return true. PPU VRAM reads now take the inline default unless a mapper opted in: `if(!_hasCustomReadVram) { value = InternalReadVram(addr); } else { value = MapperReadVram(addr, type); }` 4c1579d8 2024-09 “NES: Small performance improvements” • Also seen in DPDK (dpdk-077): d08dcd28c3 2021-09-15 Attaching security data to a packet always went through a driver function, although some drivers only write one field. With a flag this write is now inline, and the function pointer is used for the others.
 
 ### mesen2-126 — Reselect a specialized function pointer when the mode changes
 Lens: compiler-build · Source: Mesen2 · Also: PPSSPP

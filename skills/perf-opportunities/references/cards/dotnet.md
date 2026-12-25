@@ -219,12 +219,12 @@ Seen in .NET: 29c09d0ebf 2011-05-26 Allocates directly from the shared young are
 Where it doesn't help: if allocation should become faster, not only waste less: it ran at 0.80-1.02x of giving up the rest; its gain is lost space cut from up to 15% to 0.5%
 
 ### dotnet-211 — Ask for a large batch and retry with half the size when it is refused
-Lens: allocation · Source: .NET
+Lens: allocation · Source: .NET · Also: DPDK
 Principle: Reserve many blocks with one call. If the call fails, halve the number and try again until a single block is refused too. Only then report an error.
 Why it is faster: The bulk request keeps the number of system calls low in the normal case. The fallback turns a hard failure in a fragmented address space into a slightly slower success, after at most log2 of the batch size extra calls.
 Applies elsewhere: Web / backend: Shrink a batch insert or page size after a "too large" answer. • Native / systems: Huge pages, contiguous buffers, large reads. • Audio / DSP / graphics: Large texture arrays that fall back to smaller ones. • Embedded: DMA buffers from a fragmented heap.
-Watch out: Remember the size that worked, or each request repeats the failing calls. When memory is really exhausted, this only delays the error.
-Seen in .NET: 7baafaa536 2013-03-15 The mono collector asked for a fixed number of heap blocks at once and gave up when that failed. It now halves the number until one block is left. The message names address space fragmentation as the reason.
+Watch out: Remember the size that worked, or each request repeats the failing calls. When memory is really exhausted, this only delays the error. If a refusal is dear, let the remembered limit only shrink and never try the full size again.
+Seen in .NET: 7baafaa536 2013-03-15 The mono collector asked for a fixed number of heap blocks at once and gave up when that failed. It now halves the number until one block is left. The message names address space fragmentation as the reason. • Also seen in DPDK (dpdk-099): 3a3d0c75b4 2020-01-17 Replaced the retry with the largest available zone when a memory pool is filled. A pool larger than the biggest free area could take several minutes to fail, because each round first grabbed all huge pages and released them again. The new loop halves the size on out-of-memory and stops below the smallest useful piece.
 Where it doesn't help: if the source is broken up into short runs and every request starts again at the full size: it made 249 requests; remembering the size that worked made 133 • when the source has plenty of long runs: it equals one large request, because nothing is refused
 
 ### dotnet-228 — Start at the shard of the current processor and move only for a clear advantage

@@ -1,4 +1,4 @@
-# Lens: networking (204 techniques)
+# Lens: networking (207 techniques)
 
 Sockets, protocol handling, connection reuse, buffering, TLS, kernel network features.
 
@@ -35,6 +35,9 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - curl-152 | Stop waiting for what you don't need, and tell the peer at once | Treat a transfer as complete as soon as all the data you need has arrived.
 - curl-153 | Put fewer bytes on the wire: negotiate compression, drop default junk headers | Offer efficient content and transfer encodings (gzip, brotli, zstd) and decode them.
 - curl-157 | Jitter retry timeouts to avoid synchronized storms | Randomize retry and timeout intervals so requests that started together don't retry together.
+- dpdk-142 | Join small items of the same flow before a stage whose cost is per item | Collect items that belong together for a short time, for instance one burst.
+- dpdk-143 | Split a large item late, with new small headers that point into the shared data | Carry one large buffer through all stages.
+- dpdk-145 | Describe a request of several parts in a side table and use only one queue slot | If a request consists of several pieces, such as header and data, write the list of pieces into a small table.
 - envoy-142 | Open connections before the request needs them | Predict demand and establish upstream connections (and resolve names) ahead of time, so requests find a ready connection instead of waiting for TCP and TLS setup. (also: Bun)
 - envoy-143 | Delete idle per-key connection pools | When connection pools are keyed by attributes that churn (per host, per source address), remove a pool as soon as it has no streams and no connections.
 - envoy-144 | Rebuild load-balancing structures on membership change, not per pick | Everything a load balancer derives from host membership (routing percentages, subset maps, health partitions) should be computed when membership changes, so a pick is just a draw and a lookup. [path: weighted-target-pick]
@@ -120,7 +123,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - memcached-140 | Fail fast on unhealthy or overloaded upstreams | Connect and validate upstreams in the background, mark failing ones bad so queued requests fail immediately, cap each backend's queue depth, and back off retries of flapping backends multiplicatively.
 - memcached-141 | Return from a fan-out as soon as the answer is known | When querying several replicas, return on the first good result, and wait for more only on misses.
 - memcached-142 | Distribute keys with cheap, stable hashing, and co-locate related keys | Use jump consistent hashing by default (no memory, minimal remapping). [path: key-to-server-mapping]
-- memcached-144 | Rate-limit with a lazily refilled, tick-quantized token bucket | Refill on check rather than on a timer: add tokens for the whole ticks elapsed, advance the timestamp by whole ticks only, and clamp. [path: requests-allowed-per-key, requests-allowed-by-several-copies, pace-a-sender]
+- memcached-144 | Rate-limit with a lazily refilled, tick-quantized token bucket | Refill on check rather than on a timer: add tokens for the whole ticks elapsed, advance the timestamp by whole ticks only, and clamp. (also: DPDK) [path: requests-allowed-per-key, requests-allowed-by-several-copies, pace-a-sender]
 - nats-166 | Skip over announced payloads and bulk-copy them | Once a header announces the payload length, jump the parse index to the payload's end instead of visiting each byte, and copy split payloads in one call. (also: FFmpeg, Brotli)
 - nats-168 | Make frame trailers free | Keep a protocol trailer contiguous with the payload, queue it as a separate small iovec, or reserve spare capacity for it, but never copy the payload to add two bytes or issue an extra write for them.
 - nats-170 | Dedicated writer per connection draining a buffer chain with writev | Producers append to a per-connection outbound list and signal; a single writer drains everything with one vectored write, never holding the connection lock during I/O, topping up the tail buffer before adding… (also: .NET) [path: messages-of-several-threads-on-one-connection]

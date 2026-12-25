@@ -1,10 +1,10 @@
-# Lens: simd (378 techniques)
+# Lens: simd (380 techniques)
 
 Vectorisation, intrinsics, data-parallel kernels, runtime CPU dispatch.
 
 Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly, QuestDB, Velox, Apache Arrow, Go, .NET) [path: set-of-texts-behind-pointers, decoded-blocks-in-a-small-cache, objects-by-digest-in-a-probed-table, absent-keys-and-table-fill, hash-table-nearly-full, keys-of-a-table-that-is-filled-once, short-text-keys-in-a-table, totals-by-a-short-key]
+- abseil-081 | Filter hash table candidates with a dense array of 7-bit tags, a group at a time | Keep one byte of metadata per slot in its own array: either a special marker (empty, deleted) or 7 bits of the element's hash. (also: Folly, hashbrown, Jolt Physics, Dragonfly, QuestDB, Velox, Apache Arrow, Go, .NET, DPDK) [path: set-of-texts-behind-pointers, decoded-blocks-in-a-small-cache, objects-by-digest-in-a-probed-table, absent-keys-and-table-fill, hash-table-nearly-full, keys-of-a-table-that-is-filled-once, short-text-keys-in-a-table, totals-by-a-short-key]
 - abseil-082 | Choose sentinel byte values so every state test is one instruction | When a byte array encodes several states, pick the bit patterns from the tests you will run on it, not from an enum counter. (also: hashbrown)
 - abseil-083 | Search eight bytes with integer arithmetic and accept rare false hits | Finding the bytes equal to a value inside a word needs only XOR, subtract and AND. (also: hashbrown, Stockfish) [path: bounded-cache-asked-then-filled, first-byte-of-a-class]
 - abseil-084 | Change letter case with one range check and an XOR so compilers can vectorize it | Upper and lower case differ in one bit. Subtract an offset that moves the 26 letters to the bottom of the signed byte range, do a single signed compare, and XOR the case bit where it is true. (also: Apache Arrow) [path: names-that-are-mostly-normal, ascii-lowercase, text-column-in-one-piece]
@@ -93,6 +93,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dolphin-310 | Zero memory with the widest store the CPU has | Clearing a fixed-size aligned block, such as a cache line, takes fewer instructions with 256-bit stores than with two 128-bit ones. [path: clear-a-block-of-known-size]
 - dolphin-335 | Self-replacing function pointer for runtime CPU dispatch, plus a sampled hash | Initialise a function pointer to a resolver that detects CPU features, overwrites the pointer with the best implementation and forwards the call. [path: kernel-for-this-processor]
 - dotnet-158 | Decode hex digits without branches by taking the smaller of two candidates | Compute for every character its value as a decimal digit and its value as a letter, with subtractions that saturate, so that anything invalid becomes a large number. [path: hexadecimal-text-to-bytes]
+- dpdk-079 | Run many searches side by side and give a finished slot the next job at once | Walk several independent searches in lockstep, one per vector lane or slot.
+- dpdk-083 | Load values that are used as pointers or scalars with scalar loads, not through a vector | In a vector loop, look at each loaded value: is it used in vector arithmetic at all?
 - duckstation-079 | Convert pixel formats with SIMD directly into mapped memory | Per-pixel channel swizzles are ideal for 128-bit SIMD, which handles 8 pixels per instruction. (also: PCSX2) [path: records-built-in-uncached-memory]
 - duckstation-151 | Transpose a matrix so inner products read contiguously, then use multiply-add pairs | A matrix multiply whose inner loop walks a column strides through memory and can't load a vector.
 - duckstation-152 | Vectorize per-pixel color conversion with fixed-point lanes | Color-space conversion applies the same integer formula to every pixel, which makes it ideal for SIMD. (also: libjxl)

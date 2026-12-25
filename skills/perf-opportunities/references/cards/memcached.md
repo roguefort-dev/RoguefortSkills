@@ -377,6 +377,7 @@ Why it is faster: A fixed tick wastes CPU and wakeups when idle and falls behind
 Applies elsewhere: Web / backend: queue pollers with backoff (like SQS long-poll), and cache-refresh workers that speed up under churn. • Embedded: sensor tasks that lengthen their sleep when readings are quiet, which saves power. • Data / databases: autovacuum or compaction schedulers with a separate backoff per table.
 Watch out: a long maximum sleep delays the response to sudden demand. Pair adaptive sleep with a condition-variable wake for urgent work.
 Seen in memcached: 57a9856a2f 2012-07-15 The rebalancer uses `usleep(50)` instead of `sleep(1)` when it hits busy items. • a039084732 2015-01-04 The LRU maintainer's sleep grows by 1 ms when idle and resets on moves. 2266c8402b 2017-01-08 adds per-slab-class `next_juggles[]`/`backoff_juggles[]`, so the thread sleeps until the soonest class is due. f0a3c4954f 2017-02-17 makes the backoff exponential (`+= x/8`) and raises the logger cap to 1 s to stop wakeups on idle machines. • 954f4e044b 2018-07-11 The storage writer uses a `counter % backoff[x]` skip and halves all backoffs after long sleeps so classes don't drift apart. • 397464bedd 2019-09-23 The slab mover backs off from 1 µs to 1 ms (`backoff_timer *= 2`) when blocked. ae3efecb15 2022-02-21 the compaction thread drops to `MIN_STORAGE_COMPACT_SLEEP` while compacting and ramps toward a tunable `ext_max_sleep`. • 4c56c8d3e2 2024-11-14 / ffe8d03d64 2025-03-03 The mover sleeps 100 ms while productive and 1 s only after about a second with no work, fixing "flooding moves and then sleeping for a full second, causing large oscillations". 8c02ee82c9 2025-08-21 makes `slab_rebalance_move` return 0/1/2 so only completed pages reset the backoff, and raises the cap from 1000 to 5000. Frequent resets had been "causing the thread to use a lot of CPU when items are stuck". • Also seen in ClickHouse (clickhouse-105): afd09cf3c5 2026-07-06 The Keeper request dispatcher uses such a back-off. The comment states the bound: with a request at least every half long pause only the short sleep is added, and after idling the next one waits up to the long pause.
+Where it doesn't help: if items come at a steady rate or in a slow wave: use `dpdk-132` (Adjust each polling interval until a call finds the wanted amount of work); 17.4 to 49.6 calls in 1,000 ticks against 8.97 to 35.9, with longer mean waits (counted)
 
 ### memcached-102 — Scan incrementally with a cursor that survives concurrent changes
 Lens: scheduling · Source: memcached
@@ -611,12 +612,12 @@ Watch out: jump hash only supports appending or removing at the end of the serve
 Seen in memcached: 4b78197360 2022-02-05 "default hash dist is now jump". Key hash filters hash only the portion inside tags or before a stop char. • 2a903f04d1 2022-02-24 ketama continuum `qsort`ed and binary-searched. Weights unsupported because they "would shift unrelated servers".
 
 ### memcached-144 — Rate-limit with a lazily refilled, tick-quantized token bucket
-Lens: networking · Source: memcached
+Lens: networking · Source: memcached · Also: DPDK
 Principle: Refill on check rather than on a timer: add tokens for the whole ticks elapsed, advance the timestamp by whole ticks only, and clamp.
 Why it is faster: O(1) per check with no background thread or timer per limiter. Advancing by whole ticks loses no time to rounding.
 Applies elsewhere: Web / backend: API gateway and client-side throttles. • Embedded: packet policers in firmware.
 Watch out: a shared bucket across threads needs synchronization. Per-worker buckets avoid it at the cost of fairness. Measured: 0.65x per check; the gain is the timer pass over all clients that goes away.
-Seen in memcached: 6f0240f424 2023-07-11 `mcp.ratelim_tbf`: `toadd = delta / tick_rate; last_update += toadd * tick_rate`.
+Seen in memcached: 6f0240f424 2023-07-11 `mcp.ratelim_tbf`: `toadd = delta / tick_rate; last_update += toadd * tick_rate`. • Also seen in DPDK (dpdk-020): e6541fdec8 2013-06-03 The first version of the traffic meter already works this way: each check adds the tokens for the time since the last update of this meter. The current source still does. • de3cfa2c98 2013-06-03 The packet scheduler updates the credits of a pipe (the queues of one user) and of its group of pipes at the moment when it visits that pipe.
 
 ### memcached-145 — Log by writing compact binary records into per-thread buffers drained by a background formatter
 Lens: observability · Source: memcached

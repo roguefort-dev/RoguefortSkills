@@ -19,7 +19,7 @@ import { LENSES, REFS } from './library.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The projects being added in the current run; earlier ones are already in the library.
 export const NEW_PROJECTS = [
-  { repo: 'opencv', prefix: 'opencv', name: 'OpenCV', url: 'https://github.com/opencv/opencv', license: 'Apache-2.0' },
+  { repo: 'dpdk', prefix: 'dpdk', name: 'DPDK', url: 'https://github.com/DPDK/dpdk', license: 'BSD-3-Clause' },
 ];
 const BUCKET_MAX_BYTES = 170_000;
 

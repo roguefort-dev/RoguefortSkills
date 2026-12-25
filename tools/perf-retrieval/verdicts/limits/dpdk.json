@@ -1,0 +1,792 @@
+{
+ "dpdk-002": [
+  {
+   "when": "for a small table in cache in which every key asked is found",
+   "use": "abseil-081",
+   "result": "tags of 7 bits, 16 at once, ran 1.05-1.09x faster and took 5.9 instead of 9.4 bytes per key"
+  }
+ ],
+ "dpdk-004": [
+  {
+   "when": "if the table is never more than half full",
+   "result": "0.97-0.99x, no gain over pushing out entries at random"
+  }
+ ],
+ "dpdk-040": [
+  {
+   "when": "if 32 to 64 MB are too much for up to 10,000 rules",
+   "use": "nginx-009",
+   "result": "an index of 16 bits with short lists of ranges took 257-372 KB, though the direct table was faster"
+  }
+ ],
+ "dpdk-052": [
+  {
+   "when": "if batches seldom go to one output as a whole",
+   "result": "0.84-1.16x, no clear gain over handing over item by item"
+  }
+ ],
+ "dpdk-065": [
+  {
+   "when": "if the next average to update is a random one of 65,536",
+   "result": "64-bit floating point ran 1.05-1.10x faster"
+  },
+  {
+   "when": "if an error of nearly one unit is too much",
+   "result": "the average was off by up to 0.88, with 32-bit floating point by at most 0.0011"
+  }
+ ],
+ "dpdk-066": [
+  {
+   "when": "for bursts of 32 items if one read of the clock for each burst is cheap",
+   "use": "netty-020",
+   "result": "one read for each burst ran 2.34-5.78x faster"
+  }
+ ],
+ "dpdk-068": [
+  {
+   "when": "for groups of 4 or 8 entries",
+   "result": "a square of bits, one row and column for each entry, ran 1.19-2.94x faster"
+  },
+  {
+   "when": "for one group in cache if the oldest entry is asked for only one time in ten",
+   "result": "time stamps ran 1.49-1.96x faster"
+  }
+ ],
+ "dpdk-079": [
+  {
+   "when": "if all inputs have the same length",
+   "result": "groups of 8 that start and end together ran 1.06-1.44x faster"
+  }
+ ],
+ "dpdk-107": [
+  {
+   "when": "with two or more writers that claim one place at a time",
+   "use": "crossbeam-044",
+   "result": "a turn number at each item ran 1.04-2.33x faster"
+  },
+  {
+   "when": "with a single writer",
+   "result": "announcing in the order of the claims ran 1.19-2.38x faster"
+  }
+ ],
+ "dpdk-125": [
+  {
+   "when": "if nearly every look finds nothing, on x86",
+   "result": "testing one entry after the other ran 1.32-1.35x faster, even with a look at the first entry before the group"
+  },
+  {
+   "when": "if 32 or more entries are always there, on x86",
+   "result": "one entry after the other ran 1.07-1.19x faster"
+  }
+ ],
+ "dpdk-130": [
+  {
+   "when": "if 256 items enter at once, so that all batches are large anyway",
+   "result": "0.90-1.09x, no clear gain over the order of arrival"
+  }
+ ],
+ "haproxy-061": [
+  {
+   "when": "between two cores with 2,048 buffers of 1,500 bytes",
+   "result": "a queue that reuses the buffer unused for longest ran 1.89-2.63x faster"
+  }
+ ],
+ "curl-065": [
+  {
+   "when": "if memory does not matter and queues are short",
+   "result": "a ring of 64 places for each queue ran 1.19-1.85x faster, with 520 instead of 88-198 bytes per queue"
+  }
+ ],
+ "jemalloc-037": [
+  {
+   "when": "for both ends of a ring that 3 senders and 3 receivers all read and write",
+   "result": "all positions in one line ran 1.41-3.23x faster"
+  }
+ ],
+ "seastar-040": [
+  {
+   "when": "for a ring used by one thread, one item at a time",
+   "result": "addresses of 8 bytes ran 1.23-1.52x faster"
+  }
+ ],
+ "mimalloc-031": [
+  {
+   "when": "if sizes reach only about 1,500 bytes and vary much",
+   "use": "redis-111",
+   "result": "a table with one byte for each size ran 1.43-1.48x faster"
+  }
+ ],
+ "mimalloc-027": [
+  {
+   "when": "for copies of 1 to 64 bytes on a processor with fast short string copies",
+   "result": "the string instruction ran 1.37-1.53x faster"
+  },
+  {
+   "when": "for copies of 1,500 bytes",
+   "use": "pcsx2-137",
+   "result": "the routine of the library ran 1.16-1.21x faster"
+  }
+ ],
+ "dolphin-173": [
+  {
+   "when": "if a fixed word is joined to the result for each set bit",
+   "use": "redis-111",
+   "result": "a table with the joined words of each byte ran 6.63-15.0x faster"
+  }
+ ],
+ "opus-097": [
+  {
+   "when": "for a state table that is read once for each input byte",
+   "result": "the plain table ran 1.25-2.94x faster, though shared quarters halved the memory"
+  }
+ ],
+ "nginx-089": [
+  {
+   "when": "if the answer depends only on a few bits of a word",
+   "use": "redis-111",
+   "result": "a small table indexed by these bits ran 1.15-7.81x faster than comparing the common words first"
+  }
+ ],
+ "h2o-027": [
+  {
+   "when": "for batches whose items go to any mix of outputs",
+   "use": "dpdk-052",
+   "result": "testing only whether the whole batch has one output ran 1.81-2.10x faster"
+  },
+  {
+   "when": "if items of several destinations are mixed within a batch",
+   "use": "dpdk-142",
+   "result": "collecting open groups by key over the whole burst ran 1.12-2.17x faster"
+  },
+  {
+   "when": "if items of many flows come mixed",
+   "use": "nginx-018",
+   "result": "889 to 981 events for 1,000 items, against 249 to 734 when gathered by flow (counted)"
+  }
+ ],
+ "tokio-012": [
+  {
+   "when": "if one thread only takes objects and another only gives them back",
+   "result": "moving the whole store needed 3.9 instead of 7.8 trips per 1,000 objects"
+  }
+ ],
+ "dpdk-086": [
+  {
+   "when": "for look-ups and replacements of single nodes that lie at random places, from 40,000 nodes on",
+   "use": "haproxy-057",
+   "result": "nodes that each start on a cache line ran 1.04-1.15x faster than dense nodes of 48 bytes"
+  },
+  {
+   "when": "for about a thousand nodes, which fit into the nearest caches",
+   "result": "look-ups and replacements tied with padded nodes, 0.96-1.05x; only walks over neighbours gained"
+  }
+ ],
+ "dpdk-101": [
+  {
+   "when": "with about 2,000 blocks held and requests of mixed sizes, so that each list grows long",
+   "use": "jemalloc-001",
+   "result": "four classes for each doubling, with a bit for each class that is not empty, ran 2.83-4.34x faster"
+  },
+  {
+   "when": "with only about 100 blocks held and requests of mixed sizes",
+   "result": "one list and the first block that fits ran 1.02-1.23x faster"
+  }
+ ],
+ "dpdk-093": [
+  {
+   "when": "with about ten modules whose arrays do not start at equal distances, and little other data between the uses",
+   "result": "padded arrays in each module tied, 0.99-1.04x; the shared area then only saves memory"
+  }
+ ],
+ "dpdk-135": [
+  {
+   "when": "if the memory consists of small pages at unrelated places",
+   "result": "it asked once for each page, as often as a table of the pages seen. The gain of this card is counted work in a model, not measured time"
+  }
+ ],
+ "jemalloc-001": [
+  {
+   "when": "with only about 100 blocks held in the heap",
+   "use": "dpdk-101",
+   "result": "a few wide classes without the bitmap ran 1.00-1.21x faster"
+  }
+ ],
+ "croaring-026": [
+  {
+   "when": "if one thread asks many queues again and again, and every sender can be changed",
+   "use": "tokio-004",
+   "result": "one bit for each queue that holds items ran 1.32-30.4x faster than comparing both positions of each queue"
+  }
+ ],
+ "aeron-066": [
+  {
+   "when": "if a thread only wants to know which of many queues hold items",
+   "use": "croaring-026",
+   "result": "comparing the two positions of each queue directly ran 1.09-2.36x faster"
+  },
+  {
+   "when": "removed items are freed in runs after one look at all readers",
+   "result": "remembering the oldest report gained nothing, 0.98-1.00x"
+  }
+ ],
+ "mimalloc-028": [
+  {
+   "when": "with the 64-bit factor, for many 32-bit numbers that are divided side by side",
+   "result": "the form with a high half, an addition and two shifts ran 2.36-5.28x as fast"
+  }
+ ],
+ "dolphin-099": [
+  {
+   "when": "for items that are long copies, from about 130 bytes on",
+   "result": "a pointer for each item was as fast as one around 32 items, 0.97-1.04x"
+  }
+ ],
+ "dpdk-069": [
+  {
+   "when": "if the compiler cannot rule out that source and target overlap, with a known count of 32",
+   "result": "the loop became single moves of 8 bytes and ran 0.31-0.58x as fast; promise that they do not overlap"
+  }
+ ],
+ "duckstation-226": [
+  {
+   "when": "for a block copy of about eight objects whose length is not fixed, in the nearest cache",
+   "use": "dpdk-069",
+   "result": "the promise alone ran 0.60-0.68x as fast; a loop over a fixed count ran 1.43-1.69x faster than it"
+  }
+ ],
+ "dolphin-163": [
+  {
+   "when": "for a length that is loaded only once more after a short copy loop",
+   "result": "storing it before the loop from a register brought no clear gain, 0.88-1.13x"
+  }
+ ],
+ "dpdk-056": [
+  {
+   "when": "for inputs of 4 KB and more",
+   "use": "rocksdb-120",
+   "result": "three chains at once, joined at the end, ran 1.66-2.48x faster"
+  },
+  {
+   "when": "for keys of only 8 or 12 bytes",
+   "result": "nothing gained: it ran at 0.83-1.01x of steps of 4 bytes"
+  }
+ ],
+ "dpdk-115": [
+  {
+   "when": "when entries move rarely, every 10 microseconds or never",
+   "use": "crossbeam-066",
+   "result": "nearly a tie, 0.99-1.08x of a lock for each reader, which is simpler and also covers deletes; tested on x86-64 only"
+  }
+ ],
+ "abseil-112": [
+  {
+   "when": "when several threads share the same few objects, such as 4 threads and 8 objects",
+   "use": "folly-134",
+   "result": "this ran at 0.92-0.95x of a plain atomic decrement; a count for each thread was 73.0-95.2x faster"
+  }
+ ],
+ "haproxy-091": [
+  {
+   "when": "when all keys of a table have the same length of 16 to 128 bytes",
+   "use": "duckdb-102",
+   "result": "a loop compiled for each length, with vectors, ran 1.48-6.04x faster than one word loop for all lengths"
+  }
+ ],
+ "pcsx2-018": [
+  {
+   "when": "when the first difference can lie anywhere in keys of 16 to 128 bytes",
+   "use": "duckdb-102",
+   "result": "a loop compiled for each length that joins all differences ran 1.36-6.41x faster"
+  },
+  {
+   "when": "with keys that differ only in the last field, compiled with AVX-512",
+   "use": "pcsx2-067",
+   "result": "up to twice the time of the plain build; joining all differences in one test was faster"
+  }
+ ],
+ "haproxy-049": [
+  {
+   "when": "when fields of a recycled object only need their start values and the time at the taking counts",
+   "use": "dpdk-100",
+   "result": "free objects kept in their start state were taken 1.35-1.49x faster"
+  }
+ ],
+ "ffmpeg-111": [
+  {
+   "when": "when the processor has an instruction for this CRC",
+   "use": "dpdk-056",
+   "result": "the instruction in steps of 8 bytes ran 1.46-26.9x faster than tables for 8 bytes"
+  }
+ ],
+ "dpdk-005": [
+  {
+   "when": "rules cover few entries, as with routes",
+   "result": "storing the length of the rule in each entry was 2.0-3.8x faster"
+  },
+  {
+   "when": "rules cover 512 to 4,096 entries and the build uses the newest vector instructions",
+   "result": "storing the length in each entry was 2.3-2.4x faster"
+  }
+ ],
+ "dpdk-006": [
+  {
+   "when": "a trie with 16 places for each node holds 100,000 rules",
+   "result": "counting the taken places of each node was 1.13-1.23x faster"
+  },
+  {
+   "when": "memory for nodes left behind does not matter",
+   "result": "clearing only the value was 1.62-3.50x faster, but held 1.76-1.83x the nodes"
+  }
+ ],
+ "dpdk-007": [
+  {
+   "when": "there are only 32 rules",
+   "result": "it tied with a fixed 32 rules for each table, 0.88-1.06x"
+  },
+  {
+   "when": "memory is short",
+   "result": "its tables were 1.73-7.13x as large as those of a fixed 32 rules for each table"
+  }
+ ],
+ "dpdk-018": [
+  {
+   "when": "the wide read is one vector read of scattered places",
+   "result": "reading eight single bytes was 1.05-1.32x faster"
+  },
+  {
+   "when": "the build uses the newest vector instructions",
+   "result": "plain code without vectors was 1.25-1.94x faster"
+  }
+ ],
+ "dpdk-091": [
+  {
+   "when": "changes matter more than look-ups",
+   "result": "keeping all blocks made a change 2.4-5.3x faster, giving a block back when its last rule goes 1.89-3.37x faster"
+  },
+  {
+   "when": "30% of the possible rules are set",
+   "result": "it gained only 1.11-1.16x in look-ups"
+  }
+ ],
+ "dpdk-152": [
+  {
+   "when": "every poll finds work",
+   "result": "it gained nothing, 0.99-1.01x"
+  },
+  {
+   "when": "a clock reading is slow and a rough load is enough",
+   "result": "measuring one call in 16 was 1.06-5.70x faster"
+  }
+ ],
+ "seastar-110": [
+  {
+   "when": "3 or 5 threads send bursts that one thread must sort in, and the time of the senders counts",
+   "use": "tokio-071",
+   "result": "entering them oneself into a structure of one's own was 3.89-16.8x faster"
+  }
+ ],
+ "tokio-071": [
+  {
+   "when": "if one thread must empty all shards and the time until it has done so counts",
+   "use": "seastar-110",
+   "result": "a ring for each thread was 1.06-1.63x faster, one shared queue 1.05-1.77x (timers)"
+  },
+  {
+   "when": "if only one thread uses the structure",
+   "result": "it gained nothing, 0.26-1.01x (timers)"
+  }
+ ],
+ "ppsspp-134": [
+  {
+   "when": "three bytes of scattered records are read in a build for older processors",
+   "use": "dpdk-018",
+   "result": "reading two bytes and one gained nothing over single bytes, 0.98-1.02x"
+  }
+ ],
+ "haproxy-118": [
+  {
+   "when": "only the number of timers is looked at and some are always waiting",
+   "use": "kafka-007",
+   "result": "it gained nothing, 0.98-1.01x"
+  },
+  {
+   "when": "if 1 item in 32 or more needs the lock and a whole batch is scanned first",
+   "result": "taking the lock for each batch without looking ran 1.20-1.23x faster"
+  }
+ ],
+ "kafka-007": [
+  {
+   "when": "a timer is due in every turn",
+   "use": "tokio-108",
+   "result": "the lock in each turn was 1.03-1.06x faster"
+  },
+  {
+   "when": "other threads enter timers and lateness counts",
+   "use": "tokio-108",
+   "result": "timers were taken 1.19-1.59x later than with the lock in each turn"
+  }
+ ],
+ "filament-067": [
+  {
+   "when": "readers finish short batches quickly",
+   "use": "crossbeam-012",
+   "result": "one number for 32 removed items was 1.65-5.08x faster"
+  }
+ ],
+ "crossbeam-012": [
+  {
+   "when": "readers do 5 us of other work in each batch",
+   "result": "one number for 32 removed items gained nothing over one for each, 0.98-1.00x"
+  }
+ ],
+ "folly-123": [
+  {
+   "when": "a short section is used by 4 threads",
+   "result": "the lock of the standard library was 2.9-3.1x faster"
+  },
+  {
+   "when": "24 threads wait for a short section",
+   "result": "the lock of the standard library was 1.32-1.54x faster"
+  }
+ ],
+ "onetbb-022": [
+  {
+   "when": "the skip list only keeps timers in order",
+   "use": "netty-016",
+   "result": "a heap with known places was 1.33-9.08x faster"
+  }
+ ],
+ "haproxy-124": [
+  {
+   "when": "32 threads always collide with little work between, counted in a model",
+   "use": "curl-157",
+   "result": "random pauses that do not grow needed 1.56-1.69x fewer cycles"
+  }
+ ],
+ "curl-157": [
+  {
+   "when": "8 threads always collide with little work between, counted in a model",
+   "use": "haproxy-124",
+   "result": "random pauses that also grow were 1.64-1.65x faster"
+  }
+ ],
+ "ares-104": [
+  {
+   "when": "the program must go on exactly in time, counted in a model",
+   "use": "duckstation-117",
+   "result": "the sleep ended 32 to 34 us late with fine timers, 489 to 525 us with coarse ones"
+  }
+ ],
+ "duckstation-117": [
+  {
+   "when": "a late end does no harm, counted in a model",
+   "use": "ares-104",
+   "result": "sleeping only took 5 us of processor time, against 42 to 43 us with fine timers"
+  }
+ ],
+ "dpdk-010": [
+  {
+   "when": "for only about 4 sets",
+   "use": "tigerbeetle-067",
+   "result": "one hash and one block of 32 bytes for each set ran at 0.96-1.23x of its speed"
+  }
+ ],
+ "tigerbeetle-067": [
+  {
+   "when": "for one key against the filters of 20 or 60 sets of equal size",
+   "use": "dpdk-010",
+   "result": "bits of all filters side by side in one word ran 1.16-5.37x faster, at equal memory 1.01-3.98x"
+  }
+ ],
+ "dpdk-024": [
+  {
+   "when": "if the caller can undo work after a late refusal",
+   "result": "up to 32 open requests cost the caller 0.25 instead of 0.15 us each in a model, without any reserved share"
+  },
+  {
+   "when": "mostly above the reserved share",
+   "result": "the caller still stood still for 534 of 1,000 requests, against 31 with one wait for each 32 requests; counted in a model. The gain of this card is counted work in a model, not measured time"
+  }
+ ],
+ "dpdk-140": [
+  {
+   "when": "if the list of finished entries is as long as the queue itself",
+   "use": "jolt-013",
+   "result": "cleaning up only on shortage dropped equally few entries and looked at the list 71 instead of 881 times in 1,000 steps; counted in a model"
+  },
+  {
+   "when": "if more arrives than the device can send",
+   "result": "12.0% instead of 12.5% were dropped; only a call that asks the device for progress helped. The gain of this card is counted work in a model, not measured time"
+  }
+ ],
+ "jolt-013": [
+  {
+   "when": "if finished entries wait in a shared list shorter than the queue, so that a full list stops the device",
+   "use": "dpdk-140",
+   "result": "taking everything back at each call dropped 696 to 6,635 of a million entries instead of 6,491 to 23,071; counted in a model"
+  },
+  {
+   "when": "with a fifth of the slots turning over per step and only 10% spare slots",
+   "result": "it tied with cleaning up every step (1.01-1.04x)"
+  }
+ ],
+ "dpdk-142": [
+  {
+   "when": "if a burst holds one flow only and the stage behind is cheap",
+   "use": "h2o-027",
+   "result": "comparing only with the item right before ran 1.14-1.32x faster"
+  },
+  {
+   "when": "if every item of a burst belongs to another flow",
+   "result": "handing on each item alone ran 1.00-1.11x faster"
+  }
+ ],
+ "dpdk-145": [
+  {
+   "when": "if the queue can simply be made longer",
+   "result": "a ring of four times the places dropped no more requests, needed 16 instead of 20 KB and ran at 0.95-1.96x of its speed"
+  },
+  {
+   "when": "for requests of one or two parts between two threads",
+   "result": "a place for each part ran 1.61-1.69x faster with one part, 1.20-1.37x with two"
+  }
+ ],
+ "dpdk-147": [
+  {
+   "when": "if memory does not matter",
+   "use": "boringssl-090",
+   "result": "a ring of whole numbers ran at 2.83-20.3x of a hash set, the bits at 2.53-12.3x, but it needs 22 to 32 times the memory"
+  },
+  {
+   "when": "for a window of 64 numbers",
+   "use": "boringssl-128",
+   "result": "shifting one word is simpler and tied: 2.55-11.7x of a hash set against 2.53-12.3x"
+  }
+ ],
+ "duckdb-006": [
+  {
+   "when": "if the values of kept items go on growing, such as running counts with a few frequent keys",
+   "use": "varnish-005",
+   "result": "a heap whose items know their place ran 1.34-18.2x faster than a heap that is searched"
+  }
+ ],
+ "varnish-005": [
+  {
+   "when": "for the largest of only 2,000 counts, asked for once in 20,000 updates",
+   "use": "redis-012",
+   "result": "selecting them from all counts when asked ran 4.22-10.5x faster"
+  }
+ ],
+ "redis-012": [
+  {
+   "when": "for the largest of a million growing counts, asked for once in 20,000 updates",
+   "use": "varnish-005",
+   "result": "keeping them in a heap whose items know their place ran 6.76-41.5x faster"
+  }
+ ],
+ "jemalloc-026": [
+  {
+   "when": "if about one event in four is chosen and each gap is computed with a logarithm",
+   "result": "doing all the work without sampling ran 1.25-7.14x faster; with gaps from a table sampling ran at 1.00-1.77x of it"
+  }
+ ],
+ "nginx-018": [
+  {
+   "when": "for small results that arrive singly and far apart",
+   "result": "in a model of a bus a limit of 2 us delayed each result by 1.9 us and saved only a sixth of the bus time"
+  }
+ ],
+ "netty-021": [
+  {
+   "when": "for very short handlers of about 40 ns, above all with a million keys",
+   "use": "haproxy-136",
+   "result": "a fixed worker for each key ran 1.09-1.53x faster with 1,000 keys and 2.34-3.16x with a million"
+  }
+ ],
+ "haproxy-136": [
+  {
+   "when": "if one key gets a tenth of all events and a handler takes about 800 ns",
+   "use": "netty-021",
+   "result": "a chain for each key that any worker can take ran 1.20-1.27x faster"
+  }
+ ],
+ "envoy-042": [
+  {
+   "when": "if each object has settings of its own, so that nothing is shared",
+   "result": "a pointer to them made each use 1.10-1.32x slower with up to 30,000 objects and 1.47-1.79x with a million"
+  }
+ ],
+ "dpdk-103": [
+  {
+   "when": "if the full number of items is always there",
+   "result": "taking all buffers at once without counting ran 1.08-1.12x faster"
+  },
+  {
+   "when": "if mostly 0 to 3 items are found and the pool belongs to the thread",
+   "result": "taking one buffer for each item found ran 1.05-1.33x faster"
+  }
+ ],
+ "dpdk-027": [
+  {
+   "when": "if bursts are small, such as 4 items, and the gaps are filled at the end of every call",
+   "result": "0.93-1.08x, no gain over a new buffer for each item; waiting until 64 are missing gave 1.09-1.40x"
+  }
+ ],
+ "dpdk-036": [
+  {
+   "when": "if the format is your own and the position moves once for 32 items",
+   "use": "aeron-003",
+   "result": "a ring without the array of numbers was as fast, 0.93-1.09x, and is simpler"
+  }
+ ],
+ "dpdk-138": [
+  {
+   "when": "for bursts of 256 entries and more, in a model with assumed costs",
+   "result": "a write after every 64 entries on the way finished the entries 1.8-2.7x earlier than one write for the burst"
+  },
+  {
+   "when": "for bursts of 1 to 4 entries that nobody waits for, in the same model",
+   "use": "dolphin-237",
+   "result": "announcing only once 32 entries wait needed 6.0-31.7x fewer register accesses. The gain of this card is counted work in a model, not measured time"
+  }
+ ],
+ "dolphin-237": [
+  {
+   "when": "for single entries or groups of 4 whose result is awaited, in a model with assumed costs",
+   "use": "dpdk-138",
+   "result": "announcing each burst at once finished the entries 2.8-11.6x earlier"
+  }
+ ],
+ "netty-141": [
+  {
+   "when": "for messages of 64 to 256 bytes between two threads that are already written in a buffer of their own",
+   "result": "always passing the address ran 1.28-1.82x faster than copying them into the queue"
+  }
+ ],
+ "opus-030": [
+  {
+   "when": "if about 1 item in 10 is rare and these lie scattered",
+   "result": "one joined test for each item ran 1.36-1.61x faster than testing groups of four"
+  },
+  {
+   "when": "if half of the items are rare and the simple steps do no harm to them",
+   "use": "mgba-153",
+   "result": "treating all as simple and doing the rare ones again ran 1.14-1.17x faster than groups of four"
+  }
+ ],
+ "redis-003": [
+  {
+   "when": "for a sorted table of 4 to 24 ranges asked in random order",
+   "use": "tantivy-052",
+   "result": "binary search ran at 0.74-0.99x of a plain scan; counting the starts that are not larger ran 1.07-1.74x faster than the search"
+  }
+ ],
+ "seastar-082": [
+  {
+   "when": "for small copies whose sources lie in 256 KB, so in the second cache level",
+   "result": "copying at once without a prefetch was up to 1.15x faster, 0.87-1.02x"
+  }
+ ],
+ "jemalloc-021": [
+  {
+   "when": "for refilling the slots of a receive ring after each burst",
+   "use": "dpdk-027",
+   "result": "leaving the slots empty until 64 are missing and filling them in one call ran 1.04-1.33x faster than a private list"
+  }
+ ],
+ "aeron-029": [
+  {
+   "when": "if each item needs about 11 ns of work and items come in groups of 32",
+   "result": "confirming every item by itself was as fast, 0.99-1.01x"
+  }
+ ],
+ "aeron-032": [
+  {
+   "when": "if each item needs about 11 ns of work and items come in groups of 32",
+   "result": "confirming every item by itself was as fast, 0.99-1.01x"
+  },
+  {
+   "when": "if finished buffers are needed again soon, threshold a quarter of a ring of 1,024",
+   "use": "aeron-029",
+   "result": "a buffer waited for 133 finished items on average; an update for each batch cut this to 10"
+  }
+ ],
+ "dpdk-083": [
+  {
+   "when": "if the objects are not in the first cache, such as 8 MB of them",
+   "result": "no gain, 0.94-1.02x"
+  },
+  {
+   "when": "if the compiler already splits the vector load",
+   "result": "a tie, 0.93-1.13x over that version"
+  },
+  {
+   "when": "if the pointers are also needed in a vector, to store them with an offset",
+   "result": "without a vector 0.82-1.06x; four pointers loaded at once as a vector gave 1.01-1.22x"
+  }
+ ],
+ "dpdk-095": [
+  {
+   "when": "if requests are several blocks long, or a block long and all blocks come full",
+   "result": "no gain over a version that goes straight only if a whole block has room, 0.94-1.07x"
+  }
+ ],
+ "dpdk-132": [
+  {
+   "when": "if bursts come after long pauses",
+   "use": "memcached-099",
+   "result": "511 of 1,000 items were lost before the interval was short again, against none (counted). The gain of this card is counted work in a model, not measured time"
+  }
+ ],
+ "dpdk-150": [
+  {
+   "when": "if the device keeps enough translations and the last freed buffer is used first",
+   "result": "no misses with pieces of 4 KB either (counted)"
+  },
+  {
+   "when": "if the pool can have large pages of its own",
+   "result": "no misses at all, and no memory of others within reach of the device, against up to 2 MB (counted). The gain of this card is counted work in a model, not measured time"
+  }
+ ],
+ "tokio-045": [
+  {
+   "when": "if single items and full batches alternate and each call is costly",
+   "use": "dolphin-315",
+   "result": "60.8 calls for 1,000 items against 31.25; with cheap calls sending directly stayed faster"
+  }
+ ],
+ "haproxy-080": [
+  {
+   "when": "if neighbouring queries rarely share their answer",
+   "result": "0.87-1.07x of a search from the front; halving without a branch gave 2.42-3.87x"
+  }
+ ],
+ "haproxy-059": [
+  {
+   "when": "if empty blocks are to be given back",
+   "use": "jemalloc-002",
+   "result": "one list for all blocks kept 100% of them with one place in ten in use, against 10.4 to 12.5%"
+  }
+ ],
+ "curl-073": [
+  {
+   "when": "for entries dropped some time after their last use, if long pauses do not matter",
+   "use": "folly-021",
+   "result": "a pass only when a quarter is new ran 1.10-3.03x faster; its longest pause was far longer"
+  }
+ ],
+ "netty-077": [
+  {
+   "when": "if one state is prepared for each of many sessions, such as 1,000",
+   "use": "zstd-051",
+   "result": "sharing the tables and copying only the changing part ran 1.14-1.28x faster"
+  }
+ ],
+ "memcached-099": [
+  {
+   "when": "if items come at a steady rate or in a slow wave",
+   "use": "dpdk-132",
+   "result": "17.4 to 49.6 calls in 1,000 ticks against 8.97 to 35.9, with longer mean waits (counted)"
+  }
+ ]
+}
