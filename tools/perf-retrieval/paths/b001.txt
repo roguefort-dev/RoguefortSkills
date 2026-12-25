@@ -555,6 +555,8 @@ S within two or three units in the last place
 > size: any | ^sine and cosine.*ns per angle
 X cosine-of-every-angle | if only one of the two is needed
 N The reductions were checked for angles up to about 1,000 turns; the error grows for far larger ones, where the library is right.
+X sine-and-cosine-of-angles | if the angles are 32-bit floats
+X sine-and-cosine-of-small-angles | if nearly all angles lie within an eighth of a turn
 == count-keys-in-threads
 P Count the rows of each key with several threads.
 S same

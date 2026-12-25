@@ -24,6 +24,7 @@ Problem: Find the slot of a whole number in a hash table with open addressing, w
 ## Notes
 
 - See the path `keys-that-an-attacker-chose` if the keys come from outside and somebody may choose them to collide.
+- See the path `short-hash-in-a-tagged-table` if a 32-bit hash exists already and the table also needs a tag from the top bits.
 - A is right only while nobody changes the pattern of the keys: multiples of 4,096, floats and two numbers in one key put nearly all keys on one slot, and a lookup then walks through a large part of the table.
 - C folds the two halves of the key with one XOR: keys with the same XOR of their halves share a slot, such as many pairs of two small numbers. E also keeps only 32 bits, but shifts before it folds, so other keys share a slot.
 - One key value marks an empty slot here and cannot be stored.

@@ -1,4 +1,4 @@
-# Problems: compiler-build (37)
+# Problems: compiler-build (40)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -35,9 +35,12 @@ Format: `page | problem`. The page is ../<page>.md.
 - ranks-from-a-sorted-order | Give each row its rank when the sorted order of the rows is known; equal values share a rank.
 - read-fields-of-a-stream | Read commands with fields of 1 to 4 bytes from a stream and hand each one to a handler.
 - references-copied-with-a-record-of-changes | Copy references into an object or into local memory; for an object, a fence must come first and changed parts are marked for the collector.
+- scores-from-several-tables | Give each candidate of a list a score that is the sum of entries from several tables.
+- several-running-values-behind-a-pointer | For each sample a short inner loop updates four running values in an array behind a pointer.
+- shader-graph-on-a-small-interpreter | A graph of small operations (add, multiply, mix by a weight, noise) from an editor is turned into instructions, which an interpreter runs for every point.
 - short-compare-behind-a-pointer | Compare keys of 16 bytes with one wanted key inside a loop.
 - sums-of-lists-with-different-widths | Add a list of bytes and a list of 16-bit numbers place by place into a list of 32 bits, and sum up both lists.
 - timer-ticks-one-at-a-time | Advance a timer by several ticks, where switches tell what each tick has to do.
 - totals-in-a-struct | A loop writes a list and adds to totals that live in a struct behind a pointer.
 
-Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, inner-program-that-gets-parameters, items-of-a-source-into-one-array, lexer-for-a-small-language, literals-and-copies-decoded, machine-with-events, method-called-on-an-object, move-a-few-overlapping-bytes, nearest-whole-number-of-doubles, packed-samples-to-channels, pointers-loaded-from-a-file, polynomial-of-many-terms, product-of-many-numbers, products-that-may-not-fit, quicksort-with-the-first-item-as-pivot, records-written-by-their-type, references-held-in-variables, registers-needed-by-straight-code, results-in-the-order-they-finish, rewrite-a-sequence-with-few-changes, row-of-a-table-read-in-secret, rows-added-to-and-taken-from-a-sum, small-groups-of-costly-terms, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values
+Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, inner-program-that-gets-parameters, items-of-a-source-into-one-array, lexer-for-a-small-language, literals-and-copies-decoded, machine-with-events, method-called-on-an-object, move-a-few-overlapping-bytes, nearest-whole-number-of-doubles, packed-samples-to-channels, pointers-loaded-from-a-file, polynomial-of-many-terms, product-of-many-numbers, products-that-may-not-fit, quicksort-with-the-first-item-as-pivot, records-written-by-their-type, references-held-in-variables, registers-needed-by-straight-code, results-in-the-order-they-finish, rewrite-a-sequence-with-few-changes, row-of-a-table-read-in-secret, rows-added-to-and-taken-from-a-sum, running-state-behind-a-pointer, second-order-recursion-on-a-signal, signs-of-markup-written-as-names, small-groups-of-costly-terms, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values

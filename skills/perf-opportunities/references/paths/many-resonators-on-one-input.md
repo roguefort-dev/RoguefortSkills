@@ -24,6 +24,7 @@ Problem: Run a bank of resonators on one input and add their outputs.
 
 - See the path `cascade-of-second-order-stages` if each filter gets the output of the one before.
 - See the path `effect-with-equal-settings-for-each-voice` if each voice has its own input and all have the same settings.
+- See the path `one-recursive-filter-on-several-channels` if each channel has its own input and all share one filter.
 - Fill the last vector with resonators whose factors are zero.
 - States that ring out become denormal numbers and can slow all versions: set them to zero.
 - Not exactly the same result: within rounding.

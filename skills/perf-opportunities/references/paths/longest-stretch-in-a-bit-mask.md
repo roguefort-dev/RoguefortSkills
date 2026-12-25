@@ -18,3 +18,7 @@ Problem: Find the longest run of set bits in a list of 64-bit words.
 - rate: about seven bits in eight set, at random: **F** (`golang-002`). Gain over A 2.6-4.9x, B 1.70-2.3x, C 1.16-1.79x, D 1.02-1.86x, E 1.24-1.86x.
 - shape: long runs and long gaps: **C**. Gain over A 6.6-8.4x, B 1.92-2.8x, D 0.95-1.21x, E 2.2-2.8x, F 1.70-2.4x.
 - Anything else: **F** (`golang-002`), the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `run-of-free-units-in-a-map` if runs are taken from a large map and given back.

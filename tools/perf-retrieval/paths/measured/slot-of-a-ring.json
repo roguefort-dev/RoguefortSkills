@@ -1,0 +1,9 @@
+{"versions":["start: remainder and a count","ffmpeg-116: comparison and a count","pcsx2-052: mask of an ever growing position, mask in a field","pebble-103: mask from the length of the array","the same without checks (ffmpeg-297: measure it again)","without checks, spare slots at the ends","duckstation-162: 100 at once in one or two pieces","slots at the ends of the block","rocksdb-162: unused slots at both ends"],"cases":{
+"1,024 slots, 3 waiting, in and out in turn":{"unit":"ns","base":{"0":1.999,"1":0.9091,"2":1.07,"3":0.7295,"4":0.7286,"5":0.7297},"native":{"0":2.002,"1":0.7696,"2":0.7203,"3":0.6122,"4":0.6125,"5":0.6125}},
+"1,024 slots, 1,000 waiting, in and out in turn":{"unit":"ns","base":{"0":2.004,"1":0.9118,"2":0.7301,"3":0.5934,"4":0.5935,"5":0.5943},"native":{"0":2.016,"1":0.7762,"2":0.7301,"3":0.6206,"4":0.6212,"5":0.6206}},
+"4 M slots, 3 M waiting, in and out in turn":{"unit":"ns","base":{"0":2.017,"1":0.9173,"2":0.7369,"3":0.6015,"4":0.5991,"5":0.6003},"native":{"0":2.019,"1":0.785,"2":0.7438,"3":0.6262,"4":0.6269,"5":0.6266}},
+"1,024 slots, 100 in and 100 out":{"unit":"ns","base":{"0":2.467,"1":0.8996,"2":0.7723,"3":0.729,"4":0.7373,"5":0.7308,"6":0.1524},"native":{"0":2.481,"1":0.9548,"2":0.7685,"3":0.7275,"4":0.7272,"5":0.7275,"6":0.1525}},
+"4 M slots, 100 in and 100 out":{"unit":"ns","base":{"0":2.828,"1":1.437,"2":1.317,"3":1.303,"4":1.303,"5":1.301,"6":0.244},"native":{"0":2.853,"1":1.5,"2":1.321,"3":1.297,"4":1.331,"5":1.305,"6":0.2439}},
+"16 slots, nobody writes beside them":{"unit":"ns","base":{"7":0.5492,"8":0.5418},"native":{"7":0.4998,"8":0.4933}},
+"16 slots, a second thread writes beside them":{"unit":"ns","base":{"7":1.589,"8":0.5556},"native":{"7":1.311,"8":0.5078}}
+}}

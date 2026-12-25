@@ -20,6 +20,7 @@ Problem: Walk through a text from one special byte (comma, equals sign, space, l
 - See the path `end-of-a-name-in-source-text` if the search is for the first byte that is not part of a name.
 - See the path `first-byte-of-a-class` if the bytes are digits, letters or another large class, or if AVX2 can be used.
 - See the path `replace-one-character` if one byte value is replaced by another in the whole text.
+- See the path `skip-characters-of-a-set` if the caller names the characters at run time.
 - F keeps the marks and their place between two calls. They are wrong as soon as the text changes.
 - E has one bit for each special byte, so its tables hold eight of them, or eight groups.
 - In the AVX-512 build the compiler puts the answers of the comparisons of D and F into mask registers, and both took up to 2.1x as long. The times are for answers that stay in vector registers, which an assembly instruction makes sure of.

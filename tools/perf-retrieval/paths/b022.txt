@@ -97,7 +97,7 @@ N The periods must fit your load: the measured waves were longer than a period, 
 N The version without a pool holds nothing, so it is missing in the count of held buffers.
 X buffers-of-mixed-sizes | if the buffers differ much in size
 N Versions D and H free the same number of buffers at the same moments, so a difference between their times is chance. With large buffers and a changing need the versions that shrink differ by about as much as two runs do.
-
+X slots-cleaned-before-the-next-use | if the memory of a slot must be empty again before its next use
 == pool-for-a-short-command
 P A command hands its jobs to a pool of threads, but often has no job or only a few short ones.
 S same

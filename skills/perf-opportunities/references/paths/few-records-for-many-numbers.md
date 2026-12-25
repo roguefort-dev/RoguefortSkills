@@ -20,6 +20,7 @@ Problem: A record for some of many possible numbers, with look-ups by number and
 
 - See the path `map-from-small-codes` if nothing loops over the records.
 - See the path `any-entry-taken-until-none-is-left` if entries are only put in and taken out, in any order.
+- See the path `scattered-cases` if only few numbers are known and each has a target of its own.
 - For look-ups alone in a small table, the plain array of pointers is as fast.
 - E and F move records when the array grows or one is deleted: keep the number of a record, not a pointer to it.
 - Not exactly the same result: within the order in which a loop meets the records.

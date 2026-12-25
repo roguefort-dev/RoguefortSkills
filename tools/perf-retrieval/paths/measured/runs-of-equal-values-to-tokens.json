@@ -1,0 +1,17 @@
+{"versions":["original: value by value","libjxl-063 runs in whole chunks only","clickhouse-057 mask of changes","libdeflate-033 smallest run by one compare"],"cases":{
+"noise, no runs, rows of 256: ns per value":{"unit":"ns","base":{"0":0.5714,"1":0.0644,"2":0.5491,"3":0.4844},"native":{"0":0.5738,"1":0.0646,"2":0.5279,"3":0.4577}},
+"noise, no runs, rows of 65536: ns per value":{"unit":"ns","base":{"0":0.5512,"1":0.0573,"2":0.5408,"3":0.4674},"native":{"0":0.5536,"1":0.0575,"2":0.5085,"3":0.4447}},
+"noise, no runs: tokens per 1000 values":{"unit":"tokens","base":{"0":1000,"1":1000,"2":1000,"3":1000},"native":{"0":1000,"1":1000,"2":1000,"3":1000}},
+"smooth: many runs of 1 to 3, rows of 256: ns per value":{"unit":"ns","base":{"0":1.682,"1":0.0641,"2":1.678,"3":0.4965},"native":{"0":1.713,"1":0.0644,"2":1.671,"3":0.472}},
+"smooth: many runs of 1 to 3, rows of 65536: ns per value":{"unit":"ns","base":{"0":1.66,"1":0.0567,"2":1.581,"3":0.4726},"native":{"0":1.634,"1":0.0571,"2":1.591,"3":0.4515}},
+"smooth: many runs of 1 to 3: tokens per 1000 values":{"unit":"tokens","base":{"0":990.4,"1":1000,"2":990.4,"3":990.4},"native":{"0":990.4,"1":1000,"2":990.4,"3":990.4}},
+"text-like: runs of 5 to 60, rows of 256: ns per value":{"unit":"ns","base":{"0":0.6453,"1":0.2622,"2":0.3822,"3":0.4405},"native":{"0":0.6411,"1":0.2694,"2":0.3836,"3":0.4366}},
+"text-like: runs of 5 to 60, rows of 65536: ns per value":{"unit":"ns","base":{"0":0.6113,"1":0.2487,"2":0.2229,"3":0.3959},"native":{"0":0.6081,"1":0.259,"2":0.2444,"3":0.3941}},
+"text-like: runs of 5 to 60: tokens per 1000 values":{"unit":"tokens","base":{"0":115.8,"1":505.9,"2":115.8,"3":115.8},"native":{"0":115.8,"1":505.9,"2":115.8,"3":115.8}},
+"flat: runs of 200 to 3000, rows of 256: ns per value":{"unit":"ns","base":{"0":0.3867,"1":0.0357,"2":0.1164,"3":0.0935},"native":{"0":0.3844,"1":0.038,"2":0.0958,"3":0.1126}},
+"flat: runs of 200 to 3000, rows of 65536: ns per value":{"unit":"ns","base":{"0":0.3654,"1":0.028,"2":0.0171,"3":0.0795},"native":{"0":0.3655,"1":0.0266,"2":0.0171,"3":0.094}},
+"flat: runs of 200 to 3000: tokens per 1000 values":{"unit":"tokens","base":{"0":1.267,"1":10.77,"2":1.267,"3":1.267},"native":{"0":1.267,"1":10.77,"2":1.267,"3":1.267}},
+"half noise, half flat, rows of 256: ns per value":{"unit":"ns","base":{"0":0.4663,"1":0.0627,"2":0.2871,"3":0.2381},"native":{"0":0.4648,"1":0.0654,"2":0.274,"3":0.2393}},
+"half noise, half flat, rows of 65536: ns per value":{"unit":"ns","base":{"0":0.4475,"1":0.0544,"2":0.2197,"3":0.2223},"native":{"0":0.4472,"1":0.0562,"2":0.2248,"3":0.22}},
+"half noise, half flat: tokens per 1000 values":{"unit":"tokens","base":{"0":325,"1":366,"2":325,"3":325},"native":{"0":325,"1":366,"2":325,"3":325}}
+}}

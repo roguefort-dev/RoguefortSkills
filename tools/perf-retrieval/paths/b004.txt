@@ -98,6 +98,7 @@ S same
 > order: many neighbouring pairs name the same batch, or there is only one batch | (^1 batches|stretches|ranges)
 > order: neighbouring pairs name different batches | ^(4|100) batches.*batches and rows at random
 N In B and C the one call for many rows tests the largest row number once, before it reads: a wrong row number is found before anything of that call is written. D tests each range before it copies it, A each row.
+X rows-split-over-many-targets | for the opposite way, one batch taken apart by target
 == rows-with-a-larger-partner
 P Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner).
 S same
@@ -145,6 +146,7 @@ X rows-with-a-larger-partner | if the condition is a single < or >
 X join-two-key-columns | if the condition contains an equality
 N If a test can fail (a division by zero), D to G may not meet the error: they leave out pairs that no longer count.
 N If the matching pairs themselves are wanted, B is the one to take.
+X rows-that-match-any-condition | if the row is tested against a few fixed conditions
 == running-sum-on-threads
 P For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes.
 S same
@@ -263,6 +265,7 @@ S within the choice of the setting: F, G and H can miss the best one, so the cod
 > size: about 500,000 pixels | , 500000 pixels
 N On all test pictures, also one with a grey upper third, F, G and H found a setting as good as the best. A sample from one place only can mislead: take it in pieces from all over the picture.
 N The times hold the copy of the input, which is the same for all.
+X scale-of-decimal-floats | for the same idea with columns of floats
 == short-filter-over-blocks-of-a-stream
 P Run a filter (a weighted sum of neighbouring samples) over a stream that arrives in blocks; the first outputs of a block need samples of the block before.
 S within rounding: the border between vector code and rest lies elsewhere, so the products may be added in another order

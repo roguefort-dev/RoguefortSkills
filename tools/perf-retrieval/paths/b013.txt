@@ -231,6 +231,9 @@ N C cannot be made if no slice of up to 8 bytes tells the texts apart. H and I w
 N Always compare the whole text at the end: other texts can have the same hash.
 N D needs room for all texts of one length; it was built only for sets with at most 5 of them.
 X is-a-name-a-keyword | if the texts are a few dozen keywords that are known when the program is built
+X same-name-in-a-short-list | if the list is short and differs from place to place
+X short-tags-to-values | if all texts have at most 8 bytes, so that each fits into one number
+
 == fixed-table-with-a-default
 P Pick an entry of a fixed table by a key; unknown keys get a default.
 S same
@@ -543,6 +546,7 @@ X matrix-product-plus-a-list | if one part of the formula is a matrix product
 N E is for operations that exist only as finished functions over arrays.
 N If the compiler may join a product and a sum into one operation with one rounding, D can differ from the others in the last bit.
 X many-inputs-mixed-into-one-buffer | if the formula is only the sum of many arrays
+X several-updates-of-one-triangle | if several rank-2 updates go to one triangle of a matrix
 == matrix-product-plus-a-list
 M formula-over-arrays
 P Compute y = max(m * x + b, 0) for a matrix and two lists.

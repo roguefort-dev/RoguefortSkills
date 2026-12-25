@@ -23,5 +23,6 @@ Problem: Look a number up in a short sorted table of ranges (first number, count
 
 ## Notes
 
+- See the path `segment-of-a-curve-made-of-lines` if a value on a line is computed from the piece.
 - The largest number of the type may not be asked in B, D and F, because it marks the end.
 - E needs at least one range.

@@ -23,5 +23,6 @@ Problem: Find the first free place for a value of one to eight registers with an
 
 ## Notes
 
+- See the path `run-of-free-units-in-a-map` if the map has thousands of units.
 - The words of the bit set need set bits behind the end of the file. A wanted size must fit into 64 places.
 - In E and F each alignment needs a mask of its own, and a taken range of 64 places or more must be written word by word.

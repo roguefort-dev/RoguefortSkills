@@ -199,7 +199,7 @@ Lens: simd · Source: libvips
 Principle: If the same scale and offset apply to every channel, the channel structure does not matter. Run a single loop over width times channels with two scalars.
 Why it is faster: The flat loop has no inner loop and no indexed constants. It is the simplest form for a compiler to vectorise. The test for equal constants is made once when the operation is set up.
 Applies elsewhere: Web / backend: Handle a uniform discount on all rows without a lookup. • Native / systems: Treat an array of equal strides as contiguous and copy in one call. • Audio / DSP / graphics: Apply one gain to interleaved samples without splitting channels. • Embedded: Use one block instruction when all channels share the scale.
-Watch out: Rows must be contiguous over all channels. The number of channels of the result must still follow the length of the vectors. Measured for this catalogue on a Ryzen 9 7900X: with one channel, fixed counts (soundtouch-004) tied in long runs and were 1.4 to 1.5x faster in runs of 16
+Watch out: Rows must be contiguous over all channels. The number of channels of the result must still follow the length of the vectors. Measured for this catalogue on a Ryzen 9 7900X: with one channel, fixed counts (soundtouch-004) tied, and ran at 0.72x in runs of 16 in a native build
 Seen in libvips: 1cffe216f5 2013-11-30 Brought back the path with a single constant, which is faster with gcc 4.8. • 8a9903a783 2025-10-26 Tested for equal constants without changing the number of channels, which repaired a regression.
 
 ### libvips-064 — Keep a short list for each class next to the large common table

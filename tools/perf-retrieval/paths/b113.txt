@@ -211,7 +211,7 @@ A kept | if only a list of the taken ranges exists
 > rate: file full up to a gap near the end | full up to the end
 N The words of the bit set need set bits behind the end of the file. A wanted size must fit into 64 places.
 N In E and F each alignment needs a mask of its own, and a taken range of 64 places or more must be written word by word.
-
+X run-of-free-units-in-a-map | if the map has thousands of units
 == freed-numbers-shared-by-threads
 P Several threads take numbers of free objects from a common stock and give them back.
 S within the choice of the number that is given out
@@ -232,7 +232,7 @@ N The atomic exchange in B and F needs a counter beside the head, or a number th
 N Empty the own list when a thread ends.
 N H is for shared lists of whole blocks: a count that swings around the block size costs G a lock at nearly every number. The lists of C, D and E still hold a block after each exchange, so they need no second one.
 N All threads ran on cores that share their last cache. Between cores that do not, handing over a number took several times as long in B, D, E, G and H.
-
+X slots-of-a-pool-for-all-threads | if each thread takes and returns one slot at a time and holds only a few
 == front-of-a-list-handed-out
 P Hand out the first n values of a list as a list of their own and keep the rest.
 S same

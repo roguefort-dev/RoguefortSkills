@@ -19,6 +19,7 @@ Problem: Many files have a Bloom filter each; ask for one key which files may ho
 ## Notes
 
 - See the path `id-in-one-of-many-packs` if the key must be found in the files, and joining their lists is possible.
+- See the path `skip-runs-without-key` if the runs themselves are searched as well.
 - B and C read the same filters. The other versions set other bits, so filters that are stored already must be written again.
 - Blocks give somewhat more false hits for the same memory.
 - F and G need at least one block for each file, also for a file without keys.

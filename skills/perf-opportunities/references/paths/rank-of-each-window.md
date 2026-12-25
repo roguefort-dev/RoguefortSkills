@@ -19,5 +19,6 @@ Problem: Give the median, or another rank, of the window around each pixel of a 
 ## Notes
 
 - See the path `median-of-the-last-samples` if the window slides along one row of samples.
+- See the path `sliding-window-minimum` if the smallest value of each window over a list is wanted.
 - The counters suit values of 8 bits. The chain of minimum and maximum grows much faster than the window, is written for one size, and needs rows of at least 32 pixels.
 - In a build with AVX2 or AVX-512, align the rows of the chain of minimum and maximum to a cache line (64 bytes): when they lay across lines, a window of 5 x 5 took clearly longer.

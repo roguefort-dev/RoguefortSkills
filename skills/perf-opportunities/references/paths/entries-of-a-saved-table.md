@@ -20,5 +20,6 @@ Problem: Open a saved table and look up entries in it.
 
 ## Notes
 
+- See the path `saved-list-of-many-paths-loaded` if the entries hold texts that share their beginnings.
 - Fields that are read in place need a fixed byte order, and all offsets must be tested when the file is opened.
 - D to H read from the file at each first use, so its bytes must stay in memory and must not change.

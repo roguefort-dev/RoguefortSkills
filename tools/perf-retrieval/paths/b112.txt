@@ -160,6 +160,7 @@ A still | if the table changes between two walks
 > hits: about 87% or more are filled | , (87|100)% filled$
 N The versions with groups need control bytes up to a multiple of the group size.
 N The time to make the list of I is not in its figures. It pays only if several walks follow one change.
+X slots-of-a-page-handed-out | if the marked slots are handed out one at a time
 == filter-bits-per-level
 P A store has several levels, each about ten times as large as the one above; share out the memory for the filters that save reads.
 S same
@@ -307,7 +308,8 @@ A alone | if a test may only run on rows that passed the tests before it (a divi
 > hits: nearly all rows pass all three tests, which are cheap | pass \[95, 95, 95\]%$
 > hits: the first two tests drop nearly nothing, and the third one is dear | pass \[95, 95, (1|95)\]% 3rd dear$
 N F is a fixed order: it is right only as long as the third test is the one that drops the most.
-
+X rows-that-match-any-condition | if one matching condition is enough
+X several-filters-one-after-another | if the filters are functions on whole items
 == filter-whose-setting-glides
 P A low-pass filter with one kept value; its cutoff glides from sample to sample in a straight line.
 S within a thousandth of full scale for C, D and E while the cutoff glides, near rounding for F; G holds the cutoff for a whole block; B to G also set a tiny, huge or invalid kept value to zero

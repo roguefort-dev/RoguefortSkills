@@ -11,4 +11,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - memory-of-shared-buffers | Add up the memory of many slices, where several slices share a buffer that counts once.
 - system-statistics-read-in-a-loop | A loop with a fixed time for each round shows a value (memory, load) that takes a slow call to the system.
 
-Pages in other lists that use a technique of this lens: count-in-many-threads, filter-in-front-of-a-table, ids-that-match-several-filters, joins-in-a-row-with-filters, load-seen-by-all-cores, log-records-beside-the-main-write, loops-at-any-address, metric-kept-under-a-name, order-of-conditions-learned, patterns-with-fixed-parts, progress-of-many-items, quantiles-of-a-stream, read-or-map-file
+Pages in other lists that use a technique of this lens: count-in-many-threads, filter-in-front-of-a-table, ids-that-match-several-filters, joins-in-a-row-with-filters, load-seen-by-all-cores, log-records-beside-the-main-write, loops-at-any-address, metric-kept-under-a-name, order-of-conditions-learned, patterns-with-fixed-parts, progress-of-many-items, quantiles-of-a-stream, read-or-map-file, rules-that-need-one-name, size-read-without-the-lock

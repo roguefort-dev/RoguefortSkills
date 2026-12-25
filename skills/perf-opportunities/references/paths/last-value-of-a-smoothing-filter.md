@@ -27,5 +27,6 @@ Problem: Run a filter that keeps a part of its old value over a block of samples
 
 ## Notes
 
+- See the path `second-order-recursion-on-a-signal` if every output of a second-order filter is needed.
 - One table, made for the longest block, serves all shorter ones: its last weights are used.
 - Not exactly the same result: within rounding errors.

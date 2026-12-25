@@ -1,0 +1,20 @@
+{"versions":["start: the remainder operator","v8-107 test for a power of two divisor while running","netty-095: a mask without a test","mimalloc-028: a stored reciprocal"],"cases":{
+"32 bits, one power of two, alone":{"unit":"ns","base":{"0":1.13,"1":0.7042,"2":0.6889,"3":0.9182},"native":{"0":1.139,"1":0.6731,"2":0.6958,"3":1.26}},
+"32 bits, one power of two, chain":{"unit":"ns","base":{"0":2.223,"1":0.8929,"2":1.07,"3":1.844},"native":{"0":2.275,"1":0.913,"2":1.093,"3":1.929}},
+"64 bits, large numbers, one power of two, alone":{"unit":"ns","base":{"0":1.425,"1":0.6333,"2":0.6095},"native":{"0":1.433,"1":0.5924,"2":0.6462}},
+"64 bits, large numbers, one power of two, chain":{"unit":"ns","base":{"0":2.794,"1":0.8964,"2":1.075},"native":{"0":2.878,"1":0.9125,"2":1.093}},
+"64 bits, small numbers, one power of two, alone":{"unit":"ns","base":{"0":1.386,"1":0.6333,"2":0.6107},"native":{"0":1.452,"1":0.5821,"2":0.6372}},
+"64 bits, small numbers, one power of two, chain":{"unit":"ns","base":{"0":2.225,"1":0.8964,"2":1.074},"native":{"0":2.233,"1":0.8982,"2":1.075}},
+"32 bits, one other size, alone":{"unit":"ns","base":{"0":1.072,"1":1.994,"3":1.552},"native":{"0":1.096,"1":1.813,"3":1.698}},
+"32 bits, one other size, chain":{"unit":"ns","base":{"0":2.096,"1":3.244,"3":2.278},"native":{"0":2.104,"1":3.281,"3":2.111}},
+"64 bits, large numbers, one other size, alone":{"unit":"ns","base":{"0":1.29,"1":1.391},"native":{"0":1.255,"1":1.27}},
+"64 bits, large numbers, one other size, chain":{"unit":"ns","base":{"0":2.65,"1":3.594},"native":{"0":2.66,"1":3.483}},
+"64 bits, small numbers, one other size, alone":{"unit":"ns","base":{"0":2.168,"1":2.327},"native":{"0":2.405,"1":2.309}},
+"64 bits, small numbers, one other size, chain":{"unit":"ns","base":{"0":2.104,"1":3.286},"native":{"0":2.108,"1":3.336}},
+"32 bits, sizes change, half powers of two, alone":{"unit":"ns","base":{"0":1.109,"1":4.158,"3":2.418},"native":{"0":1.082,"1":4.192,"3":2.427}},
+"32 bits, sizes change, half powers of two, chain":{"unit":"ns","base":{"0":2.183,"1":4.367,"3":2.944},"native":{"0":2.179,"1":4.517,"3":2.839}},
+"64 bits, large numbers, sizes change, half powers of two, alone":{"unit":"ns","base":{"0":1.358,"1":4.267},"native":{"0":1.58,"1":4.433}},
+"64 bits, large numbers, sizes change, half powers of two, chain":{"unit":"ns","base":{"0":2.761,"1":4.667},"native":{"0":2.8,"1":4.917}},
+"64 bits, small numbers, sizes change, half powers of two, alone":{"unit":"ns","base":{"0":2.794,"1":4.325},"native":{"0":2.839,"1":4.433}},
+"64 bits, small numbers, sizes change, half powers of two, chain":{"unit":"ns","base":{"0":2.179,"1":4.483},"native":{"0":2.229,"1":4.675}}
+}}

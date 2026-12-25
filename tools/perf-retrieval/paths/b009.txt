@@ -467,6 +467,7 @@ N D, E and F read past the end of the text, and F also writes past the end of th
 N F needs an output apart from the input: in place, it writes over bytes that were not read yet.
 N All versions rely on a closing quote. If it may be missing, test for the end as well.
 X replace-one-character | if one byte is replaced by one other byte
+X signs-of-markup-written-as-names | if the signs are written as names, not read back
 == corner-of-a-transform
 P Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
 S within a few percent of the energy for C; the corner is the same in all

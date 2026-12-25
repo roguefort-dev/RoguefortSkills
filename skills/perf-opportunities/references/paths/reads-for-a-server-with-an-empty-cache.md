@@ -22,6 +22,7 @@ Problem: Spread reads over servers that hold the same data, when one of them has
 ## Notes
 
 - See the path `pool-for-each-request` if the choice is between pools of memory.
+- See the path `server-for-the-next-request` if all servers are warm, or one is slow or fails.
 - Nothing was timed: a model counted this, with 0.1 ms for a hit, 5 ms for a miss and a disk that serves 8 misses at once.
 - Warm means nine reads in ten found in the cache; in the model a cache gets there after about 12,500 misses that were served. The model stops after 60 s; a server that was not warm by then counts as 60 s.
 - C starves the cold server: after a minute it still found less than one read in twenty in its cache, so there is one server less for a long time. With F it was not warm after the minute either, and with D and E only if many reads came.

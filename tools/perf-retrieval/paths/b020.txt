@@ -252,7 +252,6 @@ N The time to add up the copies of D is not in the figures.
 N Give the copies of each thread cache lines of their own.
 N A plain load, add and store loses most counts when several threads raise one counter; it is right only with one writer.
 X one-counter-with-one-writer | if only one thread ever writes the counter
-
 == one-frequent-case-among-many
 P Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others.
 S same
@@ -282,7 +281,7 @@ X id-in-one-of-many-packs | if the key must be found in the files, and joining t
 N B and C read the same filters. The other versions set other bits, so filters that are stored already must be written again.
 N Blocks give somewhat more false hits for the same memory.
 N F and G need at least one block for each file, also for a file without keys.
-
+X skip-runs-without-key | if the runs themselves are searched as well
 == one-machine-from-many-strings
 P Build one state machine that finds many plain strings in one pass over a text.
 S same

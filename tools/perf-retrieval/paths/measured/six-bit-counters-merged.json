@@ -1,0 +1,6 @@
+{"versions":["one counter at a time","valkey, 4 counters in 3 bytes","8 counters in one word","8 counters with the deposit instruction","valkey, 32 counters in a vector","dolphin-006, never packed"],"cases":{
+"3 sketches in the cache, all counters used":{"unit":"ns","base":{"0":513.5,"1":304.1,"2":215.9,"3":38.44,"4":26.15,"5":17.08},"native":{"0":252.4,"1":70.29,"2":133.8,"3":39.29,"4":20.99,"5":11.85}},
+"3 sketches in the cache, most counters 0":{"unit":"ns","base":{"0":568.2,"1":305.4,"2":216.9,"3":38.59,"4":26.24,"5":17.15},"native":{"0":252.5,"1":70.41,"2":134,"3":39.29,"4":21.01,"5":11.53}},
+"1500 sketches, all counters used":{"unit":"ns","base":{"0":910.6,"1":303.6,"2":215.6,"3":37.05,"4":24.65,"5":26.21},"native":{"0":249.3,"1":68.29,"2":132,"3":37.66,"4":19.33,"5":17.92}},
+"1500 sketches, most counters 0":{"unit":"ns","base":{"0":665.4,"1":299.7,"2":212.8,"3":36.64,"4":24.87,"5":29.09},"native":{"0":248.8,"1":68.4,"2":132.3,"3":37.97,"4":19.6,"5":17.74}}
+}}

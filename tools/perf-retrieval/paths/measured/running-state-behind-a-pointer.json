@@ -1,0 +1,8 @@
+{"versions":["start: structure behind a raw pointer","every access volatile","ppsspp-127, stored values used again","dolphin-163, duckdb-103, stored once at the end","mimalloc-024: single variables","the plain form behind &mut (what the compiler does)","start: inner loop with an unknown count, array behind a pointer","mesen2-008, still behind the pointer","the same, then mimalloc-024: single variables","the start behind &mut (what the compiler does)"],"cases":{
+"weighted mean of 16 samples":{"unit":"ns","base":{"0":0.9247,"1":1.441,"2":0.5779,"3":0.4656,"4":0.4137,"5":0.7297},"native":{"0":0.9209,"1":1.45,"2":0.5826,"3":0.4542,"4":0.4194,"5":0.7174}},
+"four running values, 16 samples":{"unit":"ns","base":{"6":2.019,"7":0.9701,"8":0.4794,"9":1.75},"native":{"6":2.067,"7":0.9616,"8":0.3743,"9":5.076}},
+"weighted mean of 1000 samples":{"unit":"ns","base":{"0":0.6424,"1":2.186,"2":0.544,"3":0.539,"4":0.5374,"5":0.5674},"native":{"0":0.6374,"1":2.169,"2":0.5394,"3":0.5348,"4":0.5332,"5":0.5812}},
+"four running values, 1000 samples":{"unit":"ns","base":{"6":2.662,"7":1.071,"8":1.04,"9":2.657},"native":{"6":2.664,"7":1.068,"8":1.039,"9":4.988}},
+"weighted mean of 100000 samples":{"unit":"ns","base":{"0":0.5693,"1":2.171,"2":0.5375,"3":0.5368,"4":0.5368,"5":0.537},"native":{"0":0.5762,"1":2.17,"2":0.5355,"3":0.5345,"4":0.5345,"5":0.5348}},
+"four running values, 100000 samples":{"unit":"ns","base":{"6":2.672,"7":1.074,"8":1.069,"9":2.683},"native":{"6":2.672,"7":1.069,"8":1.068,"9":4.988}}
+}}

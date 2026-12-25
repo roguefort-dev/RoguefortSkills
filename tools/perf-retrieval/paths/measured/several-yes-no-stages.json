@@ -1,0 +1,20 @@
+{"versions":["every query in every stage","a flag tested for each query","embree-046 mask of open queries","one query after the other"],"cases":{
+"4 lists of 4, 8 queries, 5% yes, ns per query":{"unit":"ns","base":{"0":7.853,"1":8.678,"2":9.938,"3":8.269},"native":{"0":6.425,"1":7.708,"2":8.628,"3":6.731}},
+"4 lists of 4, 64 queries, 5% yes, ns per query":{"unit":"ns","base":{"0":7.719,"1":9.147,"2":9.602,"3":8.298},"native":{"0":6.439,"1":8.606,"2":7.556,"3":6.794}},
+"4 lists of 4, 8 queries, 43% yes, ns per query":{"unit":"ns","base":{"0":12.97,"1":13.57,"2":9.084,"3":10.26},"native":{"0":14.26,"1":14.12,"2":7.516,"3":10.27}},
+"4 lists of 4, 64 queries, 51% yes, ns per query":{"unit":"ns","base":{"0":12.74,"1":15.53,"2":7.433,"3":10.51},"native":{"0":14.57,"1":17.1,"2":5.85,"3":10.97}},
+"4 lists of 4, 8 queries, 75% yes, ns per query":{"unit":"ns","base":{"0":22.12,"1":16.65,"2":7.033,"3":11.29},"native":{"0":27.35,"1":19,"2":6.074,"3":13.05}},
+"4 lists of 4, 64 queries, 67% yes, ns per query":{"unit":"ns","base":{"0":21.36,"1":17.35,"2":6.143,"3":10.79},"native":{"0":29.64,"1":19.54,"2":4.819,"3":12.26}},
+"16 lists of 32, 8 queries, 5% yes, ns per query":{"unit":"ns","base":{"0":195.9,"1":195.6,"2":203.3,"3":193.6},"native":{"0":83.35,"1":84.82,"2":92.3,"3":82.06}},
+"16 lists of 32, 64 queries, 5% yes, ns per query":{"unit":"ns","base":{"0":194.7,"1":196.8,"2":202.3,"3":193.8},"native":{"0":82.11,"1":84.32,"2":87.63,"3":81.16}},
+"16 lists of 32, 8 queries, 50% yes, ns per query":{"unit":"ns","base":{"0":203.3,"1":155.4,"2":153.3,"3":150.1},"native":{"0":90.04,"1":69.42,"2":70.18,"3":65.96}},
+"16 lists of 32, 64 queries, 47% yes, ns per query":{"unit":"ns","base":{"0":204.3,"1":168,"2":155,"3":154.1},"native":{"0":89.96,"1":78.75,"2":67.6,"3":67.73}},
+"16 lists of 32, 8 queries, 88% yes, ns per query":{"unit":"ns","base":{"0":227.9,"1":94.51,"2":81.54,"3":84.91},"native":{"0":114.5,"1":48.48,"2":39.27,"3":40.82}},
+"16 lists of 32, 64 queries, 89% yes, ns per query":{"unit":"ns","base":{"0":226.2,"1":107.4,"2":82.66,"3":89.34},"native":{"0":112.9,"1":59.78,"2":36.19,"3":41.43}},
+"16 lists of 2000, 8 queries, 5% yes, ns per query":{"unit":"ns","base":{"0":11770,"1":11470,"2":11510,"3":11480},"native":{"0":4359,"1":4307,"2":4305,"3":4752}},
+"16 lists of 2000, 64 queries, 7% yes, ns per query":{"unit":"ns","base":{"0":11730,"1":11230,"2":11260,"3":11230},"native":{"0":4302,"1":4161,"2":4153,"3":4541}},
+"16 lists of 2000, 8 queries, 49% yes, ns per query":{"unit":"ns","base":{"0":11760,"1":8516,"2":8523,"3":8495},"native":{"0":4375,"1":3224,"2":3220,"3":3533}},
+"16 lists of 2000, 64 queries, 51% yes, ns per query":{"unit":"ns","base":{"0":11750,"1":8942,"2":8938,"3":8920},"native":{"0":4309,"1":3315,"2":3302,"3":3619}},
+"16 lists of 2000, 8 queries, 93% yes, ns per query":{"unit":"ns","base":{"0":11780,"1":4362,"2":4359,"3":4356},"native":{"0":4378,"1":1661,"2":1658,"3":1773}},
+"16 lists of 2000, 64 queries, 96% yes, ns per query":{"unit":"ns","base":{"0":11760,"1":4285,"2":4280,"3":4276},"native":{"0":4331,"1":1592,"2":1586,"3":1749}}
+}}

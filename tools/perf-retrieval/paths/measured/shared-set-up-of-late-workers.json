@@ -1,0 +1,10 @@
+{"versions":["barrier, then set-up","set-up by one fixed worker","h2o-097 set-up by the first to arrive","onetbb-063 those who wait help with the set-up"],"cases":{
+"work of 8 set-ups, all arrive together: time until all is done":{"unit":"set-up times","base":{"0":2,"1":2,"2":2,"3":1.125},"native":{"0":2,"1":2,"2":2,"3":1.125}},
+"work of 8 set-ups, spread over 1 set-up time: time until all is done":{"unit":"set-up times","base":{"0":2.911,"1":2.466,"2":2.081,"3":1.706},"native":{"0":2.911,"1":2.466,"2":2.081,"3":1.706}},
+"work of 8 set-ups, spread over 10 set-up times: time until all is done":{"unit":"set-up times","base":{"0":11.17,"1":7.698,"2":5.024,"3":4.93},"native":{"0":11.17,"1":7.698,"2":5.024,"3":4.93}},
+"work of 8 set-ups, one worker never arrives: time until all is done":{"unit":"set-up times","base":{"0":1000,"1":2.814,"2":2.341,"3":1.861},"native":{"0":1000,"1":2.814,"2":2.341,"3":1.861}},
+"work of 80 set-ups, all arrive together: time until all is done":{"unit":"set-up times","base":{"0":11,"1":11,"2":11,"3":10.13},"native":{"0":11,"1":11,"2":11,"3":10.13}},
+"work of 80 set-ups, spread over 1 set-up time: time until all is done":{"unit":"set-up times","base":{"0":11.92,"1":11.52,"2":11.08,"3":10.92},"native":{"0":11.92,"1":11.52,"2":11.08,"3":10.92}},
+"work of 80 set-ups, spread over 10 set-up times: time until all is done":{"unit":"set-up times","base":{"0":20.19,"1":17.39,"2":15.78,"3":15.74},"native":{"0":20.19,"1":17.39,"2":15.78,"3":15.74}},
+"work of 80 set-ups, one worker never arrives: time until all is done":{"unit":"set-up times","base":{"0":1000,"1":14.03,"2":13.6,"3":13.09},"native":{"0":1000,"1":14.03,"2":13.6,"3":13.09}}
+}}

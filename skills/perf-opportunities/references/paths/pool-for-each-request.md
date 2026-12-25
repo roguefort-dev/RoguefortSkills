@@ -22,5 +22,6 @@ Problem: Memory is divided into equal pools, one for each processor; choose the 
 ## Notes
 
 - See the path `reads-for-a-server-with-an-empty-cache` if the choice is between servers with caches.
+- See the path `server-for-the-next-request` if the choice is between servers that answer requests.
 - Counted in a model with assumed costs for near and far memory and for a cleaning when a pool is empty: put in the costs of your machine.
 - Not exactly the same result: within which pool serves a request.

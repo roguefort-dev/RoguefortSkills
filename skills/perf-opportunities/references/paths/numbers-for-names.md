@@ -25,6 +25,7 @@ Problem: Give each name in a long list a number, so that equal names get equal n
 
 ## Notes
 
+- See the path `same-name-in-a-short-list` for what the numbers gain in a search.
 - In D and E two different names can get the same number. By chance this is very rare, but without a secret seed and a hash made for that, an attacker can bring it about.
 - The numbers of E change with the seed. Do not store them.
 - The table of C starts small here and doubles when it is half full, as it must never become full. If the number of different names is known, make it in the final size at once: with 200,000 names it then took 19 ns instead of 27 ns for each name.

@@ -1,0 +1,10 @@
+{"versions":["file","memory up to 8 MB, then file (sqlite-162)","memory","a write for each line","own buffer of 64 KB (fmt-094)","the last 1,000 kept in memory (mesen2-148)","switched off, tested before the text is made (pcsx2-129)","zeros written","size set","size set, sparse (aeron-121)"],"cases":{
+"write 16 KB of scratch data in pieces of 16 KB and read it back":{"unit":"us","base":{"0":184.6,"1":0.2075,"2":0.2075},"native":{"0":179.3,"1":0.2035,"2":0.2035}},
+"write 256 KB of scratch data in pieces of 16 KB and read it back":{"unit":"us","base":{"0":314.1,"1":3.945,"2":3.978},"native":{"0":294.9,"1":3.873,"2":3.954}},
+"write 4 MB of scratch data in pieces of 16 KB and read it back":{"unit":"us","base":{"0":1887,"1":795,"2":778.2},"native":{"0":1667,"1":801.8,"2":785.1}},
+"write 64 MB of scratch data in pieces of 16 KB and read it back":{"unit":"us","base":{"0":30780,"1":30760,"2":13980},"native":{"0":28590,"1":29090,"2":14030}},
+"a line of 60 bytes to a log":{"unit":"ns","base":{"3":1721,"4":261.9,"5":57.89,"6":0.3728},"native":{"3":1714,"4":212.3,"5":56.43,"6":0.2746}},
+"a file of 256 MB: make it":{"unit":"ms","base":{"7":41.59,"8":0.3406,"9":0.2423},"native":{"7":42.95,"8":0.3193,"9":0.2564}},
+"a file of 256 MB: make it and write near its end":{"unit":"ms","base":{"7":41.63,"8":44.79,"9":0.3085},"native":{"7":42.99,"8":46.04,"9":0.2919}},
+"a file of 256 MB: make it and fill it from start to end":{"unit":"ms","base":{"7":79.29,"8":40.92,"9":40.66},"native":{"7":78.33,"8":40.33,"9":41.23}}
+}}

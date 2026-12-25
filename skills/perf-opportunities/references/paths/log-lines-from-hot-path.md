@@ -19,6 +19,7 @@ Problem: Write a line to the access log for each request.
 
 ## Notes
 
+- See the path `lines-of-a-log-in-a-buffer` if the text is cheap to make and only the writing costs.
 - Lines that are still in memory are lost in a crash.
 - A ring overwrites records that no reader has taken yet, unless the writer waits. The ring here has a single writer; several threads need a ring each or an atomic step to reserve their place.
 - Not exactly the same result: within the time at which a line reaches the file.

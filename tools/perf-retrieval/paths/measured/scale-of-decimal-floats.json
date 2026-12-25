@@ -1,0 +1,22 @@
+{"versions":["every pair on every value","opus-095 one pass one job, every pair","duckdb-068 every pair on 32 values of a block","arrow-007 sample then try few settings","the same, the few tried on 32 values","stored as they are","rounded by floor and tests","rounded by the library","highway-049 round with a large constant","the same + opus-095 one pass one job","copied as they are","duckdb-077 decimals as scaled integers"],"cases":{
+"prices, choose, per value":{"unit":"ns","base":{"0":222.8,"1":171.2,"2":6.431,"3":2.659,"4":0.9165},"native":{"0":128.5,"1":136.9,"2":5.496,"3":1.894,"4":0.5828}},
+"prices, size":{"unit":"bits per value","base":{"0":17.08,"1":17.08,"2":17.29,"3":17.08,"4":17.08,"5":64},"native":{"0":17.08,"1":17.08,"2":17.29,"3":17.08,"4":17.08,"5":64}},
+"prices, encode, per value":{"unit":"ns","base":{"6":2.448,"7":1.643,"8":1.284,"9":0.8021},"native":{"6":1.812,"7":1.02,"8":1.095,"9":0.3961}},
+"prices, decode, per value":{"unit":"ns","base":{"10":0.0622,"11":0.1898},"native":{"10":0.0617,"11":0.0847}},
+"1 to 6 digits, choose, per value":{"unit":"ns","base":{"0":593.1,"1":170.7,"2":6.379,"3":2.632,"4":0.916},"native":{"0":134,"1":140.1,"2":5.771,"3":1.953,"4":0.5979}},
+"1 to 6 digits, size":{"unit":"bits per value","base":{"0":42.71,"1":42.71,"2":43.43,"3":42.71,"4":42.76,"5":64},"native":{"0":42.71,"1":42.71,"2":43.43,"3":42.71,"4":42.76,"5":64}},
+"1 to 6 digits, encode, per value":{"unit":"ns","base":{"6":2.923,"7":1.798,"8":1.583,"9":0.8249},"native":{"6":2.241,"7":1.152,"8":1.375,"9":0.4253}},
+"1 to 6 digits, decode, per value":{"unit":"ns","base":{"10":0.0623,"11":0.202},"native":{"10":0.0616,"11":0.0947}},
+"two kinds of blocks, choose, per value":{"unit":"ns","base":{"0":213.7,"1":171.1,"2":6.397,"3":2.656,"4":0.9121},"native":{"0":128.7,"1":137.2,"2":5.457,"3":1.891,"4":0.5766}},
+"two kinds of blocks, size":{"unit":"bits per value","base":{"0":20.67,"1":20.67,"2":20.76,"3":20.67,"4":20.67,"5":64},"native":{"0":20.67,"1":20.67,"2":20.76,"3":20.67,"4":20.67,"5":64}},
+"two kinds of blocks, encode, per value":{"unit":"ns","base":{"6":2.477,"7":1.66,"8":1.313,"9":0.8081},"native":{"6":1.844,"7":1.002,"8":1.172,"9":0.4008}},
+"two kinds of blocks, decode, per value":{"unit":"ns","base":{"10":0.0623,"11":0.1924},"native":{"10":0.0614,"11":0.0878}},
+"rounding noise, choose, per value":{"unit":"ns","base":{"0":269,"1":171.1,"2":6.426,"3":3.548,"4":0.9656},"native":{"0":128,"1":136.8,"2":5.548,"3":2.938,"4":0.6365}},
+"rounding noise, size":{"unit":"bits per value","base":{"0":27.62,"1":27.62,"2":30,"3":27.62,"4":28.86,"5":64},"native":{"0":27.62,"1":27.62,"2":30,"3":27.62,"4":28.86,"5":64}},
+"rounding noise, encode, per value":{"unit":"ns","base":{"6":4.226,"7":2.701,"8":3.303,"9":1.982},"native":{"6":4.279,"7":2.513,"8":3.007,"9":2.298}},
+"rounding noise, decode, per value":{"unit":"ns","base":{"10":0.0624,"11":0.2396},"native":{"10":0.0604,"11":0.1442}},
+"random bits, choose, per value":{"unit":"ns","base":{"0":149,"1":172.5,"2":6.044,"3":3.569,"4":0.9404},"native":{"0":130.8,"1":137.8,"2":4.786,"3":2.67,"4":0.5967}},
+"random bits, size":{"unit":"bits per value","base":{"0":64.01,"1":64.01,"2":64.01,"3":64.01,"4":64.01,"5":64},"native":{"0":64.01,"1":64.01,"2":64.01,"3":64.01,"4":64.01,"5":64}},
+"random bits, encode, per value":{"unit":"ns","base":{"6":6.223,"7":5.048,"8":6.626,"9":1.161},"native":{"6":6.196,"7":4.994,"8":6.131,"9":0.9606}},
+"random bits, decode, per value":{"unit":"ns","base":{"10":0.0629,"11":0.4401},"native":{"10":0.0613,"11":0.4297}}
+}}

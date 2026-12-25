@@ -115,7 +115,7 @@ A source-stays | if the names are freed or changed while the table is in use
 N In D and E two different names can get the same number. By chance this is very rare, but without a secret seed and a hash made for that, an attacker can bring it about.
 N The numbers of E change with the seed. Do not store them.
 N The table of C starts small here and doubles when it is half full, as it must never become full. If the number of different names is known, make it in the final size at once: with 200,000 names it then took 19 ns instead of 27 ns for each name.
-
+X same-name-in-a-short-list | for what the numbers gain in a search
 == numbers-for-similar-records
 P Choose the numbers of records so that the lists of record numbers for each term become small and few blocks must be read.
 S within the numbering of the records
@@ -438,7 +438,6 @@ A ends-in-call | if the object can outlive the call or is too large for the stac
 X context-for-each-request | if the object owns several other objects
 N `haproxy-063` is the step from D back to A. With one thread D was faster than the allocator used here, with eight threads it was far slower.
 N In E an object that is given back by another thread goes into the list of that thread. The memory is never given back to the system, and the list of a thread that ends is lost unless another thread takes it over.
-
 == context-for-each-request
 M object-for-each-call
 P Have a context with several parts of its own (buffers, a list, a hash table) ready for each request.

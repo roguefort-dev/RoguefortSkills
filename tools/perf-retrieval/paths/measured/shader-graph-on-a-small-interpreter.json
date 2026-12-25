@@ -1,0 +1,9 @@
+{"versions":["start: all nodes, a load for each number","sqlite-143 (as dolphin-294)","flycast-099","sqlite-139","flycast-099 and sqlite-139","ripgrep-034","sqlite-129 multiply and add in one","all together","start: inputs made and interpreted","envoy-083"],"cases":{
+"weights 0 or 1 for 10% of the points":{"unit":"instructions run for each point","base":{"0":53.78,"1":42.06,"2":18.27,"3":56.43,"4":20.82,"5":54.91,"6":53.2,"7":18.08},"native":{"0":53.78,"1":42.06,"2":18.27,"3":56.43,"4":20.82,"5":54.91,"6":53.2,"7":18.08}},
+"weights 0 or 1 for 10% of the points: ns per point":{"unit":"ns","base":{"0":218.6,"1":198.5,"2":61.13,"3":236.4,"4":70.78,"5":173.7,"6":221.4,"7":43.52},"native":{"0":182.9,"1":163.4,"2":53.48,"3":198.8,"4":61.54,"5":136.7,"6":182.2,"7":39.52}},
+"weights 0 or 1 for 90% of the points":{"unit":"instructions run for each point","base":{"0":53.78,"1":42.06,"2":18.27,"3":50.85,"4":12.09,"5":54.91,"6":53.2,"7":10.68},"native":{"0":53.78,"1":42.06,"2":18.27,"3":50.85,"4":12.09,"5":54.91,"6":53.2,"7":10.68}},
+"weights 0 or 1 for 90% of the points: ns per point":{"unit":"ns","base":{"0":222,"1":198.8,"2":63.32,"3":253.9,"4":52.88,"5":178.2,"6":221.5,"7":36.76},"native":{"0":182.3,"1":163.3,"2":53.8,"3":215.2,"4":50.27,"5":137,"6":181.8,"7":35.36}},
+"0% of the graphs constant: ns per point":{"unit":"ns","base":{"8":73.76,"9":72.72},"native":{"8":54.84,"9":54.17}},
+"50% of the graphs constant: ns per point":{"unit":"ns","base":{"8":50.91,"9":40.07},"native":{"8":34.47,"9":28.22}},
+"95% of the graphs constant: ns per point":{"unit":"ns","base":{"8":20.08,"9":1.203},"native":{"8":6.913,"9":0.9502}}
+}}

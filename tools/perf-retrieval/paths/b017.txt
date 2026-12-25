@@ -88,7 +88,7 @@ A raw | if the log must be a text file without a separate reader
 > size: any | ns per line$
 N Lines that are still in memory are lost in a crash.
 N A ring overwrites records that no reader has taken yet, unless the writer waits. The ring here has a single writer; several threads need a ring each or an atomic step to reserve their place.
-
+X lines-of-a-log-in-a-buffer | if the text is cheap to make and only the writing costs
 == log-records-beside-the-main-write
 P Write a small record about each main write to a slower place, without holding up the main write.
 S within the time at which a record is written
@@ -160,7 +160,7 @@ S same
 > size: any; use: a small table counts | size of the machine$ | @KB
 N The states of a chain agree on wrong bytes, for example, if the first byte of a string stands nowhere else in it.
 A alike | if the states of a chain differ in where a wrong byte leads, or a match can end inside a chain
-
+X rows-that-are-nearly-equal | if any two states can differ in a few entries, not only those of a chain
 == long-division-by-a-secret-number
 P Divide a long number by another long number that must stay secret.
 S same
@@ -318,6 +318,7 @@ S same
 > rate: about one bit in eight set, at random | one in eight$
 > rate: about seven bits in eight set, at random | seven in eight$
 > shape: long runs and long gaps | long runs and gaps$
+X run-of-free-units-in-a-map | if runs are taken from a large map and given back
 == look-again-after-a-call
 P Go on with a connection after a call into a driver that may have freed it.
 S same

@@ -98,7 +98,6 @@ U ^sort | sorting has its own page
 X order-by-score-then-name | if the whole list is to be sorted
 N NaN has no place in the order. Add +0.0 to a score before it is turned into a whole number, or -0 and +0 stop being equal.
 N All versions were measured with the same halving loop: without a branch in lists of a thousand, with a branch in longer ones.
-
 == order-of-a-sparse-elimination
 P Factor a symmetric sparse matrix and solve with it.
 S within rounding, since the numbers are added in another order
@@ -445,7 +444,6 @@ A no-check | if a file with a name given twice, or with a field left out, must b
 > shape: the file has been changed by hand | ^(comment in the last line|comment in line 100|other spacing), per line$
 N The strict parser must refuse everything that it does not know, and never guess.
 X one-choice-from-a-long-index-reply | if only one record of a long reply is wanted
-
 == owner-of-a-query-takes-tasks-back
 P A thread has cut its query into tasks for a shared pool and uses the results in order; choose what it does while the next result is missing.
 S same

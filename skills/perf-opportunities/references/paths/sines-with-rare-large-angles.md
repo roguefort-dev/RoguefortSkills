@@ -29,6 +29,7 @@ Problem: Work out the sine of a list of 32-bit floats, nearly all of them small 
 
 ## Notes
 
+- See the path `sine-and-cosine-of-small-angles` if sine and cosine are needed, in 64-bit floats.
 - The error is absolute. Next to a multiple of pi, where the sine is nearly zero, fewer digits are right.
 - The versions for AVX2 also use fused multiply-add.
 - The range without repair ends earlier in G than in the others, which use 64-bit steps.

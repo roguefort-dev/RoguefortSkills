@@ -1,0 +1,11 @@
+{"versions":["start: copy all sets, join all","pebble-003 each set shared","mgba-117 the same, in place if not shared","pebble-003 pieces of the list shared too","one state, changes noted and taken back"],"cases":{
+"20 variables, 0 changes in each arm":{"unit":"ns","base":{"0":728.8,"1":47.42,"2":50.56,"3":28.18,"4":5.671},"native":{"0":721.5,"1":47.77,"2":50.85,"3":28.47,"4":5.728}},
+"20 variables, 2 changes in each arm":{"unit":"ns","base":{"0":1108,"1":617.1,"2":634.8,"3":770.1,"4":294.3},"native":{"0":1116,"1":613.6,"2":634.4,"3":766.6,"4":295}},
+"20 variables, 30 changes in each arm":{"unit":"ns","base":{"0":2987,"1":3886,"2":3207,"3":3744,"4":2138},"native":{"0":2995,"1":3902,"2":3214,"3":3727,"4":2104}},
+"200 variables, 0 changes in each arm":{"unit":"ns","base":{"0":7304,"1":253.7,"2":276.4,"3":44.16,"4":5.726},"native":{"0":7078,"1":230.2,"2":252.5,"3":44.41,"4":5.741}},
+"200 variables, 2 changes in each arm":{"unit":"ns","base":{"0":7696,"1":933.5,"2":1135,"3":1318,"4":311.5},"native":{"0":7832,"1":939.5,"2":1146,"3":1329,"4":309.3}},
+"200 variables, 30 changes in each arm":{"unit":"ns","base":{"0":12460,"1":8356,"2":8117,"3":9838,"4":3621},"native":{"0":12450,"1":8268,"2":8039,"3":9715,"4":3584}},
+"2000 variables, 0 changes in each arm":{"unit":"ns","base":{"0":79260,"1":2347,"2":2795,"3":166.4,"4":5.764},"native":{"0":80080,"1":2348,"2":2707,"3":180.7,"4":5.738}},
+"2000 variables, 2 changes in each arm":{"unit":"ns","base":{"0":76630,"1":3159,"2":3827,"3":1871,"4":181.6},"native":{"0":77230,"1":3111,"2":3701,"3":1848,"4":168.5}},
+"2000 variables, 30 changes in each arm":{"unit":"ns","base":{"0":86070,"1":12830,"2":15340,"3":18850,"4":3891},"native":{"0":88360,"1":12940,"2":15380,"3":18970,"4":4301}}
+}}

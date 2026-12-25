@@ -14,6 +14,7 @@ X sort-keys-that-begin-alike | if the keys must be sorted, not searched
 N B and F need the length of the shared start, stored with the block. A wanted key that is shorter than the start or differs inside it is answered before the search.
 N E and F store 8 more bytes for each key.
 X exact-key-in-sorted-texts | if only an exact match counts
+X separators-of-a-tree-node | if the block is a tree node of at most 64 texts that rarely changes
 == sort-keys-that-begin-alike
 M keys-that-begin-alike
 P Sort a block of texts that may all begin with the same bytes.
@@ -27,7 +28,6 @@ S within the order of equal keys
 U ^search | another job: keys-that-begin-alike
 X keys-that-begin-alike | if a key is searched in a block that is sorted already
 N B and D need a start that all keys share, and its length. C and D use 16 bytes more for each key while they sort.
-
 == keys-that-match-a-pattern
 P Find all keys of a sorted list that match a pattern given as a table of states.
 S same
@@ -419,7 +419,7 @@ A fixed | if the factor changes all the time
 > size: blocks of about 1,000 samples | channels, blocks of 1024$
 #SKIP latencies-with-a-stall a model of measuring methods: the versions report different numbers on purpose, and no cost is measured
 N One table, made for the longest block, serves all shorter ones: its last weights are used.
-
+X second-order-recursion-on-a-signal | if every output of a second-order filter is needed
 == latest-state-handed-to-another-thread
 P One thread writes a record again and again; another reads the newest one from time to time.
 S within which of the newest records a read sees

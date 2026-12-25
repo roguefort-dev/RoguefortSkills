@@ -19,6 +19,7 @@ Problem: Cut a CSV text into chunks and find where the first record of each chun
 
 ## Notes
 
+- See the path `separators-outside-quotes` if the places of all separators are wanted, not only the starts of the records.
 - Quotes inside a field must be doubled. A backslash before a quote needs more cases.
 - A chunk that lies inside one long field has no record start: all versions say so, and the chunk belongs to the one before.
 - Measured with 8 chunks and 8 threads that wait for work without sleeping, each on a core of its own. Starting or waking threads costs more than the whole scan of a short text.

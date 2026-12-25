@@ -24,6 +24,7 @@ Problem: Visit, for every row of an image, the items that reach into this row.
 ## Notes
 
 - See the path `items-that-cover-a-row` if rows are asked in any order, or the items must come in the order of their numbers.
+- See the path `segments-that-cross` if the crossings between the segments are wanted.
 - Items with the same first row come in any order in A and C, in reversed order in D, and in their old order in F. B and G keep the old order for all items of a row.
 - Cut the items to the rows of the image first. D to G use the rows as places in a table, and H also visits rows outside the image.
 - A visit was one sum here, or an addition to 16 cells of the row. The largest gains of H belong to the sum, which the compiler turns into vector code.

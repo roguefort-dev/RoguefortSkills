@@ -596,6 +596,7 @@ X sums-over-image-windows | if the window has two dimensions
 X mean-and-deviation-over-image-windows | if mean and deviation over a square are needed
 X window-with-the-lowest-sum | if only the smallest of all sums is wanted
 X noise-from-rows-at-halving-rates | if each step replaces one of a few numbers, and not the oldest one
+X sliding-sum-with-bad-values | if some values are NaN or infinite
 == transform-modulo-a-small-prime
 P A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences.
 S same
@@ -879,6 +880,7 @@ A shared | if a set of values is used for one or two tables only
 U set-up | tables are made once
 N Without the copy a table is also made several times as fast.
 N C and D read without a test of the positions: test the lists when they are made. Add the rest of a list that does not fill a vector one by one.
+X scales-that-are-often-all-equal | if the values belong to a block and its weights are often one number
 == values-passed-down-a-tree
 P Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed.
 S same
@@ -975,6 +977,7 @@ S same
 > size: 65,000 keys or more; use: each search needs the last answer | ^(65535|1048575|16777215) keys, each
 N E to J give the key; if its place in the sorted order is needed, store it beside the key.
 N Free places in the last nodes hold the greatest number: treat it apart if it can be a key.
+X search-in-append-only-index | if the array grows at its end, or lookups come near its end or in rising order
 == window-over-ring-buffer
 P A weighted sum over the latest samples in a ring buffer.
 S within rounding for floats, because F adds two parts and a straight loop may be turned into vectors; the same for whole numbers
@@ -1085,3 +1088,4 @@ S same
 > size: any; order: the batch lies behind the end of the list | behind the end
 N Entries that are equal must be the same in all parts: if they carry a value, say which one wins.
 X insert-a-sorted-batch-into-a-sorted-list | if the batch is sorted already and none of its entries is in the list
+X rows-slightly-out-of-order | if batches keep coming and most rows are newer than all stored ones

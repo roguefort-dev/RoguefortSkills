@@ -94,7 +94,7 @@ N The time to build the table is not measured; a pattern can also need far more 
 N The map must be emptied or limited, or it grows with every new text.
 N A dot stands for any byte here. If the dot of your engine does not match a line end, the plain comparisons of C must look for one, or the results differ.
 N The texts had 10 to 60 characters, and at most about 1 in 5 matched.
-
+X rules-that-need-one-name | if each rule asks for one exact name
 == permutation-driven-by-tables
 P Run the rounds of a permutation of 25 words, where each word goes to another place and is turned by its own number of bits.
 S same

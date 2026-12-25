@@ -45,7 +45,7 @@ Why it is faster: A client can walk a large table in small steps, and the server
 Applies elsewhere: Web / backend: Page through a changing key space without a server-side session. • Native / systems: Resume a background check of a hash index after a restart. • Audio / DSP / graphics: Continue a progressive pass over a grid whose resolution changes. • Embedded: Walk a table in small steps from the main loop.
 Watch out: After a shrink the cursor can point into the middle of a bucket. Then some entries are returned twice, so the caller must accept duplicates. The high bits must be well mixed.
 Seen in Dragonfly: b8d791961e 2022-09-14 The scan of the string set turns the cursor into a bucket by its high bits, and gives the start of the next bucket back as the new cursor.
-Where it doesn't help: for a table with chains and 8 million keys: copying all keys first ran 1.06-1.12x faster; the gain there is only the missing copy
+Where it doesn't help: for a table with chains and 8 million keys: copying all keys first ran 1.14-1.16x faster. Up to 131,072 keys the two tied; the gain is the missing copy and no long first step
 
 ### dragonfly-006 — Use a plain list instead of a map for a few keys
 Lens: algorithms · Source: Dragonfly · Also: Skia, Go, .NET, fasthttp
@@ -177,7 +177,7 @@ Why it is faster: Objects of about 16 to 100 bytes lose a large share of memory 
 Applies elsewhere: Web / backend: Use a 32-bit index into an array of records instead of an object reference. • Native / systems: Trees, graphs and string tables with many small nodes. • Audio / DSP / graphics: Handles into large GPU buffers. • Embedded: 16-bit offsets into one static pool.
 Watch out: The number of segments is limited, so choose the size with the largest process in mind. In the snippet, 4096 segments of 8 MiB give 32 GiB. Objects must not move without an update of the reference.
 Seen in Dragonfly: 737c5fed71 2022-02-24 Added a small string with a 4-byte reference: a segment index and an offset in units of 8 bytes. A table per thread gives the addresses.
-Where it doesn't help: for trees of up to 30,000 objects: it ran at 0.69-1.1x of plain pointers; trees of 1-4 million gained 1.26-1.8x • for following linked lists or for writing references: following ran at 0.46-1.06x of plain pointers, and plain pointers wrote 1.14-2.08x faster
+Where it doesn't help: for trees of up to 30,000 objects: it ran at 0.85-1.02x of plain pointers; trees of 1-4 million gained 1.68-1.81x • for following linked lists or for writing references: following ran at 0.48-1.03x of plain pointers, and plain pointers wrote 1.13-1.34x faster
 
 ### dragonfly-062 — Do not store an allocator pointer in every small container
 Lens: memory-layout · Source: Dragonfly

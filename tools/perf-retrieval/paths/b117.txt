@@ -59,6 +59,8 @@ S within rounding
 > size: buffers of 64 samples or more; use: about 64 inputs | ^64 inputs of (64|1024|65536) samples
 X formula-over-arrays | if a fixed formula over a few arrays is computed
 N Without any input the output must still be cleared.
+X scaled-output-plus-terms | if all lists share one factor and the output has its own
+X several-updates-of-one-triangle | if each input is scaled by factors that change with the column of a matrix
 == many-multiples-of-one-point
 P Multiply one point of a curve by many secret numbers.
 S same
@@ -140,6 +142,7 @@ X cascade-of-second-order-stages | if each filter gets the output of the one bef
 X effect-with-equal-settings-for-each-voice | if each voice has its own input and all have the same settings
 N Fill the last vector with resonators whose factors are zero.
 N States that ring out become denormal numbers and can slow all versions: set them to zero.
+X one-recursive-filter-on-several-channels | if each channel has its own input and all share one filter
 == many-small-batches-to-sort
 P Sort rows that arrive in many small batches.
 S within the order of rows with equal keys

@@ -18,5 +18,6 @@ Problem: Give out the lowest free number from a bitmap of free blocks, and take 
 ## Notes
 
 - See the path `any-free-block-number` if any free number will do.
+- See the path `run-of-free-units-in-a-map` if several units in a row are wanted.
 - When all blocks are taken, nothing is found: test for it first. B and D as measured would run past the end or give a number that does not exist.
 - With several threads the levels must be changed under one lock, or a summary bit can be wrong for a moment.

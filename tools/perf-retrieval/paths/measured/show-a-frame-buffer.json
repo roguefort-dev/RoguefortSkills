@@ -1,0 +1,4 @@
+{"versions":["convert into a new image","copy into a new image","snes9x-089 copy into a kept image","snes9x-051 image over the frame itself","convert into a kept image"],"cases":{
+"256x224":{"unit":"ns","base":{"0":55530,"1":13800,"2":2843,"3":1404,"4":16070},"native":{"0":34600,"1":12870,"2":2867,"3":1415,"4":5403}},
+"1920x1080":{"unit":"ns","base":{"0":1199000,"1":523900,"2":122500,"3":59600,"4":566800},"native":{"0":1051000,"1":522000,"2":121300,"3":60190,"4":185600}}
+}}

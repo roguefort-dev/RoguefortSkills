@@ -20,5 +20,6 @@ Problem: Find the newest number that is not above a limit, in a chain of blocks 
 
 ## Notes
 
+- See the path `search-in-append-only-index` if all keys lie in one array that grows at its end.
 - D and E must add an entry to the list whenever a block is added.
 - No block may be empty.

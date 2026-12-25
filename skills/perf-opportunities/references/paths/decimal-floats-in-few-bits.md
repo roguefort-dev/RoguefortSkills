@@ -21,6 +21,7 @@ Problem: Keep a column of 64-bit floats that were decimal numbers (prices, readi
 
 ## Notes
 
+- See the path `scale-of-decimal-floats` to choose the powers of ten for each block.
 - C and D store a block raw if packing does not make it smaller; such a block is read as fast as in A.
 - B can grow above the raw size, by up to 14 bits for each value: store the block raw then.
 - Compare bits and not values when you test whether a number comes back: -0 and NaN must go to the values stored apart.

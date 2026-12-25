@@ -1,0 +1,5 @@
+{"versions":["made inside the first request","made at the start (haproxy-076)","lock, make if missing","made once, one load to look (h2o-097)"],"cases":{
+"first use":{"unit":"us","base":{"0":67.4,"1":0.0004},"native":{"0":83.8,"1":0.0004}},
+"a use, 1 threads":{"unit":"ns","base":{"1":0.288,"2":2.898,"3":0.374},"native":{"1":0.3738,"2":2.937,"3":0.3755}},
+"a use, 8 threads":{"unit":"ns","base":{"1":0.3033,"2":655.7,"3":0.3929},"native":{"1":0.3923,"2":675.8,"3":0.3958}}
+}}

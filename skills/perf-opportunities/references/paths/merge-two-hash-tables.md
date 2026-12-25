@@ -22,6 +22,7 @@ Problem: Add all entries of one hash table to another one that uses the same has
 
 ## Notes
 
+- See the path `size-table-before-fill` if the keys come from rows and not from a second table.
 - In slot order the keys come with rising hash values. If the target grows on the way, they pile up in one part of it, and in a table that may be 7/8 full the searches become extremely long.
 - Room for both sizes is too much if most keys are in both tables; the sample avoids that.
 - Another hash seed for each table takes the danger away, but then the slots of the two tables do not run side by side.

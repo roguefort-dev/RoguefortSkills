@@ -27,6 +27,7 @@ Problem: Find the best of 24 ways to change the three colours of a picture befor
 
 ## Notes
 
+- See the path `scale-of-decimal-floats` for the same idea with columns of floats.
 - On all test pictures, also one with a grey upper third, F, G and H found a setting as good as the best. A sample from one place only can mislead: take it in pieces from all over the picture.
 - The times hold the copy of the input, which is the same for all.
 - Not exactly the same result: within the choice of the setting: F, G and H can miss the best one, so the coded picture may be larger; it stays correct.

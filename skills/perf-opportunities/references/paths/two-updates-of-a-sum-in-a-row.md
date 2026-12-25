@@ -17,5 +17,6 @@ Problem: Apply two updates to a long vector of 16-bit sums, one after the other;
 ## Notes
 
 - See the path `rows-added-to-and-taken-from-a-sum` if each sum is read before the next update.
+- See the path `several-updates-of-one-triangle` if the updates multiply by factors and go to a triangle of a matrix.
 - B and C never compute the sum after the first update. Use them only if nobody reads it.
 - C was measured with single updates for the pairs that do not cancel. With the loop of B for these pairs it should not lose to B by more than the comparison.

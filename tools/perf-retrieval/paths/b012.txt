@@ -58,6 +58,7 @@ A known | if the expression is known only at run time
 N E runs every step for all 1,024 rows. If the right side of an AND must not be evaluated for some rows (it can fail there), those rows must be left out of the step.
 N B, C and E need a stack with a place for the deepest expression: work out its depth when the list is made. In E each place is a buffer of 1,024 values.
 N E is for many rows at a time; the smallest table here had 100 rows.
+X rules-with-optional-parts | if the steps are a few tests that may be missing
 == expressions-simplified-while-built
 P Fold constants, join equal expressions and apply simple rules in a list of expressions in which operands come before their users.
 S within the numbers of the expressions that are left; D can also leave some that another pass would remove

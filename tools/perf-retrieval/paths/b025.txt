@@ -1,0 +1,718 @@
+# b025-a and pages split off from its programs
+
+== rows-sent-to-several-consumers
+P Several threads take batches of rows apart and pass each row to one of many queues, which are read by other threads.
+S within the order in which the rows of different producers arrive
+A wait | if a row must go to its consumer at once
+0 each producer hands over every piece of a batch by itself and wakes the consumer while it still holds the lock
+1 `rocksdb-159` the same, but the lock is free before the consumer is woken
+2 `kafka-039` `rocksdb-159` the pieces of a batch for one consumer go into its queue under one lock with one wake-up
+3 {wait} `duckdb-127` each producer collects the rows for each queue and hands them over when there are 1,024
+4 {wait} `duckdb-127` `rocksdb-159` the same, but the lock is free before the consumer is woken
+5 {wait} `duckdb-127` `rocksdb-159` the same with 8,192 rows
+6 {wait} `duckdb-127` `rocksdb-159` the limit is an eighth of the rows that are expected for a queue, up to 8,192
+> size: any | ^batches of
+U ^single items | single items without any batch: waking inside or outside of the lock made no difference
+N Rows that are still being collected must be sent at the end, and after a time limit if the source can pause.
+N With 64 queues no queue got 8,192 rows from one producer here, so F sent everything at the end and the consumers waited.
+N The wake-up is left out in all versions if no consumer waits.
+N Measured with rows of 8 bytes, 4 producers and 4 consumers on cores of their own. A queue has no limit here; add one if the producers can be faster for long.
+N With one queue for each consumer A, B and C send the same pieces, and which of them is first changes from run to run. C gains with several queues for each consumer.
+X one-queue-for-all-workers | if every job may go to any worker
+
+== rows-slightly-out-of-order
+P Keep rows sorted by time while they arrive in batches in which some rows are late; rows of the same time stay in the order in which they came.
+S same
+A parts | if readers need all rows in one array
+0 each batch is merged with all stored rows into a new array
+4 `croaring-076` the place of the first late row is found, the rows behind it move back inside the array, and the batch is merged in front of them
+5 `folly-007` each row is put at the end and moved back over the later ones, one step at a time
+6 `rocksdb-004` rows are only put at the end; a read sorts the array first if something came since the last read
+7 `tigerbeetle-004` each batch is sorted into a run of its own, or continues the last run; a read merges the runs in pairs into one array
+1 {parts} `questdb-032` the newest 4,000 rows are held in a small sorted area beside the rest; each batch is merged with the area only
+2 {parts} `questdb-032` the same, but a full area is cut to a third, so that most batches do not touch the rest
+3 {parts} `questdb-033` the rows lie in several sorted parts; the unchanged beginning of a part stays, its end becomes a part of its own
+> order: no row is late; size: batches of 100; use: one read at the end | ^batches of 100, rows in order$
+> order: no row is late; size: batches of 1,000; use: one read at the end | ^batches of 1000, rows in order$
+> order: rows late by up to 50 places; use: one read at the end, or one after every ten batches | ^batches of 1000?, rows late by up to 50(, a read every 10 batches)?$
+> order: rows late by up to 2,000 places, or one batch in 50 has rows from anywhere; size: batches of 100; use: one read at the end | ^batches of 100, rows (late by up to 2,000|one batch in 50 from anywhere)$
+> order: rows late by up to 2,000 places, or one batch in 50 has rows from anywhere; size: batches of 1,000; use: one read at the end | ^batches of 1000, rows (late by up to 2,000|one batch in 50 from anywhere)$
+U ^written rows | see the page for rows that are kept in files
+N Measured with 200,000 rows of 16 bytes in memory.
+N C moves every row that is later than the new one: a row from far back in a large table costs as much as a copy of the table.
+N D sorts everything at each read. If reads come between the batches, take B or C.
+N B and C change the array in place, so nobody may read it meanwhile.
+N Where one batch in 50 had rows from anywhere, the other rows were late by up to 50 places.
+X rows-rewritten-by-late-rows | if the rows are kept in files and each rewritten row counts
+X add-a-batch-to-a-sorted-list | if equal entries are kept once
+X events-listed-nearly-in-time-order | to sort one list that is nearly in order
+== rows-rewritten-by-late-rows
+M rows-slightly-out-of-order
+P Sorted rows are kept in files while batches with some late rows arrive; write as few rows as possible a second time.
+S same
+A area | if the newest rows cannot be held in memory or in the log until they are old enough
+A parts | if readers need all rows in one file
+A in-place | if a written file must not be changed any more
+0 each batch is merged with all stored rows into a new file
+3 {parts} `questdb-033` the unchanged beginning of a file stays, and its end is written as a file of its own together with the late rows
+8 {in-place} `croaring-076` only the rows from the first changed one on are written again, at their place
+9 {parts} `tigerbeetle-004` each batch is written as a sorted run of its own, or continues the last run; the runs are merged at the end
+1 {area} `questdb-032` the newest 4,000 rows are held back in a sorted area and written when they are older than that
+2 {area} `questdb-032` the same, but a full area is cut to a third, so that writes are fewer and larger
+> order: no row is late, or one batch in 50 has rows from anywhere | ^written rows.*(rows in order|from anywhere)$ | @rows
+> order: rows late by up to 50 or 2,000 places in every batch | ^written rows.*late by up to (50|2,000)$ | @rows
+U ^batches of | times in memory
+N Nothing was timed here: the rows written were counted.
+N The area helps as long as no row is later than the area reaches. A row from further back means a merge with the whole file in E and F.
+N Queries have to read the area too, and a confirmed row in it must be safe in a log.
+N Where one batch in 50 had rows from anywhere, the other rows were late by up to 50 places.
+X rows-slightly-out-of-order | if the rows are kept in memory
+
+== rows-split-over-many-targets
+P Take a batch of rows apart by a target number for each row, such as the partition of a hash, and keep the order inside a target.
+S same
+A shared | if a target must own its memory: a part that is kept alive keeps the memory of the whole batch
+0 a list of row numbers for each target, and for each target and column a loop that picks the values of these rows
+1 `duckdb-021` the rows of each target are counted first, then all row numbers stand in one array, sorted by target; the values are picked for each target and column
+2 {shared} `datafusion-096` the lists of all targets are joined to one, each column is picked once in this order, and a target gets a part of the result
+3 {shared} `datafusion-096` `duckdb-021` the same, and the one list of row numbers comes from counting
+4 {shared} no row numbers: each value of a column is written straight to the next free place of its target
+> shape: one column; size: up to 64 targets | ^1 columns, (4|64) targets
+> shape: one column; size: thousands of targets, a few rows for each | ^1 columns, 2000 targets
+> shape: several columns; size: a few targets, or one target gets nearly all rows | ^8 columns, (4 targets|64 targets, 95% to one)
+> shape: several columns; size: 64 targets with a hundred rows for each | ^8 columns, 64 targets(, then read)?$
+> shape: several columns; size: thousands of targets, a few rows for each | ^8 columns, 2000 targets
+N Measured with batches of 8,192 rows and values of 8 bytes; memory that is freed was used again. A program that gets new memory from the system for each target loses more with A and B.
+N Check that each target number is below the number of targets: every version uses it as an index.
+X rows-picked-from-many-batches | for the opposite way, one output from many batches
+
+== rows-that-are-nearly-equal
+P Walk through texts with a table that has a row for each state and an entry for each class of bytes; most rows differ from another row in a few entries only.
+S same
+A several-texts | if there is only one text to walk through at a time
+2 every state has a full row
+4 `vectorscan-095` a state with at most 8 differences is a small record of these entries and the number of a full row; all 8 are compared at once, and the full row is read if none fits
+5 `vectorscan-095` `haproxy-041` the same, but the full row is the one that the builder of the table names, and not the best of all
+6 {several-texts} `duckdb-116` full rows, and four texts take a step in turns, so that their waits for memory overlap
+7 {several-texts} `duckdb-116` `vectorscan-095` records of differences, and four texts take a step in turns
+> use: one text after the other | (100|16384) B of (text|random bytes)$
+> use: several texts wait at the same time | four texts of
+> use: the size of the table counts | : size of the table$ | @KB
+U choose parents and store$ | see the page for the making of the records
+N The records save space, not time. Keep full rows for the states that see most of the bytes.
+N Only full rows may be named by a record, or a step can turn into a walk along a chain.
+N A row of 256 entries instead of one for each class of bytes makes the table many times larger; it was counted, not timed.
+N D and E find the matches of the four texts mixed together.
+N The number that fills the unused entries of a record must be one that no class of bytes has.
+X parent-for-each-nearly-equal-row | to choose the full row for each record
+X long-chains-of-states | if most states have one way forward only
+
+== parent-for-each-nearly-equal-row
+M rows-that-are-nearly-equal
+P Choose for each row of a table a full row that it differs from in a few entries only, and store the differences.
+S within a few percent of the size of the table; every row can be rebuilt exactly
+0 each row is compared with all full rows, and the one with the fewest differences wins
+1 `haproxy-041` the builder of the table knows which row a new one was copied from; this row, or the next full one on that way, is taken
+> size: a table for a few dozen short strings | ^30 words: choose
+> size: a table for hundreds or thousands of strings | ^(400 words|3,000 words|600 strings of 20 to 50): choose
+U (B of|size of the table) | see the page for the use of the table
+N A row that differs from its parent in too many entries stays a full row in both versions.
+X rows-that-are-nearly-equal | to read such a table
+
+== rows-that-match-any-condition
+P Find the rows of a column store that meet at least one of several conditions; one of them, a search in a text, costs far more than the others.
+S same
+0 every condition runs on all rows of a block, and the results are joined with OR
+1 row by row, until one condition matches
+2 `duckdb-049` each condition runs only on the rows that no condition before it has matched, bit by bit
+3 `duckdb-049` the same for the dear condition, but the cheap ones run on the whole block
+4 `croaring-025` every condition runs on the whole block, but it ends when all rows have matched
+5 `duckdb-049` the numbers of the undecided rows stand in a list that gets shorter
+6 `duckdb-049` `croaring-025` the conditions are sorted once for a query, the dear one last; then as in D
+> order: the dear condition stands last; hits: up to 99% of the rows, or all rows in half of the blocks | , (1%|50%|99%|half of the blocks), text last$
+> order: the dear condition stands last; hits: every row matches a cheap one | , 100%, text last$
+> order: the dear condition stands first | text first$
+> use: only cheap conditions | only cheap ones
+N The conditions must have no side effects and cannot fail, as most versions test rows that are decided already, and G changes the order.
+N Measured with blocks of 1,024 rows; the search in a text cost about fifty times as much as a comparison.
+N D stops as soon as no row of the block is undecided. G is the same code as D if the dear condition stands last already.
+N With cheap conditions only, A and E do nearly the same work, and which one is first changed between runs.
+X filter-several-conditions | if all conditions have to hold
+X rows-with-any-partner | if a row has to match at least one row of another table
+X ids-in-any-of-two-large-sets | if the matches of each condition are stored sets already
+
+== rows-with-the-same-names
+P Read rows of names and values from a text (name:value;name:value) in which most rows have the same names in the same order.
+S same
+0 every name is looked up in a table of all names, and the list of names so far leads to the next one
+1 all names of the row are compared with those of the last row first; if they fit, the row is read again for its values
+2 `v8-058` name by name: the next name is compared with the one that stood here in the last row; after the first difference the names are looked up
+3 `v8-058` the same with the last four different rows; at a difference the one that fits is taken over
+4 `simdutf-013` a row as long as the last one is compared as a whole with a mask that says where names and where digits stand
+> shape: all rows have the same names, or any of the last few names can be missing | (all alike|three optional fields at the end)$
+> shape: all rows have the same names and each value the same number of digits | numbers of 4 digits$
+> shape: two lists of names in turn | two layouts in turn$
+> shape: dozens of lists of names at random, a few of them far more often than the others | 40 layouts at random$
+N E needs an exact test for digits: in ASCII the upper half of the byte is the same for ":" and ";".
+N E goes back to the look-up of every name for a row that does not fit. If the lengths of the rows vary, this happens nearly always.
+N The values were whole numbers without a sign.
+X fields-of-messages-found-by-name | if the program knows the wanted names in advance
+
+== rules-for-a-tree-node
+P For each node of a tree find the first rule of a list that fits its operation, size, children and constant.
+S same
+A repeats | if most combinations are new, or if strangers choose them and make the table grow
+0 one rule after the other is tested in full
+3 `nats-002` a list of rules for each operation; the rules for every operation are tried apart, and the earlier one wins
+1 `wasmtime-040` the rules are copied into groups by operation and size, in their old order; a group is tried without these two tests
+4 `re2-025` three bit masks (operation, size, left child) are joined with AND, 64 rules at a time; only rules whose bit is left are tested
+2 {memory} `wasmtime-040` groups by operation, size and left child; equal groups are stored once
+5 {repeats memory} `envoy-005` operation, size, children and the class of the constant make one number, and a hash table keeps the answer for each number that came before
+> size: about a dozen rules | ^12 rules, .*per node$
+> size: a hundred rules or more | ^(150|1500) rules, .*per node$
+U tables$ | the bytes only show the price of the faster versions, and the table of F was filled by the number of calls
+N The tables have to be made again when a rule changes. That was not timed.
+N F can keep only what the rules ask for: here the constant counts as "below which limit" and not by its value.
+X rules-for-trees-of-several-levels | if a rule also looks at the children of the children
+X rules-over-all-nodes | if all rules that fit are run and not only the first
+X rules-tried-in-order | if the rules want the items that follow in a list
+
+== rules-for-trees-of-several-levels
+P For each node of an expression find the first rule whose pattern of two or three levels fits; a condition on the constants is tested last.
+S same
+A inputs-first | if a node can come before its inputs, or if inputs change without a new pass over their users
+0 one rule after the other is compared with the tree
+1 `nats-002` a list of rules for each operation
+2 {memory} `wasmtime-040` a table by the operation of the node and those of both inputs leads to the list of rules that can still fit
+3 {inputs-first memory} `mesa-002` each node gets the number of the set of patterns that fit it, from a table with the numbers of its inputs; the number leads to the few rules
+> size: up to a hundred rules | ^(12|100) rules of (two|three) levels, 
+> size: hundreds of rules | ^600 rules of (two|three) levels, 
+U (bytes of the tables|rules tried per operation)$ | counted, to explain the times
+N The table of C grows with the third power of the number of operations (12 here).
+N The number of sets in D can explode with deep patterns; leave out what no pattern asks for at this place. Its tables were the largest with hundreds of rules, those of C with a dozen.
+N Making the tables was not timed.
+X rules-for-a-tree-node | if the rules look at the node and its children only
+
+== rules-over-all-nodes
+P Run dozens or hundreds of checks over all nodes of a file; each check wants a few kinds of nodes only.
+S within another order of the findings: check by check in A to C, node by node in the others
+A fixed | if the set of active checks changes from file to file
+A found | if the parser does not tell which kinds the file contains
+0 each check goes through all nodes and looks for the kind in its list of kinds
+1 the same, but the wanted kinds of a check are bits of one number
+2 {found} `ppsspp-253` the same, but a check is left out if the file has none of its kinds
+3 each node goes through all checks and tests the bit of its kind
+4 `mesen2-118` for each file a list of checks is made for each kind; a node goes only through the list of its kind
+5 {found} `mesen2-118` `ppsspp-253` the same, and checks without a kind in this file are left out of the lists
+6 `mesen2-118` `sqlite-083` the same lists, and a bit for each kind that any check wants is tested before the call
+7 `mesen2-118` `mesen2-123` the same lists, and a flag in an array says for each kind whether any check wants it
+8 {fixed} `nats-002` one array with the checks of all kinds behind each other and a start for each kind, made once and kept for all files
+> size: files of about a hundred nodes | , 100 nodes$
+> size: files of thousands of nodes or more; rate: few checks want the kind of a node | ^(40 rules for (rarer|common)|300 rules for rarer) kinds, (5000|300000) nodes$
+U ^300 rules for common kinds, (5000|300000) nodes$ | E to I make the same calls, and the order changes from run to run; see the notes
+N F, G and H are close to E; which one of the four is first changed with the number of checks and nodes.
+N Collecting the kinds in the parser was not timed.
+N Where more than a dozen checks want each node of a large file, E to I make the same calls and need the same time; which one is first changed from run to run. Take E there. A to D were far behind.
+X rules-for-a-tree-node | if only the first rule that fits counts
+
+== rules-that-exclude-each-other
+P Pairs of items must not be used together; split the work into cases in which one item of each pair is switched off.
+S within different lists of cases; each list covers every allowed choice
+A few-items | if there are more than 64 items
+0 each pair doubles the list: one copy of a case switches off the first item, the other copy the second one
+1 `mold-015` the same, and equal cases are removed with a hash set after each pair
+2 `uv-013` a case is doubled only if it has switched off neither item of the pair
+3 {few-items} `dolphin-173` each pair doubles the list, and a case is one word with a bit for each item
+4 {few-items} `uv-013` `dolphin-173` words of bits, and a case is doubled only if neither bit is set
+5 {few-items} `uv-013` `dolphin-173` the same, and at the end each case is dropped that switches off all that another one does, and more
+> use: the time to make the list | ^(one item excludes ten others|five items exclude each other|a chain|any pairs of 8 items|ten pairs apart)$
+> use: the work that follows for each case, so few cases count | : cases$ | @cases
+N The work for each case was not timed. If it is a whole search, take F.
+N Pairs that share no item double the list each time in every version. Set a limit for the number of cases if strangers write the pairs.
+N F compares each case with the others at the end, which is dear if there are many and none can be dropped.
+
+== rules-that-need-one-name
+P Tell whether a record with several fields fits any of a list of rules; nearly every rule asks for one exact name, and then for other fields.
+S same
+A fixed | if the rules change while the program runs
+A repeats | if the names are mostly new
+0 every rule is tested in full, and each test looks for the name in the record
+1 `re2-025` the name is read out of the record once and compared before the other tests of a rule
+2 `re2-025` a hash of the name is compared with the hashes of all rules, which stand side by side; a hit is tested in full
+3 `envoy-170` the rules stand in a hash map by their name, and rules without a name in a list of their own
+4 {fixed} `luajit-036` the same, but the start value of the hash was searched so that each name lies in one of two places
+5 {repeats} `mesen2-098` a hash map keeps for each name that came the numbers of the rules that can fit
+> size: any | ^(4|50|1000) rules, 
+N With four rules C is as good as D.
+N Only "does any rule fit" is asked here. If the first rule counts, compare the hits of the map with those of the list of rules without a name.
+N F needs a limit for the number of names: here the map was emptied at 2,500. With new names it was slower than a test of the names.
+N Use a hash with a secret start value if strangers choose the names of the rules.
+X patterns-with-fixed-parts | if the rules are patterns that contain fixed texts
+X rules-for-a-tree-node | if the rules ask for small numbers and not for a name
+
+== rules-tried-in-order
+P At each place of a list of ids try the rules for this id in order; a rule wants one to three certain ids to follow, and the first rule that fits wins.
+S same
+A run-ends | if the rules come in a form that has no room for the end of each run
+0 every rule is tested in full, and each test looks for the next id that counts
+10 `harfbuzz-005` the same, but if the first wanted id of a rule fails, the rules behind it with the same first id are stepped over
+1 `harfbuzz-004` the next id that counts is found once and compared with the first wanted id of each rule in the loop
+2 `harfbuzz-004` the next two ids are found once and compared in the loop
+3 `harfbuzz-004` `harfbuzz-005` as C, and rules with the same first id are stepped over one by one
+4 `harfbuzz-004` `harfbuzz-005` as D, and rules with the same first id are stepped over one by one
+5 {run-ends} `harfbuzz-004` `clickhouse-011` as C, but the end of each run of rules with the same first id is stored, so a failed run is left in one step
+6 {run-ends} `harfbuzz-004` `clickhouse-011` the same with the next two ids
+7 `harfbuzz-003` each list of rules has a word with a bit for each first wanted id (its low six bits); the next id that counts is found once, and if its bit is not set, no rule is looked at; else every rule is tested in full as in A
+8 `harfbuzz-004` `harfbuzz-003` the same word, then as D
+9 `harfbuzz-004` `harfbuzz-005` `harfbuzz-003` the same word, then as F
+> size: two rules for an id; hits: the next id seldom begins a rule | ^2 rules for an id, 5%
+> size: two rules for an id; hits: most ids begin a rule | ^2 rules for an id, 60%
+> size: 20 rules in runs with the same first id; hits: the next id seldom begins a rule | ^20 rules in runs of 4, 5%
+> size: 20 rules in runs with the same first id; hits: most ids begin a rule | ^20 rules in runs of 4, 60%
+> size: 20 rules, each with another first id; hits: the next id seldom begins a rule | ^20 rules, all with their own key, 5%
+> size: 20 rules, each with another first id; hits: most ids begin a rule | ^20 rules, all with their own key, 60%
+> size: 200 rules in runs with the same first id; hits: the next id seldom begins a rule | ^200 rules in runs of 20, 5%
+> size: 200 rules in runs with the same first id; hits: most ids begin a rule | ^200 rules in runs of 20, 60%
+U ^keys that are sets | see the page for rules that ask for a set of ids
+N If a rule may count an id that others step over, the next id must not be found once for all rules.
+N With two rules the versions with a target differ by little.
+N The words and the ends of the runs were made before the clock started.
+X rules-that-ask-for-sets-of-ids | if a rule names a set and not one id
+X rules-for-a-tree-node | if the rules look at a tree
+
+== rules-that-ask-for-sets-of-ids
+M rules-tried-in-order
+P Try rules in order, where the first id that a rule wants is given as a set of ranges, so that each test is a search.
+S same
+A run-ends | if the rules come in a form that has no room for the end of each run
+1 `harfbuzz-004` the set of each rule is searched
+3 `harfbuzz-005` if the id is not in the set, the rules behind it with the same set are stepped over one by one
+5 {run-ends} `clickhouse-011` the same, but the end of each run of rules with the same set is stored
+11 the number of the last set and its answer are kept, and a rule with the same set uses them
+> order: runs of rules with the same set; hits: few sets hold the id | (20 rules in runs of 4|200 rules in runs of 20), few sets
+> order: runs of rules with the same set; hits: half of the sets hold the id | (20 rules in runs of 4|200 rules in runs of 20), half of
+> order: each rule has another set than the one before | all with their own key
+U begin a rule|do not count | see the page for rules that name single ids
+N B and C search again for the next rule of a run after a hit whose other tests failed; D does not.
+X rules-tried-in-order | if a rule names one id
+
+== rules-with-optional-parts
+P Run small checks for each hit; a check has up to five parts (smallest place, largest place, bytes to compare, a report, a switch to set), and any of them can be missing.
+S same
+A tail-calls | if the compiler does not turn a call at the end of a function into a branch: the stack then grows with every step
+0 one function that asks for each part whether it is there
+1 `postgresql-034` each check is translated into a list of steps for the parts that it has; a loop with a switch runs them
+2 `postgresql-034` `sqlite-140` the same, without steps that cannot change anything
+3 `postgresql-034` `sqlite-140` the same, with own steps for a single byte and for "report and end"
+4 {tail-calls} `postgresql-034` `sqlite-140` `ppsspp-282` `flycast-018` the same steps, but each is a function that calls the function of the next step through a table
+5 {tail-calls} `postgresql-034` `sqlite-140` `ppsspp-282` `flycast-018` `bevy-084` `ares-037` the same, and the address of the function stands in the step itself
+> shape: all kinds of checks, or all checks alike | (all kinds|all alike): ns per hit$
+> shape: most checks compare one byte and report | most with one byte and a report
+N A list of steps with a switch (B to D) was slower than the plain function in nearly every case.
+N Measured with 2,000 checks, and with 20 for a mix of all kinds; a check had at most six steps.
+X expression-for-each-row | if the parts are the operations of an expression over a row
+X formulas-on-a-stack-machine | for longer programs with values on a stack
+
+== run-of-free-units-in-a-map
+P Find the lowest place with n free units in a row in a bitmap, take it, and give runs back, again and again.
+S same
+0 bit by bit, with a counter for the free units in a row
+2 `mimalloc-004` the window of n bits is tested from its end; if a unit is used, the search goes on behind it
+1 `golang-002` `rocksdb-131` word by word: a word gets the length of the free run at the end of the one before, and a run inside a word is found by shifting it onto itself
+3 `jemalloc-002` `golang-002` the same, and a second bitmap says which words have a free unit at all
+4 `golang-001` `golang-002` each 512 units have three numbers (free at the start, longest free run, free at the end); the search goes along these numbers
+5 `golang-001` `golang-002` the same with a tree: each eight entries are joined to one on the level above
+> size: tens of thousands of units; rate: half of them used | ^32768 units, 50%
+> size: tens of thousands of units; rate: nine in ten used | ^32768 units, 90%
+> size: millions of units | ^4194304 units
+N The numbers of E and F were brought up to date at each change, and that is part of the time.
+N The map had been in use for long: its front is full, and free runs lie far behind. In a fresh map every version finds a place at once.
+N The time also holds the taking and giving back. Several threads need a lock around all of it.
+N Measured with runs of 1 to 440 units.
+X longest-stretch-in-a-bit-mask | to find the longest run in one word or a small mask
+X free-place-for-several-registers | if the map is a few words
+X allocate-block-number | if single units are taken
+
+== run-small-instruction-set
+P Run programs of a small processor with 32-bit instructions and 16 registers, without making machine code.
+S same
+A code-fixed | if a program can change its own code and nobody throws away the translated blocks
+0 read an instruction, take it apart, and run it in a switch; the program counter stays in the structure of the machine
+1 `duckstation-021` the same, but the program counter and the number of steps are local variables of the loop
+2 {code-fixed} `melonds-057` `ares-037` instructions are translated once into blocks (a list of functions with their numbers taken apart); a hash map finds the block for an address
+3 {code-fixed memory} `melonds-057` `ares-037` `flycast-222` the same, but a table with an entry for each word of the largest memory finds the block
+5 {code-fixed memory} `melonds-057` `flycast-222` the same table and blocks, but a switch runs the instructions that were taken apart
+4 {code-fixed memory} `melonds-057` `ares-037` `flycast-222` `melonds-087` as D, and a load or store has a function for the region of memory that it met when it was translated
+> size: loops of a few blocks; rate: run many times | ^loop of 4 blocks
+> size: loops of hundreds of blocks; rate: run many times | ^loop of 300 blocks
+> size: tens of thousands of blocks; rate: run once to three times | ^20000 blocks
+N Translated blocks gained little or nothing here, because each instruction is still reached by a call or a switch. Machine code was not measured.
+N Instructions with fixed fields are taken apart with a few shifts, so keeping them ready gained nothing. The gain of blocks comes with machine code, or with instructions that are hard to take apart.
+N The time holds the making of the blocks.
+N In B the program counter must be written back before anything else reads it: an interrupt, an exception, or a function that is called from the loop.
+X effort-for-functions-that-get-hot | to decide which parts are worth a translation
+
+== running-state-behind-a-pointer
+P A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer.
+S same
+A alone | if someone else can read or change the state while the loop runs, or if it can overlap the samples
+A result-only | if the state must live on behind the loop, or if it starts with values from before
+0 each step reads the values through the pointer and stores them again
+1 each access really goes to memory: volatile, or code that was compiled without optimisation
+2 {alone} `ppsspp-127` the values are kept in variables, but each step still stores them
+3 {alone} `dolphin-163` `duckdb-103` the values are copied into variables before the loop and stored once behind it
+4 {result-only alone} `mimalloc-024` no structure at all: single variables that start from zero, only for the values that are used, and the result is returned
+5 {alone} the plain loop, but the pointer is marked as the only one (restrict in C, &mut in Rust), so that the compiler can do the rest
+> size: about sixteen samples for each state | ^weighted mean of 16 
+> size: a thousand samples or more for each state | ^weighted mean of 1000
+U ^four running values | see the page for an array of running values
+N With many samples the additions, each of which waits for the one before, take most of the time in all versions but B.
+N C stores after each step, so others can follow the values, but it does not see a change by others.
+X several-running-values-behind-a-pointer | if the values stand in an array with a loop over it
+
+== several-running-values-behind-a-pointer
+M running-state-behind-a-pointer
+P For each sample a short inner loop updates four running values in an array behind a pointer.
+S same
+A alone | if someone else can read or change the values while the loop runs, or if they can overlap the samples
+A four | if the number of values is not known when the program is compiled
+6 an inner loop with a count that comes from outside; each step reads and stores through the pointer
+9 {alone} the same loop, but the pointer is marked as the only one (restrict in C, &mut in Rust)
+7 {four} `mesen2-008` the four updates are written out one below the other, still through the pointer
+8 {four alone} `mesen2-008` `mimalloc-024` the same, and the values and factors are single variables that are stored once behind the loop
+> size: about sixteen samples for each call | ^four running values, 16 
+> size: a thousand samples or more for each call | ^four running values, 1000
+U ^weighted mean | see the page for a structure with a few values
+N B can be slower than A, probably because the compiler makes wide code for a loop that runs only four times.
+N If the count varies but is mostly four, test for four before the outer loop and keep A for the rest.
+X running-state-behind-a-pointer | if the values are members of a structure
+
+== runs-of-equal-values-to-tokens
+P Turn a row of 16-bit values into tokens: a value, or "repeat the last value n times" for runs of at least 4.
+S within a longer list of tokens in D; all lists give the same values again
+A longer | if the number of tokens counts, or if the format allows only one way to write a row
+0 value by value, with a counter for equal ones
+3 `libdeflate-033` one compare of four values with the last value says whether a run begins; then the run is followed word by word
+2 {avx2 bmi2} `clickhouse-057` 64 values are compared with their left neighbours at once, and the loop goes from one change to the next
+1 {longer avx2} `libjxl-063` 16 values are compared with the last value at once: all 16 are part of a run, or all 16 are written as values
+> shape: no runs, runs of mostly 1 to 3, or half of the data without runs | ^(noise, no runs|smooth: many runs of 1 to 3|half noise, half flat), rows of
+> shape: runs of 5 values or more; size: rows of hundreds of values | ^(text-like|flat).*, rows of 256:
+> shape: runs of 5 values or more; size: rows of tens of thousands of values | ^(text-like|flat).*, rows of 65536:
+> use: the number of tokens counts | : tokens per 1000 values$ | @tokens
+N D misses all runs that do not fill a whole group of 16. On data like text its list was several times longer.
+N C reads 64 values at once and needs a plain loop for the rest of a row.
+
+== runs-of-one-byte-in-a-scan
+P Go through a text and report at each place which of some strings of up to 16 bytes end there; the text can have long runs of one byte.
+S same
+0 the full work at each place
+1 `lz4-007` at some places the length of the run of equal bytes is measured; the distance between these places doubles up to 4,096. In a run longer than 32 the work is done for the first 16 places, and the answer for the rest is known
+2 `lz4-007` the same, but the run is measured at least every 32 places
+3 `lz4-007` at each place 8 bytes are compared with the 8 one place further; if they are equal, the run is measured
+4 `ffmpeg-025` equal bytes are counted while they go by; after 16 of them the end of the run is looked for at once
+> shape: text or random bytes without runs | ^(text without runs|random bytes),
+> shape: runs of about 20 bytes | ^runs of 20 on average
+> shape: runs of a hundred bytes or more, also between stretches of text, or one byte only | ^(runs of 100|runs of 2000|text and runs of 6000 in turn|zeros only|x only, in no string),
+N It works because nothing new can happen in a run once it is longer than the longest string. Another kind of scan needs the same proof.
+N B can miss runs of a hundred bytes in a long text, since its probes are far apart by then. It still gives the right result.
+N With one byte repeated for long, the time of A changed a lot from run to run in the plain build. The others were ahead of it in every run.
+X repeats-of-the-last-value-decoded | to write runs and not to find them
+
+== runs-of-uneven-length-merged
+P Sort a list that consists of sorted stretches of different lengths.
+S same
+A unstable | if equal items must keep their order
+A memory-of-list | if there is no room for a second list
+0 each stretch is merged into the one sorted part at the front
+3 `rayon-034` neighbours are merged in rounds, two by two, whatever their lengths
+1 `rayon-034` a stack of stretches with a rule for their lengths: a stretch must be longer than the two behind it together
+2 `cpython-011` `rayon-034` a stack of stretches; the depth of the border between two of them in an ideal tree says when to merge
+4 {unstable memory-of-list} `ffmpeg-005` a heap of stretches by length, and the two shortest ones are merged each time
+5 {memory-of-list} `rocksdb-006` one pass: a heap holds the first item of each stretch and gives the smallest
+6 the sort of the standard library, which finds sorted stretches too (Rust: a stable merge sort that sorts short pieces by quicksort)
+> size: about a thousand items; order: stretches of equal or mixed lengths, one long stretch before short ones, or no order | ^(equal runs|very uneven runs|one long run, then short ones|no order), 1000 items$
+> size: about a thousand items; order: each stretch is longer, or each is shorter, than the one before | ^each run (longer|shorter) than the last, 1000 items$
+> size: hundreds of thousands of items; order: up to a few hundred long stretches | , 400000 items$
+U moves by merges$ | counted: F moves each item once, but each move costs a walk through the heap
+N Measured with whole numbers of 8 bytes and a cheap comparison. If a comparison is dear, the number of moves decides more.
+N G is worth a test first: with a library sort that does not look for sorted stretches the result is another one.
+N A merges the whole front again for each stretch: with thousands of short stretches its time grows with the square of the length.
+N A to D merge two neighbours by copying only the shorter one aside, so they need room for half of the list. G can need room for as much as a second list.
+N A large list without any order, or in thousands of short stretches, was not measured. With a thousand items and no order the library sort was the fastest.
+X merge-runs-of-plain-numbers | if the borders of the sorted runs are known
+X events-listed-nearly-in-time-order | if the items hang in a linked list
+
+== same-name-in-a-short-list
+P Find a name in a list of a few to 200 names; the texts lie somewhere else in memory.
+S same
+A hash-kept | if a hash of the searched name is not there and would have to be made for each search
+A numbered | if the searched name has no number yet
+0 the lengths are compared, then the bytes
+1 `sqlite-099` lengths, then the addresses, then the bytes
+2 `sqlite-099` lengths, then the last byte of both names, then all bytes
+6 `duckdb-060` length and first four bytes of a name stand in the list as one word that is compared first
+3 {hash-kept} `sqlite-003` length and hash of a name stand in the list as one word that is compared first
+4 {hash-kept} `sqlite-003` `sqlite-099` the same, and equal addresses save the comparison of the bytes
+5 `sqlite-003` the same word, but the hash of the searched name is made at each search
+7 {numbered} `envoy-079` every different name got a number when it was read; the list holds numbers, and only these are compared
+8 `envoy-079` the list holds numbers; the searched name is looked up in a hash table of all names first to get its number
+> size: about four names; shape: the names begin differently | ^4 names, different
+> size: about four names; shape: the names begin alike | ^4 names, equal
+> size: 20 to 200 names; shape: the names begin differently | ^(20|200) names, different
+> size: 20 to 200 names; shape: the names begin alike | ^(20|200) names, equal
+U ^pairs | see the page for the comparison with one name
+N D helps only if the names begin differently; with names that begin alike it is no faster than A. Fill the word with zeros if a name has less than four bytes.
+N The hash and the numbers only say "not equal" or "perhaps": after equal hashes the bytes must be compared. Equal numbers prove equal names.
+N The work to number the names or to keep their hash was not timed in E, F and H.
+N The searched name never had the address of the name in the list here, so the tests of the addresses in B and F could not gain.
+N C needs a name of at least one byte, or a test for empty names.
+X same-name-as-before | if the name is compared with one other name
+X fixed-set-of-texts-asked-often | if the list never changes
+X numbers-for-names | to give the numbers
+
+== same-name-as-before
+M same-name-in-a-short-list
+P Tell whether two names are equal, when both are mostly the very same piece of memory.
+S same
+A hash-kept | if no hash is stored with each name
+0 the lengths are compared, then the bytes
+1 `sqlite-099` lengths, then the addresses, and only for different addresses the bytes
+3 {hash-kept} `sqlite-003` length and hash, then the bytes
+9 {hash-kept} `sqlite-003` `sqlite-099` length and hash, then the addresses, then the bytes
+> size: any | ^pairs, 
+U ^(4|20|200) names, | see the page for a search in a list
+N Without pairs that have the same address the test of the addresses gains nothing.
+N The bytes behind an address must not have changed since the name was made.
+N All pairs were equal names here: four in five had the same address, the others the same text at another place. Names that differ were not measured.
+X same-name-in-a-short-list | to find a name in a list
+
+== samples-read-at-any-place-of-a-file
+P A program asks for single samples of a file by their position; a buffer holds a part of the file.
+S same
+0 a miss loads the buffer from the asked position on
+1 `duckdb-119` a miss loads the block that holds the position; blocks begin at multiples of the size of the buffer
+2 a miss loads the buffer so that the asked position lies in its middle
+3 `duckdb-119` eight blocks of an eighth of the size each; the low bits of the block number say which one a block may replace
+4 {memory} the whole file is read into memory once
+> order: forwards | , forwards$
+> order: backwards | , backwards$
+> order: near a place that moves slowly, or to and fro over one place | , (near a slowly moving place|to and fro over an aligned border)$
+> order: two places far apart in turn | , two places in turn$
+> order: any place | , any place$
+U , loads$ | counted, to explain the times
+U ^open a reader | see the page for opening a reader
+N The file lay in the cache of the system here, so a load cost a system call and a copy. A real disk or a network makes each load far dearer.
+N Reading the file into memory was not timed for E.
+N At any place no small buffer helps: a smaller one, or a read of only the wanted sample, moves less.
+N In D two places that belong to the same one of the eight blocks push each other out again and again.
+N A place outside of the file reads as 0 in A to D. E needs a test for it.
+N Backwards, A loads at nearly every read, and B once for each block.
+X buffer-of-a-newly-opened-reader | if readers are opened often
+
+== buffer-of-a-newly-opened-reader
+M samples-read-at-any-place-of-a-file
+P Open a reader with a buffer of its own that may hold data of an earlier use.
+S same
+5 the buffer is filled with zeros when a reader is opened
+6 `zstd-056` the buffer keeps its old bytes; only its position is set so that no request can fall into it
+> use: the reader loads and reads something; size: a buffer of 1,024 samples | ^open a reader with a buffer of 1024, load
+> use: the reader loads and reads something; size: a buffer of tens of thousands of samples | ^open a reader with a buffer of 65536, load
+> use: the reader is closed without a read | never read$
+U ^buffer of | see the page for the reading
+N If a request can have any position, keep a flag "nothing loaded" instead of a special position.
+N After a short load the rest of the buffer still holds old bytes: remember how many are valid.
+N The load was a copy of 1,024 samples from memory here.
+N If the buffer may go to a stranger, its old bytes must be cleared.
+X samples-read-at-any-place-of-a-file | for the way the buffer is loaded
+
+== saved-list-of-many-paths-loaded
+P Load a saved list of thousands of paths, each with 62 bytes of numbers and a digest; the file stores for each path only what differs from the one before.
+S same
+A trust | if the program has to notice a damaged file
+A own-format | if the format of the file is given, or if the file may not become larger
+A start-points | if the file has no places where a path is stored in full
+2 the checksum of the file is computed; each path is put together in a new buffer; an entry has an allocation of its own for each of its parts
+3 `rocksdb-059` the same, but one buffer keeps the last path: it is cut to the common beginning and gets the new end
+4 {trust} `rocksdb-059` `duckstation-121` the same without the checksum
+5 {trust} `rocksdb-059` `duckstation-121` `haproxy-055` the same, and numbers, digest and path of an entry stand in one allocation
+6 {trust} `rocksdb-059` `duckstation-121` `haproxy-055` `duckdb-079` the same, and the entries are cut one after another out of a piece of memory whose size is guessed from the file
+7 {trust} `rocksdb-059` `duckstation-121` `haproxy-055` `duckdb-079` the same, but the pieces grow from 4 KB up to 1 MB
+8 {trust} `rocksdb-059` `duckstation-121` `duckstation-242` the entries have one size and stand in an array; all paths stand in one buffer, and an entry holds the start of its path
+10 {trust threads start-points} `rocksdb-059` `duckstation-121` `haproxy-055` `duckdb-079` `duckdb-144` two threads take pieces of the file that begin with a full path; each piece has memory of its own
+11 {trust threads start-points} `rocksdb-059` `duckstation-121` `haproxy-055` `duckdb-079` `duckdb-144` the same with four threads
+12 {trust threads start-points} `rocksdb-059` `duckstation-121` `haproxy-055` `duckdb-079` `duckdb-144` the same with eight threads
+9 {own-format trust} `sqlite-058` `duckstation-121` the file holds all paths in full and a list of their places; nothing is taken apart, an entry is read where it lies
+> size: about a thousand paths; use: few entries are read | ^1000 paths loaded and freed$
+> size: about a thousand paths; use: every entry is read once | ^1000 paths loaded, every
+> size: 20,000 paths or more; use: few entries are read | ^(20000|300000) paths loaded and freed$
+> size: 20,000 paths or more; use: every entry is read once | ^(20000|300000) paths loaded, every
+> use: the memory counts | : memory$ | @bytes an entry
+U : file$ | the file of K is larger by about a half, since it holds the paths in full
+N The memory of K is only its list of places; the file has to stay in memory as well.
+N Without the checksum the reader must still test every length, or a damaged file makes it read past the end.
+N The time holds freeing the list. The file was in memory already, and the threads were awake.
+N The checksum was SHA-1 without the instructions of the processor for it. With them, or with a faster checksum, the safety costs far less.
+X dictionary-with-shared-endings | if the list has to be small in memory and is only searched
+X entries-of-a-saved-table | if the entries have fixed parts only
+
+== saves-around-each-item
+P Drawing commands save a state before each item and restore it behind it; only some items change something in the state.
+S same
+0 save copies the whole state onto a stack, restore takes it off
+1 `jpegturbo-009` save only counts; the state is copied at the first change after a save
+2 `pebble-003` the stack holds shared pointers with a count; each change makes a new copy of the state
+3 `pebble-003` `mgba-117` the same, but a state with a single owner is changed in place
+4 `jpegturbo-009` one state; each change writes the old value into a list, and restore puts these values back
+> size: a state of 64 bytes; rate: up to a third of the items change it | ^state of 64 bytes, (2|30)%
+> size: a state of 64 bytes; rate: every item changes it once or twice | ^state of 64 bytes, 100% of the items change it, 
+> size: a state of 64 bytes; rate: every item changes it ten times | ^state of 64 bytes, 100% of the items change it ten times
+> size: a state of hundreds of bytes | ^state of 400 bytes,
+N With hundreds of bytes and ten changes for each item A and E are equal.
+N E grows with the number of changes between save and restore. It can note each field once for each save.
+N The count of B needs a limit or a wide number if strangers write the commands: saves without a restore pile up in every version.
+N With 64 bytes the time of A changed a lot from run to run. With one or two changes for each item A and E were each first once: take the one that fits the code better.
+N If someone holds a state beyond its restore, only C and D fit, or a copy.
+X states-saved-before-each-block | if a state is saved only for the case that a try fails
+X facts-that-hold-along-branches | if many saved states stay alive for long
+X sets-that-follow-branches | if the states of several arms are joined afterwards
+
+== scale-all-channels-alike
+P Turn bytes into floats with a factor and an offset for each channel, for pictures whose number of channels is known at run time.
+S same
+A equal | if the channels have different factors or offsets
+0 for each pixel an inner loop over the channels
+1 `soundtouch-004` a loop of its own for 1, 3 and 4 channels, chosen once for a picture; other counts take the general loop
+3 the factors and offsets are written eight times one after the other, and the loop goes along pixels and this list together
+2 {equal} `libvips-061` one test for a picture whether all factors and all offsets are equal; then one loop over all values without channels
+> shape: one channel | ^1 channels
+> shape: three channels | ^3 channels
+> shape: four or five channels | ^(4|5) channels
+N D needs the rows without gaps between the pixels.
+N With five channels B is the general loop, since it has no loop for this count.
+N Decide once before the rows, not in each row.
+N The list of C needs room for eight times the number of channels.
+X channels-to-packed-bytes | for the opposite way
+
+== scale-of-decimal-floats
+P Choose for each block of floats that were decimal numbers the two powers of ten that turn most of them into small whole numbers.
+S within the size of the block: another pair can be chosen; every value comes back bit for bit
+A larger | if no block may become larger than with the best pair
+A few | if a result that is a few percent larger is too much
+0 all 190 pairs are tried on all values of the block, one value after the other
+1 `opus-095` the same, but in short loops over eight values, each of which does one step of the work
+2 {few larger} `opus-095` `duckdb-068` all pairs are tried on 32 values of the block
+3 {larger} `opus-095` `arrow-007` all pairs are tried on 32 values of every eighth block; the five that won most often are tried on all values of each block
+4 {few larger} `opus-095` `arrow-007` `duckdb-068` the same, but the five are tried on 32 values of each block
+> use: the time to choose | , choose, per value$
+> use: the size of the result | , size$ | @bits per value
+U , (encode|decode), per value$ | see the page for writing the values; reading scaled numbers back took longer than copying plain floats
+N D found pairs as good as A here, but nothing guarantees it: a column whose kind changes between the sampled blocks can lose size with D and E.
+N The short loops of B alone gained most in the plain build with numbers of mixed length, and nothing with AVX-512.
+N Values that do not come back bit for bit are stored apart and count in the size.
+X decimal-floats-to-scaled-integers | to write the values when the pair is chosen
+X decimal-floats-in-few-bits | to choose between the forms for such a column
+X settings-tried-on-a-picture | for the same idea with pictures
+
+== decimal-floats-to-scaled-integers
+M scale-of-decimal-floats
+P Multiply each float of a block by a power of ten, round it, test whether it comes back bit for bit, and store it as a whole number or in a list of exceptions.
+S within the sign of zero: A and B store -0 as 0; C and D put it into the list of exceptions
+6 rounded with floor and tests of the rest
+7 rounded by the function of the library (half to even)
+8 `highway-049` rounded by adding and subtracting a large constant with the sign of the value
+9 `highway-049` `opus-095` the same, in short loops over eight values that do one step each; the exceptions are looked for behind them
+> size: any | , encode, per value$
+U , choose, per value$|, size$|, decode, per value$ | see the page for choosing the powers
+N The constant works for sizes below 2^52. Larger values, infinity and NaN fail the test for the way back and go to the exceptions.
+N Options that let the compiler reorder floating point sums remove the constant.
+N Test for -0 as well if A or B is kept.
+X scale-of-decimal-floats | to choose the powers of ten
+
+== scaled-by-the-largest-of-all
+P Each row of a picture has a strength; all values are scaled by a factor that depends on the strength of their row and on the largest strength of all rows.
+S within a few percent for usual pictures in C and D, and by far more if all rows are weak or a single one is strong; B is exact
+A approximate-factor | if the factor has to be exact
+0 one pass works out the strength of each row for the largest one; the second pass works it out again and scales
+3 the strengths of the first pass are kept in a list, and the second pass uses them
+2 {approximate-factor} `brotli-012` the largest strength is taken from every 16th row only
+1 {approximate-factor} `libjxl-096` a constant takes the place of the largest strength, and there is one pass only
+> use: the time | : ns per value$
+> use: rows that must be held before the first output | : rows held before the first output$ | @rows
+U mean difference of the factor$ | the error of C and D; see the line above
+N C misses a single strong row that is not among those it looks at.
+N D is the only one that can write the first row before the last one has come. It gained no time over B.
+
+== scaled-output-plus-terms
+P Work out c = beta * c + alpha * (sum of several lists), item by item.
+S within rounding, as the sums are made in another order; A keeps NaN and infinity where a factor is zero, the others clear them
+0 one loop over the items with an inner loop over the lists
+1 `openblas-020` c is multiplied by beta once (filled with zeros if beta is 0, left alone if it is 1), then each list is added in a loop of its own
+2 the loop for the first list also multiplies by beta; the other lists are only added
+3 `openblas-020` `eigen-008` c is multiplied by beta once, then each loop adds four lists
+4 `openblas-020` `eigen-008` the same in blocks of 1,024 items, so that c is still in the first cache
+> shape: one list | , 1 lists, 
+> shape: four lists or more | , (4|16) lists, 
+N All lists must be as long as c.
+N Decide what a factor of zero does with NaN and infinity, and do the same on all paths.
+N E was no steady gain over D, not even with lists larger than the cache.
+X many-inputs-mixed-into-one-buffer | if each list has a factor of its own
+X two-updates-of-a-sum-in-a-row | if single rows are added and taken away
+
+== scales-that-are-often-all-equal
+P Add up value times scale over the positions of a list; for many blocks all scales are the same number.
+S within rounding, as the sums are made in other lanes and the equal scale is multiplied once
+A several-lists | if only one list reads a block
+2 value and scale are loaded one by one for each position
+3 `astcenc-021` a flag of the block says that all scales are equal; then only the values are loaded, and the sum is multiplied once
+0 {avx2} value and scale are loaded with two gather instructions
+1 {avx2} `astcenc-021` two gathers, or one if the flag of the block is set
+5 {several-lists} `zstd-067` value times scale is worked out once for the whole block, and all lists load from this one array
+4 {avx2 several-lists} `zstd-067` the same, loaded with a gather instruction
+> shape: the scales of no block are all equal | never constant: ns per item$
+> shape: the scales of about half of the blocks are all equal | half of the blocks constant: ns per item$
+> shape: the scales of all blocks are all equal | always constant: ns per item$
+N Measured with blocks of 144 values and four lists for each block. With fewer lists, or short lists, the array of products costs more than it saves.
+N The gather instructions were slower than single loads here (Zen 4); other processors can differ.
+N The flag was there already. Finding out whether all scales are equal was not timed.
+N A gather instruction does not test the positions: one that lies outside of the block reads foreign memory.
+X values-joined-to-an-index-list | if the values and weights are the same for many tables
+
+== scan-a-table-in-small-steps
+P Hand out all keys of a hash table in small steps, while the table may change and grow between the steps.
+S within keys that come twice if the table changes its size in B and C; A gives the keys of one moment, also those that were deleted since
+A held-copy | if the program cannot hold a copy of all keys for each open scan, or cannot stop to make it
+A high-bits | if the bucket must come from the low bits of the hash
+0 {held-copy} the first step copies all keys, and the next steps read the copy
+1 `redis-014` the caller keeps a cursor: the bucket number, counted up from its highest bit
+2 {high-bits} `dragonfly-005` the bucket is the high bits of the hash, and the cursor is a place in the space of all hashes that only goes up
+> size: up to a hundred thousand keys | ^(4096|131072) keys
+> size: millions of keys | ^8388608 keys
+N B and C are there for what they do not need: no memory for each scan, and no pause at the first step. The length of this pause was not timed.
+N The cursor of B jumps through the table, which costs a wait for memory for nearly each bucket when the table is large.
+N Without a change of the size each key comes once in all versions. A key that is in the table all the time is never lost.
+N Limit the empty buckets that one step may pass, or a step in a nearly empty table takes long.
+N In C a table with a single bucket would shift by the whole width of the hash: treat it apart.
+X key-already-passed-by-a-scan | to tell whether a key was already handed out
+
+== scattered-cases
+P Find the target for a number among some or thousands of known numbers that lie far apart, often in short runs of neighbours.
+S same
+A fixed | if the numbers are not known long before, as a search for the table takes long
+0 one comparison after the other
+2 `curl-012` all numbers are sorted, and a binary search finds the number
+1 `wasmtime-038` a binary search finds the run of neighbours, and the place inside the run leads to the target
+3 {fixed} `haproxy-009` a multiplier was searched so that no two numbers get the same place in a table of 2 to 8 times as many places; one comparison confirms the number
+4 {memory} `duckstation-099` the high bits choose a page of 64 targets, the low bits an entry; all empty pages are one
+> size: up to about 25 runs or 230 numbers; hits: most numbers are found | ^(3 runs|25 runs), .*95 in 100 found
+> size: up to about 25 runs or 230 numbers; hits: most numbers are not found | ^(3 runs|25 runs), .*20 in 100 found
+> size: hundreds of single numbers, or thousands of runs | ^(200 single values|2000 runs), .* found, per lookup$
+> use: the size of the table counts; shape: runs of neighbours | ^(3 runs|25 runs|2000 runs), .*: table$ | @bytes
+> use: the size of the table counts; shape: single numbers | ^200 single values, .*: table$ | @bytes
+U making the table, per value$ | the search for the multiplier of D took thousands of times as long as making the others with 226 numbers
+N No multiplier was found for 200 single numbers and none was looked for with thousands of runs, so D was not timed there.
+N The first level of E has an entry for each 64 numbers up to the largest one: limit the largest number, or use a third level.
+N With single numbers nearly each one gets a page of its own in E.
+N If a few numbers make up most of the questions, test these first.
+N A had the most frequent numbers first. In another order it is slower.
+X property-of-a-character | if the numbers are characters
+X few-records-for-many-numbers | if many numbers share few targets

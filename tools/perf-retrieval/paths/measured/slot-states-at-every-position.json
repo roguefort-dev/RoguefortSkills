@@ -1,0 +1,22 @@
+{"versions":["all slots at each position","luajit-017 store only what changed (= luajit-017)","the same with a full state every 32","mesen2-103 refer to an earlier record one step back","mesen2-103 adapted: xor with the full one, zeros packed"],"cases":{
+"300 positions, 12 slots, 1 to 3 change: bytes for one position":{"unit":"bytes","base":{"0":24,"1":10.76,"2":11.25,"3":23.6,"4":31.84},"native":{"0":24,"1":10.76,"2":11.25,"3":23.6,"4":31.84}},
+"300 positions, 12 slots, 1 to 3 change: written":{"unit":"ns","base":{"0":1.673,"1":6.667,"2":9.375,"3":14.33,"4":20.07},"native":{"0":1.845,"1":7.564,"2":10.62,"3":13,"4":18.04}},
+"300 positions, 12 slots, 1 to 3 change: one slot read":{"unit":"ns","base":{"0":2.015,"1":32.5,"2":26.65,"3":8.482,"4":8.333},"native":{"0":1.647,"1":32.67,"2":26.28,"3":7.906,"4":8.267}},
+"300 positions, 12 slots, 1 to 3 change: whole state read":{"unit":"ns","base":{"0":2.401,"1":139,"2":32.06,"3":8.063,"4":18.93},"native":{"0":2.099,"1":141,"2":30.13,"3":8.1,"4":18.9}},
+"300 positions, 300 slots, 1 to 3 change: bytes for one position":{"unit":"bytes","base":{"0":600,"1":12.8,"2":30.6,"3":330.6,"4":118.6},"native":{"0":600,"1":12.8,"2":30.6,"3":330.6,"4":118.6}},
+"300 positions, 300 slots, 1 to 3 change: written":{"unit":"ns","base":{"0":9.491,"1":43.5,"2":42.33,"3":107.2,"4":167.3},"native":{"0":9.246,"1":43.92,"2":43,"3":106.3,"4":160.3}},
+"300 positions, 300 slots, 1 to 3 change: one slot read":{"unit":"ns","base":{"0":1.985,"1":127.5,"2":37.14,"3":24.91,"4":23.55},"native":{"0":1.833,"1":129.3,"2":41.43,"3":25.55,"4":22.04}},
+"300 positions, 300 slots, 1 to 3 change: whole state read":{"unit":"ns","base":{"0":7.588,"1":138.5,"2":33.43,"3":32.81,"4":50.6},"native":{"0":7.641,"1":144.3,"2":34.08,"3":40.64,"4":53.6}},
+"6,000 positions, 100 slots, 1 to 3 change: bytes for one position":{"unit":"bytes","base":{"0":200,"1":10.72,"2":16.75,"3":132.7,"4":86.45},"native":{"0":200,"1":10.72,"2":16.75,"3":132.7,"4":86.45}},
+"6,000 positions, 100 slots, 1 to 3 change: written":{"unit":"ns","base":{"0":3.528,"1":26.02,"2":24.7,"3":53.87,"4":86.4},"native":{"0":3.706,"1":26.23,"2":25.32,"3":54.55,"4":84}},
+"6,000 positions, 100 slots, 1 to 3 change: one slot read":{"unit":"ns","base":{"0":2,"1":209,"2":52.8,"3":19.3,"4":23.89},"native":{"0":2.837,"1":231.5,"2":53.5,"3":20.22,"4":21.91}},
+"6,000 positions, 100 slots, 1 to 3 change: whole state read":{"unit":"ns","base":{"0":4.657,"1":2620,"2":59.13,"3":23.46,"4":56},"native":{"0":6.714,"1":2649,"2":55.75,"3":26.04,"4":58.8}},
+"6,000 positions, 100 slots, always the same 4 change: bytes for one position":{"unit":"bytes","base":{"0":200,"1":8.033,"2":14.14,"3":22.02,"4":21.53},"native":{"0":200,"1":8.033,"2":14.14,"3":22.02,"4":21.53}},
+"6,000 positions, 100 slots, always the same 4 change: written":{"unit":"ns","base":{"0":3.506,"1":15.3,"2":14.43,"3":11.43,"4":40.78},"native":{"0":3.7,"1":15.65,"2":14.53,"3":13.07,"4":40.6}},
+"6,000 positions, 100 slots, always the same 4 change: one slot read":{"unit":"ns","base":{"0":1.865,"1":1737,"2":18.36,"3":4.232,"4":3.661},"native":{"0":1.885,"1":1880,"2":18.54,"3":4.107,"4":3.875}},
+"6,000 positions, 100 slots, always the same 4 change: whole state read":{"unit":"ns","base":{"0":4.726,"1":2111,"2":22.08,"3":7.069,"4":11.22},"native":{"0":4.643,"1":2078,"2":21.83,"3":7.103,"4":11.39}},
+"300 positions, 300 slots, a third changes: bytes for one position":{"unit":"bytes","base":{"0":600,"1":224.1,"2":235.4,"3":446.8,"4":597.3},"native":{"0":600,"1":224.1,"2":235.4,"3":446.8,"4":597.3}},
+"300 positions, 300 slots, a third changes: written":{"unit":"ns","base":{"0":9.556,"1":338,"2":279,"3":386,"4":420.3},"native":{"0":9.222,"1":280.7,"2":322.7,"3":453,"4":400.7}},
+"300 positions, 300 slots, a third changes: one slot read":{"unit":"ns","base":{"0":1.742,"1":126,"2":126,"3":25.05,"4":33.81},"native":{"0":1.817,"1":129.8,"2":134,"3":25.8,"4":30.94}},
+"300 positions, 300 slots, a third changes: whole state read":{"unit":"ns","base":{"0":7.756,"1":1822,"2":223.5,"3":34.93,"4":183.3},"native":{"0":7.75,"1":1907,"2":232.8,"3":41.92,"4":215}}
+}}

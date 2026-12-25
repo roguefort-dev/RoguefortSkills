@@ -26,6 +26,7 @@ Problem: Decide when a function gets good machine code, which is dear to make, i
 
 ## Notes
 
+- See the path `run-small-instruction-set` for the ways to run a block without machine code.
 - The values come from a counted model with assumed costs, not from a clock.
 - G, H and I are there to make fewer wrong guesses; look at the time as well.
 - In D to I a helper thread makes the good code, and simple code runs until it is ready.

@@ -23,6 +23,7 @@ Problem: Tell whether a changed key was already handed out by a walk over a hash
 
 ## Notes
 
+- See the path `scan-a-table-in-small-steps` for the scan itself.
 - A and B need memory that grows with the number of keys, C and D none.
 - When the table doubles, the cursor must be doubled too.
 - The table must not shrink during the walk: a bucket can then hold keys from both sides of the cursor.

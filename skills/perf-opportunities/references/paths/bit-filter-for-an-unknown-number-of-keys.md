@@ -25,6 +25,7 @@ Problem: Build a Bloom filter of the right size for a stream of keys whose numbe
 
 ## Notes
 
+- See the path `size-of-a-filter-from-an-estimate` if there is an estimate that can be wrong.
 - The parts can be joined only if the sizes are powers of two and a place is the hash under a mask.
 - The first filter of B must be at least as large as the right one: it can be made smaller at the end, not larger.
 - C was measured with a first filter that was too small and is always built twice; with a good guess it costs the same as D.

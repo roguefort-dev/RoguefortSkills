@@ -26,5 +26,6 @@ Problem: Store a sorted list of words in few bytes and answer whether a word is 
 ## Notes
 
 - See the path `number-inside-sorted-keys` if the keys hold numbers.
+- See the path `saved-list-of-many-paths-loaded` if each path has a record of its own and all are loaded.
 - The table of all nodes (B) grows with the dictionary while it is built; C, D and E bound it and miss some equal endings.
 - As measured, G holds words of up to 255 bytes, and A to F addresses of 3 bytes, so up to 16 MB: take wider fields for more.

@@ -23,6 +23,7 @@ Problem: Count the different values of one group after the other with a hash set
 ## Notes
 
 - See the path `mix-buses-silent-at-each-block` if the things to clear are large buffers, such as blocks of sound.
+- See the path `set-cleared-for-each-scan` if the members are small whole numbers.
 - The value that marks an empty slot (0 here) must not be a value of a group, or needs its own flag.
 - When the number of D comes back to its start, clear all slots once.
 - C and F take the size from the number of items; with many equal items the table is much larger than needed.

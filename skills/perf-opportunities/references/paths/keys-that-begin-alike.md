@@ -21,5 +21,6 @@ Problem: Find the first key that is not below a wanted one in a sorted block of 
 
 - See the path `sort-keys-that-begin-alike` if the keys must be sorted, not searched.
 - See the path `exact-key-in-sorted-texts` if only an exact match counts.
+- See the path `separators-of-a-tree-node` if the block is a tree node of at most 64 texts that rarely changes.
 - B and F need the length of the shared start, stored with the block. A wanted key that is shorter than the start or differs inside it is answered before the search.
 - E and F store 8 more bytes for each key.

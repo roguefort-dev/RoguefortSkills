@@ -1,0 +1,8 @@
+{"versions":["copy of all keys first","redis-014 cursor with reversed bits","dragonfly-005 cursor in hash order"],"cases":{
+"4096 keys, packed buckets":{"unit":"ns","base":{"0":3.004,"1":3.992,"2":2.851},"native":{"0":2.911,"1":4.35,"2":2.935}},
+"4096 keys, chains":{"unit":"ns","base":{"0":4.022,"1":5.406,"2":4.028},"native":{"0":4.027,"1":5.845,"2":3.992}},
+"131072 keys, packed buckets":{"unit":"ns","base":{"0":3.062,"1":5.247,"2":2.931},"native":{"0":2.998,"1":5.364,"2":3.017}},
+"131072 keys, chains":{"unit":"ns","base":{"0":5.581,"1":8.034,"2":5.567},"native":{"0":5.566,"1":8.218,"2":5.535}},
+"8388608 keys, packed buckets":{"unit":"ns","base":{"0":3.436,"1":16.3,"2":2.967},"native":{"0":3.443,"1":11.91,"2":3.045}},
+"8388608 keys, chains":{"unit":"ns","base":{"0":14.72,"1":35.17,"2":16.94},"native":{"0":14.79,"1":25.94,"2":16.99}}
+}}

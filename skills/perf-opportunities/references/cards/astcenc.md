@@ -9,7 +9,7 @@ Why it is faster: The first full search costs the same as before, but every late
 Applies elsewhere: Web / backend: A query planner that has found the best join order for a small variant can cap the plan size for the larger variants. • Native / systems: In a compiler, let the register pressure of the first schedule limit the unroll factors that are tried next. • Audio / DSP / graphics: In a video encoder, let the transform size that won for the whole block limit the sizes tried for its parts. • Embedded: When tuning a controller per operating point, start each search from the range that won at the first point.
 Watch out: Check on real data how often the full search would have chosen a removed option. The first trial must be able to fail without leaving a wrong limit. The snippet limits by position in the list; the project limits by the precision of the option.
 Seen in astc-encoder: 43634960d4 2022-05-11 The first trial, with one plane and one partition, still looks at every mode; the weight precision of its winner becomes the upper limit for the later trials. Modes over the limit get a huge error, and grids that serve no remaining mode are skipped through a bitmask. The message calls it a heuristic that significantly helps -medium and -thorough. • 8213f0d1fa 2026-05-02 Reads the limit only when the first trial gave a real block, because a failed one has no mode to read.
-Where it doesn't help: where a bit budget already rules out the fine options in later trials: it gained nothing, 0.94-1.12x
+Where it doesn't help: where a bit budget already rules out the fine options in later trials: it gained nothing, 0.98-1.08x
 
 ### astcenc-003 — Leave a family of variants after its first member is far off
 Lens: algorithms · Source: astc-encoder
@@ -18,7 +18,7 @@ Why it is faster: A bad first member predicts bad relatives, so the whole group 
 Applies elsewhere: Web / backend: When probing mirrors or replicas by region, skip the other hosts of a region whose first host is far slower than the best so far. • Native / systems: In automatic tuning of kernels, drop all unroll variants of a tile size whose first variant is much slower. • Audio / DSP / graphics: In mode decision, drop the sub-modes of a prediction direction whose base mode is far off. • Embedded: In a radio channel scan, skip fine tuning around a carrier whose coarse power is far under the best.
 Watch out: The order inside a group decides the quality of this rule. Measure how much relatives really differ, and set the factor from the tail of that distribution, not from the mean.
 Seen in astc-encoder: 31191b196a 2021-06-13 Tries the alpha channel first as the one with its own weights, and leaves the loop over the channels when the error is more than twice the best error with one set of weights. • 48312bba78 2022-10-27 Leaves the loop between the two kinds of partition trial when the error so far is worse than that of the configuration with one partition less, times a preset limit and a factor of 2.0. The message states a minor loss of image quality. • aa80ce7d82 2023-01-02 Lowers the factor from 2.0 to 1.75 in both places.
-Where it doesn't help: when hardly any time may be bought with quality: it gave only 1.00-1.41x with up to 0.685% more error
+Where it doesn't help: when hardly any time may be bought with quality: it gave only 1.03-1.36x with up to 0.685% more error
 
 ### astcenc-004 — Skip refinement of a candidate that cannot catch up
 Lens: algorithms · Source: astc-encoder
@@ -88,7 +88,7 @@ Why it is faster: The gather or indirect load is the expensive part of the loop.
 Applies elsewhere: Web / backend: Skip per-row currency lookups when the whole batch has one currency. • Native / systems: Store constant columns as one value with a flag. • Audio / DSP / graphics: Skip envelope reads during the sustain phase. • Embedded: Skip table reads for a calibration factor that is the same for all channels.
 Watch out: The snippet also moves the multiply out of the loop, which is a further step than the commit took. The flag must be cleared by any code that changes one element.
 Seen in astc-encoder: bae3c14324 2021-04-16 Skips a gather in the AVX2 path when the array of error scales is constant. The message says that this holds for about half of the cases and gives 1-2% better speed at -medium, for AVX2 builds only.
-Where it doesn't help: when the array is never constant: it gained nothing, 0.96-1.03x • when single loads can replace the gather instructions: two single loads without a flag were as fast, 1.58-1.80x against 1.52-1.9x
+Where it doesn't help: when the array is never constant: it gained nothing, 1.00-1.02x • when single loads can replace the gather instructions: two single loads without a flag were about as fast, 1.44-1.68x against 1.52-1.84x; single loads with the flag gave 2.02-2.51x
 
 ### astcenc-026 — Keep a derived array and patch only what a change touches
 Lens: caching · Source: astc-encoder · Also: SVT-AV1
@@ -311,7 +311,7 @@ Why it is faster: The gain still possible on an easy item is small, while its se
 Applies elsewhere: Web / backend: Give a page that already meets its size target fewer optimisation rounds. • Native / systems: Spend fewer solver restarts on a function with low register pressure. • Audio / DSP / graphics: Give flat or static blocks a smaller motion search range. • Embedded: Run the short version of a detector when the first stage reports a clear signal.
 Watch out: Choose the threshold from a plot of gain against first error, not by guess. It depends on the item size, as the limit on the texel count shows.
 Seen in astc-encoder: f39d8d9ef7 2026-12-03 Limits the partition search to 48 candidates for blocks of up to 36 texels whose error so far is within 40 times the target, at the thorough preset and higher.
-Where it doesn't help: when most items are hard, such as noise: it gained nothing, 0.98-1.09x, against 1.77-1.91x on a mixture
+Where it doesn't help: when most items are hard, such as noise: it gained nothing, 1.00-1.03x, against 1.78-1.80x on a mixture
 
 ### astcenc-095 — Merge the fields of a group and write them at once
 Lens: compression · Source: astc-encoder

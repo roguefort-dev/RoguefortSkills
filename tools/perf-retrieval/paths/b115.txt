@@ -221,7 +221,7 @@ X items-that-cover-a-row | if rows are asked in any order, or the items must com
 N Items with the same first row come in any order in A and C, in reversed order in D, and in their old order in F. B and G keep the old order for all items of a row.
 N Cut the items to the rows of the image first. D to G use the rows as places in a table, and H also visits rows outside the image.
 N A visit was one sum here, or an addition to 16 cells of the row. The largest gains of H belong to the sum, which the compiler turns into vector code.
-
+X segments-that-cross | if the crossings between the segments are wanted
 == jobs-that-wait-under-overload
 P Decide what a queue in front of a few workers does when more jobs arrive than can be done and callers give up after a while. All figures are counts and waits from a model, not timings of real code.
 S within the choice of the jobs that fail; every rule lets other jobs fail
@@ -404,7 +404,7 @@ N A and B need memory that grows with the number of keys, C and D none.
 N When the table doubles, the cursor must be doubled too.
 N The table must not shrink during the walk: a bucket can then hold keys from both sides of the cursor.
 N C and D tell whether the bucket of a key was passed. A key that was inserted there later counts as handed out, though the walk never gave it; A and B say no for it.
-
+X scan-a-table-in-small-steps | for the scan itself
 == key-of-a-tiny-square
 P Make a key for each 2 x 2 square of 8-bit samples of a picture.
 S within the value of the key; equal squares always get equal keys

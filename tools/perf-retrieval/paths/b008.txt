@@ -204,6 +204,7 @@ N G and H need a block of samples; if single samples must come out at once, take
 N The transposed forms (E to H) keep other numbers as their state. If the factors change while the signal runs, they give another transition than A to D.
 N H works on groups of four stages; those left over run one after the other as in G.
 X many-resonators-on-one-input | if all filters read the same input and their outputs are added
+X second-order-recursion-on-a-signal | if the signal goes through one filter
 == cell-with-random-points
 P For a place in space find the distance to the nearest random point, one point in each of the 27 cells around it.
 S within the pattern: C and D take other random points of the same quality
@@ -347,6 +348,7 @@ S same
 > use: somebody holds the old list at nearly every change | held by others 100%
 N The test for "nobody else" must be safe against a thread that takes a new reference at the same moment: a count of one that only its owner can raise.
 N In place needs room behind the list when it grows, else the buffer is moved after all.
+X sets-that-follow-branches | if there is one set for each variable, and the states of several arms are joined
 == change-one-entry-of-a-published-table
 P Change entries of a table while readers keep using the versions published before.
 S same
@@ -447,6 +449,7 @@ N The shuffle needs SSSE3, which plain x86-64 does not promise: ask the processo
 N Upper bytes of a sample that does not fit are cut off in every version.
 N For samples of 3 bytes F stores 16 bytes of which 12 count: end the vector loop early enough that nothing is written behind the output.
 X packed-samples-to-channels | for the way back
+X scale-all-channels-alike | for the opposite way, with a factor for each channel
 == cheap-bound-before-exact-distance
 P Find the distance from a point to the nearest of many shapes.
 S same

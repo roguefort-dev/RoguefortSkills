@@ -291,3 +291,4 @@ X map-from-small-codes | if nothing loops over the records
 X any-entry-taken-until-none-is-left | if entries are only put in and taken out, in any order
 N For look-ups alone in a small table, the plain array of pointers is as fast.
 N E and F move records when the array grows or one is deleted: keep the number of a record, not a pointer to it.
+X scattered-cases | if only few numbers are known and each has a target of its own

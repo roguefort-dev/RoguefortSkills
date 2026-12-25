@@ -226,6 +226,7 @@ X one-ring-for-several-senders | if several threads send and one receives
 X queue-between-two-threads | if one thread sends and one receives
 N With a fixed number for each worker (`folly-130`) a slow job does not hold the others up, but a worker cannot leave without taking its item.
 N With a ring for each worker (E, F) jobs wait behind a slow one even if another worker is free.
+X rows-sent-to-several-consumers | if each row belongs to one certain consumer
 == one-ring-for-several-senders
 P Several threads send small messages through one ring.
 S within the order between messages of different senders; those of one sender stay in order
@@ -602,6 +603,7 @@ S within which pool serves a request
 > rate: only one processor asks | only one processor asks: time for a request
 N Counted in a model with assumed costs for near and far memory and for a cleaning when a pool is empty: put in the costs of your machine.
 X reads-for-a-server-with-an-empty-cache | if the choice is between servers with caches
+X server-for-the-next-request | if the choice is between servers that answer requests
 == position-of-largest-value
 P Find the largest number of a list and the place of its first occurrence.
 S same
@@ -761,6 +763,7 @@ S same
 4 one query after the other through all stages, stop at yes
 > hits: each stage answers about 1% of the open queries | ^1% answered
 > hits: each stage answers 10% or more of the open queries | ^(10|50)% answered
+X several-yes-no-stages | if each stage searches a list and only yes or no is asked
 == queue-between-two-threads
 P One thread hands small items to one other thread.
 S same

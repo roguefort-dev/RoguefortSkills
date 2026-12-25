@@ -1,0 +1,10 @@
+{"versions":["plain, sample by sample","a call for each segment","ffmpeg-008 join short runs with equal settings","ffmpeg-008 whole runs, largest kernels","dav1d-050 the whole row with a limit for each sample","the same, groups of four zeros left out"],"cases":{
+"runs of 1, 10 percent zero: ns per segment":{"unit":"ns","base":{"0":8.158,"1":3.005,"2":3.207,"3":3.697,"4":0.7825,"5":0.8117},"native":{"0":8.461,"1":2.031,"2":2.397,"3":2.583,"4":0.6579,"5":0.6669}},
+"runs of 1, 80 percent zero: ns per segment":{"unit":"ns","base":{"0":2.893,"1":1.734,"2":2.15,"3":2.078,"4":0.7858,"5":0.6726},"native":{"0":2.859,"1":1.562,"2":2.05,"3":1.767,"4":0.6642,"5":0.6097}},
+"runs of 2 to 4, 10 percent zero: ns per segment":{"unit":"ns","base":{"0":7.906,"1":2.826,"2":2.939,"3":2.729,"4":0.7906,"5":0.8189},"native":{"0":8.086,"1":1.896,"2":2.265,"3":2.243,"4":0.6673,"5":0.6758}},
+"runs of 2 to 4, 80 percent zero: ns per segment":{"unit":"ns","base":{"0":2.584,"1":1.335,"2":1.214,"3":1.173,"4":0.7869,"5":0.4444},"native":{"0":2.498,"1":1.134,"2":1.13,"3":1.093,"4":0.6644,"5":0.3862}},
+"runs of 4 to 32, 10 percent zero: ns per segment":{"unit":"ns","base":{"0":7.266,"1":2.657,"2":1.414,"3":1.577,"4":0.7897,"5":0.7781},"native":{"0":7.411,"1":1.738,"2":0.9854,"3":1.263,"4":0.6694,"5":0.6425}},
+"runs of 4 to 32, 80 percent zero: ns per segment":{"unit":"ns","base":{"0":1.812,"1":1.006,"2":0.435,"3":0.7212,"4":0.7933,"5":0.301},"native":{"0":1.69,"1":0.7994,"2":0.3856,"3":0.651,"4":0.6756,"5":0.2721}},
+"runs of 4 to 32 at multiples of 4, 10 percent zero: ns per segment":{"unit":"ns","base":{"0":6.913,"1":2.667,"2":1.051,"3":1.512,"4":0.7911,"5":0.7636},"native":{"0":7.087,"1":1.756,"2":0.6877,"3":1.197,"4":0.6879,"5":0.6494}},
+"runs of 4 to 32 at multiples of 4, 80 percent zero: ns per segment":{"unit":"ns","base":{"0":1.711,"1":0.9998,"2":0.4024,"3":0.7123,"4":0.7989,"5":0.2861},"native":{"0":1.629,"1":0.7915,"2":0.3103,"3":0.6417,"4":0.6719,"5":0.2522}}
+}}

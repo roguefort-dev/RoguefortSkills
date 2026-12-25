@@ -23,6 +23,7 @@ Problem: Read a block of text with rows of cells, some in quotes, into typed col
 
 - See the path `rows-of-a-csv-block` if only the number of rows is asked.
 - See the path `last-row-end-of-a-block` for the place where a block can be cut.
+- See the path `separators-outside-quotes` if only the places of the separators are wanted.
 - D, E and F write past the list if a later line has more cells, if the block ends in the middle of a line, or if a cell in quotes in the first line contains a line break: compare the number of cells of each line, or test the end of the list.
 - No version handles a doubled quote inside a cell; the text columns need a second look for that.
 - A last line without a line break loses its last cell (A, B) or is left out (C), and D to F are not made for it: add the line break, or cut the block after the last full line.

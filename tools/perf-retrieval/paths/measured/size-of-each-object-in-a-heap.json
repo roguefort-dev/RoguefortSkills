@@ -1,0 +1,6 @@
+{"versions":["start: table, description, element type","jemalloc-028 answer word next to the type pointer","nginx-039 facts in spare pointer bits adapted","duckdb-001 adapted: type number, dense array"],"cases":{
+"800 KB, 12 types":{"unit":"ns","base":{"0":2.902,"1":2.185,"2":1.469,"3":2.335},"native":{"0":2.857,"1":2.186,"2":1.491,"3":2.333}},
+"800 KB, 5000 types":{"unit":"ns","base":{"0":9.005,"1":4.334,"2":1.943,"3":2.95},"native":{"0":9.022,"1":4.355,"2":1.962,"3":2.953}},
+"65536 KB, 12 types":{"unit":"ns","base":{"0":3.696,"1":3.023,"2":2.351,"3":3.102},"native":{"0":3.638,"1":2.852,"2":2.365,"3":3.136}},
+"65536 KB, 5000 types":{"unit":"ns","base":{"0":11.52,"1":6.316,"2":3.047,"3":4.056},"native":{"0":11.41,"1":6.056,"2":2.9,"3":3.917}}
+}}

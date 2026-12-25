@@ -28,5 +28,6 @@ Problem: Count the set bits of a byte array.
 ## Notes
 
 - See the path `product-with-one-bit-vectors` if the bits are multiplied with small numbers.
+- See the path `set-bits-in-part` if only a part of the bitmap is counted.
 - The build for AVX2 or AVX-512 was measured with AVX-512 allowed. On a machine without AVX-512, D gets no vector instruction: follow the lines of the plain build.
 - F, G, H and I are functions written for their instruction set, also in the plain build; choose them at run time.

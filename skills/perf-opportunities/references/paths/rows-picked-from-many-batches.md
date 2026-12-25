@@ -17,4 +17,5 @@ Problem: Build a column from a list of (batch, row) pairs, where each batch know
 
 ## Notes
 
+- See the path `rows-split-over-many-targets` for the opposite way, one batch taken apart by target.
 - In B and C the one call for many rows tests the largest row number once, before it reads: a wrong row number is found before anything of that call is written. D tests each range before it copies it, A each row.

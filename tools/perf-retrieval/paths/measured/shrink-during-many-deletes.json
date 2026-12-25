@@ -1,0 +1,16 @@
+{"versions":["test after each delete, half the size","test after each delete, size that fits","valkey, one test at the end","never shrunk","finish, the small table grows again and again","everything at once into one table","valkey, the tables change roles"],"cases":{
+"2000 keys, 60% deleted":{"unit":"ns","base":{"0":11.12,"1":11.16,"2":10.99,"3":10.8},"native":{"0":11.04,"1":10.97,"2":11.03,"3":11.02}},
+"2000 keys, 99% deleted":{"unit":"ns","base":{"0":14.97,"1":14.41,"2":9.262,"3":8.099},"native":{"0":14.32,"1":13.89,"2":9.646,"3":8.369}},
+"50000 keys, 60% deleted":{"unit":"ns","base":{"0":9.502,"1":9.503,"2":9.358,"3":9.115},"native":{"0":9.42,"1":9.375,"2":9.288,"3":9.348}},
+"50000 keys, 99% deleted":{"unit":"ns","base":{"0":15.18,"1":14.52,"2":8.113,"3":6.937},"native":{"0":13.66,"1":13.61,"2":8.306,"3":6.991}},
+"1000000 keys, 60% deleted":{"unit":"ns","base":{"0":20.08,"1":19.75,"2":19.44,"3":19.22},"native":{"0":20.1,"1":20.03,"2":19.69,"3":19.81}},
+"1000000 keys, 99% deleted":{"unit":"ns","base":{"0":20.57,"1":20.16,"2":15.06,"3":13.72},"native":{"0":20.56,"1":20.25,"2":15.25,"3":14.07}},
+"2000 keys, 10% of a shrink done, 8 times as many arrive":{"unit":"ns","base":{"4":17.29,"5":6.775,"6":6.044},"native":{"4":16.78,"5":6.319,"6":5.806}},
+"2000 keys, 10% of a shrink done, 8 times as many arrive, slowest 64":{"unit":"us","base":{"4":66.5,"5":20.7,"6":3.3},"native":{"4":66,"5":19.5,"6":3.5}},
+"2000 keys, 35% of a shrink done, 8 times as many arrive":{"unit":"ns","base":{"4":16.83,"5":6.537,"6":6.044},"native":{"4":17.54,"5":6.481,"6":6.069}},
+"2000 keys, 35% of a shrink done, 8 times as many arrive, slowest 64":{"unit":"us","base":{"4":67.4,"5":17.2,"6":3},"native":{"4":71.3,"5":17.5,"6":3.2}},
+"200000 keys, 10% of a shrink done, 8 times as many arrive":{"unit":"ns","base":{"4":26.81,"5":16.6,"6":14.05},"native":{"4":26.4,"5":16.52,"6":14.27}},
+"200000 keys, 10% of a shrink done, 8 times as many arrive, slowest 64":{"unit":"us","base":{"4":8648,"5":6282,"6":125.3},"native":{"4":8862,"5":6372,"6":123.4}},
+"200000 keys, 35% of a shrink done, 8 times as many arrive":{"unit":"ns","base":{"4":25.53,"5":25.7,"6":25.69},"native":{"4":25.2,"5":25.29,"6":24.8}},
+"200000 keys, 35% of a shrink done, 8 times as many arrive, slowest 64":{"unit":"us","base":{"4":8624,"5":8529,"6":8544},"native":{"4":8756,"5":8702,"6":8662}}
+}}

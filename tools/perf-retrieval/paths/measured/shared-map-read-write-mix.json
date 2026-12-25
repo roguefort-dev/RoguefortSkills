@@ -1,0 +1,20 @@
+{"versions":["mutex","rwlock","64 parts","copied"],"cases":{
+"16 entries, 1 threads, one write in 2 steps":{"unit":"ns per step","base":{"0":5.11,"1":6.128,"2":5.861,"3":31.21},"native":{"0":5.261,"1":6.434,"2":5.963,"3":32.33}},
+"16 entries, 1 threads, one write in 100 steps":{"unit":"ns per step","base":{"0":4.901,"1":5.054,"2":5.658,"3":4.62},"native":{"0":4.992,"1":5.121,"2":5.779,"3":4.67}},
+"16 entries, 1 threads, one write in 10,000 steps":{"unit":"ns per step","base":{"0":4.891,"1":5.024,"2":5.643,"3":4.046},"native":{"0":4.998,"1":5.078,"2":5.755,"3":4.083}},
+"16 entries, 8 threads, one write in 2 steps":{"unit":"ns per step","base":{"0":143.1,"1":182.3,"2":28.15,"3":239},"native":{"0":135.7,"1":180.5,"2":28,"3":240.8}},
+"16 entries, 8 threads, one write in 100 steps":{"unit":"ns per step","base":{"0":112.5,"1":69.87,"2":16.19,"3":16.84},"native":{"0":109.5,"1":69.68,"2":15.49,"3":16.51}},
+"16 entries, 8 threads, one write in 10,000 steps":{"unit":"ns per step","base":{"0":108.5,"1":52.03,"2":14.5,"3":0.936},"native":{"0":105.1,"1":52.3,"2":14.65,"3":1.002}},
+"256 entries, 1 threads, one write in 2 steps":{"unit":"ns per step","base":{"0":5.07,"1":6.147,"2":5.804,"3":62.07},"native":{"0":5.199,"1":6.434,"2":5.95,"3":60.36}},
+"256 entries, 1 threads, one write in 100 steps":{"unit":"ns per step","base":{"0":4.896,"1":5.163,"2":5.647,"3":5.233},"native":{"0":5.016,"1":5.133,"2":5.726,"3":5.231}},
+"256 entries, 1 threads, one write in 10,000 steps":{"unit":"ns per step","base":{"0":4.968,"1":5.021,"2":5.644,"3":4.077},"native":{"0":4.973,"1":5.083,"2":5.723,"3":4.095}},
+"256 entries, 8 threads, one write in 2 steps":{"unit":"ns per step","base":{"0":166.4,"1":202.8,"2":12.26,"3":219.4},"native":{"0":159.6,"1":199.8,"2":12.23,"3":235.9}},
+"256 entries, 8 threads, one write in 100 steps":{"unit":"ns per step","base":{"0":113.3,"1":70.1,"2":5.194,"3":16.18},"native":{"0":111.6,"1":71.28,"2":5.232,"3":16.63}},
+"256 entries, 8 threads, one write in 10,000 steps":{"unit":"ns per step","base":{"0":108.1,"1":51.83,"2":4.611,"3":1.036},"native":{"0":105.6,"1":54.06,"2":4.641,"3":1.049}},
+"4,096 entries, 1 threads, one write in 2 steps":{"unit":"ns per step","base":{"0":5.3,"1":6.422,"2":6.112,"3":968.6},"native":{"0":5.478,"1":6.59,"2":6.298,"3":937.8}},
+"4,096 entries, 1 threads, one write in 100 steps":{"unit":"ns per step","base":{"0":5.093,"1":5.237,"2":5.946,"3":22.74},"native":{"0":5.186,"1":5.309,"2":6.011,"3":23.04}},
+"4,096 entries, 1 threads, one write in 10,000 steps":{"unit":"ns per step","base":{"0":5.149,"1":5.244,"2":5.926,"3":4.385},"native":{"0":5.181,"1":5.252,"2":5.99,"3":4.485}},
+"4,096 entries, 8 threads, one write in 2 steps":{"unit":"ns per step","base":{"0":172.9,"1":206.5,"2":10.84,"3":1645},"native":{"0":165.3,"1":202.6,"2":10.97,"3":1699}},
+"4,096 entries, 8 threads, one write in 100 steps":{"unit":"ns per step","base":{"0":119.3,"1":71.78,"2":5.572,"3":73.64},"native":{"0":115.7,"1":72.34,"2":5.643,"3":68.47}},
+"4,096 entries, 8 threads, one write in 10,000 steps":{"unit":"ns per step","base":{"0":111.1,"1":53.06,"2":5.107,"3":2.15},"native":{"0":108.3,"1":55.05,"2":5.18,"3":2.236}}
+}}

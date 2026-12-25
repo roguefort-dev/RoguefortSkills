@@ -21,4 +21,5 @@ Problem: A batch of new entries, some of them known already, comes to a sorted l
 ## Notes
 
 - See the path `insert-a-sorted-batch-into-a-sorted-list` if the batch is sorted already and none of its entries is in the list.
+- See the path `rows-slightly-out-of-order` if batches keep coming and most rows are newer than all stored ones.
 - Entries that are equal must be the same in all parts: if they carry a value, say which one wins.

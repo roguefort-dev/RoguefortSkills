@@ -25,6 +25,7 @@ Problem: Choose the parameter k of a Rice code (k low bits, the rest in unary) f
 ## Notes
 
 - See the path `code-parameter-from-a-known-sum` if the sum of each part is there already.
+- See the path `slot-of-a-size-known-late` if a remainder is wanted, not the logarithm of a mean.
 - For the last bits take I: in the parts measured here it found the best k every time.
 - The sum needs 64 bits, or a proof that it fits into 32.
 - G is exact as long as the sum times the count stays below 2^64. A part with one value needs its own way there: its reciprocal does not fit into 64 bits.

@@ -1,0 +1,7 @@
+{"versions":["start: lock and signal for every message","the same, the reader also wakes every 1 ms","onetbb-042: signal only if someone sleeps, by an exchange","the same, position loaded again for the return (netty-114 avoids it)","onetbb-042: a fence and a look at the flag first (libuv-044)","aeron-098: look, yield, sleep, no signals","duckstation-186 adapted: 2,000 looks, then asleep"],"cases":{
+"stream, a message":{"unit":"ns","base":{"0":54.05,"1":54.18,"2":27.11,"3":25.16,"4":13.62,"5":0.6396,"6":21.14},"native":{"0":57.57,"1":52.41,"2":28.38,"3":25.77,"4":11.38,"5":1.261,"6":20.98}},
+"1 us between messages, a message":{"unit":"ns","base":{"0":1090,"1":1091,"2":1090,"3":1094,"4":1096,"5":1014,"6":1015},"native":{"0":1071,"1":1073,"2":1071,"3":1074,"4":1080,"5":1001,"6":1001}},
+"50 us between messages, a message":{"unit":"ns","base":{"0":51270,"1":51260,"2":51280,"3":51270,"4":51280,"5":54620,"6":51200},"native":{"0":51140,"1":51140,"2":51170,"3":51170,"4":51160,"5":54610,"6":51160}},
+"delay of a message, 50 us between messages, mean":{"unit":"ns","base":{"0":4456,"1":4521,"2":4597,"3":5489,"4":4739,"5":45520,"6":4651},"native":{"0":4173,"1":4144,"2":4159,"3":4119,"4":4299,"5":42010,"6":4140}},
+"time of the sender for a message, 50 us between messages, mean":{"unit":"ns","base":{"0":1082,"1":1085,"2":1035,"3":1070,"4":1082,"5":0.7143,"6":1087},"native":{"0":1056,"1":1059,"2":1060,"3":1058,"4":1051,"5":0.7143,"6":1007}}
+}}

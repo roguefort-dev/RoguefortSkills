@@ -149,7 +149,7 @@ Why it is faster: The reversed increment loops once per carried bit, so its bran
 Applies elsewhere: Web / backend: Low-discrepancy sampling of shards or keys. • Native / systems: Buddy allocators, radix structures and canonical code builders. • Audio / DSP / graphics: FFT reordering and van der Corput sequences for dithering. • Embedded: Use the core's bit-reverse instruction or addressing mode when it exists.
 Watch out: Keys wider than the table need several lookups joined by shifts. Compare that with the instruction before adding a table to a small data cache.
 Seen in Brotli: 85fede2 2015-10-02 "Avoid loop in GetNextKey": the canonical key is advanced by a step and mirrored through a 256-entry table or the ARM `RBIT` instruction. • 3b9d4a2 2016-10-27 Enabled the bit-reverse instruction for 64-bit ARM as well.
-Where it doesn't help: if the compiler offers a bit-reverse function: that ran 1.5-4.1x faster, except for 256 values in a baseline build • for few codes, 19 or 288: it gained only 1.04-1.69x over a reversed counter
+Where it doesn't help: if the compiler offers a bit-reverse function: that ran 1.5-4.1x faster, except for 256 values in a baseline build • for few codes, such as 19: it gained only 1.24-1.80x over a reversed counter, against 3.07-3.62x with 288 or more
 
 ### brotli-036 — Replace a table over two keys by two small tables whose entries are OR-ed
 Lens: lookup-tables · Source: Brotli

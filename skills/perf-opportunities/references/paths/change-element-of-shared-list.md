@@ -19,5 +19,6 @@ Problem: Replace one element of a packed list (length byte and text for each ele
 
 ## Notes
 
+- See the path `sets-that-follow-branches` if there is one set for each variable, and the states of several arms are joined.
 - The test for "nobody else" must be safe against a thread that takes a new reference at the same moment: a count of one that only its owner can raise.
 - In place needs room behind the list when it grows, else the buffer is moved after all.

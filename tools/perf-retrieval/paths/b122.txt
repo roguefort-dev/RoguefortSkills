@@ -308,7 +308,7 @@ N The tables lay in the cache. In a program with much other data J can lose, bec
 N The tables are made when the program is built; that was not timed. F to J need a test that the code is below 0x110000.
 X loads-repeated-in-straight-code | if the keys are facts that come and go while you read
 N Each look-up was made alone; the compiler was kept from turning the loop into vectors.
-
+X scattered-cases | if the numbers are not characters
 == purge-with-pinned-entries
 P After each step drop the oldest entries of a cache until it is at its limit; entries that are held by somebody cannot be dropped.
 S within the entries by which C can stay above the limit; the others drop the same entries
@@ -344,7 +344,7 @@ N If numbers can be negative and cannot all be kept, take D or E instead of H; E
 N H adds one to each number before it picks the range, so numbers far below 1 share few ranges. Scale such numbers first. All above 2^64 share the last range.
 N "Not a number" must be dropped before, because it has no rank; for D to G infinite numbers, too.
 N The counters of H have 32 bits here. Take 64 bits if more than four thousand million numbers can come.
-
+X several-quantiles-of-one-list | if the whole list is in memory
 == quantise-a-block-of-coefficients
 P Divide the numbers of a block by a step (as a product and a shift), write them all, and count up to the last one that is not zero in scan order.
 S same
@@ -586,7 +586,6 @@ X numbers-whose-equals-look-the-same | if the choice is only between the sorts o
 N A takes quadratic time on sorted and on falling numbers, A and B on lists with few different numbers. For every fixed rule to choose a pivot there is an order that makes it quadratic; the sorts of the library guard against that.
 N E needs extra memory while it runs, up to the size of the list.
 N If items hang on the numbers, "same" holds only for E: the others may change the order of equal numbers.
-
 == quote-a-name
 P Put quotes around a text and double each quote inside it; every result gets memory of its own.
 S same

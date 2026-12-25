@@ -1,0 +1,7 @@
+{"versions":["each piece at once, woken inside the lock","datafusion each piece at once, woken after the lock","kafka-039 one lock for the pieces of a batch","datafusion collected to 1,024 rows, woken inside","datafusion collected to 1,024 rows, woken after","datafusion collected to 8,192 rows","duckdb-127 collected to an eighth of the expected rows","woken inside the lock","datafusion woken after the lock"],"cases":{
+"batches of 64 rows, 4 queues":{"unit":"ns","base":{"0":8.003,"1":7.639,"2":8.848,"3":0.9313,"4":0.8309,"5":1.723,"6":1.591},"native":{"0":8.694,"1":8.358,"2":9.408,"3":1.002,"4":0.8889,"5":1.64,"6":1.362}},
+"batches of 64 rows, 64 queues":{"unit":"ns","base":{"0":40.78,"1":56.82,"2":23.71,"3":1.266,"4":0.91,"5":5.438,"6":1.258},"native":{"0":60.83,"1":49.52,"2":24.72,"3":1.149,"4":0.9174,"5":4.968,"6":1.454}},
+"batches of 1024 rows, 4 queues":{"unit":"ns","base":{"0":1.506,"1":1.455,"2":1.233,"3":0.9225,"4":0.8715,"5":1.076,"6":1.238},"native":{"0":1.726,"1":1.339,"2":1.204,"3":0.9256,"4":0.8133,"5":1.079,"6":1.208}},
+"batches of 1024 rows, 64 queues":{"unit":"ns","base":{"0":5.826,"1":5.356,"2":2.984,"3":0.8324,"4":0.8264,"5":2.844,"6":1.117},"native":{"0":6.397,"1":5.404,"2":3.112,"3":0.7783,"4":0.7625,"5":2.537,"6":1.136}},
+"single items, 4 consumers":{"unit":"ns","base":{"7":2088,"8":2053},"native":{"7":1705,"8":1706}}
+}}

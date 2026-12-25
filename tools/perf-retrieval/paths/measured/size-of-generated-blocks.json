@@ -1,0 +1,17 @@
+{"versions":["one store for each word","table and one shared copy (pcsx2-246)","in every block","one shared routine, called (flycast-159)","64-bit address loaded each time","table below 2 GB, address in the instruction (melonds-077, dolphin-132)","address relative to the code (pcsx2-261)","whole area writable, then protected again","only the page with these bytes (flycast-197)","told to the system for each","once for the range of all (ppsspp-249)"],"cases":{
+"set 160 bytes of state, 8 blocks":{"unit":"ns","base":{"0":6.434,"1":6.228},"native":{"0":6.352,"1":6.208}},
+"3 rare checks at the entry, 8 blocks":{"unit":"ns","base":{"2":5.034,"3":5.669},"native":{"2":4.574,"3":5.696}},
+"6 table look-ups in a block, 8 blocks":{"unit":"ns","base":{"4":7.846,"5":7.844,"6":7.844},"native":{"4":7.881,"5":7.846,"6":7.848}},
+"set 160 bytes of state, 500 blocks":{"unit":"ns","base":{"0":10.6,"1":7.495},"native":{"0":10.54,"1":7.598}},
+"3 rare checks at the entry, 500 blocks":{"unit":"ns","base":{"2":7.427,"3":7.33},"native":{"2":7.388,"3":7.325}},
+"6 table look-ups in a block, 500 blocks":{"unit":"ns","base":{"4":8.04,"5":7.85,"6":7.979},"native":{"4":8.121,"5":7.883,"6":8.069}},
+"set 160 bytes of state, 8000 blocks":{"unit":"ns","base":{"0":17.38,"1":11.64},"native":{"0":17.39,"1":11.34}},
+"3 rare checks at the entry, 8000 blocks":{"unit":"ns","base":{"2":10.13,"3":10.46},"native":{"2":10.2,"3":10.47}},
+"6 table look-ups in a block, 8000 blocks":{"unit":"ns","base":{"4":12.1,"5":10.35,"6":11.79},"native":{"4":12.05,"5":10.43,"6":11.99}},
+"patch 5 bytes in 1 MB of protected code":{"unit":"ns","base":{"7":11360,"8":2253},"native":{"7":11860,"8":2287}},
+"patch 5 bytes in 16 MB of protected code":{"unit":"ns","base":{"7":129800,"8":2338},"native":{"7":127700,"8":2313}},
+"patch 5 bytes in 128 MB of protected code":{"unit":"ns","base":{"7":1015000,"8":2321},"native":{"7":1014000,"8":2311}},
+"code of 2 places changed":{"unit":"ns","base":{"9":5.272,"10":4.348},"native":{"9":3.769,"10":2.39}},
+"code of 20 places changed":{"unit":"ns","base":{"9":3.563,"10":0.5238},"native":{"9":3.219,"10":0.366}},
+"code of 200 places changed":{"unit":"ns","base":{"9":3.163,"10":0.7727},"native":{"9":3.121,"10":0.7756}}
+}}

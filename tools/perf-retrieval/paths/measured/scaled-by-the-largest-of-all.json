@@ -1,0 +1,14 @@
+{"versions":["original: highest of all rows first","libjxl-096 a constant","brotli-012 highest of every 16th row","highest first, strengths kept"],"cases":{
+"typical, 100 rows: mean difference of the factor":{"unit":"percent","base":{"0":0,"1":0.9789,"2":10.93},"native":{"0":0,"1":0.9789,"2":10.93}},
+"typical, 100 rows: rows held before the first output":{"unit":"rows","base":{"0":100,"1":1,"2":100},"native":{"0":100,"1":1,"2":100}},
+"typical, 100 rows: ns per value":{"unit":"ns","base":{"0":0.113,"1":0.0764,"2":0.0794,"3":0.0746},"native":{"0":0.0866,"1":0.06,"2":0.0624,"3":0.0582}},
+"typical, 8000 rows: mean difference of the factor":{"unit":"percent","base":{"0":0,"1":3.586,"2":1.68},"native":{"0":0,"1":3.586,"2":1.68}},
+"typical, 8000 rows: rows held before the first output":{"unit":"rows","base":{"0":8000,"1":1,"2":8000},"native":{"0":8000,"1":1,"2":8000}},
+"typical, 8000 rows: ns per value":{"unit":"ns","base":{"0":0.117,"1":0.0784,"2":0.0853,"3":0.0784},"native":{"0":0.0891,"1":0.0607,"2":0.0671,"3":0.0603}},
+"all rows weak, 100 rows: mean difference of the factor":{"unit":"percent","base":{"0":0,"1":1641,"2":4.402},"native":{"0":0,"1":1641,"2":4.402}},
+"all rows weak, 100 rows: rows held before the first output":{"unit":"rows","base":{"0":100,"1":1,"2":100},"native":{"0":100,"1":1,"2":100}},
+"all rows weak, 100 rows: ns per value":{"unit":"ns","base":{"0":0.115,"1":0.0778,"2":0.0808,"3":0.076},"native":{"0":0.0873,"1":0.0605,"2":0.0629,"3":0.0586}},
+"one row far stronger, 100 rows: mean difference of the factor":{"unit":"percent","base":{"0":0,"1":89.52,"2":90.21},"native":{"0":0,"1":89.52,"2":90.21}},
+"one row far stronger, 100 rows: rows held before the first output":{"unit":"rows","base":{"0":100,"1":1,"2":100},"native":{"0":100,"1":1,"2":100}},
+"one row far stronger, 100 rows: ns per value":{"unit":"ns","base":{"0":0.1154,"1":0.078,"2":0.0811,"3":0.0762},"native":{"0":0.0878,"1":0.0607,"2":0.0634,"3":0.0589}}
+}}

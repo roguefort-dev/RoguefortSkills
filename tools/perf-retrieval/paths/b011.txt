@@ -14,6 +14,7 @@ A shared | if the settings of the voices differ or the result of each voice is n
 N Adding first is right only for a linear effect. A limiter, a distortion or a gain that follows the level is not linear.
 N C always keeps eight lanes, also for two voices.
 X many-resonators-on-one-input | if all filters read one input, each with settings of its own
+X one-recursive-filter-on-several-channels | if the channels are interleaved in one buffer
 == effort-for-each-pixel-of-an-average
 P Average random samples for every pixel of a picture until the noise is low enough.
 S within the noise of the average: E ends with a little more error than A, the versions with a condition with clearly more
@@ -47,6 +48,7 @@ S same
 N The values come from a counted model with assumed costs, not from a clock.
 N G, H and I are there to make fewer wrong guesses; look at the time as well.
 N In D to I a helper thread makes the good code, and simple code runs until it is ready.
+X run-small-instruction-set | for the ways to run a block without machine code
 == element-of-an-object-by-number
 P Read elements of many objects; each access has the number of an object and an index in it.
 S same
@@ -143,6 +145,7 @@ N Here every byte above 127 ends the name.
 N G needs a shuffle of bytes by an index (SSSE3).
 X first-byte-of-a-class | if you go through a whole byte text from hit to hit
 X next-of-a-few-special-bytes | if you walk through a whole text from one special byte to the next
+X skip-characters-of-a-set | if the caller names the characters at run time
 == end-of-header-value
 P Find the end of a header value and refuse control characters in it.
 S same
@@ -275,6 +278,7 @@ A format | if the file has to stay as it is
 > size: any | looked up$
 N Fields that are read in place need a fixed byte order, and all offsets must be tested when the file is opened.
 N D to H read from the file at each first use, so its bytes must stay in memory and must not change.
+X saved-list-of-many-paths-loaded | if the entries hold texts that share their beginnings
 == entries-of-different-length
 P Find the entry for a key in a sorted block of entries that have different lengths.
 S same

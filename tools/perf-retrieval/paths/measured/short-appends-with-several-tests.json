@@ -1,0 +1,12 @@
+{"versions":["long runs first, tests: room, input, length","lz4-032 1: length tested first","snappy/lz4-030 2: 1, in front of all other questions","snappy 3: 2, one test for 16 and 5 bytes","snappy 4: 3, split runs copied directly","snappy 5: 4, limit tested at the end of each branch"],"cases":{
+"half short runs, half copies, one piece, ns per item":{"unit":"ns","base":{"0":5.393,"1":5.405,"2":5.405,"3":4.908,"4":4.868,"5":5.395},"native":{"0":5.242,"1":5.4,"2":5.293,"3":4.818,"4":4.815,"5":5.319}},
+"half short runs, half copies, pieces of about 4096 bytes, ns per item":{"unit":"ns","base":{"0":5.513,"1":5.601,"2":5.433,"3":4.991,"4":4.965,"5":5.486},"native":{"0":5.419,"1":5.341,"2":5.334,"3":4.869,"4":4.871,"5":5.366}},
+"half short runs, half copies, pieces of about 300 bytes, ns per item":{"unit":"ns","base":{"0":6.007,"1":6.072,"2":6.018,"3":5.611,"4":5.617,"5":6.138},"native":{"0":5.902,"1":5.821,"2":5.862,"3":5.496,"4":5.516,"5":6.034}},
+"half short runs, half copies, pieces of about 30 bytes, ns per item":{"unit":"ns","base":{"0":10.67,"1":10.71,"2":11.02,"3":10.95,"4":11.17,"5":11.73},"native":{"0":10.55,"1":10.54,"2":10.93,"3":10.96,"4":11.09,"5":11.5}},
+"runs 40% short, 8% to 60, 2% longer, one piece, ns per item":{"unit":"ns","base":{"0":6.272,"1":6.189,"2":6.32,"3":5.849,"4":5.817,"5":6.347},"native":{"0":6.112,"1":6.034,"2":6.108,"3":5.705,"4":5.676,"5":6.212}},
+"runs 40% short, 8% to 60, 2% longer, pieces of about 4096 bytes, ns per item":{"unit":"ns","base":{"0":6.298,"1":6.315,"2":6.382,"3":5.984,"4":5.983,"5":6.467},"native":{"0":6.193,"1":6.13,"2":6.232,"3":5.809,"4":5.808,"5":6.322}},
+"runs 40% short, 8% to 60, 2% longer, pieces of about 300 bytes, ns per item":{"unit":"ns","base":{"0":7.371,"1":7.356,"2":7.399,"3":7.123,"4":7.049,"5":7.585},"native":{"0":7.046,"1":7.098,"2":7.291,"3":6.935,"4":6.919,"5":7.355}},
+"runs 20% short, 25% to 60, 5% longer, one piece, ns per item":{"unit":"ns","base":{"0":7.592,"1":7.581,"2":7.47,"3":7.189,"4":7.149,"5":7.715},"native":{"0":7.379,"1":7.502,"2":7.36,"3":7.158,"4":7.114,"5":7.463}},
+"runs 20% short, 25% to 60, 5% longer, pieces of about 4096 bytes, ns per item":{"unit":"ns","base":{"0":7.788,"1":7.72,"2":7.617,"3":7.394,"4":7.346,"5":7.877},"native":{"0":7.569,"1":7.799,"2":7.551,"3":7.357,"4":7.297,"5":7.669}},
+"runs 20% short, 25% to 60, 5% longer, pieces of about 300 bytes, ns per item":{"unit":"ns","base":{"0":9.463,"1":9.361,"2":9.425,"3":9.187,"4":9.088,"5":9.641},"native":{"0":9.227,"1":9.308,"2":9.265,"3":9.185,"4":9.007,"5":9.38}}
+}}

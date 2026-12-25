@@ -607,7 +607,7 @@ Lens: jit-interpreters · Source: Flycast
 Principle: Checks that every compiled block repeats inline make the code cache bigger, and a bigger cache means more i-cache misses. Move them into one shared helper and emit a call. For a countdown, load and test the counter first, take the slow path only when it has run out, and then subtract. The fast path becomes a load, a compare, a subtract and a store.
 Why it is faster: —
 Applies elsewhere: shared slow-path stubs in V8 and LuaJIT, and moving cold error handling into `[[unlikely]]` non-inlined functions.
-Watch out: Measured on x86-64 with 3 rare checks at each block entry: one shared routine made blocks smaller (80 instead of 112 bytes) but ran at 0.87 to 0.89x with 8 blocks, 0.98 to 1.1x with 500 and 0.85 to 1.1x with 8,000. Not tested: larger checks, or testing the counter before it is changed.
+Watch out: Measured on x86-64 with 3 rare checks at each block entry: one shared routine made blocks smaller (80 instead of 112 bytes) but ran at 0.80 to 0.89x with 8 blocks, 1.01 to 1.03x with 500 and 0.97 to 0.98x with 8,000. Not tested: larger checks, or testing the counter before it is changed.
 Seen in Flycast: In the ARM and ARM64 JITs, each block's MMU prologue (vaddr compare plus the FPU-disabled test) was inlined. It is now `call(checkBlockFpu)` or `call(checkBlockNoFpu)`. The cycle counter no longer has a dedicated `r9`, which frees r9 for register allocation (`alloc_regs = {5,6,7,9,10,11}`). Each block runs `Ldr r1,[cycle_counter]; Cmp r1,0; B pl, cyclesRemaining; ... call(intc_sched)` and then subtracts its own cycles. 0b1f69bfd 2023-03 “dynarec: more accurate cycle counting. limit code duplication”
 
 ### flycast-160 — Reserve patch space at link sites

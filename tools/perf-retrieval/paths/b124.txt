@@ -146,7 +146,6 @@ N To read one value, C and D must add up to 127 differences; B and E compute it 
 N The values must rise, or the widths come out wrong.
 N 8 million values were measured, which is 64 MB in the plain form.
 N Packed values were taken out one at a time, not with vectors. Vectors would make reading all values faster in B to E.
-
 == room-behind-the-slowest-reader
 P The sender of a ring waits until every reader has passed the place it wants to write.
 S same
@@ -402,7 +401,7 @@ U numbers, | a single update, on a page of its own
 X rows-added-to-and-taken-from-a-sum | if each sum is read before the next update
 N B and C never compute the sum after the first update. Use them only if nobody reads it.
 N C was measured with single updates for the pairs that do not cancel. With the loop of B for these pairs it should not lose to B by more than the comparison.
-
+X several-updates-of-one-triangle | if the updates multiply by factors and go to a triangle of a matrix
 == rows-cached-from-large-groups
 P Cache rows from a disk that belong to sorted groups; reads ask for single rows, for rows that do not exist, or for a range of a group.
 S same
@@ -459,7 +458,6 @@ X rows-gathered-from-parts | if the parts stay as they are, for all ways to find
 N The joined copy went to memory that was used before. Fresh memory from the system for each copy costs more.
 N Joining needs room for a second copy of the column.
 N Building the list of D was not timed. It needs two bytes for 256 rows.
-
 == rows-in-range-through-a-value-tree
 P Return the rows whose value lies in a range, as a bitmap, from an index that is sorted by value and has the smallest and largest value of each block.
 S same

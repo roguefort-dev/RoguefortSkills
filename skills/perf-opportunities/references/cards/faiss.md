@@ -276,7 +276,7 @@ Why it is faster: Unpacking needs two widening steps per input vector. Here each
 Applies elsewhere: Web / backend: Aggregate byte counters or histograms in columnar scans. • Native / systems: Sum per-byte popcounts or checksum terms. • Audio / DSP / graphics: Average 8-bit pixels over a window without widening each row. • Embedded: Sum bytes on 32-bit cores by treating a word as packed lanes.
 Watch out: The final even and odd sums must each fit in 16 bits; only the mixed sum may wrap. With more terms, flush into wider lanes at a fixed interval.
 Seen in Faiss: 6d0bc58db6 2020-12-03 The first fast-scan kernel keeps four accumulators per query and block, adds the raw words and the shifted words, and subtracts the shifted sum once after all sub-quantisers.
-Where it doesn't help: in some baseline builds: widening with masks compiled better and ran 1.23-1.41x faster • for only 1 or 2 rows: it ran at 0.64-1.52x of widening each row; 8 and 100 rows gave 1.01-2.80x
+Where it doesn't help: in some baseline builds: widening with masks compiled better and ran 1.23-1.41x faster • for only 1 or 2 rows: it ran at 0.43-1.50x of widening each row; 8 and 100 rows gave 1.35-3.18x with 32 bytes at a time and 0.66-2.44x with 16
 
 ### faiss-051 — Move an affine decode from every record into the query
 Lens: cpu-microopt · Source: Faiss

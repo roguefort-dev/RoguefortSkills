@@ -12,7 +12,7 @@ X filter-bits-per-level | if the question is how many bits each level of a store
 X filter-in-front-of-a-table | if the question is whether a filter pays at all
 N Each layout is a format of its own: a filter stored by one version cannot be read by another.
 N Choose the number of bits for each key from measured shares of false hits; the formula for bits that lie anywhere is too hopeful for blocks.
-
+X skip-runs-without-key | if a filter stands before each of several sorted runs
 == memory-counted-against-a-limit
 P Add each allocation and release of several threads to a total, and refuse an allocation that would pass a limit.
 S within which requests are refused close to the limit: room that a thread or a shard holds in reserve is not free for the others
@@ -155,7 +155,7 @@ N Another hash seed for each table takes the danger away, but then the slots of 
 A known | if the same job has not run before, or its size changes much
 N If the added table is the smaller one, the first version already adds the smaller to the larger.
 A given | if the added table must stay as it is
-
+X size-table-before-fill | if the keys come from rows and not from a second table
 == merge-two-search-graphs
 P Merge parts that each have a neighbour graph over their vectors into one graph.
 S within another graph: the share of true neighbours that a search finds stays within about two percent

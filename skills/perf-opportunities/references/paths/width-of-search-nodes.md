@@ -41,5 +41,6 @@ Problem: Find the first key that is not below x in a sorted array that rarely ch
 
 ## Notes
 
+- See the path `search-in-append-only-index` if the array grows at its end, or lookups come near its end or in rising order.
 - E to J give the key; if its place in the sorted order is needed, store it beside the key.
 - Free places in the last nodes hold the greatest number: treat it apart if it can be a key.

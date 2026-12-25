@@ -22,6 +22,7 @@ Problem: Test keys against a Bloom filter, which says "surely absent" or "perhap
 
 - See the path `filter-bits-per-level` if the question is how many bits each level of a store gets.
 - See the path `filter-in-front-of-a-table` if the question is whether a filter pays at all.
+- See the path `skip-runs-without-key` if a filter stands before each of several sorted runs.
 - Each layout is a format of its own: a filter stored by one version cannot be read by another.
 - Choose the number of bits for each key from measured shares of false hits; the formula for bits that lie anywhere is too hopeful for blocks.
 - Not exactly the same result: within the share of absent keys that pass by mistake: a present key is never refused, but filters that keep the bits of a key close together let a few more absent keys pass at the same size.

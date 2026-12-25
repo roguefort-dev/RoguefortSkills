@@ -411,6 +411,7 @@ N The versions for AVX2 also use fused multiply-add.
 N The range without repair ends earlier in G than in the others, which use 64-bit steps.
 N D to G read the numbers again for the repair, after results were written. Input and output must not be the same array.
 #SKIP slots-and-sleep-for-ordered-output a model with assumed costs of versions that blocks-coded-by-threads-written-in-order (b001) measures
+X sine-and-cosine-of-small-angles | if sine and cosine are needed, in 64-bit floats
 == small-files-read-whole
 P Read a whole file, already in the cache of the system, into memory of exactly its size.
 S same
@@ -461,7 +462,7 @@ N C and D have to know before the walk to which blocks a loop comes back.
 N The loops here do not lie inside each other. With loops inside loops every version must also join the state into the saved one each time it comes to the start of a loop, and in F the notes of an outer loop must be kept until its end.
 N Every block here changes the state, so E copies as often as A. If nearly all blocks change nothing, E is faster than A and B, but still not faster than C.
 N Large states in A and E: most of the time goes into new memory. Keep the freed copies and use them again.
-
+X saves-around-each-item | if each item is surrounded by save and restore
 == users-of-each-value-that-change
 P Keep for each value the list of its uses while operands are replaced one by one, and visit all uses of a value now and then.
 S within the order in which the uses are visited

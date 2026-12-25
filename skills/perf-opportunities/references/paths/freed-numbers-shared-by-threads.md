@@ -30,6 +30,7 @@ Problem: Several threads take numbers of free objects from a common stock and gi
 
 ## Notes
 
+- See the path `slots-of-a-pool-for-all-threads` if each thread takes and returns one slot at a time and holds only a few.
 - The atomic exchange in B and F needs a counter beside the head, or a number that came back in the meantime breaks the list.
 - Empty the own list when a thread ends.
 - H is for shared lists of whole blocks: a count that swings around the block size costs G a lock at nearly every number. The lists of C, D and E still hold a block after each exchange, so they need no second one.

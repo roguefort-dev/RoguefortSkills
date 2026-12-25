@@ -28,5 +28,6 @@ Problem: Remember during one search in a graph which nodes have been visited, an
 
 ## Notes
 
+- See the path `set-cleared-for-each-scan` if all members are visited at the end of each round.
 - In D all round numbers must be cleared when the round number wraps around.
 - E to H mark a free slot with a number that no node may have.

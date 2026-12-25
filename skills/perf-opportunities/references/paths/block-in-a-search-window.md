@@ -28,6 +28,7 @@ Problem: Find the first position with the smallest sum of absolute differences f
 
 ## Notes
 
+- See the path `search-windows-that-overlap` if there are several windows that overlap.
 - The sums of all boxes are made once for each reference picture: they pay if many blocks are looked for in it.
 - Start with the cost at a predicted place as the limit: every version with a test gains from it.
 - Sums of 16 x 16 bytes just fit into 16 bits: larger blocks or wider samples need wider lanes.

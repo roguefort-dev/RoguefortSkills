@@ -15,3 +15,7 @@ Problem: Send a batch of yes-or-no queries through many stages; a query is done 
 - hits: each stage answers about 1% of the open queries: **A**. Gain over B 1.01-1.33x, C 0.98-1.40x, D 1.06-1.68x, E 0.90-1.21x.
 - hits: each stage answers 10% or more of the open queries: **E**. Gain over A 1.75-24x, B 1.17-4.0x, C 1.08-1.80x, D 0.92-1.36x.
 - Anything else: **E**, the best over all measured cases without special needs.
+
+## Notes
+
+- See the path `several-yes-no-stages` if each stage searches a list and only yes or no is asked.

@@ -20,6 +20,7 @@ Problem: Walk over the blocks of a program with a state for each register, and g
 
 ## Notes
 
+- See the path `saves-around-each-item` if each item is surrounded by save and restore.
 - C and D have to know before the walk to which blocks a loop comes back.
 - The loops here do not lie inside each other. With loops inside loops every version must also join the state into the saved one each time it comes to the start of a loop, and in F the notes of an outer loop must be kept until its end.
 - Every block here changes the state, so E copies as often as A. If nearly all blocks change nothing, E is faster than A and B, but still not faster than C.

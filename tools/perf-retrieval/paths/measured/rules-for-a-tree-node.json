@@ -1,0 +1,14 @@
+{"versions":["one rule after the other","wasmtime-040","the same, also by the left child","nats-002 lists by operation","re2-025 masks of the rules that can fit (adaptation)","envoy-005 answers by the whole key (adaptation)"],"cases":{
+"12 rules, 9% of the nodes fit one: tables":{"unit":"bytes","base":{"0":144,"1":1038,"2":52280,"3":308,"4":816,"5":1032000},"native":{"0":144,"1":1038,"2":52280,"3":308,"4":816,"5":995500}},
+"12 rules, 9% of the nodes fit one, per node":{"unit":"ns","base":{"0":7.852,"1":3.959,"2":2.373,"3":5.979,"4":2.883,"5":3.506},"native":{"0":7.141,"1":3.972,"2":2.339,"3":5.7,"4":2.894,"5":3.78}},
+"12 rules, 1 in 10 for every operation, 7% of the nodes fit one: tables":{"unit":"bytes","base":{"0":144,"1":2266,"2":53590,"3":308,"4":816,"5":1106000},"native":{"0":144,"1":2266,"2":53590,"3":308,"4":816,"5":811200}},
+"12 rules, 1 in 10 for every operation, 7% of the nodes fit one, per node":{"unit":"ns","base":{"0":8.563,"1":4.446,"2":2.55,"3":6.847,"4":3.116,"5":3.562},"native":{"0":8.613,"1":4.412,"2":2.537,"3":6.458,"4":3.123,"5":3.71}},
+"150 rules, 55% of the nodes fit one: tables":{"unit":"bytes","base":{"0":1800,"1":5156,"2":62430,"3":1964,"4":3816,"5":788200},"native":{"0":1800,"1":5156,"2":62430,"3":1964,"4":3816,"5":788200}},
+"150 rules, 55% of the nodes fit one, per node":{"unit":"ns","base":{"0":70.12,"1":11.17,"2":8.843,"3":18.4,"4":11.4,"5":3.753},"native":{"0":75.35,"1":11.26,"2":8.823,"3":17.79,"4":10.99,"5":3.841}},
+"150 rules, 1 in 10 for every operation, 84% of the nodes fit one: tables":{"unit":"bytes","base":{"0":1800,"1":18560,"2":104400,"3":1964,"4":3816,"5":689900},"native":{"0":1800,"1":18560,"2":104400,"3":1964,"4":3816,"5":395000}},
+"150 rules, 1 in 10 for every operation, 84% of the nodes fit one, per node":{"unit":"ns","base":{"0":84.73,"1":15.95,"2":10.59,"3":29.23,"4":13.55,"5":3.328},"native":{"0":88.81,"1":16.38,"2":10.63,"3":27.34,"4":13,"5":3.594}},
+"1500 rules, 95% of the nodes fit one: tables":{"unit":"bytes","base":{"0":18000,"1":45810,"2":435400,"3":18160,"4":34130,"5":607800},"native":{"0":18000,"1":45810,"2":435400,"3":18160,"4":34130,"5":902700}},
+"1500 rules, 95% of the nodes fit one, per node":{"unit":"ns","base":{"0":554.3,"1":36.96,"2":18.05,"3":88.25,"4":39.47,"5":3.167},"native":{"0":554.4,"1":37.75,"2":17.99,"3":82.65,"4":37.52,"5":3.804}},
+"1500 rules, 1 in 10 for every operation, 100% of the nodes fit one: tables":{"unit":"bytes","base":{"0":18000,"1":232600,"2":2999000,"3":18160,"4":34130,"5":607800},"native":{"0":18000,"1":232600,"2":2999000,"3":18160,"4":34130,"5":607800}},
+"1500 rules, 1 in 10 for every operation, 100% of the nodes fit one, per node":{"unit":"ns","base":{"0":661.4,"1":67.22,"2":24.08,"3":166.7,"4":52.12,"5":3.65},"native":{"0":742.5,"1":69.53,"2":23.88,"3":148.7,"4":48.25,"5":3.767}}
+}}

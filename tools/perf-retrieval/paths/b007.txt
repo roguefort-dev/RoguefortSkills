@@ -45,6 +45,7 @@ A again | if the keys can be read only once
 N The parts can be joined only if the sizes are powers of two and a place is the hash under a mask.
 N The first filter of B must be at least as large as the right one: it can be made smaller at the end, not larger.
 N C was measured with a first filter that was too small and is always built twice; with a good guess it costs the same as D.
+X size-of-a-filter-from-an-estimate | if there is an estimate that can be wrong
 == bit-planes-of-eight-bytes
 P Turn 8 bytes into 8 bit planes: byte p of the result holds bit p of all 8 bytes.
 S same
@@ -227,6 +228,7 @@ N Start with the cost at a predicted place as the limit: every version with a te
 N Sums of 16 x 16 bytes just fit into 16 bits: larger blocks or wider samples need wider lanes.
 N H keeps the position in 16 bits: the window may have up to 65,536 positions.
 N The versions with 8 positions at once read one byte more in each row than the blocks need: leave room at the right edge. The number of positions in a row must be a multiple of 8, and of 4 for E.
+X search-windows-that-overlap | if there are several windows that overlap
 == block-scaled-changed-and-divided
 P Scale samples, transform them in blocks of 8 x 8 as floats, scale again, divide by a step for each coefficient and round.
 S within one step, in the rare case that a value lies at a half

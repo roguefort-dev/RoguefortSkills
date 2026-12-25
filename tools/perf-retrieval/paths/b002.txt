@@ -15,6 +15,7 @@ S same
 N Smoothsort does not keep the order of equal times by itself: compare the place in the list as well.
 N G needs times that are not negative, and no version can sort a time that is not a number.
 X linked-list-in-order | if the records are sorted by a name or a whole number and are not nearly in order
+X runs-of-uneven-length-merged | if the items stand in an array
 == factor-positive-definite-matrix
 P Compute the Cholesky factor of a symmetric matrix that is stored by rows.
 S within rounding: the subtractions happen in another order
@@ -60,6 +61,7 @@ S within the trust in a hash: H takes an unknown name for a field if their 64-bi
 > size: about 20 fields or more | ^(20|100) fields
 X few-fields-by-name | if the names of each request are new and must first be stored
 X few-texts-as-keys-of-a-map | if the names are not known in advance: many small maps, each with keys of its own
+X rows-with-the-same-names | if the names are not known in advance but repeat from row to row
 == files-below-a-remote-folder
 P List the files below a folder of a remote store that answers in pages.
 S same
@@ -236,6 +238,7 @@ S same
 N I needs calls in last place that become jumps, or formulas short enough for the call stack; so do C, D and F where a language has no jump to a stored address.
 N Making the code for each machine is not part of the times; it counts if a formula runs only a few times.
 X interpreted-sound-code-with-moves | if much of the code moves runs of cells by one place
+X run-small-instruction-set | if the program is written for a processor with registers
 == fractions-to-half-floats
 P Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded.
 S same
@@ -1031,6 +1034,7 @@ U inputs | rows of inputs have a page of their own
 X merge-sorted-inputs | if the place of each row is wanted
 N The largest number as a mark for the end works only if it cannot occur in the data.
 X events-of-many-sources-in-order | if moving a source on is costly, because its state is loaded and stored each time
+X runs-of-uneven-length-merged | if the runs have to be found first and stand in one list
 == models-of-every-size
 P Predictors with 1, 2, 3 ... up to n coefficients are all wanted, each with its error.
 S same

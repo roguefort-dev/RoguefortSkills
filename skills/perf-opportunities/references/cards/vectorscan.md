@@ -207,7 +207,7 @@ Lens: laziness · Source: Vectorscan
 Principle: Let a summary bit mean "the word is valid", not "the word has members". Clearing the root makes everything invalid, and the first insert into a word overwrites it.
 Why it is faster: Clearing takes one store, whatever the size of the set. The work moves to the first use of each word, and most words are never used.
 Applies elsewhere: Web / backend: A visited set that is used for each request. • Native / systems: Sparse page tables with valid bits. • Audio / DSP / graphics: Per-block marks on a large parameter set. • Embedded: A valid word over a table in slow memory.
-Watch out: Every read must go through the valid bit, or old content appears. Copying or comparing whole sets has to ignore the invalid words. Measured for this catalogue on a Ryzen 9 7900X: with many members it ran at 0.56-0.62x; a list of the members (meshopt-009) was mostly faster (0.29-1.05x of it), but gives no order
+Watch out: Every read must go through the valid bit, or old content appears. Copying or comparing whole sets has to ignore the invalid words. Measured for this catalogue on a Ryzen 9 7900X: with many members it ran at 0.55-0.61x of clearing all; a list of the members (meshopt-009) was mostly faster (0.29-1.17x of its time), but gives no order
 Seen in Vectorscan: 904e436f11 2015-10-20 Present in the import (src/util/multibit.h): only the root is cleared, inserts initialise new blocks, and removals leave the levels over them as they are. • f2c0a66b6f 2016-04-04 Used this structure for the set of finished reports, because the plain bitmap "required an expensive memset() call at init for databases with a large number of exhaustion keys".
 
 ### vectorscan-065 — Test membership in any set of bytes with small tables

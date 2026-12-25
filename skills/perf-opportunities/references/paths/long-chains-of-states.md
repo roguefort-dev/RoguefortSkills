@@ -27,4 +27,5 @@ Problem: Run a machine that looks for long strings in a text; most of its states
 
 ## Notes
 
+- See the path `rows-that-are-nearly-equal` if any two states can differ in a few entries, not only those of a chain.
 - The states of a chain agree on wrong bytes, for example, if the first byte of a string stands nowhere else in it.

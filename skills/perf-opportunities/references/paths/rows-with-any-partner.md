@@ -23,5 +23,6 @@ Problem: Find the rows of a table that match at least one row of another one, un
 
 - See the path `rows-with-a-larger-partner` if the condition is a single < or >.
 - See the path `join-two-key-columns` if the condition contains an equality.
+- See the path `rows-that-match-any-condition` if the row is tested against a few fixed conditions.
 - If a test can fail (a division by zero), D to G may not meet the error: they leave out pairs that no longer count.
 - If the matching pairs themselves are wanted, B is the one to take.

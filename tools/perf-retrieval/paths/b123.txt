@@ -122,7 +122,7 @@ N Warm means nine reads in ten found in the cache; in the model a cache gets the
 N C starves the cold server: after a minute it still found less than one read in twenty in its cache, so there is one server less for a long time. With F it was not warm after the minute either, and with D and E only if many reads came.
 X pool-for-each-request | if the choice is between pools of memory
 N A is the quickest way to a warm cache, but the reads that go to the cold server wait in a long line at its disk.
-
+X server-for-the-next-request | if all servers are warm, or one is slow or fails
 == reasons-that-repeat-close-together
 P Collect the reasons for a result while it is computed; the same reason comes again and again, and each one costs work later.
 S within repeats: every reason is kept at least once, but A to E can keep some more often
@@ -211,7 +211,7 @@ U questdb.*1 thread | on one thread the work for both cases is only extra
 N Quotes inside a field must be doubled. A backslash before a quote needs more cases.
 N A chunk that lies inside one long field has no record start: all versions say so, and the chunk belongs to the one before.
 N Measured with 8 chunks and 8 threads that wait for work without sleeping, each on a core of its own. Starting or waking threads costs more than the whole scan of a short text.
-
+X separators-outside-quotes | if the places of all separators are wanted, not only the starts of the records
 == record-with-one-busy-field
 P A record holds a field that is written in each round and an input that rarely changes; whoever sees a new change stamp has to pass the input on.
 S same
@@ -286,7 +286,6 @@ U ^gaps of | reading has a page of its own
 N Creating the file is part of the time and is most of it with 20 records: B, C and D are then the same. D holds the whole file in memory.
 N Write out the rest of the buffer at the end and look at the error of that call. What is still in the buffer is lost if the program dies.
 X records-a-short-jump-apart | if the small pieces are read
-
 == records-built-in-uncached-memory
 P Build a list of records of 64 bytes, with a header that counts them, in memory that a device reads.
 S same

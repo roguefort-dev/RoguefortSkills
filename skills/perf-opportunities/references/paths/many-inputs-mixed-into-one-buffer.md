@@ -23,5 +23,7 @@ Problem: Add several input buffers into one output buffer.
 ## Notes
 
 - See the path `formula-over-arrays` if a fixed formula over a few arrays is computed.
+- See the path `scaled-output-plus-terms` if all lists share one factor and the output has its own.
+- See the path `several-updates-of-one-triangle` if each input is scaled by factors that change with the column of a matrix.
 - Without any input the output must still be cleared.
 - Not exactly the same result: within rounding.

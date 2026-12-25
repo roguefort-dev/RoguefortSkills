@@ -23,6 +23,7 @@ Problem: Many tables hold a list of positions; for each table the values at its 
 
 ## Notes
 
+- See the path `scales-that-are-often-all-equal` if the values belong to a block and its weights are often one number.
 - Without the copy a table is also made several times as fast.
 - C and D read without a test of the positions: test the lists when they are made. Add the rest of a list that does not fill a vector one by one.
 - Not exactly the same result: within rounding for floats, because the gather versions add in another order; the same for whole numbers.

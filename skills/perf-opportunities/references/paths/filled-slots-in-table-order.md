@@ -28,5 +28,6 @@ Problem: Go through all filled slots of a hash table; one control byte for each 
 
 ## Notes
 
+- See the path `slots-of-a-page-handed-out` if the marked slots are handed out one at a time.
 - The versions with groups need control bytes up to a multiple of the group size.
 - The time to make the list of I is not in its figures. It pays only if several walks follow one change.

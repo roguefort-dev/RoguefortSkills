@@ -18,6 +18,8 @@ Problem: The sum of the sizes of the values of a part is known; choose the param
 ## Notes
 
 - See the path `code-parameter-for-residuals` if the sum has to be made first.
+- See the path `slot-in-a-table-whose-size-is-a-prime` if the remainder is wanted to choose the bucket of a hash table.
+- See the path `slot-of-a-size-known-late` if the remainder is wanted, not the quotient.
 - C and E choose the same k as A. D can be one lower, B and F use another estimate.
 - The reciprocal pays when many parts have the same count.
 - E is exact as long as the sum times the count stays below 2^64. A part with one value needs its own way there: its reciprocal does not fit into 64 bits.

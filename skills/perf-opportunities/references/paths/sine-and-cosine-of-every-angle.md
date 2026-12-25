@@ -21,5 +21,7 @@ Problem: The sine and the cosine of every angle of a list of 64-bit floats.
 ## Notes
 
 - See the path `cosine-of-every-angle` if only one of the two is needed.
+- See the path `sine-and-cosine-of-angles` if the angles are 32-bit floats.
+- See the path `sine-and-cosine-of-small-angles` if nearly all angles lie within an eighth of a turn.
 - The reductions were checked for angles up to about 1,000 turns; the error grows for far larger ones, where the library is right.
 - Not exactly the same result: within two or three units in the last place.

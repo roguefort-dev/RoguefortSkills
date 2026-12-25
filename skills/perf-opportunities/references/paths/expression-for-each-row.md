@@ -20,6 +20,7 @@ Problem: Evaluate an arithmetic and logical expression for each row of a table.
 
 ## Notes
 
+- See the path `rules-with-optional-parts` if the steps are a few tests that may be missing.
 - E runs every step for all 1,024 rows. If the right side of an AND must not be evaluated for some rows (it can fail there), those rows must be left out of the step.
 - B, C and E need a stack with a place for the deepest expression: work out its depth when the list is made. In E each place is a buffer of 1,024 values.
 - E is for many rows at a time; the smallest table here had 100 rows.

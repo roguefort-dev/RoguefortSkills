@@ -252,6 +252,7 @@ U any free number$ | about any free number, see the other page
 X any-free-block-number | if any free number will do
 N When all blocks are taken, nothing is found: test for it first. B and D as measured would run past the end or give a number that does not exist.
 N With several threads the levels must be changed under one lock, or a summary bit can be wrong for a moment.
+X run-of-free-units-in-a-map | if several units in a row are wanted
 == any-free-block-number
 M allocate-block-number
 P Give out any free block number, and take numbers back in any order.
