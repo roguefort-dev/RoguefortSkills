@@ -681,7 +681,7 @@ Why it is faster: —
 Applies elsewhere: `memcpy` implementations using the widest register, packet parsers reading `uint64_t` with `memcpy`, and NEON `ld1` for struct arrays.
 Watch out: —
 Seen in PPSSPP: The x64 vertex decoder copies float3 positions and normals with one 64-bit and one 32-bit `MOV` instead of three 32-bit ones. The commit reports 270%→340% for position-only vertices. ARM64 `Jit_NormalS8` replaced `LDRB`+`LDRB`+`ORR` with `LDURH`, which allows odd offsets (5x→5.66x). 0fe927aaa7 2017-05 “x86: Minor memory copy perf improvement.” · 5788e33b2f 2017-12 “arm64: Use LDRUH instead of two LDRBs.” • Also seen in mGBA (mgba-032): Two halfword stores to VRAM and palette RAM became `((int32_t*)vram)[addr>>2] = value`. OAM reads load 32 or 16 bits directly from `oam.raw`. e82fd991f 2013-04 “More sane way of writing 32-bit values to VRAM, palette”; 2bc11c9aa 2013-05 “32- and 16-bit reads of OAM”
-Where it doesn't help: three bytes of scattered records are read in a build for older processors: use `dpdk-018` (Decide once at set-up whether a wider memory read is safe); reading two bytes and one gained nothing over single bytes, 0.98-1.02x
+Where it doesn't help: three bytes of scattered records are read in a build for older processors: a plain loop over one record at a time was 1.28-1.29x faster; reading two bytes and one gained nothing over single bytes, 0.98-1.02x
 
 ### ppsspp-135 — Page-bucket index for range invalidation
 Lens: algorithms · Source: PPSSPP · Also: Dolphin

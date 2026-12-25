@@ -221,7 +221,7 @@ Why it is faster: Most objects are used only by the thread that made them. An at
 Applies elsewhere: Web / backend: Request counters per worker that are summed only when they are read follow the same idea. • Native / systems: Smart pointers for objects that rarely leave their thread; allocators with a list for frees from other threads. • Audio / DSP / graphics: Buffers that the audio thread owns and a display thread borrows now and then. • Embedded: On two cores, the owner core can count without the hardware lock.
 Watch out: The owner must work through its queue regularly, or memory stays in use while it sleeps. A thread that ends has to give up its ownership. The example leaves out weak references and the packing of flags into the count. Mark such objects as permanent and do not count them.
 Seen in CPython: 6dfb8fe023 2023-10-30 Introduced the split count for the build without a global lock, together with a mark for objects that are never freed. • a3af3cb4f4 2024-02-09 Added the queue through which another thread asks the owner to join the two parts.
-Where it doesn't help: when several threads share a few objects, such as 4 threads and 8 objects: see the path `owners-counted-by-their-own-thread`; one atomic count ran 2.5-2.86x faster; marking such objects as permanent and not counting them gave 5.83-58.5x
+Where it doesn't help: when several threads share a few objects, such as 4 threads and 8 objects: see the path `owners-counted-by-their-own-thread`; one atomic count ran 2.64-2.78x faster; marking such objects as permanent and not counting them gave 5.84-59.0x
 
 ### cpython-155 — Let each finished task report itself through a queue
 Lens: scheduling · Source: CPython

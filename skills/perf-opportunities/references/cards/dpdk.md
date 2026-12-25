@@ -1,4 +1,4 @@
-# DPDK — technique cards (43)
+# DPDK — technique cards (42)
 
 Each card is 7 lines, or 8 when it has a "Where it doesn't help" line. Fetch one with: grep -A 7 "^### dpdk-NNN " dpdk.md
 
@@ -55,15 +55,6 @@ Applies elsewhere: Web / backend: Which shard, segment or tenant may hold a key:
 Watch out: All filters must have the same size, so sets of very different size waste space or give many false hits. Keys cannot be removed.
 Seen in DPDK: 54b8edc07c 2017-10-03 Added this structure as "vector of Bloom filters". The message recommends it for a small number of sets, since each set needs its own filter bits.
 Where it doesn't help: for only about 4 sets: use `tigerbeetle-067` (Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it); one hash and one block of 32 bytes for each set ran at 0.96-1.23x of its speed
-
-### dpdk-018 — Decide once at set-up whether a wider memory read is safe
-Lens: laziness · Source: DPDK
-Principle: If a hot loop could read four bytes instead of one, but only when the neighbours belong to the data, examine the layout when it is defined. Store the permitted read size and let the loop use it.
-Why it is faster: A check for each element would cost as much as it saves, and always reading one byte is slow for vector code. The layout is known when the structure is built and does not change afterwards.
-Applies elsewhere: Web / backend: Validate a schema once and pick a decoder without per-row checks. • Native / systems: Column formats, network parsers, vector gathers near the end of a buffer. • Audio / DSP / graphics: Decide once whether image rows are padded enough for wide reads. • Embedded: Check alignment of a buffer at init and select the word copy.
-Watch out: The proof must cover the smallest input that is allowed, not the typical one. Repeat it when the layout changes.
-Seen in DPDK: 6fba1c8ba0 2020-10-06 The build step of the classifier now examines the field definitions, and stores whether the first field can be read with 4 bytes. The 512-bit instruction set version uses that value.
-Where it doesn't help: the wide read is one vector read of scattered places: reading eight single bytes was 1.05-1.32x faster • the build uses the newest vector instructions: plain code without vectors was 1.25-1.94x faster
 
 ### dpdk-024 — Do not wait for a confirmation that can only be positive
 Lens: laziness · Source: DPDK

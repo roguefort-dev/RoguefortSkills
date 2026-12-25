@@ -1,13 +1,13 @@
 # Technique library
 
-7641 distinct optimization techniques mined from the commit histories of 135 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8769 cross-project duplicates folded).
+7640 distinct optimization techniques mined from the commit histories of 135 performance-critical open-source projects. When several projects shipped the same technique, it has one card whose "Seen in" line credits every project (8769 cross-project duplicates folded).
 
 ## Lenses (index/<lens>.md)
 
 | Lens | Techniques | Covers |
 |---|---|---|
 | algorithms | 1237 | Complexity fixes, container choice, hidden quadratics, indexing, hashing, search and sort. |
-| laziness | 488 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
+| laziness | 487 | Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand. |
 | amortization | 198 | Batching, bulk operations, incremental work spread over time, growth policies. |
 | caching | 340 | Memoization, result and object caches, invalidation, eviction, cache keys. |
 | lookup-tables | 182 | Precomputed tables, decode tables, dispatch tables, table-driven logic. |
@@ -61,7 +61,7 @@
 | DataFusion | datafusion | 38 |
 | dav1d | dav1d | 50 |
 | Dolphin | dolphin | 209 |
-| DPDK | dpdk | 43 |
+| DPDK | dpdk | 42 |
 | Dragonfly | dragonfly | 38 |
 | DuckDB | duckdb | 135 |
 | DuckStation | duckstation | 215 |

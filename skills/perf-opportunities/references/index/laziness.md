@@ -1,4 +1,4 @@
-# Lens: laziness (488 techniques)
+# Lens: laziness (487 techniques)
 
 Not doing work: deferral, dirty flags, early exit, skip-when-unchanged, compute on demand.
 
@@ -86,7 +86,6 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dolphin-309 | Narrow an over-broad invalidation heuristic | Defensive cache invalidation on loosely related events can cost more than it saves, causing stutter from rebuilding the cache.
 - dolphin-312 | Pass the cheap handle, build the expensive object only on the slow path | If a function's fast path returns early without using a derived descriptor, pass the raw inputs and construct the descriptor only after the early return.
 - dotnet-053 | Clean a block when it is next used, not at the end of the phase | After a phase that marks what is still in use, record only that the blocks need cleaning. [path: dead-objects-swept-into-free-lists, longest-pause-of-a-collector]
-- dpdk-018 | Decide once at set-up whether a wider memory read is safe | If a hot loop could read four bytes instead of one, but only when the neighbours belong to the data, examine the layout when it is defined.
 - dpdk-024 | Do not wait for a confirmation that can only be positive | Find out which reasons for failure an operation has.
 - dragonfly-020 | Register a lock only when another task could see it | Work that starts at once and ends without a pause needs no entry in the lock table. [path: key-locks-of-one-thread]
 - dragonfly-025 | Skip expensive storage for entries that expire soon | Before you move, compress or replicate an entry, look at its remaining life.

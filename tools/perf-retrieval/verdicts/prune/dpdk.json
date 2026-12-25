@@ -28,5 +28,11 @@
   "winner": "original",
   "start": "a header is written long before its payload into memory another core read",
   "result": "header right before the payload over header first 0.98-1.07x beside a chain of multiplications, 0.80-1.02x beside private stores, 1.00x if nobody else reads (two threads, payloads of 48 to 1,008 bytes)"
+ },
+ {
+  "drop": "dpdk-018",
+  "winner": "original",
+  "start": "a loop with vectors of 8 numbers needs the first one or three bytes of eight records that lie anywhere in memory",
+  "result": "plain build: the decision at set-up with eight loads of 4 bytes 1.03-1.11x against eight single bytes when all records have 4 bytes, 1.00x when some are shorter, and the plain loop 1.15-1.67x faster for three bytes; with AVX-512 the plain loop 1.52-1.93x faster for one byte (Ryzen 9 7900X, at least 3 runs)"
  }
 ]

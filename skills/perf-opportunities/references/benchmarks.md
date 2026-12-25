@@ -1,4 +1,4 @@
-# Head-to-head results (141)
+# Head-to-head results (142)
 
 When two techniques optimise the same starting point, both were implemented against the same naive function and timed; the loser has no card. Format: `winner beat loser | shared starting point | measured result`.
 
@@ -49,6 +49,7 @@ When two techniques optimise the same starting point, both were implemented agai
 - jemalloc-021 beat dpdk-112 | threads take groups of nodes from a shared stack of free nodes | array under a lock over one swap for the group 1.21-19.7x at groups of 1 to 256, with 1 thread, 4 threads and 8 threads on 4 cores
 - netty-021 beat dpdk-127 | events of the same key stay in order across several workers | one dispatcher over the better of netty-021 and haproxy-136: 0.35-0.70x with 1,000 keys and short handlers, 0.87-1.04x with a million keys and short handlers, 0.97-1.02x of netty-021 with long handlers
 - the plain original beat dpdk-061 | a header is written long before its payload into memory another core read | header right before the payload over header first 0.98-1.07x beside a chain of multiplications, 0.80-1.02x beside private stores, 1.00x if nobody else reads (two threads, payloads of 48 to 1,008 bytes)
+- the plain original beat dpdk-018 | a loop with vectors of 8 numbers needs the first one or three bytes of eight records that lie anywhere in memory | plain build: the decision at set-up with eight loads of 4 bytes 1.03-1.11x against eight single bytes when all records have 4 bytes, 1.00x when some are shorter, and the plain loop 1.15-1.67x faster for three bytes; with AVX-512 the plain loop 1.52-1.93x faster for one byte (Ryzen 9 7900X, at least 3 runs)
 - duckdb-007 beat dragonfly-056 | a set of texts keeps a chain with an allocated node for each entry | found keys 0.66-1.07x and absent keys 0.93-1.41x of the chains, against 1.2-1.92x and 0.99-2.14x for duckdb-007; table bytes for each text 20 against 21, or 11 when duckdb-007 may be 3/4 full; 1500 to 1.5 million texts, base and native
 - the plain original beat kfr-029 | fill a buffer with uniform random floats | 1.1-1.9x slower than the scalar generator, n=64..1M, SSE2 and AVX2; eight jump-ahead lanes gave the same numbers up to 2.7x faster
 - the plain original beat eigen-001 | a length cut into blocks with a small last block | even blocks 0.88-1.12x of full blocks and a rest, blocks of 32 and 256, base and native, 3 runs

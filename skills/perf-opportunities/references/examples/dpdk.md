@@ -1,4 +1,4 @@
-# Before/after examples for dpdk cards (43 cards)
+# Before/after examples for dpdk cards (42 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## dpdk-NNN /{p=1;print;next} /^## /{p=0} p' dpdk.md
@@ -159,30 +159,6 @@ hits = -1
 a, b = h32(q), h32(q ^ 77)
 for j in 0..K: hits = hits & word[(a + (j * b)) % B]          // K reads for all sets
 hits = hits & ((2 ** S) - 1)
-```
-
-## dpdk-018 — Decide once at set-up whether a wider memory read is safe
-
-### Generic form
-Before:
-```text
-// the first field is one byte long, so read one byte
-out = []
-at = fields[0].offset
-for p in packets: out.push(p[at])
-```
-After:
-```text
-// at set-up: are all 4 bytes from the first field on inside bytes that the fields need anyway?
-at, end = fields[0].offset, fields[0].offset
-for f in fields:                               // sorted by offset
-    if f.offset <= end: end = max(end, f.offset + f.size)
-wide = end - at >= 4
-// hot loop
-out = []
-for p in packets:
-    if wide: out.push(load32(p, at) & 255)     // little endian; decided once, same for all
-    else: out.push(p[at])
 ```
 
 ## dpdk-024 — Do not wait for a confirmation that can only be positive

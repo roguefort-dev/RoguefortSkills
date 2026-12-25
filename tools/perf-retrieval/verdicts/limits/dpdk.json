@@ -348,16 +348,6 @@
    "result": "its tables were 1.73-7.13x as large as those of a fixed 32 rules for each table"
   }
  ],
- "dpdk-018": [
-  {
-   "when": "the wide read is one vector read of scattered places",
-   "result": "reading eight single bytes was 1.05-1.32x faster"
-  },
-  {
-   "when": "the build uses the newest vector instructions",
-   "result": "plain code without vectors was 1.25-1.94x faster"
-  }
- ],
  "dpdk-091": [
   {
    "when": "changes matter more than look-ups",
@@ -399,8 +389,7 @@
  "ppsspp-134": [
   {
    "when": "three bytes of scattered records are read in a build for older processors",
-   "use": "dpdk-018",
-   "result": "reading two bytes and one gained nothing over single bytes, 0.98-1.02x"
+   "result": "a plain loop over one record at a time was 1.28-1.29x faster; reading two bytes and one gained nothing over single bytes, 0.98-1.02x"
   }
  ],
  "haproxy-118": [
