@@ -1,0 +1,14 @@
+{"versions":["start: points","dolphin-303: a rejection as the gap between its neighbours","dolphin-303: runs of positions","points, jump over a whole range","dolphin-303 + jump over a whole range","croaring-001, dolphin-173: a bit for each known version"],"cases":{
+"60 versions, from the newest down: pieces":{"unit":"pieces","base":{"0":33.15,"1":1.455,"2":1.455},"native":{"0":33.15,"1":1.455,"2":1.455}},
+"60 versions, from the newest down":{"unit":"ns","base":{"0":51.51,"1":25.29,"2":3.82,"3":297.2,"4":32.58,"5":3.046},"native":{"0":51.51,"1":25.34,"2":3.629,"3":296.4,"4":32.02,"5":2.782}},
+"60 versions, at random places: pieces":{"unit":"pieces","base":{"0":33.13,"1":12.87,"2":12.87},"native":{"0":33.13,"1":12.87,"2":12.87}},
+"60 versions, at random places":{"unit":"ns","base":{"0":52.85,"1":45.48,"2":23.57,"3":56.06,"4":45.21,"5":3.074},"native":{"0":52.81,"1":45.36,"2":23.06,"3":56.31,"4":44.72,"5":2.818}},
+"60 versions, two in three from the newest: pieces":{"unit":"pieces","base":{"0":33.06,"1":9.373,"2":9.373},"native":{"0":33.06,"1":9.373,"2":9.373}},
+"60 versions, two in three from the newest":{"unit":"ns","base":{"0":45.65,"1":35.14,"2":14.25,"3":67.55,"4":36.45,"5":3.047},"native":{"0":45.86,"1":35.41,"2":14.2,"3":67.71,"4":36.25,"5":2.827}},
+"800 versions, from the newest down: pieces":{"unit":"pieces","base":{"0":467.8,"1":1.344,"2":1.344},"native":{"0":467.8,"1":1.344,"2":1.344}},
+"800 versions, from the newest down":{"unit":"ns","base":{"0":269.7,"1":153.5,"2":2.447,"3":5906,"4":38.3,"5":2.618},"native":{"0":272.9,"1":154.8,"2":2.34,"3":5923,"4":37.84,"5":2.701}},
+"800 versions, at random places: pieces":{"unit":"pieces","base":{"0":423.1,"1":161.9,"2":161.9},"native":{"0":423.1,"1":161.9,"2":161.9}},
+"800 versions, at random places":{"unit":"ns","base":{"0":68.93,"1":53.26,"2":31.46,"3":74.73,"4":53.96,"5":2.188},"native":{"0":68.78,"1":53.15,"2":31.21,"3":74.93,"4":53.91,"5":1.991}},
+"800 versions, two in three from the newest: pieces":{"unit":"pieces","base":{"0":466.4,"1":122.6,"2":122.6},"native":{"0":466.4,"1":122.6,"2":122.6}},
+"800 versions, two in three from the newest":{"unit":"ns","base":{"0":82.12,"1":41.53,"2":17.35,"3":116.8,"4":43.21,"5":1.96},"native":{"0":82.33,"1":41.45,"2":16.98,"3":117.4,"4":43.27,"5":1.712}}
+}}

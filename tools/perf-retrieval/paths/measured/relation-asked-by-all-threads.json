@@ -1,0 +1,12 @@
+{"versions":["read lock and walk","nats-071 private answers without a number of changes","nats-071 private answers, number of the last change","crossbeam-066 a lock for each thread's readers"],"cases":{
+"60 types, 1 thread, per question":{"unit":"ns","base":{"0":7.55,"1":2.329,"2":2.415,"3":7.535},"native":{"0":7.517,"1":2.282,"2":2.368,"3":7.07}},
+"60 types, 2 threads, per question":{"unit":"ns","base":{"0":44.07,"1":2.26,"2":2.498,"3":5.497},"native":{"0":45.47,"1":2.742,"2":2.958,"3":5.497}},
+"60 types, 2 threads, types made anew, per question":{"unit":"ns","base":{"0":44.39,"2":19.74,"3":9.215},"native":{"0":43.8,"2":17.06,"3":9.71}},
+"60 types, 8 threads, per question":{"unit":"ns","base":{"0":461.9,"1":2.417,"2":2.623,"3":8.61},"native":{"0":427.5,"1":2.933,"2":3.232,"3":8.015}},
+"60 types, 8 threads, types made anew, per question":{"unit":"ns","base":{"0":452.2,"2":276.4,"3":17.95},"native":{"0":400.5,"2":249.1,"3":20.38}},
+"5000 types, any pair, 1 thread, per question":{"unit":"ns","base":{"0":18.02,"1":2.5,"2":3.8,"3":18.15},"native":{"0":16.45,"1":2.633,"2":2.767,"3":16.06}},
+"5000 types, any pair, 2 threads, per question":{"unit":"ns","base":{"0":62.6,"1":3.368,"2":3.325,"3":19.24},"native":{"0":63.26,"1":3.47,"2":3.838,"3":19.99}},
+"5000 types, any pair, 2 threads, types made anew, per question":{"unit":"ns","base":{"0":64.16,"2":71.49,"3":21.28},"native":{"0":61.17,"2":60.38,"3":21.28}},
+"5000 types, any pair, 8 threads, per question":{"unit":"ns","base":{"0":609.7,"1":4.732,"2":4.443,"3":21.1},"native":{"0":570.1,"1":3.368,"2":3.642,"3":20.66}},
+"5000 types, any pair, 8 threads, types made anew, per question":{"unit":"ns","base":{"0":608.6,"2":608.2,"3":40.69},"native":{"0":539.3,"2":562.2,"3":38.03}}
+}}

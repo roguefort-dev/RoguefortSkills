@@ -27,6 +27,7 @@ Problem: Multiply two large square matrices of floating-point numbers.
 ## Notes
 
 - See the path `multiply-small-matrices` if the matrices have fewer than about 100 rows.
+- See the path `product-of-complex-matrices` if the numbers are complex.
 - The code measured here wants a number of rows that is a multiple of 8, and the quadrants want a power of two; other sizes need code for the edge.
 - Before you write this yourself, look for a tested library: it also uses several threads.
 - Not exactly the same result: within rounding: the products of each sum are added in another order.

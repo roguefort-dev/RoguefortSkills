@@ -24,6 +24,7 @@ Problem: Count how often each key occurs, where the keys are whole numbers below
 
 ## Notes
 
+- See the path `private-buffers-added-together` if numbers are added, not only counted.
 - The times of the threads were taken with a pool of threads that is already waiting; starting threads for one count costs more than a small count.
 - A key at or above the limit writes past the array (C leaves it out): test the largest key first if the input is not trusted.
 - E needs an array for each thread, F room for a second copy of the keys.

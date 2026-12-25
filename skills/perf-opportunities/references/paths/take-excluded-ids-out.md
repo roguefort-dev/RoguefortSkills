@@ -23,6 +23,7 @@ Problem: Copy a sorted list of ids without those of a second sorted list.
 ## Notes
 
 - See the path `intersect-two-sorted-lists` if the ids that stand in both lists are wanted.
+- See the path `ranges-of-one-set-without-another` if the sets are stored as ranges.
 - C, D, E and F can keep the second copy of an excluded id.
 - C, F and G write before they know whether an id stays: make room for the whole list.
 - The bitset (G) spans all numbers from the first to the last excluded id: far apart, they take much memory.

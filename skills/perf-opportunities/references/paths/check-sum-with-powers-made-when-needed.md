@@ -25,6 +25,7 @@ Problem: Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four bl
 ## Notes
 
 - See the path `check-sum-over-binary-polynomials` if the check sum is one of binary polynomials (GHASH, POLYVAL).
+- See the path `polynomial-check-sum-of-a-message` if each message has a key of its own.
 - The choice may depend on the length of a message, never on its contents.
 - Where in doubt make the powers late (A): a key that only sees short messages then never pays for them.
 - A, D, E and F change the record of the key while they work: if several threads use one key, make the powers with the key (B) or guard their making.

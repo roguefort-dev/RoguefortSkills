@@ -25,5 +25,6 @@ Problem: Draw 256 numbers below a bound from the byte stream of a hash (Keccak) 
 
 ## Notes
 
+- See the path `random-number-below-a-bound` if each number has a random word of its own.
 - The time tells which numbers were thrown away. That is allowed only if the seed is public.
 - E, F and G store before they test, so they must stop a few places before the end of the output.

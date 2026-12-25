@@ -32,5 +32,6 @@ Problem: Two columns, each with a bitmap of the rows that have a value, are join
 - See the path `present-values-appended-to-an-output` if the values that are present are written without gaps.
 - See the path `spread-values-over-present-rows` if the values lie without gaps and must go to their rows.
 - See the path `three-valued-and-of-conditions` if the columns hold only true and false.
+- See the path `rows-put-at-places-with-their-bits` if the items of one column go to other places.
 - For a division, G and H need a divisor that is not zero in the empty rows, for example the larger of the divisor and 1.
 - The bits behind the last row in the last word must be zero: else B, C, E, F and I work on rows past the end.

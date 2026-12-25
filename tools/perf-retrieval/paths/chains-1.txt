@@ -156,6 +156,7 @@ S same
 N A length that is no multiple of the word or vector needs the loop of A for the rest.
 N B, E and F write past the count: leave room for one more place in B, for 8 in E, for a whole vector in F.
 N The compress of bytes in F needs VBMI2, which the first processors with AVX-512 lack.
+X positions-of-true-bytes | if the flags are bytes in a long array
 == common-ids-of-several-lists
 P Find the ids that stand in all of several sorted lists.
 S same

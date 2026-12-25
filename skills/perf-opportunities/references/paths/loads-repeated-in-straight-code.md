@@ -21,6 +21,7 @@ Problem: Find the loads in straight code whose result is known already, because 
 
 ## Notes
 
+- See the path `property-of-a-character` if a fixed property of a small whole number is looked up.
 - The fixed places lose more and more facts as the code gets longer: with thousands of loads they find only a small part.
 - The lists of D and the counters of E and F need fields with small numbers from a known range.
 - Not exactly the same result: within the number of repeated loads that are found; a load that is reported is always a true repeat.

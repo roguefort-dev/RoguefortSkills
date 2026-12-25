@@ -1,0 +1,587 @@
+# b023-a and pages split off from its programs
+
+== random-identifiers-for-each-row
+P Write a new random identifier, 16 bytes as 32 hexadecimal digits, for each row of a column.
+S within the identifiers themselves: they are random; the versions with a counter give other ones than the versions with a generator
+A guessable | if nobody may be able to guess an identifier (sessions, tokens, secret links)
+0 the generator is asked for 16 bytes in each row; the digits are made one by one in a small buffer, which is appended to the column
+1 `sqlite-053` the random bytes for all rows are made with one call; digits one by one
+2 `mesen2-166` the generator is asked in each row; both digits of a byte come from a table with 256 pairs
+3 `sqlite-053` `mesen2-166` one call for the bytes of all rows, pairs of digits from the table
+5 `sqlite-053` one call for the bytes of all rows; the digits are worked out with shifts, a compare and additions in a loop without a table, which the compiler turns into vectors
+4 {guessable} `folly-012` `mesen2-166` two hashes of a counter with a key give the 16 bytes; pairs of digits from the table
+6 {guessable} `folly-012` two hashes of a counter with a key; digits by arithmetic
+> size: any | ^identifiers for
+X bytes-as-hexadecimal-with-separators | if the bytes exist already and only the digits are to be written
+X few-random-bytes-at-a-time | if a request needs the bytes themselves
+N Random bytes that wait in a buffer must be wiped after use and thrown away in a child process, or two processes hand out the same identifiers.
+N The versions with a counter need a new random key at every start of the program: with the same key the same identifiers come again.
+N The digits by arithmetic gain so much only over the bytes of many rows in one loop; row by row, as after the counter, they were slower than the table.
+
+== random-item-of-a-hash-table
+P Pick one random item from a hash table whose buckets hold up to 7 items; many buckets may be empty.
+S within the chance of each item: only the last version gives every item exactly the same one
+A even | if every item must have the same chance
+0 {even} a random bucket, and from there on to the next one that is not empty; then a random item of it
+1 {even} `valkey-004` a new random bucket until one is not empty; then a random item of it
+2 {even} `redis-013` from a random bucket on, up to 15 items are collected in the order of the table; one of them is chosen
+3 {even} `valkey-004` all items of new random buckets are collected until there are 9; one of them is chosen
+4 a random place among all places of all buckets; if it is empty, a new place
+> use: time counts | (, one item|are left)$
+> use: chances as equal as possible | how unfair$ | @times fair | the count is how often the luckiest item came, against a fair share; for a draw that is exactly even it shows only chance
+X several-items-of-a-hash-table | if several different items are wanted at once
+N Every version runs for ever in an empty table: test the number of items first.
+N With one bucket in twenty in use, or fewer, the search for a filled place takes most of the time: make such a table smaller.
+N The exact version needs the same number of places in each bucket, so items in overflow chains have to be counted in another way.
+
+== several-items-of-a-hash-table
+M random-item-of-a-hash-table
+P Pick several different random items from a hash table.
+S within the choice of the items; neither version gives every item exactly the same chance
+A apart | if items that lie next to each other in the table must not come together
+5 `valkey-004` one item after the other, each from new random buckets; items that were drawn before are thrown away with the help of a set
+6 {apart} `redis-013` from a random bucket on, the items are taken in the order of the table until there are enough
+> size: any | different items$
+X random-item-of-a-hash-table | if one item is wanted
+N Single draws give up after a number of tries and may return fewer items; if nearly all items are wanted, copy them all and shuffle. They run for ever in an empty table: test the number of items first.
+
+== random-number-below-a-bound
+P Draw a random whole number below a bound of up to 32 bits.
+S within the numbers themselves; some versions give some numbers more often than others
+A even | if every number must come equally often
+0 as many random bits as the bound needs; a result that is too large is drawn again
+1 the remainder of a division; numbers above the last whole multiple of the bound are drawn again, and that limit is a second division
+2 `abseil-066` the upper half of the product of a random word and the bound; only if the lower half is smaller than the bound, the limit is worked out and tested
+3 `abseil-066` the same, but a bound that is a power of two just takes the low bits
+4 {even} the upper half of the product, without any test
+5 {even} `rayon-022` random bits as many as the bound needs; if the result is too large, the bound is subtracted once
+> shape: bounds far below 2^32 that are not powers of two | bound (6|33|shuffle of 4,096)(,|$| )
+> shape: bounds of any magnitude | bound sizes of any magnitude$
+> shape: powers of two | bound (64, always|powers of two of any size) | for a power of two the versions without a second draw are exactly even as well
+> shape: bounds of the same magnitude as 2^32 | bound 3 billion | here the product without a test gives some numbers clearly more often than others: take it only where that does no harm
+X letters-drawn-from-an-alphabet | if random letters are wanted from a costly generator
+X numbers-below-a-bound-from-a-byte-stream | if the random bytes come as a stream from a hash or a cipher
+N No version works for the bound 0; test it before.
+N The product without a test is uneven by about the bound divided by 2^32: nothing to notice for a small bound, much for a large one. The single subtraction makes some numbers up to twice as likely for any bound that is not a power of two.
+N The largest gains come from many draws in one loop with a cheap generator that only counts and mixes: the versions without a loop of their own then become vectors. For a draw here and there the gain is that of the plain build.
+
+== random-picks-from-a-long-list
+P Read 16 random records of a long list for each pixel of a picture.
+S within the choice of the records
+A own-picks | if pixels next to each other must not share their picks
+0 each pick reads the record at a random place of the whole list
+2 the 16 places of a pixel are drawn first and fetched ahead, then read
+3 {own-picks} `bevy-153` for each picture 128 tiles with 1,024 random records each are copied; every block of 8 x 8 pixels picks from one tile
+4 {own-picks} `bevy-153` the same tiles hold only the numbers of the records, and the records are read from the list
+> size: a list that fits in the first cache (32 KB) | ^1000 records of 32 bytes$
+> size: a list of a few megabytes | ^100000 records of 32 bytes$
+> size: a list far larger than the caches | ^4000000 records of 32 bytes$
+X evenly-spread-points-scrambled | if the picks are points of an even pattern
+N With tiles, neighbouring pixels see the same records. If pixels are averaged afterwards, about twice the picks are needed for the same noise in a block, so only the gain with a very long list is left.
+N The tiles must be filled anew for each picture; that time is included. The tiles of copied records take 4 MB here, those of numbers half a megabyte.
+
+== random-read-of-small-integers
+P Read single numbers at random places of a big table of 64-bit whole numbers that are mostly small.
+S same
+A few-values | if there are more than a few thousand different values
+0 64 bits for each number
+1 `redis-076` one width for the whole table: the narrowest of 8, 16, 32 and 64 bits that holds the largest number
+2 `envoy-047` one number of bits for the whole table, packed without gaps; a read loads 8 bytes, shifts and masks
+3 `duckdb-070` groups of 128 numbers with a smallest value and a number of bits for each group; a read looks at the group first
+4 {few-values} `envoy-047` a list of the different values, and for each place its number in this list, packed in as few bits as possible
+> size: up to about 32 KB at 64 bits for each number | ^4096 values
+> size: megabytes and more; shape: all numbers small; use: reads that do not wait for each other | ^(262144|4194304|33554432) values below 1000$
+> size: megabytes and more; shape: a few huge numbers between small ones, or numbers that rise slowly; use: reads that do not wait for each other | ^(262144|4194304|33554432) values (below 1000, a few huge|rising slowly)$
+> size: megabytes and more; shape: all numbers small; use: each read needs the result of the one before | ^(262144|4194304|33554432) values below 1000, each read needs the last$
+> size: megabytes and more; shape: a few huge numbers between small ones, or numbers that rise slowly; use: each read needs the result of the one before | ^(262144|4194304|33554432) values (below 1000, a few huge|rising slowly), each read needs the last$
+X numbers-with-a-common-step-in-few-bits | if the numbers have a common step, or space counts more than time
+X packed-numbers-of-one-width | if long runs are read, not single numbers
+N Packed bits are read with one load of 8 bytes: this holds up to 57 bits for each number, and the table needs 8 spare bytes at its end.
+N At sizes near the last cache the times of all versions differ much from run to run; the gains there are rough.
+
+== random-waiting-times
+P Draw random waiting times (numbers with an exponential distribution).
+S within other numbers of the same distribution
+0 minus the logarithm of an even random number, with the 64-bit function of the library
+1 the same with the 32-bit function
+2 `abseil-019` 256 strips under the curve: a random word chooses a strip and a place in it, one compare accepts nearly always; a loop with the exponential function does the rest
+3 `volk-046` `cmsisdsp-028` four generators side by side and an own logarithm (exponent bits and a polynomial) for 64 numbers at a time; the rest of a block is thrown away
+5 `volk-046` `cmsisdsp-028` `sqlite-053` the same, and numbers that are left of a block of 64 are kept for the next calls
+> size: 1 to 16 numbers for each call | ^(1|16) samples for each call
+> size: 1,000 numbers or more for each call | ^(1000|1000000) samples for each call
+N The versions with 32-bit numbers have a largest result of about 17, those with 64 bits one of about 37. The strips have no such end.
+N An own function for AVX2 in place of what the compiler makes from the loops over 64 numbers gave no further gain.
+
+== random-words-from-a-block-generator
+P Hand out single random numbers of 32 bits from a generator that makes blocks of 64 bytes (a cipher).
+S within the numbers themselves
+A wiped | if a copy of the memory must not show numbers that were handed out before
+A public | if nobody may be able to foretell the numbers
+0 a block is made for each number; the rest becomes the next key or is thrown away
+1 {wiped} `redis-161` one block serves 8 numbers and a new key; whether the process was copied is tested for each number; the numbers stay in the buffer
+2 `redis-161` one block serves 8 numbers and a new key; the test for a copied process is made only when a new block is needed, and each number is wiped when it is handed out
+3 `sqlite-053` 16 blocks at a time, four side by side; test at a refill, each number wiped
+4 `sqlite-053` 16 blocks at a time, but the test for a copied process is made for each number
+5 {wiped} `sqlite-053` 16 blocks at a time, test at a refill, numbers stay in the buffer
+6 {memory} `sqlite-053` 64 blocks at a time, test at a refill, each number wiped
+7 {public} `ffmpeg-007` no cipher: the sum of two older outputs in a small ring
+> use: many numbers, one after the other or between other work | ^(one after the other|between other work)
+> use: a new generator for a single number, the seed is there | ^first number of a new generator$
+> use: as little memory for each generator as possible | ^kept for each generator$ | @bytes
+X few-random-bytes-at-a-time | if a request takes 8 bytes or more
+X noise-added-to-rows | if the numbers are only noise for samples
+N If the test for a copied process is made only at a refill, a copy hands out the same numbers as its parent until the buffer is empty: throw the buffer away in the child.
+N A refill of many blocks makes one number in many slow. If the longest pause counts, take one block.
+N The number of the process was read here with a library call that does not enter the kernel (Windows). Where it is a system call, a test for each number costs more.
+
+== range-of-keys-in-one-mask
+P Set the bits of a whole range of keys in a 64-bit mask that is indexed by the key modulo 64.
+S same
+0 a loop sets one bit for each key
+1 the same loop, but the mask is full at once from 64 keys on
+2 `harfbuzz-102` the bit of the last key minus the bit of the first key, with a correction for a range that wraps around; a branch for 64 keys or more
+3 `dolphin-286` a run of ones as long as the range, rotated to the first key; a branch for 64 keys or more
+4 a run of ones, its length limited to 64 with a minimum, rotated to the first key; no branch
+5 `dolphin-286` a mask from the first key up and one down from the last key, joined with "and", or with "or" if the range wraps around
+> size: up to 60 keys in a range; use: one mask | ^(single keys|up to 8 keys|up to 60 keys); one mask
+> size: up to 60 keys in a range; use: a summary of three masks for other bits of the key | ^(single keys|up to 8 keys|up to 60 keys); summary
+> size: about one range in ten has 64 keys or more | 1 in 10 up to 3,000
+N The first key must not lie behind the last one. The loops never end if the last key is the largest number of its type.
+
+== range-query-over-blocks
+P Count and add up the values of a column that lie between two bounds.
+S same
+A sums | if there is no sum stored for each block
+0 a loop with a branch for each value
+1 a loop without a branch: each test gives a mask for its value
+2 `duckdb-026` the smallest and the largest value of each 256 values are kept; blocks that cannot match are skipped, all others tested value by value
+3 `duckdb-026` the same with blocks of 4,096
+5 `duckdb-026` `clickhouse-015` blocks of 256; a block that lies wholly between the bounds is added up without a test
+4 {sums} `duckdb-026` `clickhouse-015` blocks of 256; a block that lies wholly between the bounds gives its count and its stored sum, and its values are not read
+6 a word for each 1,024 values, with a bit for each 64th part of all values that occurs in it; blocks whose word has no bit in common with the query are skipped
+7 two binary searches for both ends, then the values between them are added up
+> order: sorted; hits: about 1 in 10,000 | values sorted, 0.01%
+> order: sorted; hits: a tenth | values sorted, 10%
+> order: nearly sorted; hits: about 1 in 10,000; size: up to about 65,000 values | ^65536 values nearly sorted, 0.01%
+> order: nearly sorted; hits: about 1 in 10,000; size: a million values or more | ^(1048576|8388608) values nearly sorted, 0.01%
+> order: nearly sorted, or close values together in runs of a few thousand; hits: a tenth | values (nearly sorted|clustered), 10%
+> order: close values together in runs of a few thousand; hits: about 1 in 10,000 | values clustered, 0.01%
+> order: random | values random,
+N The two searches are right only if the column is sorted. The smallest and largest values must be made anew, or only widened, when values change.
+
+== range-test-on-stored-steps
+P Tell for every row of a packed column whether its value lies in a range, and write the answers as bits.
+S same
+4 each value is unpacked, brought back to its real size, and tested against both bounds
+5 `tantivy-105` the same for a column that is also divided by the common step: unpacked, multiplied, added, tested
+6 `kfr-026` `faiss-051` the bounds are moved once into the numbers as they are stored (lower one rounded up, upper one down), and the unpacked numbers are tested against both
+7 `kfr-026` `faiss-051` the same with one test: the distance from the lower bound against the width of the range
+8 `kfr-026` `faiss-051` the same, but 512 numbers are unpacked into a buffer first
+9 `duckdb-070` `faiss-051` blocks of 512 with a smallest value, a common step and a width of their own; blocks wholly outside or inside the range are not unpacked, for the others the bounds are moved
+10 {memory} the values are not packed: 8 bytes for each, two tests
+> order: values that rise with the row | ^rising times, .* taken
+> order: any other | ^(whole days in ms|random numbers|one value far off), .* taken
+X numbers-with-a-common-step-in-few-bits | if single rows are read, or the size of the stored column counts
+X range-query-over-blocks | if the column is not packed and the matching values are added up
+N A range that lies outside of all stored numbers, or between two steps, is empty after the bounds are moved; test this before the loop.
+N One load of 8 bytes for each number holds up to 56 bits.
+N Measured with a million rows: even the column that is not packed (8 MB) fits into the last cache. Far larger columns were not timed.
+
+== numbers-with-a-common-step-in-few-bits
+M range-test-on-stored-steps
+P Store a column of 64-bit numbers in as few bits as possible, so that single rows can still be read.
+S same
+11 not packed: 8 bytes for each number
+0 the smallest value is taken off and the rest is packed with one width for the whole column
+1 `tantivy-105` the smallest value is taken off, the rest is divided by the largest common step, and packed with one width
+2 `duckdb-070` blocks of 512 with a smallest value and a width of their own
+3 `tantivy-105` `duckdb-070` divided by the common step, then blocks with a smallest value and a width of their own
+> use: random rows are read | random rows, ns per row$
+> use: least space; shape: all numbers are multiples of a large step (whole days in milliseconds) | ^whole days in ms, size$ | @bits per value
+> use: least space; shape: numbers that rise with the row, or a few far away from the rest | ^(rising times|one value far off), size$ | @bits per value
+> use: least space; shape: random numbers in one range | ^random numbers, size$ | @bits per value
+X range-test-on-stored-steps | if all rows are tested against a range
+X random-read-of-small-integers | if the reads are chained or the table is far larger than the caches
+X numbers-as-differences-in-blocks | if the whole column is unpacked in order
+
+== range-that-holds-an-address
+P Find which of many ranges, sorted and one behind the other, holds an address.
+S same
+A dense | if a few ranges lie scattered over a wide address space, so that a table over the whole space is too large
+3 binary search over the starts of the ranges
+4 binary search without branches: the half is chosen with a conditional move
+5 `rocksdb-014` the place is guessed from the address and the first and last start, then tried again in the part that is left
+6 {dense} `golang-072` a table with the first range of each 256 bytes; binary search between two entries
+0 {dense} `golang-072` a table with the first range of each 256 bytes; from there a walk to the right range
+1 {dense} `golang-072` the same in two steps: a number for each 4 KB and one byte for each 256 bytes in it
+2 {dense} `jemalloc-005` a table with two levels for each 4 KB; binary search among the ranges of that page
+7 `jemalloc-006` a small table with the last answers by address, 256 places, before the binary search
+8 `jemalloc-006` 8 groups of 2 last answers before the binary search
+9 `jemalloc-006` two small caches of whole ranges before the binary search
+> order: addresses from anywhere | , anywhere$
+> order: about 60 places again and again, as in stack traces | , 60 places again and again$
+> use: a table is wanted, but as small as possible | further memory$ | @bytes | the searches without a table need no further memory at all
+X last-entry-not-behind-an-address | if the entries have only a start and are searched in rising order
+X ranges-added-first-then-asked | if the ranges are collected anew for a few questions
+N Test before that the address does not lie behind the last range. The tables must be made anew when ranges change.
+N One byte in the second step is enough for at most 255 ranges in 4 KB. The ranges here have 16 bytes or more: with smaller ones the walk behind the table gets long, so take the binary search between two entries. The small caches belong to one thread and must be emptied when ranges change.
+
+== ranges-added-first-then-asked
+P Add separate ranges in any order, then ask which range holds a number, then throw everything away.
+S same
+0 a sorted linked list; it is walked for each new range that does not follow the last one, and for each question
+1 `rocksdb-004` the sorted list while ranges are added; then the addresses of its entries go to an array for binary search
+2 `rocksdb-004` the same, the array holds whole entries
+3 `rocksdb-004` the ranges are appended to an array, which is sorted once, then binary search
+4 `rocksdb-004` `golang-072` the array sorted once, and a table that names the first range for each piece of the number space, 2 to 4 pieces for each range
+5 a tree that stays sorted
+> use: about one question for each range | , 1 questions each$
+> use: about 50 questions for each range | , 50 questions each$
+X range-that-holds-an-address | if the ranges are there already and stay
+N The table is small only if no part of the number space holds most of the ranges; else many of them share a piece and are walked. Test before that the number does not lie behind the end of the table.
+N If ranges and questions come mixed, the array has to be sorted again and again: take the tree.
+
+== ranges-and-rising-ids-into-a-paged-set
+P Add ids that come in rising order to a set that is stored as pages of 512 bits.
+S same
+A small-ids | if the ids have no small known upper bound
+0 the page of each id is found with a binary search
+1 `melonds-010` the page of the id before is tried first
+2 `harfbuzz-014` one search for the first id of a page; an inner loop sets the bits of all following ids of this page
+3 `harfbuzz-014` the same, and an innermost loop collects the bits of one 64-bit word before it is written
+4 {small-ids} `dolphin-286` no pages: one bit for each possible id, cleared before use
+> order: ids side by side or with steps up to 8 | rising ids, (side by side|steps up to 8),
+> order: steps up to 100 (about ten ids in a page) | rising ids, steps up to 100,
+> order: steps so large that nearly every id has a page of its own | rising ids, steps up to 1,300,
+X many-ranges-into-a-paged-set | if whole ranges are added
+X is-each-id-in-a-small-set | if ids are looked up
+N The versions with inner loops need rising ids. Test the order on the way and stop at an id that is smaller than the one before; what was added until then stays in the set.
+
+== many-ranges-into-a-paged-set
+M ranges-and-rising-ids-into-a-paged-set
+P Add many ranges of ids, which may overlap, to a set that is stored as pages of 512 bits.
+S same
+A small-ids | if the ids have no small known upper bound
+A by-start | if the ranges do not come in the order of their starts
+5 every id of every range is added, each with a search for its page
+6 {by-start} every id is added, but only those behind the end of all ranges before
+7 `dolphin-286` for each page a mask for the first and the last word, and whole words between them
+8 {by-start} `dolphin-286` masks and whole words, only for the ids behind the end of all ranges before
+9 {by-start} `kafka-011` `dolphin-286` ranges that touch or overlap are joined first; then masks and whole words for each joined range
+10 {small-ids} `dolphin-286` no pages: one bit for each possible id, filled with masks and whole words
+> shape: ranges that seldom overlap | ^200 (ranges of up to 6 ids|of up to 300|of up to 5,000, rarely overlapping),
+> shape: ranges that cover nearly the same ids again and again | (much overlap|nearly the same 30,000 ids),
+X ranges-and-rising-ids-into-a-paged-set | if single ids are added
+N The end of a range plus one must not pass the largest number: treat a range that ends there apart. The version that joins ranges starts with the first one: test for an empty list.
+
+== ranges-of-one-set-without-another
+P Take one set of numbers away from another; both are sorted lists of separate ranges.
+S same
+0 a list of the gaps of the second set is made, then both lists are intersected
+1 `redis-084` the same, the list of the gaps keeps its memory from call to call
+2 `kafka-011` one walk through both lists; for each range of the first one, the walk through the second one starts again at the first range that can touch it
+3 `kafka-011` one walk with one place in each list, and room for the result reserved at the start
+4 `kafka-011` the ends of all ranges become events, which are sorted and counted
+5 `croaring-003` steps that double find the next range that can touch; ranges in between are copied as a block
+> order: ranges of both sets spread over the same numbers, or few ranges against many | \d without \d+$
+> order: thousands of ranges on each side, and those of the second set lie close together in a small part of the numbers | close together$
+X take-excluded-ids-out | if both sets are lists of single ids
+N The lists must be sorted, and the ranges of one list must not overlap. If ranges of the first list touch each other, the version with events joins them, the others keep them apart: the same numbers, but another list.
+
+== ranges-put-into-shared-slots
+P Give items that are in use during ranges of time as few shared places as possible: two items share a place only if their ranges do not overlap.
+S within the number of places: every result is right, but some versions need more places than others
+A wasteful | if the number of places counts too
+0 every pair of groups is tried and joined if nothing overlaps
+1 {wasteful} each group is tried only with the ones at distance 1, 2, 4 and so on
+2 {wasteful} each item is tried only with the last 8 places
+3 each item is tried with every place, one after the other
+4 `pebble-007` the items are sorted by their start; a heap gives the place that becomes free first
+> shape: one range for each item; use: time counts | items, one range, .*order$
+> shape: up to 4 ranges for each item; use: time counts | items, up to 4 ranges, .*order$ | the heap treats an item as in use from its first to its last moment, and so needs more places than the versions that look at each range
+> shape: one range for each item; use: as few places as possible | items, one range, .*places$ | @places
+> shape: up to 4 ranges for each item; use: as few places as possible | items, up to 4 ranges, .*places$ | @places
+
+== ranges-read-from-a-remote-file
+P Read many known parts of a file from a store that answers slowly (requests over a network).
+S same
+0 one request for each part
+1 `rocksdb-140` parts that touch each other are joined into one request
+2 `rocksdb-140` parts are joined across gaps of up to 100 KB
+3 `rocksdb-140` parts are joined across gaps of up to 512 KB
+4 `rocksdb-140` parts are joined across gaps of up to 3 MB
+5 `rocksdb-140` parts are joined across gaps of up to 512 KB, but no request gets larger than 8 MB, so that several run at once
+6 the file is read in whole blocks of 8 MB
+7 `rocksdb-143` blocks of 8 MB, cut at the first and last wanted byte; blocks without a wanted byte are left out
+> shape: parts that touch each other | ^ranges known: 5 of 30 columns next to each other, .*time in the model$
+> shape: parts with gaps between them; use: about 30 ms to the first byte | ^ranges known: (a column in 40|every second|200 pages|two groups).* 30 ms to the first byte: time in the model$
+> shape: parts with gaps between them; use: about 1 ms to the first byte | ^ranges known: (a column in 40|every second|200 pages|two groups).* 1 ms to the first byte: time in the model$
+X parts-of-a-remote-file-with-an-index | if the places of the parts must first be read from the end of the file
+X pages-missing-in-a-cache | if some of the parts are in a cache already
+X columns-joined-by-chance-of-use | if some parts are needed only when a filter lets a row pass
+X reads-a-decoder-will-make | if a decoder asks for the parts one by one
+N Nothing was timed: the times are worked out. Assumed: a request waits 30 ms, or 1 ms, for its first byte and then gets 100 MB in a second; 8 requests run at once. Put in your own wait and speed: a gap is worth reading if that takes less time than the wait for one more request.
+N Where a store takes money for each request or each byte, count these too: joined parts mean fewer requests and more bytes.
+
+== parts-of-a-remote-file-with-an-index
+M ranges-read-from-a-remote-file
+P Open a file in a slow remote store whose index stands at its end, and read some or all of its parts.
+S same
+A suffix | if the server cannot send the last bytes of a file whose size is not known
+A listed | if the size of the file is not known from a listing
+8 requests one after the other for the size, the last 16 bytes and the index; then one for each part
+10 the size is asked for, then the last 64 KB; then one request for each part
+9 {suffix} `polars-112` the last 64 KB are asked for with a request that counts from the end; then one request for each part
+11 `velox-154` the size is asked for; a file of up to 8 MB is fetched whole, of a larger one the last 64 KB and then each part
+12 {listed} `velox-154` a file of up to 8 MB, whose size is known, is fetched whole with the first request; of a larger one the last 64 KB and then each part
+> size: files up to 2 MB of which all is wanted; use: about 30 ms to the first byte | ^file opened: file of (40 KB|400 KB|2 MB), .* 30 ms to the first byte: time in the model$
+> size: files of 5 MB or more, a part of them wanted; use: about 30 ms to the first byte | ^file opened: file of (5 MB|30 MB|1 GB).* 30 ms to the first byte: time in the model$
+> size: any; use: about 1 ms to the first byte | ^file opened: .* 1 ms to the first byte: time in the model$
+X ranges-read-from-a-remote-file | if the places of the parts are known
+X one-small-file-of-a-remote-archive | if one small file of an archive is wanted
+N Nothing was timed: the times are worked out. Assumed: a request waits 30 ms, or 1 ms, for its first byte and then gets 100 MB in a second; 8 requests run at once.
+N Some servers ignore a request that counts from the end and send the whole file: look at the status of the answer. A listed size may be out of date: compare the length of the answer.
+
+== rank-in-an-ordered-set
+P Keep a set of keys in order and answer how many keys are smaller than a given one, and which key has a given rank.
+S same
+A at-rest | if keys are added or removed all the time
+0 a tree without counts; all smaller keys are visited
+1 `redis-005` a binary tree; each node knows how many keys lie below it
+2 `redis-005` a skip list; each link knows how many keys it jumps over
+3 `redis-005` `redis-015` a tree with up to 32 keys in a node; each inner node knows how many keys lie below its children
+4 {at-rest} a sorted array: binary search, and the place is the rank
+> use: ranks, or keys by their rank | ^(rank|key by rank) among
+> use: look-ups of a key | ^lookup among
+> use: keys are added, in any order | ^insert | a set without counts; if ranks are asked too, the time for one question among many keys is far longer than what an insertion saves
+X rank-of-an-item-you-hold | if the item is in hand already, for example from a hash table
+X nth-and-count-over-blocks | if the items lie in blocks and have no order of their own
+X order-questions-in-a-changing-list | if only the order of two items is asked
+N Taking keys out was not timed; the counts on the way have to be corrected there too.
+
+== rank-of-an-item-you-hold
+P Find the rank of a member of an ordered set when its node is already in hand, for example from a hash table.
+S same
+0 `redis-005` a skip list with counts at its links is searched again from the top by the name
+1 `redis-005` a skip list with counts; from the node over its tallest links to the end, and the sum is taken from the number of members
+2 `redis-005` a binary tree with counts is searched from the root by the name
+3 `redis-005` a binary tree with counts and links to the parents; from the node up to the root
+4 `redis-005` `redis-015` a tree with many keys in a node and counts, searched by the name
+> size: any | rank of one in hand$
+X rank-in-an-ordered-set | if only the key is known
+X members-between-two-names | if the members between two names are counted
+N Members were not added or removed here, and the binary tree was built perfectly balanced; a tree after many changes is deeper. Links to parents and counts have to be kept right on every change.
+
+== members-between-two-names
+M rank-of-an-item-you-hold
+P Count the members of an ordered set (a skip list with counts at its links) between two names.
+S same
+8 the first member is searched, then the list is walked until the last one
+5 `redis-005` the first and the last member are searched, then each is searched again for its rank
+6 `redis-005` the first and the last member are searched, then the rank of each is found from its node on
+7 `redis-005` each end is searched once, and the counts of the links on the way are added up: that is the rank
+> size: about 10 members between the names | , 10 members$
+> size: a large part of all members between the names | , a third of all$
+X rank-of-an-item-you-hold | if the rank of one member is wanted
+N Counted are the members from the lower name up to, but without, the upper one. The versions that search both members first need a member at or behind the upper name: test for the end of the list.
+
+== rank-of-each-window
+P Give the median, or another rank, of the window around each pixel of a picture with 8-bit values.
+S same
+0 the values of each window are sorted
+1 the values of each window are put in order only until the wanted place is right (quick select)
+2 `libvips-006` a table with 256 counters for the window; at the next pixel one column is taken out and one put in, and the counters are added up until the rank is reached
+3 `libvips-006` the same with 16 more counters for groups of 16 values: these are added up first, then the ones of one group
+4 `ffmpeg-075` a fixed chain of minimum and maximum over the values of the window, for 32 pixels at a time
+> size: windows of 3 x 3 or 5 x 5 | ^(3 x 3|5 x 5),
+> size: windows of 11 x 11 or larger | ^(11 x 11|25 x 25),
+X median-of-the-last-samples | if the window slides along one row of samples
+N The counters suit values of 8 bits. The chain of minimum and maximum grows much faster than the window, is written for one size, and needs rows of at least 32 pixels.
+N In a build with AVX2 or AVX-512, align the rows of the chain of minimum and maximum to a cache line (64 bytes): when they lay across lines, a window of 5 x 5 took clearly longer.
+
+== ranks-from-a-sorted-order
+P Give each row its rank when the sorted order of the rows is known; equal values share a rank.
+S same
+0 for each kind of rank, each value is compared with the one before it in the order
+1 `arrow-092` one pass compares neighbours and sets the top bit of the row number if they are equal; the ranks look only at this bit
+2 `pebble-044` one pass compares neighbours and writes a list of bits; the ranks look only at these
+3 as at first, for numbers, but the value before is kept in a register and not read again
+> size: about 10,000 rows; use: one kind of rank | ^10000 .*, dense rank$
+> size: about 10,000 rows; shape: numbers; use: several kinds of rank from one order | ^10000 numbers, .*, three ranks and the position$
+> size: about 10,000 rows; shape: texts; use: several kinds of rank from one order | ^10000 texts, .*, three ranks and the position$
+> size: millions of rows | ^3000000
+N The top bit needs row numbers below 2^31, and it is written into the order: clear it again before others use the order. `polars-054` uses the same bit for another mark, "seen by a probe".
+N Test for an empty list first: the versions that keep the value or the row before read the first row at once.
+N For millions of numbers with only 100 different values the bit in the row number and the list of bits are equally fast; which one led changed from run to run.
+
+== rare-16-bit-characters-of-any-script
+P Find the characters of a small set, which may come from any script, in 16-bit text where they are rare.
+S same
+A ssse3 | on a processor without SSSE3
+A no-ascii | if a character of the set is ASCII
+4 each character is compared with the list of the set
+5 binary search in the sorted list
+2 `harfbuzz-081` a table for the upper byte gives the number of a block with a byte for each lower byte; equal blocks are stored once
+7 `mgba-197` a map of 256 bits for the low and the high byte rejects most characters; the list decides the rest
+8 {ssse3} `mgba-197` `vectorscan-065` the same map in two tables of 16 bytes, for 16 characters at a time; the list decides the rest
+9 {ssse3} `mgba-197` `vectorscan-065` the same, but one bit for each of the 65,536 values decides the rest
+10 {no-ascii} `v8-087` blocks of 8 characters that are all ASCII are skipped; else one bit for each of the 65,536 values
+11 {no-ascii} `duckdb-105` if the whole text is ASCII, nothing is searched; else one bit for each of the 65,536 values
+6 `dolphin-286` one bit for each of the 65,536 values (8 KB), without anything before it
+> shape: ASCII text; size: 5 characters in the set | ^5 members, ASCII,
+> shape: ASCII text, 1,000 characters or more; size: about 20 characters in the set | ^20 members, ASCII, \d{4,} units
+> shape: ASCII text; size: about 200 characters in the set, or about 20 and texts of only 30 characters | ^(200 members, ASCII,|20 members, ASCII, 30 units)
+> shape: text in other scripts; size: 5 characters in the set | ^5 members, (Cyrillic|Chinese|mixed),
+> shape: text in other scripts, 1,000 characters or more; size: about 20 characters in the set | ^20 members, (Cyrillic|Chinese|mixed), \d{4,} units
+> shape: text in other scripts; size: about 200 characters in the set, or about 20 and texts of only 30 characters | ^(200 members, (Cyrillic|Chinese|mixed),|20 members, (Cyrillic|mixed), 30 units)
+X class-of-a-character-in-any-script | if every character needs its class
+X first-byte-of-a-class | if the text has bytes, not 16-bit characters
+N The table with shared blocks takes 1 to 2.3 KB for sets of 5 and 20 characters and 29 KB for 200; the one with a bit for each value always 8 KB.
+
+== rare-events-with-a-random-size
+P For each sample, let an event of random size happen with a given chance (noise pulses); all other samples are 0.
+S within other random numbers with the same chances
+0 one random number decides, a second one gives the size; the state of the generator stays behind a pointer
+1 `kfr-022` the same, the state is held in local variables until the block ends
+2 `supercollider-058` one random number decides; divided by the chance it also gives the size; state behind a pointer
+3 `supercollider-058` `kfr-022` one random number for both, state in local variables
+4 `supercollider-058` one random number for both; the decision compares whole numbers, and only an event is converted
+5 `jemalloc-026` the number of samples until the next event is drawn with a logarithm; the samples between are filled with 0
+6 `highway-080` `supercollider-058` one random number for both, eight generators side by side, and a mask in place of a branch
+> rate: about 1 event in 5,000 samples | ^0.0002 events for each sample, blocks
+> rate: 1 event in 50 samples, up to one in two | ^0.(02|5) events for each sample, blocks
+N The gap to the next event has no meaning for a chance of 0 or 1: test both before.
+N Eight generators make 8 samples at a time; for blocks of another length, keep what is left over for the next one. Each generator needs a start of its own.
+N One number for both leaves few bits for the size when events are rare: a number of 23 bits and 1 event in 5,000 samples give less than 2,000 different sizes. The version that compares whole numbers of 32 bits has 500 times as many.
+
+== rare-requests-to-a-hot-loop
+P Let a hot loop notice rare requests of other threads (stop, collect, a new version of its code).
+S same
+A late | if a request must be seen in the very next round
+0 a flag for each kind of request and a version number, all in one cache line, each with its own load and branch in every round
+1 the same, but each flag lies beside data that another thread writes all the time
+2 `melonds-042` one word with a bit for each request, and the version number apart: two loads and two branches
+3 `melonds-042` `haproxy-110` the version number stands in the upper bits of the same word: one load and one compare with the expected word
+4 {late} `aeron-031` the flags are tested in every 64th round only
+> use: a round takes about 1 ns or less, and the processor can work on several rounds at once | ^work without waiting,
+> use: each round waits for the result of the one before | ^(short|longer) work,
+X candidates-whose-answer-is-not-needed | if work that has begun can be given up
+N A request that comes just after a test waits until the next one: 63 rounds here. If a round can take long, count time or work and not rounds.
+N The requests were set by the thread of the loop itself, between the rounds. The one slow round in which a changed cache line comes from another processor core was not timed.
+
+== rate-lowered-by-a-large-factor
+P Lower the sample rate by a whole factor of 4 to 64 without folding high tones back.
+S within what the filters leave of tones that must go: at least 100 dB below the tone, a little different for each version
+A delay | if the output must follow the input without a long delay (live sound)
+0 `kfr-056` one steep filter at the high rate; only the outputs that are kept are computed
+1 `r8brain-001` halved again and again: one short filter with a wide passage for all early steps, the steep one last
+2 `r8brain-001` `r8brain-010` the same, but each early step has the shortest filter that is enough at its place
+4 {delay} `kfr-055` a block is transformed, its upper part is cut off, and a shorter inverse transform gives the output
+5 {delay} `kfr-055` the same with a transform of twice the length
+> rate: down by 4 | ^down by 4, | with a single early step both chains have the same filters
+> rate: down by 8 to 64 | ^down by (8|16|64),
+X rate-raised-by-a-power-of-two | if the rate rises
+N The chains and the transforms need a factor that is a power of two. For another factor, split off the powers of two and use the steep filter for the rest.
+N The transform was a plain one of radix 2; a good library is faster, so its loss is at most the one shown.
+N Means of whole blocks before the steep filter are faster still, but leave folded tones only 9 to 12 dB down: not for sound.
+
+== rate-raised-by-a-broken-factor
+P Raise the sample rate by a factor that is not a whole number, such as 44,100 to 192,000.
+S within what the filters leave of wrong tones: at least 102 dB below the tone, a little different for each version
+A few-phases | if the two rates have no small common ratio, or the ratio changes while it runs
+0 `r8brain-011` one doubling, then a filter for each output whose weights are worked out from stored curves, at the high rate
+1 `r8brain-002` `r8brain-011` one doubling, then the filter with weights from curves at the lowest rate that is enough; doublings with short filters behind it
+2 {few-phases} `kfr-056` one doubling, then a stored filter for each phase of the ratio
+3 {few-phases} `kfr-056` a stored filter for each phase, straight from the input
+4 {few-phases} `r8brain-002` `kfr-056` a stored filter for each phase straight from the input at the lowest rate that is enough; doublings behind it
+5 {few-phases} `r8brain-002` `kfr-056` one doubling, a stored filter for each phase at the lowest rate that is enough; doublings behind it
+> rate: up by less than about 5 (none or one doubling fits behind the uneven step) | , [01] doublings behind, calls
+> rate: up by about 8 or more (two or more doublings fit behind it) | , [23] doublings behind, calls
+X rate-raised-by-a-power-of-two | if the factor is 2, 4, 8 and so on
+N Where no doubling fits behind the uneven step, the first two versions are the same, and so are the two with a doubling and stored filters.
+
+== rate-raised-by-a-power-of-two
+P Raise the sample rate by 4, 8 or 32.
+S within what the filters leave of wrong tones: at least 101 dB below the tone, a little different for each version
+A delay | if the output must follow the input without a long delay (live sound)
+0 doubled again and again, each time with the steep filter that the first step needs
+1 the steep filter in the first step, one shorter filter for all later ones
+2 `r8brain-010` each later step has the shortest filter that is enough at its place
+3 `kfr-056` one step: a stored filter for each phase of the output
+4 {delay} `kfr-055` a block is transformed, filled up with zeros, and a longer inverse transform gives the output
+5 {delay} `kfr-055` the same with a transform of twice the length
+> rate: up by 4, 8 or 32 | ^up by \d+, calls | by 4 there is one later step, and both ways to choose its filter give the same one
+X rate-lowered-by-a-large-factor | if the rate falls
+X rate-raised-by-a-broken-factor | if the factor is not a power of two
+N The transform was a plain one of radix 2; a good library is faster, so its loss is at most the one shown.
+
+== reach-along-the-lines-of-a-board
+P Find the squares that a piece reaches along its lines on a board of 8 x 8, up to and with the first obstacle in each direction; the obstacles are the bits of a word.
+S same
+0 square by square in each direction until an obstacle or the edge
+1 `aeron-070` a stored ray for each direction; a bit scan finds the first obstacle on it, and the ray behind it is taken away
+2 `simdjson-045` obstacles minus the piece: the borrow runs up to the first obstacle; for the other direction all bits are reversed, and reversed back
+3 `simdjson-045` the same, but only the order of the bytes is turned round; the row of the piece comes from a small table
+4 `stockfish-052` the obstacles on the lines times a stored number; the top bits are the place in a table of answers; mask, number, shift and offset in four arrays
+5 `stockfish-052` `mold-053` the same with these four in one record for each square
+6 `ispc-072` `mesen2-002` row, then column, each gathered into 6 bits by a multiplication, then two small tables; straight lines only
+7 {bmi2} `ppsspp-186` an instruction gathers the obstacle bits under the mask of the square; they are the place in a table of answers
+> use: many questions that do not wait for each other | , one after the other$
+> use: each question needs the answer of the one before | , each waits for the last$
+X bits-under-a-mask-from-outside | if only the gathering of the bits is the question
+U other data between | reading the other data takes nearly all of the time, so the ways cannot be told apart
+N The gather instruction is very slow on AMD processors before Zen 3: ask for the model, not only for BMI2.
+N The tables of answers take hundreds of KB for straight lines; if other work fills the caches, the ways without a large table lose nothing.
+
+== read-a-list-backwards
+P Copy a list in reverse order.
+S same
+0 one item after the other, from the last to the first
+1 the reversed iterator of the library in a plain loop, which the compiler can turn into vectors
+2 {avx2} `ffmpeg-167` 32 bytes are loaded forwards, turned round in the register, and stored
+3 {avx2} `ffmpeg-158` 32 bytes are loaded, turned round inside each half, and the halves are stored in exchanged order
+4 {avx2} `cmsisdsp-032` a gather instruction with falling offsets loads 8 numbers
+> size: any | ^reverse
+U ^product | another page
+X product-with-a-list-read-backwards | if the reversed numbers are only multiplied
+N Input and output must not overlap.
+
+== product-with-a-list-read-backwards
+M read-a-list-backwards
+P Add up the products of one list read forwards and another one read backwards (32-bit floats), as a filter does.
+S within rounding: the products are added in another order
+0 one product after the other
+2 {avx2} `ffmpeg-167` 8 numbers of the second list are loaded forwards and turned round in the register
+5 {avx2} `ffmpeg-167` `ffmpeg-158` two halves of 4 numbers are loaded in exchanged order, and each is turned round
+4 {avx2} `cmsisdsp-032` a gather instruction with falling offsets loads 8 numbers
+> size: any | ^product with a list read backwards
+U ^reverse | another page
+X read-a-list-backwards | if the list is only turned round
+N The vector versions multiply and add with one instruction (FMA), which nearly every processor with AVX2 has: test for both.
+
+== read-announcements-for-a-loaded-file
+P Tell the system which part of a mapped file will be read next, but without a system call for every read when the file is in memory anyway.
+S same
+A loaded | if data may be missing in memory, since most missing parts are then read without an announcement
+0 every read is announced with a system call
+1 a system call asks whether the part is in memory; only a missing part is announced
+2 {every} `lucene-141` the same question, but after 1,024 answers "in memory" in a row only every 256th read asks; a missing part starts the count again
+3 {loaded} `redis-032` every 256th read is announced, whatever happens
+> hits: all parts in memory, or 1 of 100,000 missing; use: few system calls | ^(all in memory|1 in 100,000 missing), system calls$ | @per read
+> hits: at least 1 part in 100 missing; use: few system calls and no missing part without an announcement | ^(1% missing|half missing|all missing), misses without announcement$ | @per 1,000 reads | asking first only adds calls here
+N Nothing was timed: system calls and parts that were missing without an announcement were counted.
+N The version that asks seldom announces nearly none of the parts that are missing one at a time (1 of 100,000), and sees a file that was pushed out of memory up to 255 reads late in each thread; those reads wait for the disk.
+A every | if every missing part must be announced
+
+== read-fields-of-a-stream
+P Read commands with fields of 1 to 4 bytes from a stream and hand each one to a handler.
+S same
+A in-memory | if the data does not lie in one piece of memory
+0 each field is read with a virtual call to the reader, and each command goes to a virtual handler
+1 {in-memory} `dolphin-038` the place in the data is a plain pointer that moves on; the handler is virtual
+2 `dolphin-339` the decoder is made by the compiler for its handler, so the handler is no call; the reader is virtual
+3 `duckstation-105` reader and handler are classes that nothing extends, and their types are known: no virtual call is left
+4 {in-memory} `dolphin-038` `dolphin-339` a plain pointer, and a decoder made for its handler
+> size: any | , ns per command$
+N Test the length of a command once before its fields are read, or a cut stream is read past its end.
+N Every reader here read from one piece of memory. A reader of a known type that has to fetch the next piece was not timed.

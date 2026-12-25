@@ -25,6 +25,7 @@ Problem: Replace each 16-bit sample of a picture by its difference to left + upp
 
 ## Notes
 
+- See the path `row-filter-with-mirrored-ends` if a row is filtered with weights and its ends are mirrored.
 - B, C and D are plain loops and also work without AVX2; they were only measured with it.
 - H reads and writes up to a full vector behind each row: give picture and output that room.
 - All versions use the same rule at the edges: above the first row stands 0, and left of the first column the sample above. Another rule changes the first row and the first sample of each row.

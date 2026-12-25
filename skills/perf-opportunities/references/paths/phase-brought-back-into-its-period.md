@@ -28,6 +28,7 @@ Problem: Add a step to a phase for each sample and bring the phase back into its
 
 ## Notes
 
+- See the path `remainders-of-four-floats` if the values are not steps of a phase and can be many periods away.
 - D takes as many rounds as the step has periods, and never ends for an infinite phase or one so large that a subtraction no longer changes it. E needs phases below about two billion periods. Test for infinity and "not a number" before both.
 - In F the step is rounded, so the phase drifts slowly; round the step once and keep it, or use 64 bits, if it runs for hours.
 - Not exactly the same result: within rounding of the step to a whole number for the version marked as approximate; if the period is no power of two, also within rounding of the product for the version with whole turns, and of the subtractions for the loop if a step is longer than a period.

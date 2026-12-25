@@ -64,7 +64,7 @@ function pick(q, cs, vs) {
 }
 const name = (q, v) => `**${L(q.v.indexOf(v))}**${v.ids.length ? ' (' + v.ids.map(i => '`' + i + '`').join(' + ') + ')' : ''}`
 function gains(q, cs, t, vs) {
-  const R = [], but = []; for (const v of vs) { if (v === t) continue; let a = Infinity, z = 0, at; for (const c of cs) { if (typeof c.t[v.n] !== 'number') continue; const r = c.high ? c.t[t.n] / c.t[v.n] : c.t[v.n] / c.t[t.n]; if (!isFinite(r)) continue; if (r < a) { a = r; at = c } if (r > z) z = r } if (!at) continue; R.push(`${L(q.v.indexOf(v))} ${sg(a) === sg(z) ? sg(a) : sg(a) + '-' + sg(z)}x`); if (a < 0.9) but.push(`${L(q.v.indexOf(v))} in "${at.c}" (${at.w === 'base' ? 'compiled for plain x86-64' : 'compiled with AVX-512'})`) }
+  const R = [], but = []; for (const v of vs) { if (v === t) continue; let a = Infinity, z = 0, at; for (const c of cs) { if (typeof c.t[v.n] !== 'number') continue; const r = c.high ? c.t[t.n] / c.t[v.n] : c.t[v.n] / c.t[t.n]; if (!isFinite(r)) continue; if (r < a) { a = r; at = c } if (r > z) z = r } if (!at) continue; R.push(`${L(q.v.indexOf(v))} ${sg(a) === sg(z) ? sg(a) : sg(a) + '-' + sg(z)}x`); if (a < 0.9) but.push(`${L(q.v.indexOf(v))} in "${at.c}"${/Nothing was timed/.test(JSON.stringify(q)) ? '' : at.w === 'base' ? ' (compiled for plain x86-64)' : ' (compiled with AVX-512)'}`) }
   return (R.length ? ` Gain over ${R.join(', ')}.` : '') + (but.length ? ` Slower than ${but.join(', ')}.` : '')
 }
 function advice(q, cs) { // lines { d: depth, s } : target, split by build if they disagree, below it the targets for readers who cannot meet its needs

@@ -1,0 +1,610 @@
+== points-inside-a-polygon
+P Count which of many points lie inside a polygon.
+S same
+0 each point is tested against every edge
+1 `embree-007` a point outside the box around the shape is dropped first; the others are tested against every edge
+2 `lucene-077` the box is cut into 64 x 64 cells marked inside, outside or border; only a point in a border cell is tested, against every edge
+3 `lucene-077` the same with 16 x 16 cells
+4 `embree-007` the box first; the height of the shape is cut into up to 1,024 strips, each with a list of its edges, and a point is tested against the edges of its strip
+5 `lucene-077` `embree-007` the box and 64 x 64 cells; a point in a border cell is tested only against the edges that reach its row of cells
+> size: a polygon of about 8 edges and a thousand points | ^8 edges, 1000 points,
+> size: 100 edges or more, but only about 100 points | ^(100|5000) edges, 100 points,
+> size: 100 edges or more and 10,000 points or more; hits: points spread evenly over an area a little larger than the shape | ^(100|5000) edges, (10000|1000000) points,
+> size: 100 edges or more and 10,000 points; hits: all points lie close to the border | points near the border,
+> size: 100 edges and 10,000 points; hits: nearly all points lie far outside | mostly far away,
+N The time to make the lists or the cells is part of the time. If the same polygon comes again and again, keep them; that was not measured.
+N The coordinates were whole numbers and the products had 64 bits; keep the coordinates below a thousand million, or the products overflow.
+N An edge stands in every strip or row of cells that it crosses. If strangers send the shapes, many tall edges can fill all lists; limit their total length.
+N With broken coordinates a cell must count as border whenever rounding leaves a doubt.
+X boxes-in-a-view-volume | if boxes are tested against planes
+
+== points-through-a-matrix
+P Map points of a plane through 3 x 3 matrices, of which most only move or scale.
+S within the sign of zero, for finite numbers; with infinity or NaN the short formulas give other results
+A kept | if a change of the matrix can go unnoticed
+A single | if a call can have more than one point
+0 the general formula with a division for every point
+1 `mgba-182` `filament-025` the kind of the matrix is worked out for each point, then a short formula is chosen
+2 `mgba-182` `filament-025` the kind is worked out once in each call, and a loop with the short formula runs over all points
+3 {kept} `sqlite-082` `filament-025` the kind is stored in the matrix after the first use, and the loop is taken from a table; every change of the matrix clears the kind
+4 {single kept} `cmsisdsp-004` `sqlite-082` a function for one point without a loop, with the stored kind; it knows only two formulas, with and without the division
+> size: 1 point in a call; use: a matrix serves many calls | , 1 points for each call, ns
+> size: 1 point in a call; use: the matrix is new in each call | , 1 points for each call, matrix set again
+> size: about 4 points in a call; use: a matrix serves many calls; shape: matrices of one kind that need no division | ^(moves|scales|turns), 4 points for each call, ns
+> size: about 4 points in a call; use: the matrix is new in each call; shape: matrices of one kind that need no division | ^(moves|scales|turns), 4 points for each call, matrix set again
+> size: about 4 points in a call; shape: matrices of several kinds in no order | ^mostly moves and scales, 4 points
+> size: 4 points or more in a call; shape: every matrix needs the division | ^divisions needed, (4|100|4000) points
+> size: 100 points or more in a call; shape: most matrices need no division | ^(moves|scales|turns|mostly moves and scales), (100|4000) points
+N The first test for the kind compares all numbers of the matrix with zero and one, so a matrix that is only nearly simple takes the general formula.
+N In the measurement the compiler is kept from moving the test of version B out of the loop.
+X points-through-many-matrices | if one point goes through many matrices
+X inverse-and-product-of-simple-matrices | if matrices are multiplied or inverted
+N The stored kind is written at the first use, so a matrix that several threads read needs its kind worked out when it is set, or an atomic one.
+N Where the matrix was set again, the versions with a stored kind took much longer with AVX-512 allowed, although they do nearly the same steps as version C. Probably the matrix was read with wider loads than it had just been written with; do not take this as the cost of storing the kind.
+
+== polynomial-check-sum-of-a-message
+P Work out the check sum h = (h + block) * r modulo 2^130 - 5 (Poly1305) of one message with a key of its own.
+S same
+0 one block after the other; the numbers fill two words of 64 bits, with a carry
+1 one block after the other; the numbers are cut into pieces of 26 bits
+2 `boringssl-059` one block after the other; pieces of 44 bits, and the carries are settled once in each step
+3 `mold-047` `h2o-075` four blocks are multiplied by the fourth, third, second and first power of r, added, and reduced once
+4 {avx2} `mold-047` four blocks side by side in vector lanes, each lane goes on by the fourth power of r
+5 {avx2} `h2o-025` `mold-047` full words below 1,024 bytes, the four lanes from there on
+> size: messages of up to about 200 bytes | ^(16|64|192) bytes$
+> size: messages of about 500 bytes | ^512 bytes$
+> size: messages of 1,024 bytes or more | ^(1024|16384|1048576) bytes$
+N Each message has a new key, so the powers of r are part of the time. All versions take the same steps for every key and every content, but for the last subtraction of the modulus: the program writes it as a test, and a real one must choose there with a mask, not with a branch.
+N For messages of mixed length take the version with the limit, and find the limit on your own processor. With AVX-512 allowed the lanes already won at 512 bytes.
+X check-sum-with-powers-made-when-needed | if a key serves several messages
+X check-sum-over-binary-polynomials | if the sum is GHASH or POLYVAL
+
+== polynomial-of-many-terms
+P Evaluate a polynomial with 6 or 12 coefficients in 64-bit floats.
+S within rounding
+0 each power of x is multiplied up from the start again
+1 the next power is the last one times x
+2 `volk-011` one chain: r = r * x + c, from the highest coefficient down
+3 the lower and the upper half are two chains, joined with a power of x
+4 `highway-061` two chains in x squared, one for the even and one for the odd terms
+5 `highway-039` a tree: pairs c + d * x, joined with x squared, x to the 4th and x to the 8th
+6 `highway-039` the pairs c + d * x, then one chain over them in x squared
+> use: a list of numbers that do not depend on each other | , list of
+> use: each number needs the result of the one before | , each result feeds the next$
+N For an infinite x only the single chain is sure to give an infinity; versions that join parts can give NaN. A high power can overflow although the result would not.
+X polynomial-with-twice-the-digits | if the result needs more digits than one float has
+N Close to a zero of the polynomial the rounding can be as large as the result, in every version.
+
+== pool-after-a-peak
+P A pool keeps buffers that were given back, and must shrink again after a time of high need.
+S within how many free buffers are held; every request gets a buffer, but its old content differs
+A room | if the memory of the highest need must be given back
+0 {room} every buffer that comes back is kept for good
+1 no pool: every buffer is made and freed
+2 {room} `dragonfly-073` the pool notes its lowest filling in a period, and frees one buffer at the end if some were never used
+3 `dragonfly-073` the same, but all that were never used are freed at the end of the period
+4 `haproxy-074` a slowly falling estimate of the need, raised by each miss; a buffer above 125% of it is freed at once
+5 `filament-018` one buffer goes in each short period if there are more than 32, and every one that is 20 short periods old
+6 `jemalloc-120` what became free lately may stay, along a curve that falls with its age
+7 `victoriametrics-039` at the end of a period the content moves to a second place, and what was still there is freed; requests look in both
+8 the whole content is freed at the end of each period
+> use: speed counts; shape: the need stays about the same | ^calm, buffers of (4|256) KB$ | All versions with a pool lie within the difference between two runs; only the version without a pool is clearly slower
+> use: speed counts; shape: the need has a peak or goes up and down; size: small buffers, about 4 KB | ^(one peak|waves), buffers of 4 KB$
+> use: speed counts; shape: the need has a peak or goes up and down; size: large buffers, about 256 KB | ^(one peak|waves), buffers of 256 KB$
+> use: the free buffers held after the peak count | ^(one peak|waves), buffers of \d+ KB, held$ | @buffers | Counted, no time was measured
+N A large buffer goes back to the operating system when it is freed, and every page of a new one is cleared at its first use.
+N The periods must fit your load: the measured waves were longer than a period, so a pool that shrinks had to make many buffers again.
+N The version without a pool holds nothing, so it is missing in the count of held buffers.
+X buffers-of-mixed-sizes | if the buffers differ much in size
+N Versions D and H free the same number of buffers at the same moments, so a difference between their times is chance. With large buffers and a changing need the versions that shrink differ by about as much as two runs do.
+
+== pool-for-a-short-command
+P A command hands its jobs to a pool of threads, but often has no job or only a few short ones.
+S same
+0 8 threads are started when the command starts
+1 `libuv-064` `duckstation-260` 8 threads are started just before the first job
+2 the pool starts empty; a job starts one more thread if none is idle, up to 8
+3 `nats-104` a small pool of its own with 2 threads, started at the first job
+4 `nats-104` the same with 4 threads
+5 `nats-104` up to 8 threads, but only 2 jobs run at a time
+6 `jemalloc-017` the caller does the first two jobs itself; 4 threads are started at the third
+7 `nats-108` up to 4 threads, one more if none is idle; when all jobs are handed over, the caller works too
+8 the caller does all jobs itself
+> size: no job or a single one | ^(0|1) jobs of
+> size: about 4 jobs; use: a job takes a few microseconds | ^4 jobs of 2 us
+> size: about 4 jobs; use: a job takes 40 microseconds to a millisecond | ^4 jobs of (40 us|1 ms)
+> size: hundreds of jobs; use: a job takes a few microseconds | ^300 jobs of 2 us
+> size: hundreds of jobs; use: a job takes about 40 microseconds | ^300 jobs of 40 us
+N The time to start and to end the threads is part of the time: this page is about commands that end soon, not about servers.
+N Without a job, a pool that is made at the first job costs a few nanoseconds; which of these versions is first there does not matter. Only the threads that are started at once cost much.
+N With 4 long jobs the versions that start 2 to 8 threads differ by about as much as two runs do.
+N The jobs only calculate. Jobs that wait for a disk can use more threads than there are processors; that was not measured.
+X number-of-threads-for-a-job | if one large job is to be shared out
+
+== pools-in-order-of-their-free-blocks
+P Blocks are always taken from the pool that has the fewest free ones, so the pools must stay in this order while blocks come and go.
+S within which of several pools with equally many free blocks is taken
+A few | if a pool can have more than 63 blocks
+0 a list in order; a pool that gets a block back walks past all pools with fewer free blocks
+1 `cpython-003` a list in order, and for each number of free blocks the last pool that has it; the pool goes right behind that one
+2 `cpython-003` an array in order, and for each number the place where it ends; the pool changes places with the last one of its number
+3 {few} `caffeine-005` a list for each number of free blocks, and a word with a bit for each list that is not empty
+4 no order: a block that comes back only raises a number; when a block is taken, the numbers of all pools are searched
+> use: blocks are taken and given back in turn | , steady
+> use: blocks only come back for a long time, and none is taken | given back$
+N The version without order has its whole cost in the step that takes a block. The second case has no such step, so do not choose it if blocks are also taken.
+N The time to put the pools in order at the start is not measured.
+X least-used-entry-of-a-table | if the entries of a cache are ordered by their number of uses
+N All versions expect that at least one pool has a free block when one is taken; test for that first.
+
+== position-limited-by-a-real-number
+P Work out a read position, start plus offset, not below zero and not above a limit that is a real number.
+S same
+A small | if positions can go beyond 16,777,216 and the limit is a 32-bit float
+A start | if start plus offset can be below zero
+0 {small} the position is turned into a float, compared with the limit and turned back, without a test of the range
+1 {small} the same, but the way back tests the range, as the normal conversion of Rust does
+2 `luajit-079` the limit is turned into a whole number once, and everything stays in whole numbers
+3 {start} `luajit-079` `luajit-077` the same without the lower limit
+> shape: the limit is a 32-bit float; use: a list of positions | ^\d+ positions, 32-bit float,
+> shape: the limit is a 64-bit float; use: a list of positions | ^\d+ positions, 64-bit float
+> use: each position depends on the sample that was read at the last one | ^each position from the sample read before$
+N In lists with a 32-bit float the whole-number limit was a little slower, but it has no largest position. It is the better choice wherever the times are close.
+N A limit that is NaN: the float comparison ignores it, while the whole-number limit becomes zero. Test for it once in front of the loop. An infinite or very large limit needs a conversion that stops at the largest whole number, as in Rust; the plain conversion of C is undefined there.
+N Without a test of the range the way back is only allowed if the limit fits into a whole number of 32 bits.
+X positions-by-a-broken-step | if the positions grow by a broken step
+
+== positions-by-a-broken-step
+M position-limited-by-a-real-number
+P Work out whole read positions that grow by a broken step, not below zero and not above a limit.
+S within one position, for lists of up to about 65,000 positions
+A below | if a position can reach 32,768 before it is limited
+4 each position is start + count * step in floats, limited and cut to a whole number
+5 {below} `meshopt-058` the step is a whole number with 16 bits behind the point; it is added each time, and a shift gives the position
+> size: lists of about 4,000 positions | ^4,096 positions by a broken step$
+N The fixed-point step is rounded once, and the error grows with the length of the list. In the test about 3 in 100 positions were off by one after up to 4,096 steps. Start again from an exact position for each block.
+X position-limited-by-a-real-number | if the offsets come from a list
+X position-of-each-output-between-inputs | if the part behind the point is needed too
+
+== position-of-a-byte-in-sixteen
+P Find the place of a byte among 16 bytes; if it is not there, the answer is the length.
+S same
+0 a loop over the bytes
+1 `hashbrown-028` a vector compare gives a mask; a branch returns the length if the mask is zero, then the zeros below the first bit are counted
+2 the same in the source, but the compiler is free to make a conditional move of the test
+3 `fmt-041` a bit just above the mask is always set, so the count of zeros gives the length without a test
+4 `folly-043` the count of a zero mask is the width of its word; the result is cut to 16
+5 `folly-043` the mask is put into a word of 16 bits, whose count for zero is already 16
+> size: 16 bytes | ^16 bytes,
+U ^32 bytes, | on the page position-of-a-byte-in-thirty-two
+N The forms without a branch take the same time; choose the one that is easiest to read. The branch costs only where it cannot be predicted, when the byte is there in some calls and not in others.
+N All 16 bytes must be readable, also behind a shorter list; there cut off the upper bits of the mask first.
+X position-of-a-byte-in-thirty-two | if there are 32 bytes
+X first-place-of-a-byte-without-a-mask-instruction | if the processor cannot collect one bit from each lane
+N The versions E and F need a count of zeros that is defined for zero (tzcnt, countr_zero); the builtin of C compilers is not.
+
+== position-of-a-byte-in-thirty-two
+M position-of-a-byte-in-sixteen
+P Find the place of a byte among 32 bytes with two vector compares of 16 bytes; if it is not there, the answer is the length.
+S same
+0 a loop over the bytes
+1 `hashbrown-028` a branch returns the length if the mask is zero, then the zeros below the first bit are counted
+6 `fmt-041` the mask of 32 bits is put into a word of 64 bits, with bit 32 always set
+7 `folly-043` the count of a zero mask of 32 bits is already 32
+> size: 32 bytes | ^32 bytes,
+U ^16 bytes, | on the page position-of-a-byte-in-sixteen
+N The two forms without a branch take the same time. The branch costs much only where the byte is there in some calls and not in others.
+X position-of-a-byte-in-sixteen | if there are 16 bytes
+N All 32 bytes must be readable, also behind a shorter list; there cut off the upper bits of the mask first.
+N Version D needs a count of zeros that is defined for zero (tzcnt, countr_zero); the builtin of C compilers is not.
+
+== position-of-each-output-between-inputs
+P Work out, for each output of a change of sampling rate, the input in front of it and the fraction behind it.
+S within a ten-millionth of a sample over 10 million outputs
+A block | if a block moves on by more than 65,535 inputs
+7 count * input rate / output rate, with a division for each output
+8 count * step, one output at a time, with a conversion that tests the range
+9 count * step for 8 outputs at a time, with a conversion that does not test the range
+10 the step is added to the position each time
+11 `speexdsp-027` the step is kept as a whole part, a rest and a denominator; the rest is added, and at the denominator one input more is taken
+12 `liquiddsp-040` the fraction is a whole number of 64 bits, and its carry is added to the input number
+13 {block} `liquiddsp-040` one number of 64 bits holds the input in its upper 16 bits and the fraction in the lower 48; the step is added to it
+> use: only the positions are worked out | , positions alone$
+> use: a weighted sum over about 16 inputs follows for each output | , with a sum over 16 inputs$
+N Errors after 10 million outputs: the whole part with a rest is exact for ever; the added float step drifts most, up to the tolerance above; the others stay far below it.
+N Before each block the exact position is brought back to a small number, so that the 16 bits last. The version with the rest needs rates that are whole numbers after scaling, with a denominator below 2^31.
+N With a sum behind it the work for the positions is only a small part of the time.
+X positions-by-a-broken-step | if only the whole position is needed
+
+== positions-counted-to-a-depth
+P Count all sequences of moves of a game down to a given depth.
+S same
+0 every move is made, the position is entered down to depth zero, where it counts as one, and the move is taken back
+1 `stockfish-017` one level earlier the length of the list of moves is returned
+2 `stockfish-017` `ppsspp-137` at the last level no list is made: the bits of the target squares are counted for each piece
+3 {memory} `stockfish-017` `ppsspp-137` the same, and counts already found are kept in a table by position and depth
+> size: a depth of 2 or 3 moves | ^depth \d$
+N Depth zero needs an answer of its own in the versions that stop earlier.
+N The kept counts did not pay at these depths; a deeper count meets the same position more often, which was not measured. Two positions with the same hash would give a wrong count.
+X recursion-over-a-stack-of-records | if the recursion passes an index into a stack of records
+N The list must hold only allowed moves. If a move can turn out to be forbidden after it was made, as with a king left in check, the last level cannot be counted by the length of the list. Counting target squares also needs exactly one move for each square and piece.
+
+== recursion-over-a-stack-of-records
+M positions-counted-to-a-depth
+P A recursion works on a stack of records and reads the records of the two levels above.
+S same
+4 the stack and an index are passed; each access tests the bounds
+5 {unsafe} the same without the tests
+6 {unsafe} `mgba-017` the pointer to the current record is passed; the next level gets the pointer plus one
+> size: about 10 levels of small records | ^recursion over a stack of records
+N Leave spare records in front of the first level and behind the deepest one, because nothing tests the bounds any more.
+X positions-counted-to-a-depth | if the last level only counts
+N The gain of the pointer is small and about the same in both builds; their targets differ only because it lies at the limit from which a version counts as better.
+
+== positions-indexed-after-a-match
+P After a match a compressor enters positions that the match covered into its hash table, so that later searches find them.
+S within a few percent of the compressed size; every output gives the same data back
+0 every covered position is entered
+1 `zstd-025` only the last covered position
+3 no covered position
+4 `zstd-025` the third position and the last but one
+5 `zstd-025` the third position and the last four
+6 `zstd-024` every position, but of a match above 384 bytes only the first 192 and the last one
+> use: speed counts | , ns per KB$
+> use: the size of the output counts | , size$ | @percent | The output size, not a time
+N Every version looks up the position right behind the match and enters it.
+N With text, records and long copies the versions that enter few positions gave an output a few percent larger.
+N The measured compressor has one table with one entry in each place, and blocks of 64 KB. A compressor that searches longer gains more from the entered positions.
+N Entering only the last position was nearly as fast as entering none, and in no measured kind of data was its output larger than with none; take it unless the last few percent of speed count.
+
+== positions-of-true-bytes
+P Write down the positions of all true bytes in an array of flags.
+S same
+0 a branch for each byte
+1 `duckdb-095` the true flags are counted first; then the position is always stored, and the place moves on by the flag
+2 `duckdb-095` the same without counting, with one spare place at the end of the output
+3 `redis-130` 4 bytes at a time are compared with zero; the first true byte is found by counting zero bits, and the search starts again behind it
+4 `redis-130` the same with 8 bytes
+5 `redis-130` 8 bytes at a time; the word is kept, and its true bytes are taken off one after the other
+6 {avx2} `simdjson-067` 64 bytes become a mask of 64 bits, whose set bits are taken off one after the other
+7 {avx2} `simdjson-067` `polars-116` the same, but a mask with all bits set is written as one block
+8 {avx2} `simdjson-067` `croaring-066` a table gives the positions for each 8 bits of the mask, and 8 places are always stored
+9 {avx512} `croaring-066` the positions of 16 flags at a time are pressed together by one instruction, and 16 places are always stored
+> hits: about one flag in a thousand is true | ^100000 flags, 0.1% true$
+> hits: about one flag in a hundred is true, spread evenly | flags, 1% true$
+> hits: one flag in ten or more is true, spread evenly | flags, (10|50|99)% true$
+> hits: true flags stand in runs of hundreds | , in runs of about 500$
+U , count known$ | the number of true flags was known in front, as after a filter that counts; it saves version B its first pass
+N If the number of true flags is known in front, as after a filter that counts, version B saves its first pass.
+N The flags must be 0 or 1: versions that add the flag to the place go wrong with any other value.
+N Room behind the list is needed: 1 place for the third version, up to 8 for the table, up to 16 for the pressed positions.
+X positions-of-matching-slots | if the positions of used slots of a table are wanted
+X one-record-for-each-set-bit | if the flags are already bits in a word
+X changed-places-of-a-small-board | if the places are the squares of a small board
+== power-curve-on-floats
+P Raise every 32-bit float of a picture, between 1/16384 and 1, to the same power.
+S within a few millionths of the value, apart from the versions marked as approximate
+0 the power function of the library
+1 {memory} `libvips-034` a table with 64 pieces for each power of two, found from the bits of the float; each piece is a parabola
+2 {approximate memory} `libvips-033` a table with 4,096 even steps and a straight line between two entries
+3 `opus-053` exp(k * ln(x)) with the functions of the library
+4 {approximate} `volk-046` `volk-047` the logarithm from the exponent bits and a polynomial, the exponential written into the bits of a float
+5 {approximate} `filament-028` the bits of the float as a whole number, scaled by the power around the bits of one
+6 `ffmpeg-119` the cube root function of the library
+7 `dolphin-048` the square root
+8 {approximate} `filament-028` x * x times the scaled bits for the rest of the power
+9 {approximate} `ffx-020` the bits are shifted right by 3, and a constant is added
+> shape: a power below 1 without a root of its own, such as 0.45, or 1/3 | ^power (0.45|1/3),
+> shape: the power 1/2 | ^power 1/2,
+> shape: the power 2.2 | ^power 2.2,
+> shape: the power 1/8 | ^power 1/8,
+N Largest errors: the scaled bits about 6% of the value, the shifted bits 5%, the logarithm and exponential from the bits 3 to 5%, the table with even steps 1%, or 14% for the power 2.2, and for values below its first step up to several times the value. The table by float bits is off by about one unit in the last place.
+N The time to make a table for the power is not measured.
+N Zero, negative numbers and numbers above 1 need a test of their own: the tables cut them to their range, and the versions on the bits give nonsense.
+X power-with-a-half-exponent | if the power is 1.5 or 1/4
+X light-to-display-bytes | if the result is a byte on the curve of a display
+X cube-root-of-array | for the cube root
+== power-modulo-a-long-number
+P Multiply or raise numbers of 2 to 64 words of 64 bits modulo a long number.
+S same
+A odd | if the modulus can be even
+0 a long division after every product, with the division instruction for each digit
+1 `fmt-050` the same, but each digit comes from two multiplications with a reciprocal
+2 {odd} `golang-108` the numbers are kept multiplied by a power of two; after each word of the product one word is reduced away by a multiplication
+3 {odd} `golang-108` `h2o-075` the same form, but the whole product is made first and then reduced
+4 {odd} `golang-108` for a single product one factor is changed into this form by a first product, so two are needed
+> use: a power with an exponent of hundreds of bits | , power, per product$
+> use: a single product | , a single product$
+N The gain in a power shrinks with the length of the number and is small at 64 words.
+N The change into the form and back is part of the time of a power. The constants for each modulus are made in front and are not timed; they need one long division.
+N No version takes the same time for all numbers. For a secret exponent or secret numbers all branches and table places that depend on them must go.
+X power-with-a-public-exponent | if the modulus is a fixed prime
+X products-modulo-a-prime-in-a-chain | if the modulus fits into one word
+X product-brought-below-a-long-modulus | if the modulus is 2^255 - 19
+X transform-modulo-a-small-prime | if a transform is worked out modulo a prime of one word
+N The numbers must already be below the modulus.
+
+== power-of-two-not-below
+P Find the smallest power of two that is not below a size, between a least and a largest value.
+S same
+0 the least value is doubled in a loop until it is large enough
+1 `netty-095` two branches for sizes beyond the limits, then the highest set bit of size - 1 is counted
+2 `netty-095` the size is brought between the limits by selection, then the highest set bit is counted
+3 the size is brought between the limits by selection, then the library function for the next power of two
+4 `jpegturbo-033` the limits by selection, then the number of bits is read from a table of 257 bytes
+5 `netty-095` the limits by selection, then the highest bit is spread downwards with shifts
+> use: each result alone; hits: sizes on both sides of the limits in no order | ^all magnitudes, ns
+> use: each result alone; hits: nearly all sizes between the limits, or nearly all above | ^(300 to 16,000 at random|near 1,000|9 of 10 over the limit), ns
+> use: the next size depends on the last result; hits: sizes that vary | ^(all magnitudes|300 to 16,000 at random|9 of 10 over the limit), chained
+> use: the next size depends on the last result; hits: the result is nearly always the same | ^near 1,000, chained
+N The limits were 256 and 16,384, both powers of two. Without a limit from above the shift can overflow for the largest sizes.
+N The processor guesses the branches of the loop, so a result that is always the same is known before the size is. That is why the loop wins the last case.
+X largest-size-against-a-limit | if only a limit from above is wanted
+
+== power-with-a-half-exponent
+P Divide by a number to the power 1.5, as in the angle function of a haze.
+S within a hundred-thousandth of the value, apart from the versions marked as approximate
+0 the general power function
+1 exp(-1.5 * ln(d)) with the functions of the library
+2 `dolphin-048` d * sqrt(d), then one division
+3 {approximate} `ffx-019` one over the root from the bits of the float and one step of Newton, multiplied by itself twice
+4 {approximate memory} `libvips-033` a table of 1,024 straight lines over 0.01 to 4, the root and product outside of it
+> use: a list whose loop the compiler can turn into vectors | lanes allowed
+> use: one value at a time, and none needs the last one | a list, one at a time
+N Largest errors: about half a percent for the root from the bits, about 2% for the table.
+N The time to make the table is not measured.
+N The root from the bits gives nonsense for zero, negative and infinite numbers.
+X power-to-the-quarter | if the power is 1/4
+X power-curve-on-floats | if the power is any other constant
+> use: each value needs the last one | a chain, each angle
+X cube-root-of-array | for the cube root
+== power-to-the-quarter
+M power-with-a-half-exponent
+P Raise every 32-bit float of a list to the power 1/4.
+S within rounding, for numbers that are not negative
+0 the general power function
+5 `dolphin-048` the square root of the square root; the compiler makes vectors of the loop
+6 `dolphin-048` the same, but the loop stays with one value at a time
+> size: lists of about a thousand numbers | ^exponent 0.25
+N Look into the machine code whether the loop became vectors; that is a large part of the gain.
+X power-with-a-half-exponent | if the power is 1.5
+X power-curve-on-floats | if the power is any other constant
+
+== prediction-of-a-length-known-late
+P Subtract from each sample a prediction made of the 1 to 32 samples before it; the number of coefficients is known only when the block is read.
+S same
+0 one loop over the samples and an inner loop over the coefficients
+1 `cmsisdsp-006` a switch over the length in front, with a loop of its own for each length from 1 to 12
+3 `cmsisdsp-006` the length is rounded up to 4, 8, 12, 16 or 32 with zeros as coefficients, and there is a loop for each of these
+4 `cmsisdsp-008` four coefficients at a time in the outer loop, all samples in the inner one
+> size: 1 to 12 coefficients | ^residual, blocks of (4096|64), lengths 1 to
+> size: 32 coefficients | ^residual, blocks of 4096, length 32$
+U ^restoring, | the way back, on the page restoring-from-a-prediction
+N A table of functions (`dolphin-089`) in place of the switch calls the same loops and took the same time.
+N The rounded length covers at most 32 coefficients. The first samples of a block have too few samples in front of them, so they go through the simple loop.
+X restoring-from-a-prediction | if the samples are to be made from the differences
+
+== restoring-from-a-prediction
+M prediction-of-a-length-known-late
+P Make samples from stored differences: each sample is the difference plus a prediction from the 1 to 32 samples before it, so none can be made before the last one is known.
+S same
+A front | if there are no 32 readable places in front of the block
+0 an inner loop over the coefficients
+1 `cmsisdsp-006` a loop of its own for each length from 1 to 12, unrolled by the compiler
+3 {front} `cmsisdsp-006` the length is rounded up to 4, 8, 12, 16 or 32 with zeros as coefficients
+> size: 1 to 12 coefficients | ^restoring, blocks of (4096|64), lengths 1 to
+> size: 32 coefficients | ^restoring, blocks of 4096, length 32$
+U ^residual, | the way there, on the page prediction-of-a-length-known-late
+N A table of functions (`dolphin-089`) in place of the switch calls the same loops and took the same time.
+N With few coefficients the simple loop wins. Probably the unrolled loops lose there because they read several samples with one wide load, and the newest of them was only just stored as a single number, so the load must wait. A loop that keeps the last samples in registers was not measured.
+X prediction-of-a-length-known-late | if the differences are to be made from the samples
+
+== prediction-weighted-by-nearby-errors
+P Mix four guesses for each sample with weights that come from the errors of these guesses at five neighbours.
+S same
+0 five error records are read and added for each sample; the weights and the mean need five divisions
+1 `mgba-157` `jpegturbo-041` the same sums, but reciprocals from two tables replace the divisions
+2 `highway-048` the divisions are done in 32-bit floats
+3 `ffmpeg-030` each error is also added to one record of the line above, so only three records are read
+4 `ffmpeg-030` each error is added to the sums of all samples that will need it, so one record is read
+5 `ffmpeg-030` `mgba-157` one record as in version D, with the tables
+6 `ffmpeg-030` `mgba-157` the same, with the four errors side by side in a vector register
+7 `ffmpeg-030` `mgba-157` the sums for all later samples, with the tables
+> shape: four guesses with errors at five neighbours | : ns per sample$
+N The tables and the float divisions give the same results only while the sum of the products is below 2^20 and the sum of the weights below 128. Test your own range, all pairs if possible.
+N Why the sums for all later samples lose where the compiler may use AVX-512 is not known; measure both on your processor.
+X divide-by-one-run-time-number | if all divisions have the same divisor
+
+== prefixes-of-a-key
+P Find all stored prefixes with which a key begins, the shortest first.
+S same
+0 the key is compared with each prefix, and the prefixes are sorted by length
+1 `nginx-008` a tree with one node for each letter, and a hash table from letter to child in each node
+2 `nginx-008` the same tree with the letters of all children in one array, searched one by one
+3 `envoy-013` `nginx-008` the tree in one array, and a chain of nodes with one child is stored as one piece of text
+4 a lookup in one hash table for each length that occurs
+5 the prefixes are sorted, each with a link to the longest other prefix it begins with: one binary search, then along the links
+> hits: some keys begin with a stored prefix, others with a letter that no prefix begins with | , (9 of 10 keys with a prefix|1 of 10)$
+> hits: every key already begins with a letter that no prefix begins with | , no key$
+N The time to build the tree is not measured. The joined chains are the hardest to change, so they suit a list that seldom changes.
+N Keys that share many letters with a prefix and then differ were not measured apart.
+N The children of a node are searched one by one. If strangers choose the prefixes, a node can have up to 256.
+X names-that-begin-with-wanted-prefixes | if the names are sorted and the prefixes are searched in them
+X code-under-any-of-several-prefixes | if the prefixes are bits
+N Where no key begins like a prefix, the two trees with one node for each letter took the same time within the difference between two runs, and the joined chains only a little more; a mixed load is better served by the chains.
+
+== premultiply-by-alpha
+P Multiply the three colours of 8-bit pixels by their alpha and divide by 255, rounded.
+S same
+0 through 32-bit floats and back
+2 `libvips-050` t = colour * alpha + 128, then (t + (t >> 8)) >> 8, all in 16 bits
+3 `dolphin-248` colour * alpha + 127, times a constant, shifted right by 23, in 32 bits
+4 {approximate} `ares-141` colour and alpha become fractions of 16 bits, and the high half of their product is rounded to 8 bits
+> size: any | ^RGBA,
+N The fractions of 16 bits can be off by one step; the other versions are equal for all pairs of colour and alpha.
+N The loop leaves vectors to the compiler, which chooses other instructions in each build; that is why the two builds have different winners.
+X one-colour-through-a-mask | if one colour is blended through a mask
+X layer-over-a-picture | if the pixels are blended over others at once
+X dim-packed-pixels | if all pixels are multiplied by the same factor
+
+== presence-runs-of-a-column
+P Write which rows of a column have a value, as runs of present or missing rows.
+S same
+0 a bitmap of all rows is made, then its runs are read word by word
+1 `highway-003` if the first 128 rows are alike, the rest is tested in blocks and the test ends early; otherwise the bitmap
+2 `duckdb-110` the present rows of the whole column are counted first; the bitmap is made only if some, but not all, are present
+3 `croaring-050` the bitmap is made; the borders of the runs are found by comparing each word with itself shifted by one
+4 no bitmap: from one border to the next, row by row
+> hits: all rows are present, or all are missing | , all (present|missing)$
+> hits: about half of the rows are present, in no order | , half present$
+> hits: about one row in a hundred is missing, or only the last one | , (1% missing|present, last one missing)$
+N If nothing is known about the columns, the count in front of the borders of the bitmap would join the best of both; this pair was not measured.
+N Why the walk without a bitmap is several times slower where the compiler may use AVX-512 is not known.
+X flags-stored-as-runs-to-a-bitmap | for the way back
+
+== prime-among-random-numbers
+P Say whether a random odd number of 256 to 1,024 bits is prime, with small divisors first and 8 rounds of the Miller-Rabin test behind them.
+S same
+0 2,048 small primes are tried by division, then all 8 rounds are always done
+1 `curl-014` 2,048 small primes; the test ends at the first round that fails
+2 `boringssl-005` `curl-014` the same with 512 small primes
+3 `boringssl-005` `curl-014` with 128 small primes
+4 `boringssl-005` `curl-014` with 32 small primes
+5 `boringssl-005` `curl-014` with 8 small primes
+6 `curl-014` no small primes; the test ends at the first round that fails
+7 `curl-014` `jpegturbo-041` 2,048 small primes, tried 8 at a time with scaled reciprocals in place of divisions
+8 `boringssl-005` `curl-014` `jpegturbo-041` 512 small primes, 8 at a time with reciprocals
+9 `boringssl-005` `curl-014` `jpegturbo-041` 128 small primes, 8 at a time with reciprocals
+10 `boringssl-005` `curl-014` `jpegturbo-041` 32 small primes, 8 at a time with reciprocals
+11 `boringssl-005` `curl-014` `jpegturbo-041` 8 small primes, 8 at a time with reciprocals
+12 `boringssl-005` 128 small primes by division, then all 8 rounds
+> size: numbers of 256 or 512 bits | ^(256|512) bits$
+> size: numbers of about 1,024 bits | ^1024 bits$
+N The best number of small primes grows with the cost of a round. Find it by timing your own test.
+N The measured rounds use fixed bases. That is enough for random numbers of your own; for numbers from strangers draw the bases at random and do more rounds.
+N The early end shows only how soon a rejected number failed; a number that is kept passes every round. But if the kept number is to stay secret, the measured rounds are not safe: they read a table at places taken from the number and have branches that depend on it. Use powers that take the same steps for every number.
+N The measured numbers have their highest bit set; the start values of the rounds rely on it.
+
+== print-wide-integers
+P Write whole numbers of 128 or 256 bits in decimal.
+S same
+0 one wide division by ten for each digit
+1 `abseil-059` `duckdb-104` the number is an array of 32-bit words, divided by 10^9 each time; words that became zero are left out, and nine digits are written two at a time
+2 `duckdb-104` only for 128 bits: 18 digits at a time with the wide division of the compiler
+3 `abseil-059` `duckdb-104` 18 digits at a time; the quotient comes from multiplications with a fixed reciprocal and a correction
+> size: 128 or 256 bits; hits: small and large values | -bit type,
+N The version with nine digits is the simplest one for any number of words.
+X long-number-in-decimal-text | if the numbers have thousands of digits
+X digits-of-a-16-digit-number | if the numbers fit into 64 bits
+
+== private-buffers-added-together
+P Several threads add numbers into the same array, at places in no order.
+S within rounding for floats; whole numbers give the same sums
+0 one array of atomic numbers
+1 {memory} `duckdb-137` each thread adds into an array of its own; the caller clears them all before and adds them up after, one place at a time
+2 {memory} `duckdb-137` the same, but the caller adds up blocks of 512 places, one array after the other
+3 {memory} `duckdb-137` `meshopt-011` the caller adds up in blocks and clears each block while it reads it
+4 {memory} `duckdb-137` each thread clears its own array; the threads share the places and add up one place at a time
+5 {memory} `duckdb-137` the same in blocks of 512 places
+6 {memory} `duckdb-137` `meshopt-011` the threads add up in blocks and clear each block while they read it
+> threads: 4 with a common cache; size: up to about 30,000 places | ^4 threads, (1000|30000) places,
+> threads: 8 on two groups of processors with a cache each; size: about 1,000 places, or 30,000 places with about 8 additions for each | ^8 threads, (1000 places,|30000 places, 8 per)
+> size: a million places with 1 to 8 additions for each, or 30,000 with 8 threads and about one addition for each | ^((4|8) threads, 1000000 places,|8 threads, 30000 places, 1 per)
+N Private arrays pay when each place gets many additions; count additions, threads and places before you choose.
+N Clearing while reading needs arrays that are zero at the start, and leaves them dirty if a call stops half way.
+N The threads were already waiting; starting them is not part of the time.
+X count-dense-keys-in-threads | if the additions are counts of keys
+X counters-of-each-worker-in-a-table | if each thread has only a few counters
+N With a million places and 8 additions for each, private arrays in blocks and the atomic numbers changed places between two runs; the private arrays then only cost memory.
+N Measured with whole numbers. Most processors cannot add a float atomically in one instruction; version A then needs a loop that tries again, which was not measured.
+
+== probe-multi-column-keys
+P Look up the rows of a batch in a hash table whose keys have one or several columns; each key is there at most once.
+S same
+0 for each row: hash of all columns, then the slots one by one, and all columns are compared at every used slot
+1 `duckdb-007` 16 bits of the hash stand in the slot, and the row is read only if they fit
+2 `duckdb-007` the same, and the hashes of the batch are made column by column first
+3 `duckdb-007` `duckdb-009` the batch moves together: a list of rows whose hash bits fit is compared column by column, and the rest goes on to the next slot
+4 `duckdb-007` `duckdb-009` all pairs of rows with fitting hash bits are listed first, then one loop for each column drops the wrong ones
+5 `duckdb-007` `duckdb-116` hashes by column, and the slot of the row 12 places ahead is prefetched
+6 `duckdb-007` `highway-034` groups of 32 rows: all slots are prefetched, then the rows they name, then the lookups are finished
+> size: a table of about 2,000 rows | ^2000 rows,
+> size: a table of about 60,000 rows | ^60000 rows,
+N The hash was a simple one. If strangers choose the keys, take one with a secret start value.
+N The best distance for the prefetch depends on the processor and the memory; try a few values.
+X joins-in-a-row-with-filters | if several joins follow each other
+X insert-groups-in-batches | if keys that are not there are inserted
+> size: a table of millions of rows, larger than the caches | ^3000000 rows,
+N Lists of matches pay only if the table is larger than the caches and most keys are found; in the cache they were slower than one row at a time with the same hashes.
+N The groups also prefetch the rows, which are seldom read if few keys are found; then they were slower than the prefetch of the slots alone.
+
+== probe-then-update-wide-records
+P Compare the key at the front of a record in a table, then add to a sum that lies at the end of the same record.
+S same
+0 a loop finds the records of a batch, a second one adds; no prefetch
+1 while the key is compared, the last line of the record is prefetched
+2 `embree-034` the same with a prefetch for writing
+3 `duckdb-116` the line with the key is prefetched 12 rows ahead
+4 `duckdb-116` the key line 12 rows ahead, and the last line while the key is compared
+5 {layout} `haproxy-049` the sum lies right behind the key, in the same line
+6 {layout} `haproxy-049` `duckdb-116` the same, and the key line is prefetched 12 rows ahead
+7 {layout} `folly-080` the sums lie in an array of their own, prefetched while the key is compared
+> size: all records fit into the first cache | , 16 KB of records:
+> size: the records are much larger than the caches; shape: records of 128 bytes or more | ^records of (128|256|512) bytes, 256 MB
+U ^records of 64 bytes, 256 MB | the key and the sum share a line anyway, and two runs differ by more than the versions do
+N In the first cache every prefetch only costs time.
+N With records of one line and a large table, sums in an array of their own were the slowest version in every run: they add a second miss.
+X insert-groups-in-batches | if new keys are inserted
+N Every key was in the table, and about one in twenty stood one record further on. The measured loop never ends for a key that is missing; a real one must stop at an empty place.
+
+== product-of-complex-matrices
+P Multiply two square matrices of complex numbers in 64-bit floats.
+S within rounding
+A digits | if small imaginary parts must keep all their digits
+0 four products of real matrices
+1 {digits} `openblas-003` three real products; the sums of real and imaginary parts are made first, in matrices of their own
+2 {digits} `openblas-003` three real products; the sums are made while the blocks are packed, and each product is added to both results at once
+3 {layout} `volk-022` `liquiddsp-062` one product on pairs (real, imaginary): each row is multiplied by the real and by the imaginary part into two sums, which are joined after the loop
+> size: 8 to 16 rows | ^(8 x 8|16 x 16)$
+> size: 32 rows or more | ^(32 x 32|64 x 64|128 x 128|384 x 384)$
+N Three products find the imaginary part as a difference of larger numbers. If it is much smaller than the real part, it loses digits.
+N The time to change between pairs and two matrices is not measured: with stored pairs the product on pairs needs no change, with two matrices the others need none.
+X multiply-large-matrices | if the numbers are real
+X complex-array-multiply | if arrays are multiplied number by number
+N With infinity, or with numbers close to the largest float, three products can give NaN or infinity where four give a number.
+
+== product-of-half-byte-codes
+P Multiply one vector with many stored vectors of 4-bit numbers, two in each byte, and add up the products.
+S same
+0 each stored vector is unpacked into a new array, then products are added in 32 bits
+1 it is unpacked into an array on the stack
+2 `highway-073` the same, but the products are added in lanes of 16 bits, which are widened before they can overflow
+3 `faiss-068` 32 numbers at a time are unpacked, multiplied and added
+4 `lucene-091` the stored bytes stay packed; the loop takes the upper and the lower half of each byte and multiplies them with two halves of the query
+5 `lucene-091` `highway-073` the same with sums in lanes of 16 bits
+6 {avx2} `lucene-091` `highway-073` the same with the instruction that multiplies bytes and adds neighbouring products
+7 {layout} `faiss-104` both vectors are stored as 4 bit planes; 16 times AND and a count of bits
+8 {layout} `faiss-104` `faiss-103` the same planes, but the bits are counted in the bytes of a vector
+> size: vectors of 64 to 1,024 numbers | ^\d+ vectors of \d+ numbers with 4 bits
+N The packed forms need the numbers stored so that the upper halves of the bytes belong to the first half of the vector.
+N Compiled for plain x86-64 there is no such multiplication for bytes; there the version for AVX2 ran the code of the version with 16-bit lanes.
+N Lanes of 16 bits hold 291 products of 4-bit numbers, or 145 pairs of them.
+X product-with-one-bit-vectors | if the stored numbers have one bit
+N The measured vector loops need whole vectors: a multiple of 64 numbers for the version for AVX2, of 32 for the others. Fill up with zeros or treat the rest alone.
+
+== product-with-one-bit-vectors
+M product-of-half-byte-codes
+P Multiply a query of 4-bit numbers with many stored vectors that have one bit for each number.
+S same
+9 {memory} each stored bit has a byte of its own; products are added in 32 bits
+10 {memory} `highway-073` the same with sums in lanes of 16 bits
+11 `faiss-104` the query is cut into 4 bit planes; for each plane AND with the stored bits, and the set bits are counted
+12 `faiss-104` `faiss-103` the same, but the bits are counted in the bytes of a vector
+> size: vectors of 64 bits | stored vectors of 64 bits,
+> size: vectors of 256 bits or more | stored vectors of (256|1024) bits,
+N A byte for each bit takes 8 times the memory.
+X product-of-half-byte-codes | if the stored numbers have 4 bits
+X ones-in-a-bitmap | if only the set bits are counted
+
+#SKIP pool-measured-fresh-or-aged a comparison of measuring methods: a fresh pool and an aged one give different times for the same program on purpose, and fewer sizes only make a suite shorter
+N The bits stand in whole words of 64; fill the last one up with zeros.

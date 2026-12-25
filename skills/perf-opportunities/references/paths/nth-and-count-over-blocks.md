@@ -19,5 +19,6 @@ Problem: Find the n-th item when the items lie in many blocks that each have the
 
 - See the path `number-of-items-in-many-blocks` if only the number of items is wanted.
 - See the path `every-item-of-many-blocks` if a loop goes over all items.
+- See the path `rank-in-an-ordered-set` if the items are kept in order and a key is given or wanted.
 - The tables of C and D must be corrected when a block changes its length. In C that touches every later entry, in D only one sum.
 - Check that n is smaller than the number of items.

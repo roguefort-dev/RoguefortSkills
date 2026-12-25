@@ -1,0 +1,14 @@
+{"versions":["start: order of arrival","melonds-135","cycles-091, 1,024","cycles-091, 8,192","embree-081 a bucket for each program","general sort by program","start: neighbours take different cells","mesa-170","ffx-034 cells ordered by program (adaptation)"],"cases":{
+"model, neighbours alike":{"unit":"units per item for programs","base":{"0":1.941,"1":1.184,"2":1.621,"3":1.333,"4":1.182},"native":{"0":1.941,"1":1.184,"2":1.621,"3":1.333,"4":1.182}},
+"model, neighbours alike (units per item for memory)":{"unit":"units per item for memory","base":{"0":5,"1":8.096,"2":5,"3":5,"4":5.328},"native":{"0":5,"1":8.096,"2":5,"3":5,"4":5.328}},
+"model, neighbours alike (units per item in all)":{"unit":"units per item in all","base":{"0":6.941,"1":9.28,"2":6.621,"3":6.333,"4":6.511},"native":{"0":6.941,"1":9.28,"2":6.621,"3":6.333,"4":6.511}},
+"measured, neighbours alike, making the order: ns per item":{"unit":"ns","base":{"1":1.068,"2":1.099,"3":1.08,"4":0.9293,"5":10.09},"native":{"1":1.08,"2":1.088,"3":1.075,"4":0.8937,"5":10.22}},
+"measured, neighbours alike, order and run: ns per item":{"unit":"ns","base":{"0":13.83,"1":14.58,"2":14.72,"3":14.52,"4":14.62},"native":{"0":13.54,"1":14.35,"2":14.48,"3":14.31,"4":14.34}},
+"model, neighbours not alike":{"unit":"units per item for programs","base":{"0":19.98,"1":1.209,"2":3.398,"3":1.513,"4":1.208},"native":{"0":19.98,"1":1.209,"2":3.398,"3":1.513,"4":1.208}},
+"model, neighbours not alike (units per item for memory)":{"unit":"units per item for memory","base":{"0":5,"1":77.22,"2":5,"3":5,"4":7.959},"native":{"0":5,"1":77.22,"2":5,"3":5,"4":7.959}},
+"model, neighbours not alike (units per item in all)":{"unit":"units per item in all","base":{"0":24.98,"1":78.43,"2":8.398,"3":6.513,"4":9.167},"native":{"0":24.98,"1":78.43,"2":8.398,"3":6.513,"4":9.167}},
+"measured, neighbours not alike, making the order: ns per item":{"unit":"ns","base":{"1":0.8382,"2":0.8652,"3":0.8387,"4":0.8413,"5":2.933},"native":{"1":0.8675,"2":0.8947,"3":0.8769,"4":0.8176,"5":2.776}},
+"measured, neighbours not alike, order and run: ns per item":{"unit":"ns","base":{"0":17.12,"1":14.95,"2":14.71,"3":14.42,"4":14.98},"native":{"0":16.64,"1":14.82,"2":14.45,"3":14.26,"4":14.59}},
+"model, grid of cells and repetitions":{"unit":"units per item for programs","base":{"6":5.137,"7":1,"8":1},"native":{"6":5.137,"7":1,"8":1}},
+"model, grid of cells and repetitions (units per item for memory (only the cells' data))":{"unit":"units per item for memory (only the cells' data)","base":{"6":0.0781,"7":0.0781,"8":0.0781},"native":{"6":0.0781,"7":0.0781,"8":0.0781}}
+}}

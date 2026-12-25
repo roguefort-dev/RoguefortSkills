@@ -1,0 +1,20 @@
+{"versions":["whole list, oldest first","ppsspp-022 count of held entries, leave at once","memcached-060 at most 50 entries","memcached-061 held entries out of the list"],"cases":{
+"limit 100, 0% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":0,"1":0,"2":0,"3":0},"native":{"0":0,"1":0,"2":0,"3":0}},
+"limit 100, 0% held, entries come and go, ns per step":{"unit":"ns","base":{"0":8.625,"1":8.841,"2":8.818,"3":7.919},"native":{"0":8.563,"1":10.26,"2":8.531,"3":7.531}},
+"limit 100, 50% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":0,"1":0,"2":0,"3":0},"native":{"0":0,"1":0,"2":0,"3":0}},
+"limit 100, 50% held, entries come and go, ns per step":{"unit":"ns","base":{"0":34.77,"1":34.86,"2":35.04,"3":7.773},"native":{"0":33.83,"1":33.86,"2":34.01,"3":7.737}},
+"limit 100, 95% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":0,"1":0,"2":55,"3":0},"native":{"0":0,"1":0,"2":55,"3":0}},
+"limit 100, 95% held, entries come and go, ns per step":{"unit":"ns","base":{"0":113,"1":112.5,"2":69.33,"3":7.622},"native":{"0":110.4,"1":110.6,"2":67.92,"3":7.693}},
+"limit 100, 110% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":10,"1":10,"2":88,"3":10},"native":{"0":10,"1":10,"2":88,"3":10}},
+"limit 100, 110% held, entries come and go, ns per step":{"unit":"ns","base":{"0":131.7,"1":132,"2":67.57,"3":7.55},"native":{"0":130.8,"1":131.5,"2":67.37,"3":7.555}},
+"limit 100, 110% held, only purges, all held, ns per step":{"unit":"ns","base":{"0":120.7,"1":1.85,"2":53.63,"3":2.03},"native":{"0":120.6,"1":1.85,"2":53.31,"3":2.032}},
+"limit 10000, 0% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":0,"1":0,"2":0,"3":0},"native":{"0":0,"1":0,"2":0,"3":0}},
+"limit 10000, 0% held, entries come and go, ns per step":{"unit":"ns","base":{"0":8.813,"1":8.988,"2":8.904,"3":7.807},"native":{"0":8.641,"1":8.802,"2":8.708,"3":7.766}},
+"limit 10000, 50% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":0,"1":0,"2":7000,"3":0},"native":{"0":0,"1":0,"2":7000,"3":0}},
+"limit 10000, 50% held, entries come and go, ns per step":{"unit":"ns","base":{"0":3452,"1":3434,"2":62.8,"3":9.304},"native":{"0":3341,"1":3351,"2":60.21,"3":8.668}},
+"limit 10000, 95% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":0,"1":0,"2":11500,"3":0},"native":{"0":0,"1":0,"2":11500,"3":0}},
+"limit 10000, 95% held, entries come and go, ns per step":{"unit":"ns","base":{"0":18870,"1":19120,"2":60.02,"3":8.81},"native":{"0":18910,"1":19040,"2":60.27,"3":8.88}},
+"limit 10000, 110% held, entries come and go, entries over the limit":{"unit":"entries","base":{"0":1000,"1":1000,"2":13000,"3":1000},"native":{"0":1000,"1":1000,"2":13000,"3":1000}},
+"limit 10000, 110% held, entries come and go, ns per step":{"unit":"ns","base":{"0":22780,"1":22750,"2":60.45,"3":8.954},"native":{"0":22780,"1":22740,"2":61.17,"3":9.229}},
+"limit 10000, 110% held, only purges, all held, ns per step":{"unit":"ns","base":{"0":22600,"1":1.817,"2":52.42,"3":1.993},"native":{"0":22600,"1":1.817,"2":52.46,"3":1.996}}
+}}

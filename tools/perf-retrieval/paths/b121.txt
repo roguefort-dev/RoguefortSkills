@@ -13,7 +13,7 @@ X branches-of-work-in-idle-lanes | if one item splits into several equal branche
 N Nothing was timed: a model counts units of work. Assumed for a group of 32 lanes: search 40, surface 30, the long program 200, light test 40, a launch 300, and 0.5 to list a waiting item. With very cheap work the launches and lists cost more than they save.
 N The pool of the light tests has twice the size of the other one.
 N B has the long work in a list of its own, too. In the case with free places that are filled, C has it as well.
-
+X programs-in-groups-of-lanes | if each item needs a single program
 == branches-of-work-in-idle-lanes
 M paths-through-stages-in-lane-groups
 P Some lanes hold an item with several equal branches of work, other lanes are idle; run all branches.
@@ -124,7 +124,7 @@ S within rounding of the step to a whole number for the version marked as approx
 N D takes as many rounds as the step has periods, and never ends for an infinite phase or one so large that a subtraction no longer changes it. E needs phases below about two billion periods. Test for infinity and "not a number" before both.
 N In F the step is rounded, so the phase drifts slowly; round the step once and keep it, or use 64 bits, if it runs for hours.
 A short-steps | if a step can be very many periods long
-
+X remainders-of-four-floats | if the values are not steps of a phase and can be many periods away
 == phases-joined-into-a-continuous-line
 P Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before.
 S within rounding; F keeps only 32 bits for a turn

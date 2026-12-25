@@ -1,0 +1,11 @@
+{"versions":["start: anywhere in the list","bevy-153 from the tile of the block","anywhere, 16 places fetched ahead","bevy-153 tiles of copied records","bevy-153 tiles of numbers only"],"cases":{
+"1000 records of 32 bytes: scatter of the whole picture":{"unit":"%","base":{"0":0.05,"1":0.2019},"native":{"0":0.05,"1":0.2019}},
+"1000 records of 32 bytes: scatter of 16 x 16 pixels":{"unit":"%","base":{"0":0.7273,"1":1.044},"native":{"0":0.7273,"1":1.044}},
+"1000 records of 32 bytes":{"unit":"ns","base":{"0":1.365,"2":1.974,"3":1.616,"4":1.575},"native":{"0":1.343,"2":1.764,"3":1.497,"4":1.413}},
+"100000 records of 32 bytes: scatter of the whole picture":{"unit":"%","base":{"0":0.04679,"1":0.1357},"native":{"0":0.04679,"1":0.1357}},
+"100000 records of 32 bytes: scatter of 16 x 16 pixels":{"unit":"%","base":{"0":0.6906,"1":0.9534},"native":{"0":0.6906,"1":0.9534}},
+"100000 records of 32 bytes":{"unit":"ns","base":{"0":2.093,"2":2.264,"3":1.815,"4":2.575},"native":{"0":1.607,"2":2.172,"3":1.53,"4":1.932}},
+"4000000 records of 32 bytes: scatter of the whole picture":{"unit":"%","base":{"0":0.04117,"1":0.1405},"native":{"0":0.04117,"1":0.1405}},
+"4000000 records of 32 bytes: scatter of 16 x 16 pixels":{"unit":"%","base":{"0":0.6876,"1":0.99},"native":{"0":0.6876,"1":0.99}},
+"4000000 records of 32 bytes":{"unit":"ns","base":{"0":14.03,"2":9.036,"3":2.778,"4":6.98},"native":{"0":7.883,"2":9.01,"3":2.176,"4":4.962}}
+}}

@@ -21,6 +21,7 @@ Problem: Find the pairs of numbers that occur in two or more rows, unless the wo
 ## Notes
 
 - See the path `pairs-shared-by-rows-of-signs` if the numbers have signs and each pair is to be added only once.
+- See the path `renamed-files-paired` to find for each file the one that is most alike.
 - Both numbers of a pair must fit into one word. The numbers of a row must stand in rising order, each of them once, or one pair is counted as two.
 - Above the limit all versions but the first do the same work: choose among them by the other cases.
 - The numbers were counted in an array with a place for each possible number. Large numbers with gaps need a hash table there, which was not measured.

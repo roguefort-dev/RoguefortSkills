@@ -1,0 +1,573 @@
+== results-stored-in-a-full-cache
+P A cache on disk has reached its limit; decide which files go when a new result is stored.
+S within the choice of the files that go: only A and F always delete the one that was unused for the longest time
+A one-process | if several processes write to the cache
+0 for each new file the ages of all files are read, and the oldest one is deleted
+1 `lmdb-013` the ages of all files are read, and the oldest tenth is deleted at once
+2 `lmdb-013` the same with an eighth
+3 `duckstation-202` all ages are read and sorted; files that were not used for a long time go, then the oldest until the cache is filled to 95%
+4 `memcached-060` five files are picked at random, their ages are read, and the oldest of the five is deleted
+5 {one-process} `nats-073` the program keeps the order of use in memory, reads no ages, and deletes the oldest before it stores the new one
+> size: any | assumed time$ | @ms of the model
+N Nothing was timed: a model counted this, with 20 us to read an age, 60 us to delete a file and 20 ms to compute a result that is not in the cache.
+N The model counts for 1,000 and 20,000 files, with a few favourites that stay or that change. B to E miss a few more requests than A.
+N E needs a way to pick a file at random without reading the whole folder, for instance a list of names or folders by the first letters of a hash.
+N F must read the order from the ages once at the start, or write it down.
+
+== results-that-finish-out-of-order
+P Results of parallel work arrive in any order, each with its number, and must leave in the order of the numbers.
+S same
+A known-bound | if nobody knows how far ahead of its turn a result can come
+0 early results wait in a list that is sorted again at each arrival
+1 each early result is inserted into a sorted list
+2 all results go through a heap
+3 a heap for the early ones only; the result that is due goes past it
+4 early results wait in a hash map with the number as key
+5 {known-bound} `onetbb-064` a ring with a flag in each place; a result waits at its number modulo the length of the ring
+6 `onetbb-064` the same ring, which doubles its length when a number does not fit
+7 {known-bound} `dav1d-076` all results go to a ring, and one bit for each number says that it has arrived; the finished ones are found with a scan for the first zero bit
+> size: any | : ns per result$
+N One thread was measured, without locks: only the bookkeeping. Several threads need a lock or atomic operations around it.
+N The ring must be at least as long as the largest distance between a result and the one that is due. Test it: a number that lies further ahead overwrites another result.
+N The ring of G grows as far as the numbers jump ahead, so limit it if the numbers come from outside.
+N Each number must come exactly once. If a result can fail, send an empty one, or everything behind it waits for ever.
+
+== results-with-few-missing-values
+P Compute a column in which some results are missing, and a bitmap that says which ones are there.
+S same
+0 a bit is set or cleared for each row
+1 `mgba-153` all bits are set before the loop; the loop only clears the bit of a missing row
+2 `duckdb-061` there is no bitmap until the first row is missing; then one is made with all bits set
+3 `ffmpeg-260` the bits of 64 rows are collected in a register and stored as one word
+4 `polars-071` one loop computes the values of all rows, a second loop computes the bits
+> use: a costly function such as a division; rate: none to half of the results are missing | ^division, \d+ rows, (0|0\.1|10|50)% missing
+> use: a costly function such as a division; rate: all results are missing | ^division, \d+ rows, 100% missing
+> use: a cheap function such as a sum; rate: at most 1 in 1,000 results is missing | ^sum that may overflow, \d+ rows, (0|0\.1)% missing
+> use: a cheap function such as a sum; rate: 1 in 10 results or more is missing | ^sum that may overflow, \d+ rows, (10|50|100)% missing
+N C counts as the same result if no bitmap means that all rows are there. Readers of the column can then leave out their own tests; that was not timed.
+N E runs the function on every row. Give it a harmless input where the real one is not allowed, such as 1 in place of a divisor of 0.
+N In D the value of a missing row must be chosen without a branch. The compiler may turn the choice into a branch; look at the machine code if the missing rows lie at random.
+N The last word of the bitmap has bits behind the last row; clear them if readers count bits.
+
+== rewrite-a-list-until-nothing-changes
+P Apply simplifications to a list of instructions until none of them applies any more.
+S within what the rules allow: the lists are equal if the rules lead to the same end in any order
+A one-pass-enough | if a change can make an earlier instruction simplifiable
+0 after each change the scan starts again at the first instruction
+1 `ispc-003` the scan goes on after a change; passes are repeated until one of them changes nothing
+2 `ispc-003` the same, but each pass runs from the last instruction to the first
+3 `ffmpeg-022` one pass with a worklist: after a change the instruction before it is looked at again
+4 {one-pass-enough} `ispc-003` one single pass; each instruction is simplified until nothing applies to it
+> rate: few or many changes that do not touch other instructions | % change: ns per instruction$
+> shape: a change often makes the instruction before it simplifiable | chains towards the front: ns per instruction$
+N D must put every instruction on the list that a change can affect. Here that is only the one before; with uses far away it needs a list of users.
+N Rules that undo each other never end in any version. Limit the number of rounds.
+N The time holds a copy of the list, which is the same for all.
+
+== rewrite-a-sequence-with-few-changes
+P Go through a sequence of records and replace those that pass a filter by none, one or several others.
+S same
+A owned | if the input is still needed afterwards
+0 each record is tested and appended to a second list, which tests its room each time
+1 `meshopt-086` room for the largest possible output is made first; the records are written without a test
+2 `curl-088` the loop looks for the next record that passes and copies all records before it as one block
+3 `curl-088` `dolphin-163` the same, with the fields of the filter in local variables
+4 {owned} `embree-068` the output is written over the part of the input that has been read, record by record; a second list is used only once the output grows past the read position
+5 {owned} `embree-068` `curl-088` the same, but the records between two hits are moved as one block
+6 `embree-013` the whole input is tested first and copied as one block if nothing passes; else as D
+> rate: at most 1 in 100 records passes | ^(nothing passes|1 in 100[^;]*); \d+ records, ns per record$
+> rate: 1 in 5 records passes; size: sequences of about 30 records | ^1 in 5[^;]*; 30 records, ns per record$
+> rate: 1 in 5 records passes; size: 3,000 records or more | ^1 in 5[^;]*; (3000|200000) records, ns per record$
+> rate: nearly all records pass; shape: each one is replaced by one | ^9 of 10 pass, by one; \d+ records, ns per record$
+U part that all share$ | the copy of the input, which is part of all times
+N B needs a true upper bound for the output, here two records for each one. Without it the writes run past the end.
+N With E and F the input is lost if the work is stopped halfway.
+N Records of 20 bytes were measured, in sequences of 30 to 200,000.
+N Write the replacements as single values, one after the other. When they went through a small array and a loop or a block copy, most versions took much longer with nearly all records passing, and A was then faster than B in the build with AVX-512.
+N With 1 in 5 records passing and 30 records in a sequence, the time of the same version differed by up to twice between two runs. E was among the fastest in all of them.
+
+== rewrite-a-tree-of-expressions
+P Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again.
+S same
+A sole-owner | if others still hold the old tree
+0 every node is built anew
+1 `kafka-059` the children are rewritten into a new list; if all are the same objects as before, the old node is returned, and its facts are kept if those of the children are the same
+2 `pebble-003` `kafka-059` a call returns nothing if nothing changed below; only the nodes on the path to a change are copied
+3 {sole-owner} `datafusion-106` the tree is changed in place: each child stays in its slot, and facts are computed again only above a leaf whose facts changed
+4 `redis-038` the tree is searched for a node to change first; only if there is one, every node is built anew
+5 `redis-038` `kafka-059` the same search first, then as B
+> hits: the rule changes nothing | , no change$ | take it only if that is nearly always so, because with one change E costs as much as A; F costs the same here and far less then
+> hits: one leaf to a tenth of the leaves change | , (one leaf|a tenth of the leaves|a tenth, other columns)$
+N D is still correct for a shared tree, but it copies every node that has a second owner.
+N D loses the old tree. If a rule can fail halfway, or must be undone, keep the old one with C.
+N Trees with reference counts were measured, of 100 and 10,000 nodes.
+
+== rising-positions-in-a-list-of-intervals
+P Say for many positions, which mostly rise, whether an interval of a sorted list covers them.
+S same
+A yes-or-no | if the answer must say which interval it is
+0 the list is read from its beginning for each position
+1 `dolphin-210` a binary search over the whole list for each position
+2 a cursor moves forward; if no interval covers the position, it stays where it was
+3 `haproxy-003` the cursor moves past all intervals that end before the position, also if none covers it; if a position goes back, the cursor is set anew by a binary search
+4 `haproxy-003` `v8-036` the same, but a position that goes back is answered by a search in the part already passed, and the cursor stays
+5 `simdjson-012` the cursor as in D; if a position goes back, it starts again at the beginning
+6 `sqlite-015` the cursor moves a few steps, about the logarithm of the length; then the rest is searched by halves
+7 `croaring-003` `v8-036` the cursor moves in steps that double, then a binary search in the last step; positions that go back as in E
+8 {yes-or-no} `haproxy-013` `haproxy-003` intervals that touch are joined once; then the cursor of D runs over the shorter list
+9 {yes-or-no} `haproxy-013` `dolphin-210` intervals that touch are joined once; then a binary search for each position
+> size: a dozen intervals; order: rising, or a few positions go back | ^12 intervals, 4 (questions for each interval|for each, 1 in 20 goes back)( |:|$)
+> size: 1,000 intervals or more; order: rising, several positions for each interval | ^1,?0+,?0* intervals, 4 questions for each interval( |:|$)
+> size: 1,000 intervals or more; order: rising, but 1 position in 20 goes back | ^1[0,]+ intervals, 4 for each, 1 in 20 goes back( |:|$)
+> size: 1,000 intervals; order: rising, one position for 50 intervals | ^1,000 intervals, 1 question for 50 intervals
+> size: 100,000 intervals; order: rising, one position for 50 intervals | ^100,000 intervals, 1 question for 50 intervals
+> shape: most intervals touch the next one | 9 in 10 intervals touch( |:|$)(?!.*length)
+> order: all positions lie close together, behind many intervals | all questions in one gap
+N The list is sorted, and its intervals do not overlap.
+N Joining was not timed. It pays only if the list is used often and does not change in between.
+N With 100,000 intervals some versions were left out because they were far too slow: A everywhere but with one position for 50 intervals, C if all positions lie behind many intervals, F if positions go back.
+
+== rising-time-stamps-in-packed-blocks
+P Keep a long column of rising time stamps of 64 bits in little memory and read single ones or all of them.
+S same
+0 plain numbers of 64 bits
+1 `duckdb-070` blocks of 128 values: the first value, and the distance of each value from it in as few bits as the largest one needs
+2 `duckdb-070` blocks of 128 values: the differences between neighbours, less the smallest one, in as few bits as needed
+3 `duckdb-068` `duckdb-070` both sizes are computed for each block, and the smaller of B and C is written
+4 `tantivy-104` blocks of 128 values: a start, a step, and the distance of each value from that straight line in as few bits as needed
+5 `folly-157` the low bits of all values are packed; the high parts are single set bits in a long bitmap, with a position stored for every 128 values
+> use: the bytes count; shape: a steady step, with a small jitter or a pause now and then | ^stamps (steady|with jitter|with pauses), bytes | @bytes | E needs practically the same number of bytes, reads single values many times faster than C, and is also ahead in reading all values and in packing. Take E unless every byte counts
+> use: the bytes count; shape: distances at random | ^stamps at random, bytes | @bytes
+> use: reads at random places; shape: a steady step without jitter | ^stamps steady, reads at random places
+> use: reads at random places; shape: jitter, pauses or distances at random | ^stamps (with jitter|with pauses|at random), reads at random places
+> use: all values are read in order | , all in order
+U , encode | the time to pack, once for each value; the bytes and the reads decide
+N To read one value, C and D must add up to 127 differences; B and E compute it in one step.
+N The values must rise, or the widths come out wrong.
+N 8 million values were measured, which is 64 MB in the plain form.
+N Packed values were taken out one at a time, not with vectors. Vectors would make reading all values faster in B to E.
+
+== room-behind-the-slowest-reader
+P The sender of a ring waits until every reader has passed the place it wants to write.
+S same
+A chain | if the readers do not wait for each other
+0 for each item the sender reads the positions of all readers and takes the smallest
+1 `folly-114` the same with relaxed loads and one fence after them
+2 `aeron-066` the sender remembers the smallest position it has seen, and reads all positions again only when that limit is reached
+3 {chain} `disruptor-001` the readers follow each other, so the sender reads only the position of the last one, for each item
+4 {chain} `disruptor-001` `aeron-066` the position of the last reader is remembered as in C
+> use: quick readers that do not wait for each other | ^\d+ places, (1 reader|\d independent readers)( |:|$)(?!.*slow)
+> use: quick readers that follow each other; size: a ring of 8 or 64 places | ^(8|64) places, \d readers in a chain( |:|$)(?!.*slow)
+> use: quick readers that follow each other; size: a ring of 4,096 places | ^4096 places, \d readers in a chain( |:|$)(?!.*slow)
+> use: the last reader is much slower than the sender | the last one slow | the sender waits for the reader most of the time, so there is nothing to gain
+N On x86-64 A and B are the same instructions; B can only help on processors with weaker ordering.
+N The remembered limit is never larger than the real one, so it is safe. A new reader must start at a place that the sender has not yet passed.
+N Every thread had a core of its own; with 7 readers they lay on two groups of cores.
+
+== room-for-the-writer-of-a-pipe
+P One writer puts small pieces of bytes into a pipe and hands them over to one reader from time to time.
+S same
+0 the lock of the pipe is taken for each piece, although the rest of the block already belongs to the writer
+1 the lock is taken for the first piece after a hand-over and for each new block
+2 `aeron-065` the writer keeps the end and the rest of its block for itself; the lock is taken only for a new block and to hand over
+3 `dolphin-298` no lock: a ring of 64 KB with one position for the writer and one for the reader
+> threads: two, the reader is on another core | ^reader on another thread
+> threads: one, which also empties the pipe; rate: handed over after each piece | ^one thread, pieces of \d+ bytes, handed over after 1( |:|$)
+> threads: one, which also empties the pipe; rate: handed over after 16 pieces or more; size: up to 100 bytes for each | ^one thread, pieces of (8|100) bytes, handed over after (16|64)
+> threads: one, which also empties the pipe; rate: handed over after 16 pieces or more; size: about 1,500 bytes for each | ^one thread, pieces of 1500 bytes, handed over after (16|64)
+N B, C and D are only right for a single writer, D also only for a single reader.
+N D keeps each piece in one part, so a piece longer than half of the ring can wait for ever. A to C as measured take pieces up to the length of a block, here 4 KB; a longer one would be written past its end. Split long pieces first.
+N The waiting side spins and then yields its core. A reader that sleeps needs a signal, which costs more than all of this.
+N In all versions the writer waited at 64 KB of unread bytes.
+
+== room-found-by-cleaning-pages
+P No free block of memory is large enough; decide which pages to clean of dead objects before the program goes on.
+S same
+A may-grow | if the program must not take new pages from the system
+0 all pages are cleaned at the first miss
+1 pages are cleaned in the order of the list until one has room
+2 `kafka-138` the page with the fewest living words is cleaned first, until one has room
+3 `jemalloc-146` the page with the most living words is cleaned first
+4 {may-grow} `rocksdb-027` always 8 pages in the order of the list, even if an earlier one had room; if none has, a new page is taken
+5 {may-grow} `v8-045` `kafka-138` at most 8 pages, those with the fewest living words first, then a new page is taken
+> use: all of the work counts; shape: some pages are nearly empty | ^most pages nearly full, some nearly empty.*: work$ | @units
+> use: all of the work counts; shape: no page is nearly empty | ^(every page about half full|all pages nearly full).*: work$ | @units
+> use: the longest wait counts; shape: some pages are nearly empty | ^most pages nearly full, some nearly empty.*: longest wait$ | @units
+N Nothing was timed: a model counted this, with 1 unit to clean a page and 0.3 units for a new page. If a new page costs more in your system, E and F lose some of their lead.
+N C and F need the number of living words for each page. One in five of these numbers was old in the model.
+N The pages that are left must be cleaned later in the background, or the memory grows.
+> use: the longest wait counts; shape: every page is about half full | ^every page about half full.*: longest wait$ | @units
+> use: the longest wait counts; shape: all pages are nearly full | ^all pages nearly full.*: longest wait$ | @units
+N The requests took three tenths of the dead memory. If all pages are cleaned and none has room, A to D have to take a new page as well.
+
+== rotate-image-by-90-degrees
+P Turn an image by 90 degrees.
+S same
+0 line by line, with an inner loop over the bytes of each pixel
+1 `duckdb-102` line by line, each pixel copied as one unit of fixed size
+2 `libvips-043` `duckdb-102` in squares of 128 x 128 pixels
+3 `libvips-043` `duckdb-102` in squares of 32 x 32 pixels
+4 `fftw-029` each square of 32 x 32 is copied to a small buffer line by line and written from there
+5 `fftw-005` the longer side is halved again and again down to 32 pixels
+6 `cmsisdsp-039` 4 x 4 pixels are turned in four registers, line by line over the whole image
+7 `cmsisdsp-039` `libvips-043` the same inside squares of 32 x 32 pixels
+> shape: pixels of 4 bytes; size: up to 1,920 x 1,080, sides that are no large power of two | ^(203 x 161|1920 x 1080), 4 bytes
+> shape: pixels of 4 bytes; size: 4,096 x 4,096 | ^4096 x 4096, 4 bytes
+> shape: pixels of 1 or 3 bytes; size: 4,096 x 4,096 | ^4096 x 4096, [13] bytes
+> shape: pixels of 1 byte; size: 1,920 x 1,080 | ^1920 x 1080, 1 bytes
+> shape: pixels of 1 or 3 bytes; size: a small image, or 3 bytes at 1,920 x 1,080 | ^(203 x 161, [13]|1920 x 1080, 3) bytes
+N With sides of 4,096 pixels the lines of a column lie a power of two apart and push each other out of the cache; the buffer of E avoids that.
+N G and H work on pixels of 4 bytes. The rest of the width and height that does not fill 4 pixels is copied one by one.
+X bytes-of-numbers-in-streams | if the bytes of each number go to separate streams
+N For pixels of 1 byte at 1,920 x 1,080, compiled for plain x86-64, C and F are nearly equal.
+
+== rotation-factors-from-a-table
+P Read the cosine and sine of i/n of a turn from tables, as a Fourier transform does.
+S same
+A by-four | if n cannot be divided by 4
+A even | if n is odd
+0 two tables with all n cosines and all n sines
+5 {by-four} `pffft-005` one table with n sines and a quarter more; the cosine is read a quarter further on
+1 `opus-023` two tables for half a turn; for an index behind the middle a test reads n - i and changes the sign of the sine
+2 `opus-023` the same tables, with the index and the sign computed without a test
+3 {even} `opus-023` the same tables, read in order by two loops: up to the middle, and back
+4 {by-four} `opus-023` one table of sines for a quarter of a turn; index and sign of both values are computed
+> use: time counts | , (in order|steps of 7|any)( |:|$)
+> use: the bytes of the tables count | bytes of the tables | @bytes
+N B is as fast as A and needs five eighths of its bytes, so take it if you build the tables anew and n can be divided by 4.
+N C, D and E need about half the bytes of A. C and D have the same tables: C is better if the indices rise, D if they come at random.
+N The tables here were made from the same values. Tables from a call for each entry can differ in the last bit.
+N The rest of the work was one complex product for each factor. In a transform that does more, the differences are smaller.
+
+== rounds-of-a-table-cipher
+P Encrypt blocks with a cipher whose rounds replace bytes through a table and then mix the columns, such as AES.
+S same
+A aes | if the processor has no instruction for this cipher
+0 {varies-time} byte by byte: 16 loads from a table of 256 bytes, then doublings in the field for each byte
+1 {varies-time} `ffmpeg-109` `dolphin-307` the same loads, but the four bytes of a column are doubled together in one word
+2 {varies-time} `zstd-067` replacement and mixing are merged into four tables of 1 KB each
+3 {varies-time} `zstd-067` one such table of 1 KB, and rotations
+4 `ffmpeg-109` for each byte all 256 entries are read under a mask; the columns are mixed as words
+5 `highway-024` the replacement is computed with shuffles in tables of 16 entries that lie in registers
+6 {aes} `envoy-103` `h2o-073` the instruction of the processor for a round
+> use: many blocks one after the other | ^tables in the cache
+> use: one or a few blocks after other work | after other work
+N A to D read memory at places that depend on the key and the data, which others on the machine can learn through the cache. Use them for public data only.
+N The times after other work contain that work, a walk over 64 KB, so the real factors are larger than those shown there.
+N E and F need the byte shuffles and compares of SSSE3 and SSE4.1.
+N Each block waited for the one before. A mode in which the blocks do not depend on each other lets the instruction work on several blocks at once.
+N Compiled with AVX-512 allowed, the compiler may merge the table loads of B, C and D into gathers, which made them slower.
+X add-packed-pixels | if several small fields in one word are added, not mixed through tables
+N Making the round keys was not timed. The program makes them through the table; with a secret key that must be avoided as well.
+
+== route-request-path
+P Find the handler for a path in a list of patterns with fixed parts and named parts such as /user/:id.
+S within the limits in the notes: the order of the patterns, empty parts, and paths of more than 16 parts
+0 pattern and path are split at the slashes again for every pattern
+1 `nats-078` the patterns are split when they are added, the path once for each request; then every pattern is tested
+2 a tree with one level for each part; the children of a node are compared one after the other
+3 the same tree, but the next part is cut from the path only when the search needs it
+4 `nginx-010` the same levels, with a hash table for the fixed children of a node
+5 `envoy-013` a tree of characters in one array; chains without a fork are joined to one text, and ":" takes everything up to the next slash
+> size: any | patterns, (found|half unknown),
+N The trees return the pattern with the fixed part before the one with a name, at every level. A and B return the first one of the list. Both are the same only if the list is sorted that way.
+N A named part matches an empty text at the end of a path in A to E, but not in F.
+N B to E as measured take paths of at most 16 parts; longer ones are not found.
+N The hash table used a quick hash without a key. The names in it come from the program, so strangers cannot fill it.
+N Only the handler was looked up. The texts of the named parts were not handed out.
+
+== row-filter-with-mirrored-ends
+P Filter a row of numbers with a small symmetric kernel, where the neighbours beyond an end are mirrored.
+S same
+A whole-vectors | if the length of a row is not a multiple of the vector
+0 each value computes the mirrored index of all its neighbours
+1 {avx2} `dav1d-025` vectors inside, the first and the last vector value by value
+2 {avx2} `dav1d-025` vectors inside, only the three values at each end one by one; the last two vectors may overlap
+3 {whole-vectors avx2} `libjxl-069` the neighbours beyond an end are made from the last vector by a permutation
+4 {whole-vectors avx2} `snes9x-158` the row is copied to a buffer with the mirrored values at both ends
+5 {whole-vectors avx2} `snes9x-158` only the first and the last few values are copied to such a buffer
+> size: rows of 8 to 64 values | ^rows of (8|16|32|64)( |:|$)
+> size: rows of 256 values or more | ^rows of (256|2048)( |:|$)
+N Seven taps and vectors of 8 floats were measured. The kernel must reach less far than one vector.
+N The mirror repeats the value at the edge. If it does not in your code, the permutation and the copied values are others.
+N C goes value by value if the row has fewer than 14 values.
+N The sums were exact. With other weights the results are equal only if all versions add in the same order.
+X blur-both-ways | if a whole picture is filtered along rows and columns
+X differences-to-a-clamped-gradient | if each sample is compared with its left and upper neighbour
+N A was kept from being compiled to vectors, so its gains hold for a plain loop.
+N From 256 values on D is a little faster than C in nearly all runs, so it is a fair choice if the length of a row is a multiple of the vector.
+
+== row-made-longer-with-mirrored-weights
+P Make a row 2, 4 or 8 times longer; each output is a sum over 5 inputs, and the weights of the phases are mirrored.
+S within rounding: only F adds the products of half of the outputs in the opposite order; B to E give the same bits as A
+0 the table holds half of the phases; every product computes a mirrored index
+1 `ffmpeg-071` all phases are written out; the weights of one tap for all phases lie side by side, so that one input is multiplied by a whole vector
+2 {avx2} `ffmpeg-071` the same loop, compiled for AVX2
+4 {avx2} `ffmpeg-071` all phases are written out, the five weights of one phase side by side
+5 {avx2} `ffmpeg-071` the weights as in D; eight inputs are computed at once for each phase
+6 {avx2} `opus-023` the table stays halved; two mirrored phases are computed at once, one of them with the inputs read backwards
+> size: any | , rows of \d+(, 16 MB)?( |:|$)
+N Compiled with AVX-512 allowed, B and C should be the same code, and still one of them was up to a quarter slower. Smaller differences than that between B, C, D and F say nothing.
+N If the weights change for each row, writing them out costs little from about 256 inputs on, but it can cost much for a row of a dozen.
+
+== row-moved-by-an-offset
+P Move a row of floats by an offset with linear interpolation; places outside the row take the value at its end.
+S within rounding; for a whole offset, an infinite value or NaN no longer reaches its neighbour if the interpolation is left out
+0 place, whole part, fraction and both limits are computed for each output
+1 whole part and fraction are computed once for the row; both limits are tested for each output
+2 `ffmpeg-284` as A, but for a whole offset one value is read and nothing is interpolated
+3 `ppsspp-086` as A, but for a whole offset the row is copied as one block, and the ends are filled
+4 `dav1d-025` the row is split in three: the limits are tested only at the ends, not in the middle
+5 `dav1d-025` `ppsspp-086` as E, and one block copy for a whole offset
+> hits: no offset is whole | ^no whole offsets
+> hits: half of the offsets are whole | ^half of the offsets whole
+> hits: all offsets are whole | ^all offsets whole
+N Offset plus length must fit in 32 bits, so test for infinity and NaN first. The row must not be empty.
+
+== row-numbers-in-key-order
+P Return the numbers of the rows in the order of their keys, with a radix sort of 8 bits for each pass.
+S same
+0 records of key and row number go through all passes; then the row numbers are copied out
+1 `clickhouse-013` the last pass writes only the row numbers, straight into the result
+2 `clickhouse-013` the same, and the first pass reads the keys from their column
+3 only row numbers are moved, and each pass reads the key of its row from the column; after each pass the result is copied back
+4 the same, but the two lists change places after each pass
+5 `meshopt-081` as E, but before each pass the digit of every key is copied to an array of bytes
+> size: about 1,000 rows | ^1000 rows
+> size: 30,000 rows or more | ^(30000|1000000|10000000) rows
+N A to C need two buffers of records, D to F one list of row numbers, and F one byte more for each row.
+N E and F need an even number of passes, as with keys of 32 or 64 bits, or the result ends in the wrong list.
+N The keys are whole numbers without a sign. Change the top bit of signed ones first.
+
+== row-of-a-table-read-in-secret
+P Read one row of a small table so that neither the time nor the memory accesses show which row it was.
+S same
+1 every byte of every row is masked and collected in the output; each mask passes a barrier that hides it from the compiler
+0 the same with words of 8 bytes, and a barrier for each word
+2 `boringssl-065` row by row, with one barrier for the mask of a row
+3 `ffmpeg-088` two columns at a time are collected in registers over all rows, then stored
+4 `ffmpeg-088` the same with four columns
+5 {avx2} `netty-097` row by row, with masks and words of 32 bytes
+6 {avx2} `ffmpeg-088` `netty-097` up to 16 columns at a time in four registers of 32 bytes, over all rows, then stored
+> size: rows of 96 bytes | ^\d+ rows of 96 bytes
+> size: rows of 512 bytes; use: the same table again and again | ^\d+ rows of 512 bytes, one table
+> size: rows of 512 bytes; use: a new table each time | ^\d+ rows of 512 bytes, a new table each time
+N No version is safe by its source alone. A new compiler can bring a branch back, so look at the machine code of the program you ship.
+N A plain copy of the one row is much faster than G, but it shows the row through the cache. Take it if the row number is public.
+N The length of a row must be a multiple of 32 bytes for E, F and G, and of 16 bytes for D. D, E and G keep the masks of all rows in an array, here of 64 at most.
+X equality-of-secret-bytes | if two secret strings are compared
+
+== row-repeated-over-a-grid
+P Fill a grid with copies of one row whose numbers have to be converted first.
+S same
+0 each row is converted anew
+1 `mesen2-168` the row is converted to a buffer, and the buffer is copied to each row
+2 `ffmpeg-098` the first row is converted in its place, and the others are copies of it
+3 `lz4-001` everything written so far is copied behind itself, so that the filled part doubles
+4 `lz4-001` the same, but no copy is longer than 16 KB
+> size: rows of 1 to 16 numbers | ^\d+ rows of (1|3|16),
+> size: rows of 100 or 1,000 numbers | ^\d+ rows of (100|1000),
+> size: rows of 10,000 numbers; use: a costly conversion, such as a square root | ^\d+ rows of 10000, costly
+> size: rows of 10,000 numbers; use: a conversion of one instruction | ^\d+ rows of 10000, cheap
+N Up to 16 KB of output, D and E do the same.
+N An empty row must be left out first, or the loops of D and E never end.
+N If the reader of the grid accepts the same row again and again, no copy is needed at all.
+N From rows of 100 numbers on, C and E differ by no more than two runs of the same version, and C is simpler. With many rows of 1,000 numbers or fewer D is slower, because it reads copies that have left the cache.
+
+== rows-added-to-and-taken-from-a-sum
+P Copy a long vector of 16-bit sums, take some rows of a table from it and add others.
+S same
+0 row after row, each with a load and a store of all sums
+1 `eigen-008` one loop for the frequent shapes, one or two rows out and one in, that reads all rows at once; else as A
+2 `cmsisdsp-005` `duckdb-103` blocks of 128 sums are held in a local array while all rows are applied, then stored
+3 `cmsisdsp-005` `duckdb-103` `xxhash-024` the same blocks, written out by hand with registers
+4 `eigen-008` `cmsisdsp-005` the loops of B for the frequent shapes, the blocks of D for all others
+> shape: always one or two rows out and one in | numbers, (1 out 1 in|2 out 1 in), rows
+> shape: mostly one out and one in, sometimes more | numbers, mixed, 80% 1 out 1 in, rows
+> shape: several rows out and in, or many rows in | numbers, (1 to 3 of both|30 in), rows
+U ^two updates | two updates in a row, on a page of its own
+X two-updates-of-a-sum-in-a-row | if several updates follow each other before the sum is read
+N C, D and E need a length that is a multiple of 128.
+N The sums wrap around at 16 bits in all versions, so the order of the rows does not matter.
+== two-updates-of-a-sum-in-a-row
+M rows-added-to-and-taken-from-a-sum
+P Apply two updates to a long vector of 16-bit sums, one after the other; only the last sum is read.
+S same
+5 one update after the other, each with a load and a store of all sums
+6 `eigen-008` all rows of both updates in one loop
+7 `tigerbeetle-023` a row that the first update adds and the second takes away is left out; else one update after the other
+> rate: up to a third of the updates take back a row of the one before | ^two updates, (0|30)% cancel
+> rate: every update takes back a row of the one before | ^two updates, 100% cancel
+U numbers, | a single update, on a page of its own
+X rows-added-to-and-taken-from-a-sum | if each sum is read before the next update
+N B and C never compute the sum after the first update. Use them only if nobody reads it.
+N C was measured with single updates for the pairs that do not cancel. With the loop of B for these pairs it should not lose to B by more than the comparison.
+
+== rows-cached-from-large-groups
+P Cache rows from a disk that belong to sorted groups; reads ask for single rows, for rows that do not exist, or for a range of a group.
+S same
+0 a group is read and cached as a whole, or not at all
+1 single rows are cached; nothing says what lies between them
+2 `rocksdb-105` the same, and a row that was not found gets an entry, too
+3 `nginx-088` blocks of 64 neighbouring rows are read and cached
+4 `scylladb-031` single rows; each entry says whether a row may be missing in front of it
+5 `scylladb-031` `rocksdb-105` the same, and a row that was not found gets an entry, too
+> use: the number of requests counts; hits: a few rows are wanted again and again, and all exist | few rows wanted, rows that exist$ | @requests
+> use: the number of requests counts; hits: a few rows are wanted again and again, a third do not exist | few rows wanted, a third do not exist$ | @requests
+> use: the number of requests counts; shape: some or all reads are ranges; size: groups of 1,000 rows or more | ^(1000|20) groups.*few rows wanted, (one in five a range of 50|only ranges of 50, at fixed places)$ | @requests
+> use: the number of requests counts; shape: all reads are ranges; size: groups of 5 rows, fewer than a range asks for | ^200000 groups.*few rows wanted, only ranges of 50, at fixed places$ | @requests
+> use: the rows read from the disk count; shape: single rows are wanted | few rows wanted, (rows that exist|a third do not exist) \(rows per read\)$ | @rows
+> use: the rows read from the disk count; shape: some or all reads are ranges; size: groups of 1,000 rows or more | ^(1000|20) groups.*few rows wanted, (one in five a range of 50|only ranges of 50, at fixed places) \(rows per read\)$ | @rows
+N Nothing was timed: a program counted requests and rows for a cache of 20,000 entries.
+N If all rows are wanted equally often, a cache that holds a small part of them hardly helps, and all versions send about the same number of requests.
+N E and F must set the marks right at every insertion and every eviction. A wrong mark hides a row.
+N An entry for a row that does not exist must go when the row is written.
+N With groups of 5 rows and one read in five for a range, all versions sent nearly the same number of requests.
+N A frees up to a whole group at once, 50,000 rows in the largest case; D frees at most 64, the others one row.
+
+== rows-gathered-from-parts
+P Fetch the values of many rows from a column that lies in parts of uneven size.
+S same
+A fixed-parts | if parts are added or removed all the time
+0 `abseil-014` for each row the lengths of the parts are taken off until the row lies in one
+1 a binary search in the list of the first rows of all parts, for each row
+2 the same search without a branch
+3 `netty-008` the part of the last row is tried first, then the binary search
+4 `netty-008` the last part, then the next one, then the binary search
+5 {fixed-parts} `duckdb-022` a list says for every 256 rows in which part they begin; from there a few steps forward
+6 the binary searches of eight rows run at once
+> size: about 4 parts; order: at random | ^\d+ rows in 4 parts, at random
+> size: about 4 parts; order: rising, or runs of neighbours | ^\d+ rows in 4 parts, (rising|runs of 50)
+> size: 100 parts or more | ^\d+ rows in (100|4938|4999) parts
+U ^\d+ lists of | several lists of rows from the same column, on a page of its own
+X lists-of-rows-from-a-column-in-parts | if joining the parts into one piece is possible
+N Test the row numbers first. For a number behind the last row, A leaves the old value in the output, and the others use an index that is too large.
+N The list of F held part numbers of 16 bits, so at most 65,536 parts. If many parts are shorter than 256 rows, it takes more steps.
+== lists-of-rows-from-a-column-in-parts
+M rows-gathered-from-parts
+P Fetch the values of one or several lists of rows from a column that lies in parts, with or without joining the parts first.
+S same
+A fixed-parts | if parts are added or removed all the time
+7 the parts are joined to one piece again for each list of rows
+8 `duckdb-096` the parts are joined once, before the loop over the lists
+9 `netty-008` nothing is joined; the part of the last row is tried first, then a binary search
+10 {fixed-parts} `duckdb-022` nothing is joined; a list says for every 256 rows in which part they begin
+> use: one list of rows, or lists that ask together for few of the rows | ^(1 lists of 10000|20 lists of 200) rows
+> use: many long lists, which ask together for a tenth of the rows or more | ^20 lists of 10000 rows
+U ^\d+ rows in \d+ parts | how the part of a row is found, on a page of its own
+X rows-gathered-from-parts | if the parts stay as they are, for all ways to find the part of a row
+N The joined copy went to memory that was used before. Fresh memory from the system for each copy costs more.
+N Joining needs room for a second copy of the column.
+N Building the list of D was not timed. It needs two bytes for 256 rows.
+
+== rows-in-range-through-a-value-tree
+P Return the rows whose value lies in a range, as a bitmap, from an index that is sorted by value and has the smallest and largest value of each block.
+S same
+A one-value | if a row can have no value or several
+0 all blocks are read, and each value is tested
+1 blocks that lie outside the range are left out; all others are read and tested
+2 `clickhouse-015` the same, and the rows of a block that lies inside the range are taken without a test
+3 {one-value} `lucene-008` `clickhouse-015` if more than half of the rows match, the bitmap starts full, and the rows outside are cleared
+> hits: up to 40% of the rows lie in the range | ^(0\.01|1|10|40)% of 4 million rows, rows as bits
+> hits: 90% of the rows or more lie in the range | ^(90|99)% of 4 million rows, rows as bits
+U , at least \d+ | the question whether enough rows match, on a page of its own
+X enough-rows-in-a-value-range | if only the number of rows matters, or whether it reaches a limit
+N Deleted rows must be taken out of the bitmap at the end in C and D alike.
+N 4 million rows were measured, in blocks of 512.
+== enough-rows-in-a-value-range
+M rows-in-range-through-a-value-tree
+P Say whether at least a given number of rows have a value in a range, from an index that is sorted by value and has the smallest and largest value of each block.
+S same
+7 all values are read and counted
+4 `clickhouse-015` blocks inside the range count as a whole, blocks outside are left out, and only those on the border are read
+5 `croaring-022` `clickhouse-015` the same, and the count ends as soon as the limit is reached
+6 `croaring-007` `clickhouse-015` the rows outside the range are counted that way and taken from the total
+> hits: the range holds enough rows | ^(\d+% of 4 million rows, at least 1000|90% of 4 million rows, at least 800000)\?
+> hits: the range holds too few rows | ^(1|10)% of 4 million rows, at least 800000\?
+U rows as bits | the rows themselves, on a page of its own
+X rows-in-range-through-a-value-tree | if the rows themselves are needed
+N A was only counted, not timed: it reads all 4 million values, the others at most two blocks of them.
+N The number that C returns is not the real count once the limit is reached.
+N D needs exactly one value for each row.
+
+== rows-left-between-excluded-runs
+P Hand on the ranges of rows that are not excluded; the excluded rows are a bitmap or a sorted list.
+S same
+0 one step for each excluded row
+1 `lucene-036` at an excluded row the end of its run is searched, and the run is skipped in one step
+2 `polars-116` the bitmap is turned around and read word by word; full and empty words are taken as a whole
+> shape: a bitmap; hits: 1% excluded, at random | ^1% excluded, each row at random, bits
+> shape: a bitmap; hits: 1% excluded, in runs of about 20 | ^1% excluded in runs of 20, bits
+> shape: a bitmap; hits: half or more excluded, at random or in runs of about 20 | ^(50% excluded, each row at random|(50|95)% excluded in runs of 20), bits
+> shape: a bitmap; hits: runs of 1,000 excluded rows or more | in runs of 1000+, bits
+> shape: a sorted list; hits: excluded at random or in runs of about 20 | (each row at random|in runs of 20), sorted list
+> shape: a sorted list; hits: runs of 1,000 excluded rows or more | in runs of 1000+, sorted list
+N The end of a run was found word by word in the bitmap, and in the list with steps that double and then by halves.
+N The list must be sorted and hold each row once.
+
+== rows-of-a-filled-outline
+P Fill an outline of straight edges row by row: find for every row the spans that lie inside.
+S same
+A convex | if the outline may have dents or cross itself
+0 for each row all edges are tested, and the crossings are sorted
+1 `kafka-011` `melonds-169` the edges are sorted by their first row; a list of those that cross the row is kept in order, and each one adds its slope from row to row
+2 `kafka-011` `melonds-169` `entt-002` the same, but a finished edge is overwritten by the last one of the list
+3 for each edge all its crossings are written to the lists of their rows; then each list is sorted
+4 `redis-006` `kafka-011` `melonds-169` as D if there are at least as many edges as rows, else as B
+5 {convex} `skia-001` `melonds-169` one chain of left edges and one of right edges; each row takes one of both
+> shape: convex | ^circle
+> shape: not convex | ^(star of|scribble of (1000|400))
+> shape: not convex, few edges that each cross many rows | ^scribble of 30 points, 300 rows
+N The places are kept in fixed point. With floats, adding the slope row by row gathers rounding errors, and B to F can differ from A.
+N Test again after a turn or a cut whether the outline is still convex.
+N B to F need the edges cut to the rows of the picture first. Else B and C never take in an edge that begins above the first row, nor any edge after it, D writes outside its lists, and F hands out rows outside the picture. A copes with such edges.
+
+== rows-out-of-run-length-data
+P Take a range of rows out of a column that is stored as runs of equal values, and hand it on in the same form.
+S same
+A source-stays | if the result has to outlive its source
+0 the whole column is decoded and cut, and the rows are encoded again
+1 `duckdb-073` only the rows of the range are decoded, then encoded again
+2 the runs of the range are copied, the first and the last one are cut, and all lengths are packed again
+3 `velox-031` whole runs are copied with their packed lengths; beside them stands how many rows to skip and how many to deliver
+4 {source-stays} `velox-031` `h2o-039` nothing is copied: a reference to the runs in the source, with the rows to skip and to deliver
+> size: any | ^\d+ rows, runs of \d+ on average, (1%|half) taken
+N D and E give the same rows in another form: their readers must know the number of rows to skip. Both begin at a run whose packed length starts at a whole byte, so a few runs before the range may come along.
+N B to E walk over the run lengths from the beginning of the column to find the first row. In a long column keep the position of every few hundredth run.
+N Answer an empty range before the search. In B to E the search for the first row runs past the last run if the range is empty and begins at the end of the column.
+
+== rows-put-at-places-with-their-bits
+P Copy the items of a column, some of which are missing, to other places, each with the bit that says whether it is there.
+S within what a reader of the column can see: the bytes of a missing item may differ
+A whole-bitmap | if the batch does not write all rows of the bitmap
+0 a branch tests the bit; the item is copied only if it is there, and the new bit is set or cleared
+1 `duckdb-095` the same branch, but the bit is written with one expression for both cases
+2 `polars-071` the item is always copied; a branch sets or clears the bit
+3 `polars-071` `duckdb-095` the item is always copied, and the bit is written with one expression, without a branch
+4 `polars-071` `duckdb-095` the same, but the bit is cleared first and then set with an OR
+5 `polars-071` `duckdb-095` all items in one loop, all bits in a second one
+6 {whole-bitmap} `polars-071` `duckdb-095` the new bitmap is emptied first; then each item is copied, and its bit set with an OR
+> rate: half of the items are missing at random; size: items of 4 bytes, or a column that fits in the cache | ^(4 bytes, \d+|32 bytes, 4096) rows, missing: half
+> rate: half of the items are missing at random; size: items of 32 bytes in a column larger than the cache | ^32 bytes, 2097152 rows, missing: half
+> rate: none, few or nearly all are missing, or they are missing in long runs | rows, missing: (none|1%|99%|runs of about 500)
+N C to G also copy what lies in the place of a missing item. It must be readable memory, and it must not be a secret or a value that has to be freed.
+X two-columns-with-missing-values | if two columns are joined by an operation and the rows stay in place
+N Two threads must not write bits of the same byte at once, in no version.
+
+== rows-rebuilt-from-the-left-neighbour
+P Rebuild every sample of a row from the one to its left, for many rows that do not depend on each other.
+S same
+0 row by row
+1 four rows at once, as four plain chains side by side
+2 `ffmpeg-190` eight rows are turned as a whole into a buffer, computed as vectors, and turned back
+3 `ffmpeg-190` the same in blocks of 8 x 8 that stay in registers
+4 {avx2} `ffmpeg-190` the same with two such blocks at once, for 16 rows
+5 {avx2} `ffmpeg-174` eight rows at once; the eight samples of a column are loaded and stored one by one
+6 {avx2} `ffmpeg-148` row by row, with the sums inside a register made by shifts and additions
+> size: fewer than 8 rows; use: a plain sum | ^plain sum, \d+ x 5( |:|$)
+> size: fewer than 8 rows; use: a step with limits or more work | ^(sum with limits|smoothed, with limits), \d+ x 5( |:|$)
+> size: many rows; use: a plain sum, or a sum with limits | ^(plain sum|sum with limits), \d+ x 64( |:|$)
+> size: many rows; use: a longer step, such as a smoothed sum with limits | ^smoothed, with limits, \d+ x 64( |:|$)
+N G only works for a plain sum that wraps around.
+N C, D and F do the rows left over from groups of 8 one by one, E those left over from groups of 16, so with fewer rows they are the same as A. "Many rows" were 64.
+N The times hold a copy of the block, which is the same for all.

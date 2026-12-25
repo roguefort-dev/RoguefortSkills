@@ -1,0 +1,8 @@
+{"versions":["records, one at a time","records, a gather for each field","box2d-046","faiss-066","a column for each field","records, loop left to the compiler","records, a gather","box2d-046 whole records, then turned","faiss-066, gathers","a column for each field, gathers"],"cases":{
+"all fields of 2048 records: ns per record":{"unit":"ns","base":{"0":0.365,"1":0.8447,"2":0.1557,"3":0.1154,"4":0.0886,"5":0.3721},"native":{"0":0.4046,"1":0.7746,"2":0.1524,"3":0.1155,"4":0.088,"5":0.1236}},
+"one field of 2048 records: ns per record":{"unit":"ns","base":{"0":0.5241,"2":0.0817,"3":0.0286,"4":0.0287,"6":0.2121},"native":{"0":0.5215,"2":0.0827,"3":0.0286,"4":0.029,"6":0.1966}},
+"records of a list out of 2048 records: ns per record":{"unit":"ns","base":{"0":0.49,"1":0.8853,"5":0.4971,"7":0.1977,"8":0.9292,"9":0.9435},"native":{"0":0.5196,"1":0.8309,"5":0.5212,"7":0.2039,"8":0.8374,"9":0.8878}},
+"all fields of a million records: ns per record":{"unit":"ns","base":{"0":0.3698,"1":0.864,"2":0.1565,"3":0.2223,"4":0.1946,"5":0.3751},"native":{"0":0.3673,"1":0.7918,"2":0.1587,"3":0.2238,"4":0.2055,"5":0.14}},
+"one field of a million records: ns per record":{"unit":"ns","base":{"0":0.5353,"2":0.1055,"3":0.2629,"4":0.0333,"6":0.2901},"native":{"0":0.5353,"2":0.1056,"3":0.2184,"4":0.0333,"6":0.2758}},
+"records of a list out of a million records: ns per record":{"unit":"ns","base":{"0":1.303,"1":1.768,"5":1.585,"7":0.8363,"8":6.11,"9":6.798},"native":{"0":2.322,"1":2.744,"5":2.645,"7":1.108,"8":6.089,"9":7.737}}
+}}

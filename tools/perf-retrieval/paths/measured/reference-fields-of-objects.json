@@ -1,0 +1,10 @@
+{"versions":["type looked up in a hash table","wasmtime-067","duckdb-001 array by type number (adaptation)","the same array with a bitmap (tokio-004)"],"cases":{
+"12 types, 2000 objects, all in order, per object":{"unit":"ns","base":{"0":7.667,"1":3.61,"2":4.261,"3":3.894},"native":{"0":8.172,"1":3.218,"2":3.839,"3":4.439}},
+"12 types, 2000 objects, 72% reached and marked, per object reached":{"unit":"ns","base":{"0":15.43,"1":10.57,"2":11.68,"3":11.24},"native":{"0":15.54,"1":10.26,"2":11.75,"3":11.15}},
+"12 types, 700000 objects, all in order, per object":{"unit":"ns","base":{"0":8.915,"1":5.284,"2":5.673,"3":6.215},"native":{"0":9.307,"1":5.108,"2":5.786,"3":5.919}},
+"12 types, 700000 objects, 88% reached and marked, per object reached":{"unit":"ns","base":{"0":46.32,"1":36.03,"2":43.05,"3":42.54},"native":{"0":53.02,"1":44.12,"2":46.77,"3":45.6}},
+"3000 types, 2000 objects, all in order, per object":{"unit":"ns","base":{"0":12.07,"1":4.912,"2":7.593,"3":7.85},"native":{"0":12.8,"1":6.008,"2":7.639,"3":7.756}},
+"3000 types, 2000 objects, 91% reached and marked, per object reached":{"unit":"ns","base":{"0":20.06,"1":14.86,"2":17.26,"3":15.83},"native":{"0":21.16,"1":14.96,"2":17.98,"3":15.65}},
+"3000 types, 700000 objects, all in order, per object":{"unit":"ns","base":{"0":11.37,"1":6.126,"2":7.255,"3":7.389},"native":{"0":11.71,"1":5.864,"2":7.289,"3":7.207}},
+"3000 types, 700000 objects, 75% reached and marked, per object reached":{"unit":"ns","base":{"0":36.22,"1":24.34,"2":29.72,"3":28.31},"native":{"0":35.64,"1":23.75,"2":29.55,"3":26.87}}
+}}

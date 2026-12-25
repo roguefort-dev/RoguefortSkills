@@ -29,6 +29,7 @@ Problem: Read a smooth curve through points at a place that moves from sample to
 
 ## Notes
 
+- See the path `repeated-key-lookup` if you look up entries of a sorted table and no curve is read.
 - Coefficients made in advance take about three times the memory of the points and must be made again when a point changes.
 - The table of even steps gets slow where many points crowd into one step. A place outside of the curve must be clamped first in every version; I steps past the end of the points even at the last point itself.
 - In I, the number of even steps is a power of two and the places run from 0 to 1. With another scale, rounding can lead one segment too far: then also test one step to the left.

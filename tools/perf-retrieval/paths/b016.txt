@@ -480,6 +480,7 @@ X pictures-mixed-as-light | if the colours must be mixed as light, through table
 N No colour may be larger than its alpha, or a sum overflows; the versions then differ.
 N The rounded shift is off by one step of a byte at most, the counting of almost clear as clear by several. The errors of several layers add up.
 X one-colour-through-a-mask | if a single colour is blended through a mask
+X premultiply-by-alpha | if a picture is only multiplied by its own alpha
 == pictures-mixed-as-light
 M layer-over-a-picture
 P Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table.

@@ -1,4 +1,4 @@
-# Problems: jit-interpreters (15)
+# Problems: jit-interpreters (16)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -16,6 +16,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - long-jump-out-of-generated-code | Enter generated code, and leave it from any depth straight back to the place of entry.
 - more-values-than-kept-registers | Generated code works on more values than there are registers that a call leaves alone; calls are rare.
 - place-of-a-short-side-path | Generated code has a few instructions that run only if a condition holds.
+- register-machine-that-checks-memory | An interpreter runs a program in which each access to memory adds an offset to an address and tests it against the size of the memory.
 - values-in-registers-during-calls | Generated code keeps values in registers that a called helper may overwrite, and has to bring them through several calls.
 
-Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, expressions-simplified-while-built, failures-in-a-column-of-texts, field-read-where-shapes-vary, global-names-of-a-running-program, inner-loop-with-modes, jumps-to-the-next-block, neighbours-of-listed-cells, operations-on-values-of-mixed-types, order-of-steps-with-few-registers
+Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, expressions-simplified-while-built, failures-in-a-column-of-texts, field-read-where-shapes-vary, global-names-of-a-running-program, inner-loop-with-modes, jumps-to-the-next-block, neighbours-of-listed-cells, operations-on-values-of-mixed-types, order-of-steps-with-few-registers, records-written-by-their-type, repeated-operations-in-straight-code

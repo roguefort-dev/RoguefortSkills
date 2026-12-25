@@ -1,0 +1,18 @@
+{"versions":["start: all ages read, the oldest one deleted","lmdb-013","lmdb-013 an eighth","duckstation-202 by age, then sorted","memcached-060 the oldest of 5","nats-073 order in memory, one deleted"],"cases":{
+"1000 entries, skewed, per 1,000 requests: ages read":{"unit":"ages","base":{"0":344000,"1":3513,"2":2827,"3":4767,"4":1745,"5":0},"native":{"0":344000,"1":3513,"2":2827,"3":4767,"4":1745,"5":0}},
+"1000 entries, skewed, per 1,000 requests: deleted":{"unit":"entries","base":{"0":344,"1":351.3,"2":353.3,"3":349.3,"4":348.9,"5":344},"native":{"0":344,"1":351.3,"2":353.3,"3":349.3,"4":348.9,"5":344}},
+"1000 entries, skewed, per 1,000 requests: not found":{"unit":"requests","base":{"0":344,"1":351.1,"2":353.2,"3":349.2,"4":348.9,"5":344},"native":{"0":344,"1":351.1,"2":353.2,"3":349.2,"4":348.9,"5":344}},
+"1000 entries, skewed, per 1,000 requests: assumed time":{"unit":"ms of the model","base":{"0":13780,"1":7114,"2":7142,"3":7101,"4":7035,"5":6901},"native":{"0":13780,"1":7114,"2":7142,"3":7101,"4":7035,"5":6901}},
+"1000 entries, favourites change, per 1,000 requests: ages read":{"unit":"ages","base":{"0":352800,"1":3593,"2":2893,"3":5233,"4":1786,"5":0},"native":{"0":352800,"1":3593,"2":2893,"3":5233,"4":1786,"5":0}},
+"1000 entries, favourites change, per 1,000 requests: deleted":{"unit":"entries","base":{"0":352.8,"1":359.3,"2":361.7,"3":357.6,"4":357.2,"5":352.8},"native":{"0":352.8,"1":359.3,"2":361.7,"3":357.6,"4":357.2,"5":352.8}},
+"1000 entries, favourites change, per 1,000 requests: not found":{"unit":"requests","base":{"0":352.8,"1":359.1,"2":361.1,"3":357.6,"4":357.2,"5":352.8},"native":{"0":352.8,"1":359.1,"2":361.1,"3":357.6,"4":357.2,"5":352.8}},
+"1000 entries, favourites change, per 1,000 requests: assumed time":{"unit":"ms of the model","base":{"0":14130,"1":7275,"2":7302,"3":7277,"4":7201,"5":7077},"native":{"0":14130,"1":7275,"2":7302,"3":7277,"4":7201,"5":7077}},
+"20000 entries, skewed, per 1,000 requests: ages read":{"unit":"ages","base":{"0":5229000,"1":2667,"2":2133,"3":1100,"4":1326,"5":0},"native":{"0":5229000,"1":2667,"2":2133,"3":1100,"4":1326,"5":0}},
+"20000 entries, skewed, per 1,000 requests: deleted":{"unit":"entries","base":{"0":261.5,"1":266.7,"2":266.7,"3":279.5,"4":265.1,"5":261.5},"native":{"0":261.5,"1":266.7,"2":266.7,"3":279.5,"4":265.1,"5":261.5}},
+"20000 entries, skewed, per 1,000 requests: not found":{"unit":"requests","base":{"0":261.5,"1":267,"2":268.2,"3":275.6,"4":265.1,"5":261.5},"native":{"0":261.5,"1":267,"2":268.2,"3":275.6,"4":265.1,"5":261.5}},
+"20000 entries, skewed, per 1,000 requests: assumed time":{"unit":"ms of the model","base":{"0":109800,"1":5409,"2":5424,"3":5552,"4":5345,"5":5245},"native":{"0":109800,"1":5409,"2":5424,"3":5552,"4":5345,"5":5245}},
+"20000 entries, favourites change, per 1,000 requests: ages read":{"unit":"ages","base":{"0":7945000,"1":4000,"2":3200,"3":3333,"4":1988,"5":0},"native":{"0":7945000,"1":4000,"2":3200,"3":3333,"4":1988,"5":0}},
+"20000 entries, favourites change, per 1,000 requests: deleted":{"unit":"entries","base":{"0":397.3,"1":400,"2":400,"3":401.8,"4":397.5,"5":397.3},"native":{"0":397.3,"1":400,"2":400,"3":401.8,"4":397.5,"5":397.3}},
+"20000 entries, favourites change, per 1,000 requests: not found":{"unit":"requests","base":{"0":397.3,"1":399.6,"2":400.2,"3":400.2,"4":397.5,"5":397.3},"native":{"0":397.3,"1":399.6,"2":400.2,"3":400.2,"4":397.5,"5":397.3}},
+"20000 entries, favourites change, per 1,000 requests: assumed time":{"unit":"ms of the model","base":{"0":166900,"1":8096,"2":8093,"3":8096,"4":8014,"5":7969},"native":{"0":166900,"1":8096,"2":8093,"3":8096,"4":8014,"5":7969}}
+}}

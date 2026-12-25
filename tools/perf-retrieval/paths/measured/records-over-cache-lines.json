@@ -1,0 +1,8 @@
+{"versions":["72 bytes each","64 bytes, start not aligned","tigerbeetle-037/aeron-043 64 bytes, aligned","type padded to 128 bytes","both 8 off a line","8 and 40 off a line","aeron-043 both on a line"],"cases":{
+"200 records in random order":{"unit":"ns","base":{"0":0.5675,"1":0.5674,"2":0.5674,"3":0.5675},"native":{"0":0.6995,"1":0.705,"2":0.6995,"3":0.7048}},
+"5000 records in random order":{"unit":"ns","base":{"0":0.677,"1":0.7116,"2":0.5687,"3":0.5716},"native":{"0":0.8298,"1":0.8709,"2":0.8168,"3":0.835}},
+"1000000 records in random order":{"unit":"ns","base":{"0":7.273,"1":8.1,"2":5.03,"3":5.317},"native":{"0":8.873,"1":10.19,"2":6.262,"3":6.588}},
+"copy 64 bytes":{"unit":"ns","base":{"4":2.842,"5":2.842,"6":2.843},"native":{"4":3.004,"5":3.004,"6":3.004}},
+"copy 1500 bytes":{"unit":"ns","base":{"4":9.867,"5":9.864,"6":9.487},"native":{"4":9.64,"5":9.595,"6":9.232}},
+"copy 32768 bytes":{"unit":"ns","base":{"4":404.8,"5":402.7,"6":402.5},"native":{"4":407.4,"5":409.1,"6":406.7}}
+}}

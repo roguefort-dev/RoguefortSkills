@@ -1,0 +1,7 @@
+{"versions":["start: a block for each number","redis-161 adapted: one block, checked each time","one block, checked at a refill, erased","sqlite-053: 16 blocks, checked at a refill, erased","16 blocks, checked each time, erased","16 blocks, not erased (weaker)","sqlite-053: 64 blocks, checked at a refill, erased","ffmpeg-007: additive, for noise only","the other work alone","one block","sqlite-053: 16 blocks","sqlite-053: 64 blocks"],"cases":{
+"one after the other":{"unit":"ns","base":{"0":66.93,"1":8.927,"2":8.476,"3":2.265,"4":4.076,"5":2.257,"6":2.211,"7":0.5643},"native":{"0":78.09,"1":10.22,"2":10.06,"3":1.696,"4":3.312,"5":1.688,"6":1.639,"7":0.6096}},
+"between other work":{"unit":"ns","base":{"0":102.6,"1":44.29,"2":44.29,"3":37.39,"4":38.39,"5":37.09,"6":37.29,"7":35.09,"8":33.78},"native":{"0":85.89,"1":43.6,"2":41.74,"3":36.45,"4":37.3,"5":35.74,"6":36.43,"7":35.07,"8":33.87}},
+"first number of a new generator":{"unit":"ns","base":{"0":68.72,"1":70.38,"2":69.89,"3":475,"4":475,"5":474.8,"6":1893,"7":46.43},"native":{"0":68.04,"1":72.48,"2":69.09,"3":330,"4":328.4,"5":327.8,"6":1298,"7":8.987}},
+"kept for each generator":{"unit":"bytes","base":{"0":36,"1":112,"2":112,"3":1072,"4":1072,"5":1072,"6":4144,"7":264},"native":{"0":36,"1":112,"2":112,"3":1072,"4":1072,"5":1072,"6":4144,"7":264}},
+"slowest step: a refill":{"unit":"ns","base":{"9":69.33,"10":469.2,"11":1867},"native":{"9":80.24,"10":328.3,"11":1284}}
+}}

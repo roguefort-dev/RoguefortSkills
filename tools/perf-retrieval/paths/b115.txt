@@ -310,7 +310,7 @@ U ^join \d+ rows with | another job: join-table-from-the-smaller-side
 X join-table-from-the-smaller-side | for the choice of the side that gets the table
 N A filter may drop rows only in joins that drop rows without a partner. In an outer join it may not.
 A keys-at-scan | if the key of a later join comes from the table of an earlier one
-
+X probe-multi-column-keys | if there is one lookup and the key has several columns
 == join-table-from-the-smaller-side
 M joins-in-a-row-with-filters
 P Find all pairs of equal keys of two unsorted lists with a hash table.
@@ -376,6 +376,7 @@ A fixed-count | if the number of processors for this program can change while it
 > size: jobs large enough for all processors | ^thread count, large job$
 U threads, \d+ numbers$ | another job
 X kernel-for-this-processor | if the question is which instructions the processor has
+X pool-for-a-short-command | if a command has several jobs of its own
 == kernels-for-two-directions
 P Predict a block along a slant from the column at its left, when a kernel for the row above exists already.
 S same

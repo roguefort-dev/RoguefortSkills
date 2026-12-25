@@ -105,6 +105,7 @@ S same
 N The tables are made by a generator from the list of ranges; test all code points against the list.
 N A number above 0x10FFFF must be caught before the look-up.
 N The table with a byte for each code point was alone in the caches here; beside other data it loses more.
+X rare-16-bit-characters-of-any-script | if a few characters are searched in a text where they are rare
 == class-of-an-item-asked-again
 P Rules look at the class of the items of a sequence from several places; the class comes from the id of the item by a list of ranges.
 S same
@@ -395,6 +396,7 @@ U whole range walked | the walk over all entries before the address, which nobod
 U the entry at a position | about an entry at the address itself, see the other page
 X value-at-an-exact-position | if only an entry at the address itself counts
 N Do not walk the range of a tree from its start to its last element: that is a step for each entry before the address.
+X range-that-holds-an-address | if the ranges stay the same for many questions, so that a table can be made
 == value-at-an-exact-position
 M code-positions-of-a-program
 P Find the value of the entry at exactly this position, if there is one.
@@ -643,6 +645,7 @@ S same
 > rate: any; use: as few bytes as possible | bytes received | @MB
 N This is a count in a model (8 requests at a time, 100 MB per second each, 100 ms of work for each group), not a measured time.
 N At the start there are no counts: take every column as frequent until some groups have been read.
+X ranges-read-from-a-remote-file | if all wanted parts are known before
 == columns-with-gaps-to-rows
 P Turn many columns with missing values into a list of (column, value) for each row.
 S same
@@ -678,6 +681,7 @@ N A bucket that ends up empty must be left out, or the next operation walks it f
 N A bitmap for a bucket with a few ids wastes memory; mixed sets keep thin buckets as short lists.
 X two-sets-with-a-common-member | if it is enough to know whether there is a common id
 X one-set-inside-another | if you only ask whether all members of one hash set are in the other
+X paged-set-inside-another | if you only ask whether all ids of one paged set are in the other
 == ids-in-any-of-two-large-sets
 M combine-two-large-id-sets
 P Make the union of two large sets of ids, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
@@ -699,6 +703,7 @@ X ids-in-the-first-set-only | for the difference
 N F needs the size of each set, kept up to date at every change.
 X one-set-inside-another | if you only ask whether all members of one hash set are in the other
 X two-sets-with-a-common-member | if you only ask whether two hash sets have a member in common
+X paged-set-inside-another | if you only ask whether all ids of one paged set are in the other
 == ids-in-the-first-set-only
 M combine-two-large-id-sets
 P Take the ids of a second large set out of a first one; both are bitmaps of 65,536 bits behind sorted bucket numbers.

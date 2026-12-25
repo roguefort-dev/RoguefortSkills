@@ -20,5 +20,6 @@ Problem: Turn an unsorted array into a binary heap.
 
 ## Notes
 
+- See the path `items-taken-smallest-first-after-filling` if you want to know how to take the items out again.
 - The time of all versions holds a copy of the array.
 - Not exactly the same result: within the places inside the heap; A, B and C give the same array.

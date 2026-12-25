@@ -16,5 +16,6 @@ Problem: Sort a list of plain numbers, where nobody can tell two equal ones apar
 ## Notes
 
 - See the path `page-out-of-a-sorted-list` if only a part of the sorted list is shown, or rows hang on the numbers.
+- See the path `quicksort-with-the-first-item-as-pivot` if the list is sorted by a quicksort of your own.
 - Floats need care: 0 and -0 are equal but look different, and "not a number" has no place in the order.
 - The partitioning written by hand can take quadratic time.

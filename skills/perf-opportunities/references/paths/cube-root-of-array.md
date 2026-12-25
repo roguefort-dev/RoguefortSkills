@@ -26,6 +26,8 @@ Problem: Compute the cube root of every float of a list.
 ## Notes
 
 - See the path `cube-root-of-doubles` for 64-bit floats.
+- See the path `power-curve-on-floats` if the power is another constant.
+- See the path `power-with-a-half-exponent` if you divide by a power of 1.5.
 - The versions with AVX2 also use the fused operations (FMA).
 - I is far off in the first steps of the table, where the root is steep: use a formula there. The table needs one more entry behind the last step.
 - For negative numbers A gives "not a number", B the negative root.

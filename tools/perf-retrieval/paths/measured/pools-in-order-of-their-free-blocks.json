@@ -1,0 +1,6 @@
+{"versions":["start: walk past the ones with fewer","cpython-003 last pool of each count","cpython-003 last place of each count, in an array","adapted: caffeine-005 a list for each count","no order, all counts searched"],"cases":{
+"100 pools, steady (a block given and one taken)":{"unit":"ns","base":{"0":10.56,"1":10.93,"2":9.227,"3":12.63,"4":29.47},"native":{"0":10.65,"1":11.06,"2":9.304,"3":12.93,"4":29.43}},
+"100 pools, 63 blocks of each given back":{"unit":"ns","base":{"0":12.95,"1":4.255,"2":1.646,"3":3.982,"4":0.462},"native":{"0":12.7,"1":4.314,"2":1.65,"3":4.007,"4":0.368}},
+"5000 pools, steady (a block given and one taken)":{"unit":"ns","base":{"0":17.79,"1":9.024,"2":7.585,"3":9.649,"4":98.27},"native":{"0":17.49,"1":8.81,"2":7.243,"3":9.842,"4":72.24}},
+"5000 pools, 6 blocks of each given back":{"unit":"ns","base":{"0":483.6,"1":3.681,"2":1.53,"3":2.546,"4":0.4442},"native":{"0":476.4,"1":3.823,"2":1.469,"3":2.499,"4":0.3689}}
+}}

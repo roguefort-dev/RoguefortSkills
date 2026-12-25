@@ -22,6 +22,7 @@ Problem: Answer whether item A comes before item B in a linked list that gets ne
 
 ## Notes
 
+- See the path `rank-in-an-ordered-set` if the rank itself is wanted.
 - Four questions were asked for each new item; with more questions the cost of an insertion weighs less.
 - A single insertion into A can take as long as the whole list, and one into B, C or D when all numbers are given anew.
 - New items only at the end of the list were not measured. There A, B and C just count on, while D as written halves its last gap each time and must number all anew again and again: give an item at the end a fixed step instead.

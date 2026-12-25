@@ -16,6 +16,7 @@ Problem: Fold constants, join equal expressions and apply simple rules in a list
 
 ## Notes
 
+- See the path `repeated-operations-in-straight-code` if variables are written again, so that equal text can mean another value.
 - B needs finished operands. In a loop, an operand that comes later has to be looked at again.
 - The rules here are for whole numbers. With real numbers x + 0 and x * 0 have other results for -0, NaN and infinity.
 - A, C and D go on after a change, see `ispc-003`. E was measured with the shortest lists only: its time for each expression grows with the length of the list.

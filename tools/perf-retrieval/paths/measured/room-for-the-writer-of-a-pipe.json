@@ -1,0 +1,20 @@
+{"versions":["start: the lock for each piece","not in a card: lock only when the local part is used up","aeron-065 adapted: the writer keeps its room","dolphin-298 adapted: a ring without lock"],"cases":{
+"one thread, pieces of 8 bytes, handed over after 1":{"unit":"ns","base":{"0":21.19,"1":19.67,"2":18.39,"3":5.445},"native":{"0":20.18,"1":20.42,"2":19.76,"3":5.2}},
+"one thread, pieces of 8 bytes, handed over after 16":{"unit":"ns","base":{"0":4.043,"1":3.106,"2":2.974,"3":3.027},"native":{"0":4.125,"1":3.041,"2":2.78,"3":3.055}},
+"one thread, pieces of 8 bytes, handed over after 64":{"unit":"ns","base":{"0":3.473,"1":2.611,"2":2.438,"3":2.897},"native":{"0":3.401,"1":2.57,"2":2.261,"3":2.95}},
+"one thread, pieces of 100 bytes, handed over after 1":{"unit":"ns","base":{"0":26.08,"1":25.98,"2":25.43,"3":12.48},"native":{"0":24.97,"1":25.12,"2":24.04,"3":11.1}},
+"one thread, pieces of 100 bytes, handed over after 16":{"unit":"ns","base":{"0":7.117,"1":6.603,"2":6.606,"3":6.748},"native":{"0":6.313,"1":5.585,"2":5.575,"3":5.434}},
+"one thread, pieces of 100 bytes, handed over after 64":{"unit":"ns","base":{"0":6.756,"1":6.303,"2":6.269,"3":6.724},"native":{"0":5.765,"1":4.887,"2":4.922,"3":5.544}},
+"one thread, pieces of 1500 bytes, handed over after 1":{"unit":"ns","base":{"0":60.94,"1":60.76,"2":62.5,"3":47.16},"native":{"0":50.72,"1":50.79,"2":51.09,"3":30.9}},
+"one thread, pieces of 1500 bytes, handed over after 16":{"unit":"ns","base":{"0":53.66,"1":51.85,"2":51.77,"3":49.38},"native":{"0":35.56,"1":33.38,"2":33.15,"3":29.86}},
+"one thread, pieces of 1500 bytes, handed over after 64":{"unit":"ns","base":{"0":54.05,"1":52.31,"2":52.18,"3":49.01},"native":{"0":36.73,"1":34.5,"2":34.46,"3":29.81}},
+"reader on another thread, pieces of 8 bytes, handed over after 1":{"unit":"ns","base":{"0":112.8,"1":109.9,"2":75.35,"3":12.49},"native":{"0":107.2,"1":105.7,"2":76.6,"3":12.98}},
+"reader on another thread, pieces of 8 bytes, handed over after 16":{"unit":"ns","base":{"0":42.43,"1":9.451,"2":7.481,"3":3.905},"native":{"0":41.24,"1":9.541,"2":7.107,"3":4.122}},
+"reader on another thread, pieces of 8 bytes, handed over after 64":{"unit":"ns","base":{"0":34.37,"1":3.77,"2":3.596,"3":3.807},"native":{"0":38.9,"1":3.775,"2":3.362,"3":4.024}},
+"reader on another thread, pieces of 100 bytes, handed over after 1":{"unit":"ns","base":{"0":108.2,"1":108.5,"2":46.74,"3":21.27},"native":{"0":99.75,"1":97.44,"2":40.9,"3":19.07}},
+"reader on another thread, pieces of 100 bytes, handed over after 16":{"unit":"ns","base":{"0":24.13,"1":9.179,"2":7.884,"3":6.631},"native":{"0":42.37,"1":12.51,"2":11.45,"3":7.107}},
+"reader on another thread, pieces of 100 bytes, handed over after 64":{"unit":"ns","base":{"0":26.49,"1":6.436,"2":6.243,"3":6.037},"native":{"0":40.19,"1":7.704,"2":7.629,"3":6.219}},
+"reader on another thread, pieces of 1500 bytes, handed over after 1":{"unit":"ns","base":{"0":78.25,"1":80.72,"2":80.66,"3":65.32},"native":{"0":114,"1":112.3,"2":109.9,"3":87.69}},
+"reader on another thread, pieces of 1500 bytes, handed over after 16":{"unit":"ns","base":{"0":76.95,"1":75.64,"2":78.44,"3":61.85},"native":{"0":79.14,"1":75.21,"2":76.06,"3":66.86}},
+"reader on another thread, pieces of 1500 bytes, handed over after 64":{"unit":"ns","base":{"0":77.44,"1":76.9,"2":78.62,"3":62.64},"native":{"0":74.94,"1":72.61,"2":73.13,"3":66.26}}
+}}

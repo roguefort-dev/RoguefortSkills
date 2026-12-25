@@ -18,5 +18,6 @@ Problem: Blur a picture of 8-bit pixels with a row of weights, first along the r
 
 ## Notes
 
+- See the path `row-filter-with-mirrored-ends` if only one row is filtered and its ends are mirrored.
 - The sums fit into 16 bits only if the weights are not negative and add up to 256 at most.
 - G needs a few rows of extra memory, F a whole picture.

@@ -17,5 +17,6 @@ Problem: A decoder needs some buffers of a file that lies behind slow requests; 
 ## Notes
 
 - See the path `pages-missing-in-a-cache` if the wanted parts are pages in a row and some of them are in a cache.
+- See the path `ranges-read-from-a-remote-file` if all wanted parts are known before.
 - Counted in a model with assumed costs of a request and of a byte. Choose the gap that is still read so that it costs less than one more request: about the time of a request times the speed of the line.
 - C and D need a decoder whose reads do not depend on the bytes that it has read before.

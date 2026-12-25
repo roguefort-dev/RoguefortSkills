@@ -21,5 +21,6 @@ Problem: Read the columns of the next group of rows from a distant file, when so
 
 ## Notes
 
+- See the path `ranges-read-from-a-remote-file` if all wanted parts are known before.
 - This is a count in a model (8 requests at a time, 100 MB per second each, 100 ms of work for each group), not a measured time.
 - At the start there are no counts: take every column as frequent until some groups have been read.

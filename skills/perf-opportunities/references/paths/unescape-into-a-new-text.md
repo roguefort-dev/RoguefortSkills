@@ -22,5 +22,6 @@ Problem: Take the backslashes out of an escaped text and give the result as a ne
 ## Notes
 
 - See the path `plain-text-with-few-marks` if the backslashes are only dropped and line ends become spaces in the same pass.
+- See the path `quote-a-name` for the other way, from the plain text to the quoted one.
 - F needs 16 bytes more room than the source is long. B, D, E and F reserve as much as the source is long.
 - Here an escape stands for the character after the backslash; a letter with a meaning of its own needs a look into a table at that place.

@@ -1,0 +1,10 @@
+{"versions":["a report for each item, under a lock","a report for each range, under a lock","the same step, tested under the lock","astcenc-report-progress-in-steps, test before the lock","jolt-065 raise the shared step","a clock, at most every 0.1 ms","no report but the last"],"cases":{
+"262144 items, cheap each, 1 thread: reports":{"unit":"reports","base":{"0":262100,"1":16380,"2":65,"3":65,"4":65,"5":15,"6":1},"native":{"0":262100,"1":16380,"2":65,"3":65,"4":65,"5":15,"6":1}},
+"262144 items, cheap each, 1 thread: ns per item":{"unit":"ns","base":{"0":52.21,"1":6.881,"2":3.791,"3":3.884,"4":3.696,"5":5.278,"6":3.322},"native":{"0":51.89,"1":7.03,"2":4.018,"3":3.711,"4":3.774,"5":5.443,"6":3.392}},
+"32768 items, costly each, 1 thread: reports":{"unit":"reports","base":{"0":32770,"1":2049,"2":9,"3":9,"4":9,"5":103,"6":1},"native":{"0":32770,"1":2049,"2":9,"3":9,"4":9,"5":103,"6":1}},
+"32768 items, costly each, 1 thread: ns per item":{"unit":"ns","base":{"0":365.7,"1":313.9,"2":309.7,"3":309.6,"4":309,"5":311.2,"6":307},"native":{"0":365.5,"1":314.2,"2":309.8,"3":309.1,"4":310.1,"5":311.3,"6":307}},
+"262144 items, cheap each, 8 threads: reports":{"unit":"reports","base":{"0":262100,"1":16380,"2":65,"3":65,"4":65,"5":6,"6":1},"native":{"0":262100,"1":16380,"2":65,"3":64,"4":65,"5":6,"6":1}},
+"262144 items, cheap each, 8 threads: ns per item":{"unit":"ns","base":{"0":293,"1":26.7,"2":13.56,"3":2.017,"4":1.931,"5":2.098,"6":1.899},"native":{"0":278.2,"1":26.35,"2":13.5,"3":1.962,"4":1.917,"5":2.086,"6":1.869}},
+"32768 items, costly each, 8 threads: reports":{"unit":"reports","base":{"0":32770,"1":2049,"2":9,"3":9,"4":9,"5":14,"6":1},"native":{"0":32770,"1":2049,"2":9,"3":9,"4":9,"5":14,"6":1}},
+"32768 items, costly each, 8 threads: ns per item":{"unit":"ns","base":{"0":481.9,"1":43.3,"2":40.98,"3":40.85,"4":40.85,"5":41.62,"6":40.82},"native":{"0":477.6,"1":42.85,"2":41.06,"3":40.97,"4":40.93,"5":41.46,"6":40.77}}
+}}

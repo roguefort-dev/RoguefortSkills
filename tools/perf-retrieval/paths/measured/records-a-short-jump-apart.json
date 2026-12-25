@@ -1,0 +1,12 @@
+{"versions":["start: the jump throws the buffer away","ffmpeg-241","zstd-034: the gap is read","own position for each record, no buffer","the whole stretch read at once","start: a call for each record","redis-153: 8 KB","redis-153: 128 KB","nats-038: all in memory, one write"],"cases":{
+"gaps of about 20 bytes, buffer 8 KB":{"unit":"ns","base":{"0":1570,"1":19.67,"2":19.01,"3":996.6,"4":10.05},"native":{"0":1592,"1":18.98,"2":18.76,"3":1026,"4":9.958}},
+"gaps of about 20 bytes, buffer 128 KB":{"unit":"ns","base":{"0":3276,"1":21.76,"2":23.61,"3":1023,"4":9.048},"native":{"0":2142,"1":23.95,"2":24.01,"3":1014,"4":9.576}},
+"gaps of about 500 bytes, buffer 8 KB":{"unit":"ns","base":{"0":1652,"1":151.3,"2":132.1,"3":1123,"4":46.81},"native":{"0":1626,"1":143.9,"2":118.3,"3":1084,"4":40.14}},
+"gaps of about 500 bytes, buffer 128 KB":{"unit":"ns","base":{"0":3346,"1":43.84,"2":46.6,"3":1082,"4":34.97},"native":{"0":3359,"1":47.33,"2":46.13,"3":1068,"4":36.04}},
+"gaps of about 5000 bytes, buffer 8 KB":{"unit":"ns","base":{"0":1822,"1":919.3,"2":1135,"3":1265},"native":{"0":1830,"1":930.3,"2":1107,"3":1280}},
+"gaps of about 5000 bytes, buffer 128 KB":{"unit":"ns","base":{"0":3603,"1":333.5,"2":303.6,"3":1318},"native":{"0":3708,"1":349,"2":319.9,"3":1351}},
+"gaps of about 100000 bytes, buffer 8 KB":{"unit":"ns","base":{"0":2432,"1":2386,"3":1579},"native":{"0":2459,"1":2346,"3":1546}},
+"gaps of about 100000 bytes, buffer 128 KB":{"unit":"ns","base":{"0":5916,"1":3650,"3":1587},"native":{"0":6008,"1":3681,"3":1600}},
+"20 records written to a new file":{"unit":"ns","base":{"5":9218,"6":7593,"7":8170,"8":7843},"native":{"5":9290,"6":7648,"7":7718,"8":7600}},
+"2000 records written to a new file":{"unit":"ns","base":{"5":1568,"6":130.5,"7":97.17,"8":98.83},"native":{"5":1542,"6":111.8,"7":90.4,"8":90.38}}
+}}

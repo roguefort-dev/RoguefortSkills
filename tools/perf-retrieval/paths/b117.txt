@@ -551,3 +551,4 @@ N The chain of minimum and maximum exists for small fixed windows only. The coun
 N NaN has no place in a sorted window: keep it out if the samples are floats.
 A block | if the median is needed after every single sample, before the next one is there
 N For an even n all versions give the upper one of the two middle values.
+X rank-of-each-window | if the window lies in a picture and has rows and columns

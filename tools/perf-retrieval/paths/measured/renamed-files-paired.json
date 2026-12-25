@@ -1,0 +1,17 @@
+{"versions":["start: tables made for each pair","postgresql-115: a table once for each file","kafka-011: both sorted once","+ redis-038: sizes first","+ meshopt-007: equal hashes paired","+ sqlite-086: same base name first","all","speexdsp-020: four best for each target","all scores"],"cases":{
+"90% keep their base name: wrong partners of 90":{"unit":"files","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"90% keep their base name, each used once: scores kept":{"unit":"scores","base":{"6":8100,"7":360},"native":{"6":8100,"7":360}},
+"90% keep their base name, each used once: other result than with all scores":{"unit":"files","base":{"7":0},"native":{"7":0}},
+"90% keep their base name":{"unit":"ns","base":{"0":123600000,"1":6310000,"2":6968000,"3":4727000,"4":2345000,"5":1657000},"native":{"0":130000000,"1":7035000,"2":7420000,"3":5107000,"4":2509000,"5":1783000}},
+"90% keep their base name, each used once":{"unit":"ns","base":{"7":6560000,"8":6545000},"native":{"7":7012000,"8":7014000}},
+"30% keep their base name: wrong partners of 90":{"unit":"files","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"30% keep their base name, each used once: scores kept":{"unit":"scores","base":{"6":8100,"7":360},"native":{"6":8100,"7":360}},
+"30% keep their base name, each used once: other result than with all scores":{"unit":"files","base":{"7":0},"native":{"7":0}},
+"30% keep their base name":{"unit":"ns","base":{"0":120800000,"1":6021000,"2":6589000,"3":4697000,"4":2965000,"5":2665000},"native":{"0":125400000,"1":6349000,"2":6936000,"3":4974000,"4":3122000,"5":2797000}},
+"30% keep their base name, each used once":{"unit":"ns","base":{"7":6429000,"8":6406000},"native":{"7":6862000,"8":6854000}},
+"all files alike: wrong partners of 90":{"unit":"files","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"all files alike, each used once: scores kept":{"unit":"scores","base":{"6":8100,"7":360},"native":{"6":8100,"7":360}},
+"all files alike, each used once: other result than with all scores":{"unit":"files","base":{"7":0},"native":{"7":0}},
+"all files alike":{"unit":"ns","base":{"0":56270000,"1":3241000,"2":3293000,"3":3258000,"4":2181000,"5":1242000},"native":{"0":58210000,"1":3262000,"2":3329000,"3":3275000,"4":2208000,"5":1293000}},
+"all files alike, each used once":{"unit":"ns","base":{"7":3214000,"8":3405000},"native":{"7":3192000,"8":3361000}}
+}}

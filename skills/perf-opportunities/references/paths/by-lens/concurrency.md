@@ -1,4 +1,4 @@
-# Problems: concurrency (85)
+# Problems: concurrency (97)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -23,6 +23,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - counters-of-each-worker-in-a-table | Keep the current amount and the peak for each worker, for a report that is seldom read.
 - counters-of-many-objects | Each of many objects has a counter that several threads raise; any object may become the busy one.
 - data-of-each-thread-in-a-pool | A task finds the private data of the thread that runs it.
+- details-behind-a-list | Fetch a list from a distant service, choose an entry, and fetch the details of this entry.
 - drawing-commands-shared-by-threads | Draw a list of blended rectangles into a picture; every pixel must see them in the order of the list.
 - due-work-for-one-thread | Many threads read a value that is due for renewal every 50 us; exactly one of them renews it, the others go on with the old one.
 - elements-read-from-a-shared-list | Threads read elements of a list that another thread changes now and then.
@@ -74,18 +75,29 @@ Format: `page | problem`. The page is ../<page>.md.
 - packages-fetched-and-unpacked | Fetch many packages over a few connections, unpack them and install them; all must be there as early as possible.
 - parallel-loop-hand-out | Cut a loop over an array into pieces and hand them to threads that run already.
 - parts-and-slots-from-one-hash | Split keys into parts by a hash and build a hash table for each part.
+- pool-for-a-short-command | A command hands its jobs to a pool of threads, but often has no job or only a few short ones.
 - present-time-for-many-threads | Many threads need the present time at every step and read a clock now and then.
+- progress-of-many-items | Several threads work on many items and report the progress to a callback that writes a line.
 - queue-between-two-threads | One thread hands small items to one other thread.
+- queue-place-of-a-running-task | One thread puts tasks into a ring of limited size, eight workers take them; all tasks should be done soon.
 - queue-with-threads-on-both-sides | Several threads put items into one ring, and several take them out.
 - random-numbers-for-several-threads | Several threads take random numbers that need not be secret.
 - readers-of-rarely-replaced-data | Many threads read data that is replaced seldom.
 - readers-while-an-entry-is-rewritten | One thread builds a new value from the old one and stores it, while several threads read that value.
+- recent-values-in-parallel-parts | Code a long list of settings, where a setting costs less if a history of the settings before holds it; the list is cut into parts for several threads.
+- records-to-one-consumer | Several threads send small records with a text of up to 40 bytes to one thread, which reads those of each sender in their order.
+- references-handed-to-another-thread | One thread takes a reference to a buffer for each piece of work and hands the work on; a second thread gives the references back.
+- register-one-waiter | One task waits for one event: it asks whether the event has happened, and if not, leaves its handle to be woken.
 - requests-of-several-components | Several components of a program send requests at the same time, and the line is full at a certain number of requests.
+- restore-block-order | Eight threads filter the blocks of a column; the kept rows must stand in the output in the order of the input.
+- result-of-a-device-that-must-be-asked-for | Wait for a result of a device that has to be asked whether it is ready.
+- results-that-finish-out-of-order | Results of parallel work arrive in any order, each with its number, and must leave in the order of the numbers.
 - running-hash-beside-coding-threads | Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
 - sleep-of-a-frame-limiter | A limiter lets the program make only a fixed number of frames each second; it sleeps once in each frame.
 - slow-work-beside-a-loop | A loop with a fixed time for each round needs programs that must be compiled first, each when it is first asked for.
 - stages-that-wait-for-the-one-before | Six stages work in a chain on one shared ring; each has to know how far it may go.
 - tests-over-machines | Give the tests of many files to several machines so that all are done soon.
+- thread-that-fills-a-full-ring | One thread puts tasks into a ring of limited size, eight workers take them; the thread should have put in its last task soon.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, items-named-by-a-mask, kernel-for-this-processor, large-table-emptied-between-tasks, last-use-time-of-shared-entries, long-response-under-a-deadline, look-again-after-a-call, marks-on-rows-with-equal-keys, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, messages-of-several-threads-on-one-connection, next-item-of-a-tagged-stream, nth-and-count-over-blocks, number-of-items-in-many-blocks, object-shared-by-all-calls, pace-a-sender, partners-that-wake-each-other, parts-of-a-message-in-any-order, pieces-for-a-pool-of-workers, pointer-stores-reported-while-marking, pool-for-each-request, random-entry-of-a-table, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved, values-of-one-byte-counted
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, items-named-by-a-mask, kernel-for-this-processor, large-table-emptied-between-tasks, last-use-time-of-shared-entries, long-response-under-a-deadline, look-again-after-a-call, marks-on-rows-with-equal-keys, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, messages-of-several-threads-on-one-connection, next-item-of-a-tagged-stream, nth-and-count-over-blocks, number-of-items-in-many-blocks, object-shared-by-all-calls, pace-a-sender, partners-that-wake-each-other, parts-of-a-message-in-any-order, pieces-for-a-pool-of-workers, pointer-stores-reported-while-marking, pool-for-each-request, private-buffers-added-together, random-entry-of-a-table, rare-requests-to-a-hot-loop, relation-asked-by-all-threads, requests-allowed-by-several-copies, requests-allowed-per-key, response-replaced-while-the-sound-goes-on, room-behind-the-slowest-reader, room-for-the-writer-of-a-pipe, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, settings-tried-on-a-picture, threads-filter-into-one-array, threads-partition-an-array, tree-after-items-moved, values-of-one-byte-counted

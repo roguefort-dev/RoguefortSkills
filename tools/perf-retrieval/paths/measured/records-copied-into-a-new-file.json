@@ -1,0 +1,13 @@
+{"versions":["every way","start: unpacked and packed again","packed bodies copied one by one","pebble-158: runs copied (fmt-008)","velox-031: only the list of pieces","pebble-158","pebble-158: each body copied"],"cases":{
+"wanted: all: size":{"unit":"MB","base":{"0":8.752},"native":{"0":8.752}},
+"wanted: all":{"unit":"ns","base":{"1":1624,"2":14.7,"3":15.57,"4":1.166},"native":{"1":1616,"2":15.4,"3":15.76,"4":1.255}},
+"wanted: all but 1%, single ones: size":{"unit":"MB","base":{"0":8.693},"native":{"0":8.693}},
+"wanted: all but 1%, single ones":{"unit":"ns","base":{"1":1613,"2":22.3,"3":17.71,"4":9.815},"native":{"1":1596,"2":22.83,"3":18.78,"4":9.841}},
+"wanted: all but 1%, in blocks of 50: size":{"unit":"MB","base":{"0":8.68},"native":{"0":8.68}},
+"wanted: all but 1%, in blocks of 50":{"unit":"ns","base":{"1":1611,"2":18.85,"3":17.73,"4":4.821},"native":{"1":1597,"2":23.48,"3":21.25,"4":5.376}},
+"wanted: half at random: size":{"unit":"MB","base":{"0":5.054},"native":{"0":5.054}},
+"half at random: size":{"unit":"% of the size without it","base":{"5":86.32},"native":{"5":86.32}},
+"wanted: half at random":{"unit":"ns","base":{"1":937.6,"2":171.9,"3":173,"4":161.3},"native":{"1":949.3,"2":191.5,"3":191.2,"4":165.7}},
+"wanted: half at random, receiver has the bases: size":{"unit":"MB","base":{"0":4.362},"native":{"0":4.362}},
+"wanted: half at random, receiver has the bases":{"unit":"ns","base":{"1":810.1,"3":12.4,"4":5.904,"6":10.92},"native":{"1":815.7,"3":14.74,"4":5.976,"6":13.05}}
+}}

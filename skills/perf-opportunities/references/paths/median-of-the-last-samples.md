@@ -21,6 +21,7 @@ Problem: Give the median of the last n samples after each new sample.
 
 ## Notes
 
+- See the path `rank-of-each-window` if the window lies in a picture and has rows and columns.
 - The chain of minimum and maximum exists for small fixed windows only. The counters need whole numbers of about 16 bits.
 - NaN has no place in a sorted window: keep it out if the samples are floats.
 - For an even n all versions give the upper one of the two middle values.

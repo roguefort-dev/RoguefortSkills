@@ -124,6 +124,7 @@ S same
 N The times of the threads were taken with a pool of threads that is already waiting; starting threads for one count costs more than a small count.
 N A key at or above the limit writes past the array (C leaves it out): test the largest key first if the input is not trusted.
 N E needs an array for each thread, F room for a second copy of the keys.
+X private-buffers-added-together | if numbers are added, not only counted
 == count-in-many-threads
 P Many threads count calls and add up times for a few commands; a report is asked for now and then.
 S within what a report sees while threads are counting: K shows counts late, by a clock tick or until the thread counts again; in all but A calls and time may be one event of each thread apart, in K a whole batch
@@ -279,6 +280,7 @@ X counts-for-small-batches-of-blocks | if the counts themselves are read, for a 
 N The table takes 256 KB for each thread that calls the function.
 N H: here 12 bits hold the call and 20 bits the count: the table must be cleared once in 4,095 calls, and a call may have at most about a million numbers.
 N An empty list: C answers 1 and 1, the others 0 and 0. Test for it first.
+X product-of-sparse-matrices | if rows of a matrix are added up instead of counted
 == counts-over-parts-with-own-dictionaries
 P Count equal texts over many parts of a table, where each part stores codes and has its own sorted dictionary.
 S within the order of the result: D and E find the texts in sorted order
@@ -468,6 +470,8 @@ X cube-root-of-doubles | for 64-bit floats
 N The versions with AVX2 also use the fused operations (FMA).
 N I is far off in the first steps of the table, where the root is steep: use a formula there. The table needs one more entry behind the last step.
 N For negative numbers A gives "not a number", B the negative root.
+X power-curve-on-floats | if the power is another constant
+X power-with-a-half-exponent | if you divide by a power of 1.5
 == cubic-curve-read-at-a-moving-place
 P Read a smooth curve through points at a place that moves from sample to sample.
 S same
@@ -489,6 +493,7 @@ A fixed | if the points change nearly as often as the curve is read
 N Coefficients made in advance take about three times the memory of the points and must be made again when a point changes.
 N The table of even steps gets slow where many points crowd into one step. A place outside of the curve must be clamped first in every version; I steps past the end of the points even at the last point itself.
 N In I, the number of even steps is a power of two and the places run from 0 to 1. With another scale, rounding can lead one segment too far: then also test one step to the left.
+X repeated-key-lookup | if you look up entries of a sorted table and no curve is read
 == curves-cut-by-a-window
 P Turn curves into points under a matrix and keep the points that lie in the visible window.
 S same

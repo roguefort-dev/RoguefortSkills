@@ -137,6 +137,7 @@ U ^quantise | another job, on a page of its own
 X quantise-by-one-run-time-step | if signed 16-bit numbers are divided
 N All versions were tested for every divisor from 2 to 255 and every sum up to 255 times the divisor.
 N C is right while the sum plus half the divisor, times the divisor, stays below 2^32. D is right for all 32-bit sums and divisors from 2 on; for divisor 1 its factor does not fit in 64 bits.
+X quotients-rounded-down | if the numbers have a sign and are rounded down
 == quantise-by-one-run-time-step
 M divide-by-one-run-time-number
 P Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back.

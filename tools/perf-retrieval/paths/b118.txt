@@ -100,7 +100,7 @@ S within rounding: the products of each sum are added in another order
 X multiply-small-matrices | if the matrices have fewer than about 100 rows
 N The code measured here wants a number of rows that is a multiple of 8, and the quadrants want a power of two; other sizes need code for the edge.
 N Before you write this yourself, look for a tested library: it also uses several threads.
-
+X product-of-complex-matrices | if the numbers are complex
 == named-arguments-of-a-call
 P Bind the arguments of a call, some of them given by name, to the parameters of a function.
 S same
@@ -349,7 +349,7 @@ X names-outside-excluded-prefixes | if the prefixes say what is not wanted
 N The end of a range is the first name behind its start that does not begin with the prefix; search it by halving with that test. A prefix with its last byte raised by one also works, but a last byte of 255 needs care.
 N No prefix may lie inside another one, or names are listed twice.
 N The tree is made before; that time is not in the numbers.
-
+X prefixes-of-a-key | if the prefixes of one key are searched
 == names-that-are-mostly-normal
 P Bring each name to its normal form: small letters, and each run of "-", "_" and "." becomes one "-"; most names have that form already.
 S same

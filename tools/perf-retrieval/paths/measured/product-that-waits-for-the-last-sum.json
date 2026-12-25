@@ -1,0 +1,7 @@
+{"versions":["start: groups of 4, the waiting product first","ffmpeg-095: the waiting product last","highway-039 adapted: added in pairs","groups of 8, the waiting product last","one by one","redis-116 adapted: four sums, joined at the end"],"cases":{
+"whole numbers, 256 blocks":{"unit":"ns","base":{"0":0.6068,"1":0.5022,"2":0.5885,"3":0.4367,"4":1.763,"5":1.196},"native":{"0":0.6975,"1":0.569,"2":0.6435,"3":0.3895,"4":1.897,"5":1.209}},
+"whole numbers, 1 million blocks, 4,096 at a time":{"unit":"ns","base":{"0":0.6131,"1":0.4953,"2":0.5833,"3":0.4278,"4":1.776,"5":1.184},"native":{"0":0.7222,"1":0.5739,"2":0.6488,"3":0.3819,"4":1.916,"5":1.227}},
+"doubles: largest difference to one by one, over the sum of the sizes, in 10^-16":{"unit":"error","base":{"0":4.954,"1":4.617,"2":4.706,"3":4.946,"4":0,"5":4.83},"native":{"0":4.954,"1":4.617,"2":4.706,"3":4.946,"4":0,"5":4.83}},
+"doubles, 256 blocks":{"unit":"ns","base":{"0":0.6478,"1":0.197,"2":0.4456,"3":0.1239,"4":0.9446,"5":0.1599},"native":{"0":0.6685,"1":0.2058,"2":0.4609,"3":0.1302,"4":0.9751,"5":0.1638}},
+"doubles, 1 million blocks, 4,096 at a time":{"unit":"ns","base":{"0":0.8106,"1":0.3141,"2":0.5842,"3":0.1605,"4":1.086,"5":0.2669},"native":{"0":0.8177,"1":0.3172,"2":0.5893,"3":0.161,"4":1.095,"5":0.269}}
+}}

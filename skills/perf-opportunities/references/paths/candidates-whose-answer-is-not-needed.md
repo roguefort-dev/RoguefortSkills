@@ -20,5 +20,6 @@ Problem: A filter gives candidates (place, string); report the real ones for whi
 ## Notes
 
 - See the path `strings-reported-once` if each string is wanted only the first time.
+- See the path `rare-requests-to-a-hot-loop` if the question is what the test for a request costs.
 - The mask of waiting groups must be kept up to date at each change, before the next candidate is looked at.
 - More than 64 groups need several words; or let several rules share a bit, and ask the rules after a hit.

@@ -18,6 +18,7 @@ Problem: In a merge find out which new file of one version is a file that is mis
 ## Notes
 
 - See the path `folder-tree-merged-from-three-versions` if the names are the same in all versions.
+- See the path `renamed-files-paired` if all renamed files are wanted.
 - A list of all renamed files cannot be made with C or D.
 - The times are counted comparisons with an assumed cost for each. D tests first whether the name matters. If the pairs must be those of B, pair the equal hashes of all missing files first and leave names out after that.
 - Not exactly the same result: within the choice among similar files: C and D can pair a file with a new one that A and B give to a missing file which C and D leave out.

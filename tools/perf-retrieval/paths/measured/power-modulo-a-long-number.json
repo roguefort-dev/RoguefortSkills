@@ -1,0 +1,12 @@
+{"versions":["long division after every product","fmt-050 long division with a reciprocal","golang-108 scaled form, reduced word by word","h2o-075 adapted: scaled form, whole product first","golang-108 scaled form, one factor changed for it"],"cases":{
+"2 words, power, per product":{"unit":"ns","base":{"0":32.97,"1":38.35,"2":18.36,"3":19.43},"native":{"0":33.8,"1":38.09,"2":19.61,"3":21.06}},
+"2 words, a single product":{"unit":"ns","base":{"0":27.18,"1":34.23,"4":32.81},"native":{"0":30.36,"1":35.52,"4":37.72}},
+"4 words, power, per product":{"unit":"ns","base":{"0":68.62,"1":71.22,"2":39.19,"3":39.52},"native":{"0":69.01,"1":72.27,"2":40.82,"3":40.23}},
+"4 words, a single product":{"unit":"ns","base":{"0":64.74,"1":68.75,"4":75.6},"native":{"0":69.62,"1":74.01,"4":80.38}},
+"16 words, power, per product":{"unit":"ns","base":{"0":467.4,"1":464.3,"2":351.3,"3":355.2},"native":{"0":457,"1":453.4,"2":331,"3":339.1}},
+"16 words, a single product":{"unit":"ns","base":{"0":467.7,"1":462.5,"4":701.6},"native":{"0":467.5,"1":449,"4":658.8}},
+"32 words, power, per product":{"unit":"ns","base":{"0":1570,"1":1551,"2":1339,"3":1348},"native":{"0":1586,"1":1546,"2":1292,"3":1313}},
+"32 words, a single product":{"unit":"ns","base":{"0":1578,"1":1566,"4":2675},"native":{"0":1584,"1":1544,"4":2575}},
+"64 words, power, per product":{"unit":"ns","base":{"0":5998,"1":6087,"2":5633,"3":5635},"native":{"0":5730,"1":5699,"2":5128,"3":5195}},
+"64 words, a single product":{"unit":"ns","base":{"0":6113,"1":6100,"4":11190},"native":{"0":5706,"1":5663,"4":10210}}
+}}

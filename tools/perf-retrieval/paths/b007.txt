@@ -173,6 +173,7 @@ X bits-under-a-fixed-mask | if the mask is known when the program is compiled
 N The extract instruction is very slow on AMD processors before Zen 3: take H there.
 N If word or mask is secret, only B, H and I are candidates: the others branch on the mask or read a table at a place that depends on it. On old AMD processors the time of I depends on the mask, too.
 N F as measured takes words of 30 bits: a word of 32 bits needs one step more.
+X reach-along-the-lines-of-a-board | if the gathered bits are the place in a table of answers
 == blank-tiles-of-an-image
 P Cut a picture into tiles and make, encode and store each one, though many may be blank paper.
 S within the test for blank: a tile that is left out may differ by two steps from the paper colour that is shown for it
@@ -430,6 +431,7 @@ S same
 > size: any | ns per pixel$
 N The sums fit into 16 bits only if the weights are not negative and add up to 256 at most.
 N G needs a few rows of extra memory, F a whole picture.
+X row-filter-with-mirrored-ends | if only one row is filtered and its ends are mirrored
 
 == bodies-that-may-not-shrink
 P A server packs response bodies before it sends them, and some of them (pictures, packed files) do not get smaller.
@@ -813,7 +815,7 @@ S same
 > shape: small ones with a huge one now and then | one of 16 MB in 2,000, .*once$
 N Without a class for each size, small jobs end up with the largest buffers, and the pool only grows.
 N A buffer from a pool still holds the bytes of its last job.
-
+X pool-after-a-peak | if all buffers have one size and the pool must shrink after a peak
 == buffers-of-waiting-connections
 P A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives.
 S same
@@ -904,7 +906,7 @@ S same
 > shape: separators; size: hundreds of bytes or more | ^(200|100000) bytes, after 
 N The time of a table depends on the bytes: for secrets take the digits by comparison.
 N F and G take the table for the last bytes, F also for the first group: for secrets replace it there too.
-
+X random-identifiers-for-each-row | if the bytes are random and made in the same loop
 == bytes-gathered-into-blocks
 P A hash takes data in pieces of any length and works on blocks of 64 bytes.
 S same
@@ -936,6 +938,7 @@ U ^join | the way back: see the other page
 X streams-of-bytes-to-numbers | for the way back
 N The vectors are those that every x86-64 has. A few numbers at the end go one by one.
 N F needs numbers whose size is a multiple of 8 bytes or a loop for the rest, G a size that is a power of two.
+X rotate-image-by-90-degrees | if whole pixels of a picture change rows and columns
 
 == streams-of-bytes-to-numbers
 M bytes-of-numbers-in-streams
@@ -1126,7 +1129,7 @@ A present | if pages may be missing from memory and the thread must not stand st
 > size: pieces of 4 KB or more | ^pieces of (4096|65536) bytes
 N Measured on Windows with all pages in memory and marked.
 N The system can drop a marked page again: clear the bitmap from time to time.
-
+X random-pages-of-an-open-file | if whole pages are read and all are in memory
 == call-as-the-last-step-of-a-function
 P An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on.
 S same

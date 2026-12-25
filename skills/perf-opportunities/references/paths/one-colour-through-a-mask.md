@@ -24,6 +24,7 @@ Problem: Blend one premultiplied colour into a row of premultiplied 8-bit pixels
 ## Notes
 
 - See the path `layer-over-a-picture` if each pixel has a colour and an alpha of its own.
+- See the path `premultiply-by-alpha` if a picture is only multiplied by its own alpha.
 - With AVX-512 allowed the compiler turns the plain loops of C and D into wide vectors, while G and H were written for four pixels.
 - C to F need premultiplied colours: with others a sum can pass 255 and run into the next channel.
 - Full pixels can be stored without a blend only if the colour itself is opaque.

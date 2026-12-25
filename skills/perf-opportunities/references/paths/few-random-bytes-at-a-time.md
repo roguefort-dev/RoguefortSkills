@@ -20,6 +20,9 @@ Problem: Get a few random bytes for each request.
 
 ## Notes
 
+- See the path `random-words-from-a-block-generator` if single numbers of 32 bits are taken from a generator in the program.
+- See the path `random-identifiers-for-each-row` if a whole column of random identifiers is written.
+- See the path `random-bytes-from-a-generator` if a whole array is filled and the bytes need not be secret.
 - B and C must wipe what they have handed out. After a fork or a restored snapshot of a machine both copies would give out the same bytes: throw the store away and seed again.
 - B, C, D and E need a state for each thread, or a lock.
 - Do not write the cipher yourself: use the generator of a known library, which does what B does.

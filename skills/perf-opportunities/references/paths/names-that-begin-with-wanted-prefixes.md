@@ -16,6 +16,7 @@ Problem: List the names of a sorted table that begin with one of some wanted pre
 ## Notes
 
 - See the path `names-outside-excluded-prefixes` if the prefixes say what is not wanted.
+- See the path `prefixes-of-a-key` if the prefixes of one key are searched.
 - The end of a range is the first name behind its start that does not begin with the prefix; search it by halving with that test. A prefix with its last byte raised by one also works, but a last byte of 255 needs care.
 - No prefix may lie inside another one, or names are listed twice.
 - The tree is made before; that time is not in the numbers.

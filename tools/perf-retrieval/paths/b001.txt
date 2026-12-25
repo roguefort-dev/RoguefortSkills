@@ -167,6 +167,7 @@ A ahead | if the blocks are not all known in advance or their results do not fit
 > shape: very short blocks (a few us) | very short
 X owner-of-a-query-takes-tasks-back | if many queries share the workers and each thread needs only its own results
 X parts-written-as-they-finish | if the parts may stand in the file in any order
+X restore-block-order | if the results go into one array in memory
 == boxes-in-a-view-volume
 P Find the boxes that touch a view volume of six planes, when each box has a matrix that places it.
 S within boxes near the edge: C and D let a few boxes through that lie outside, none is lost

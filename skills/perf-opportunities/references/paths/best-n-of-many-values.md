@@ -37,6 +37,7 @@ Problem: Find the n smallest (or largest) of many numbers with their places, sor
 - See the path `best-hits-by-score-and-number` if each value comes with a number of its own, and equal values are ordered by it.
 - See the path `best-n-of-small-whole-numbers` if the values are small whole numbers.
 - See the path `page-out-of-a-sorted-list` if the page begins in the middle or at the end of the sorted list.
+- See the path `items-taken-smallest-first-after-filling` if more items may be asked for later.
 - Leave out "not a number" first: A and B sort it before or behind all others, by its sign; C and D go wrong if one is among the first n; the rest drop it.
 - E to L drop infinity as well: with fewer than n finite values, places are missing or a filler stands there.
 - 0 and -0: A and B put -0 first, the others take them as equal.

@@ -1,0 +1,5 @@
+{"versions":["8 bits, rows copied out after","8 bits, last pass writes rows clickhouse-013","11 bits, rows copied out after","11 bits, last pass writes rows clickhouse-013","library sort of pairs"],"cases":{
+"n=5000":{"unit":"ns","base":{"0":4.02,"1":3.878,"2":3.348,"3":3.193,"4":5.92},"native":{"0":3.6,"1":3.432,"2":3.154,"3":3.005,"4":5.951}},
+"n=200000":{"unit":"ns","base":{"0":4.572,"1":4.433,"2":3.183,"3":3.09,"4":8.572},"native":{"0":3.841,"1":3.638,"2":3.018,"3":2.919,"4":8.563}},
+"n=4000000":{"unit":"ns","base":{"0":5.386,"1":5.185,"2":6.029,"3":6.568,"4":10.56},"native":{"0":4.709,"1":4.455,"2":6.041,"3":6.687,"4":10.54}}
+}}

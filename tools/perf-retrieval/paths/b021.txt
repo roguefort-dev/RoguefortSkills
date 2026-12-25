@@ -33,7 +33,7 @@ N The routines for 8 or 32 numbers begin at the border of a byte; read single nu
 X numbers-of-ten-or-twelve-bits | if the width is 4 to 12 bits and known beforehand
 X unpack-short-blocks-of-values | if the numbers have at most 8 bits and lie in a block of 16 bytes
 X numbers-as-differences-in-blocks | if you can still choose how the numbers are stored
-
+X random-read-of-small-integers | if single numbers at random places are read
 == packed-samples-to-channels
 P Turn packed samples of 24 bits, highest byte first, channels one after another, into one array of 32-bit numbers for each channel.
 S same
@@ -142,7 +142,7 @@ S same
 N Floats need care: 0 and -0 are equal but look different, and "not a number" has no place in the order.
 N The partitioning written by hand can take quadratic time.
 X page-out-of-a-sorted-list | if only a part of the sorted list is shown, or rows hang on the numbers
-
+X quicksort-with-the-first-item-as-pivot | if the list is sorted by a quicksort of your own
 == pages-missing-in-a-cache
 P Read a range of pages through a cache, where some pages are there and the others must come from the disk.
 S same
@@ -161,7 +161,7 @@ N Keep the page from the cache if it was changed there; the copy from the disk i
 X blocks-in-a-row-from-a-file | if nothing is cached and one block follows the other
 X reads-a-decoder-will-make | if the wanted parts are not pages in a row
 N Measured with ranges of 32 pages of 4 KB and one request after the other. A disk that gets many requests at the same time should lose less by small ones; that was not measured.
-
+X ranges-read-from-a-remote-file | if nothing is in a cache and the wanted parts have gaps between them
 == pages-of-a-mapped-file
 P List the records of a mapped file and send each one with a number that is worked out on the way.
 S same
@@ -260,7 +260,7 @@ N Both numbers of a pair must fit into one word. The numbers of a row must stand
 X pairs-shared-by-rows-of-signs | if the numbers have signs and each pair is to be added only once
 N Above the limit all versions but the first do the same work: choose among them by the other cases.
 N The numbers were counted in an array with a place for each possible number. Large numbers with gaps need a hash table there, which was not measured.
-
+X renamed-files-paired | to find for each file the one that is most alike
 == pairs-saved-across-a-border
 P Save registers in pairs of 16 bytes in the frame of a function and load them again.
 S same

@@ -127,7 +127,7 @@ Lens: simd · Source: SVT-AV1
 Principle: If the end of a block mostly rounds to zero, test it from the back in vectors against the zero threshold, write zeros for each such group, and process only the rest.
 Why it is faster: The test needs one compare per group instead of the full arithmetic. The store of zeros in the same loop avoids a later call to clear the tail, and costs nothing when nothing is skipped.
 Applies elsewhere: Web / backend: Trim empty cells at the end of rows before serialising. • Native / systems: Strip trailing zeros or spaces in vectors. • Audio / DSP / graphics: Quantisers, noise gates at the end of a sound. • Embedded: Find the last programmed byte in flash.
-Watch out: Skip a group only if all its values are below the threshold of the exact code. In dense blocks the scan ends at once, at the cost of one test. Measured for this catalogue on a Ryzen 9 7900X: with half or more of the diagonals filled a full pass with a masked maximum was faster (scan back 0.67-0.99x of its speed)
+Watch out: Skip a group only if all its values are below the threshold of the exact code. In dense blocks the scan ends at once, at the cost of one test. Measured for this catalogue on a Ryzen 9 7900X: a full pass with a masked maximum was faster if half or more of the diagonals of a block of 16 x 16 were filled, or all of 32 x 32 (scan back 0.74-0.93x of its speed)
 Seen in SVT-AV1: 4ad26c1727 2026-06-10 Adds the scan to the quantiser for high bit depth. The message gives about 1.6 times (a quarter non-zero) to 1.9 times (sparse) on a 32×32 block (M1 Pro), and no change for dense blocks. • 3e06312297 2026-06-12 Writes the zeros in the scan loop instead of clearing the tail afterwards.
 
 ### svtav1-092 — Use −1 for “none” in a masked maximum
@@ -135,7 +135,7 @@ Lens: simd · Source: SVT-AV1
 Principle: To find the largest index among marked lanes, replace unmarked lanes by −1. The count is the maximum plus one, also when nothing is marked.
 Why it is faster: A mask of ones is −1 already, so no constant or addition per vector is needed. The single addition happens after the reduction.
 Applies elsewhere: Web / backend: Last matching row per batch in columnar engines. • Native / systems: Last set element in compaction kernels. • Audio / DSP / graphics: End of block, last sample above a threshold. • Embedded: Highest pending interrupt number.
-Watch out: The lanes have to be signed. An unsigned maximum would take −1 for the largest value. Measured for this catalogue on a Ryzen 9 7900X: storing position + 1 with zero for none was equally fast (0.8-1.17x); the gain comes from the masked maximum
+Watch out: The lanes have to be signed. An unsigned maximum would take −1 for the largest value. Measured for this catalogue on a Ryzen 9 7900X: storing position + 1 with zero for none was equally fast (0.99-1.05x); the gain comes from the masked maximum
 Seen in SVT-AV1: f86adc26b6 2025-07-17 Removes the addition of 1 for every vector from the end-of-block search of the Neon quantisers and adds it once after the final maximum.
 
 ### svtav1-093 — Flip the top bit to fit a mixed-sign product
@@ -191,7 +191,7 @@ Lens: memory-layout · Source: SVT-AV1
 Principle: If a property of a grid cell depends only on whether it touches the right or bottom edge, store the inner case once plus one entry per edge cell.
 Why it is faster: The table grows with the sum of width and height instead of the product. It takes less time to fill and stays in the cache.
 Applies elsewhere: Web / backend: Default permission plus exceptions. • Native / systems: Boundary classes in stencil codes. • Audio / DSP / graphics: Tile borders in pictures and maps. • Embedded: Sparse configuration tables.
-Watch out: The selection adds a test or two per access. All inner cells must really be equal; check it once against the full table. Measured for this catalogue on a Ryzen 9 7900X: reading small tables gains only 1.10-1.72x; the main gain is in building and memory
+Watch out: The selection adds a test or two per access. All inner cells must really be equal; check it once against the full table. Measured for this catalogue on a Ryzen 9 7900X: reading ran at 0.85-1.81x of a full table, and small tables gained least; the main gain is in building and memory
 Seen in SVT-AV1: 6db4471b6e 2025-09-08 Allocates the table of permitted blocks for width plus height superblocks in place of width times height.
 
 ### svtav1-119 — Cut coarser when several jobs are in flight

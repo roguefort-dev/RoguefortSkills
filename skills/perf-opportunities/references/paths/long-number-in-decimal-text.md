@@ -20,4 +20,5 @@ Problem: Write a long binary number in decimal.
 
 ## Notes
 
+- See the path `print-wide-integers` if the numbers have 128 or 256 bits.
 - The powers of ten for the splitting are made once and kept; making them is not in these times.

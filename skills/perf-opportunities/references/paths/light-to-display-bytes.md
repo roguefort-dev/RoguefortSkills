@@ -21,5 +21,6 @@ Problem: Turn linear light, as 32-bit numbers from 0 to 1, into bytes with the c
 ## Notes
 
 - See the path `display-bytes-to-light` if bytes must be turned into light.
+- See the path `power-curve-on-floats` if the result stays a float.
 - Even steps in D and G are the most exact of the tables, then the parabolas; straight pieces miss the nearest byte for a few values in a hundred. H can be wrong by more than one step.
 - Not exactly the same result: within one step of a byte; only A gives the nearest byte almost always.

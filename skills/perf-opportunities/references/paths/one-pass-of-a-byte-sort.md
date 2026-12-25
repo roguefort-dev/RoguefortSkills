@@ -24,6 +24,7 @@ Problem: One stable pass of a radix sort: count the values of one byte of each k
 ## Notes
 
 - See the path `values-of-one-byte-counted` if only the counts are needed.
+- See the path `radix-sort-row-numbers` for the whole sort of row numbers by a key.
 - The parts must stand in the order of the input in the sums over all tables, or the sort is not stable.
 - D is slow for short inputs because its tables of exactly 1 KB make loads and stores meet at equal places of a page.
 - The threads were running and waiting for work. Starting them for each pass costs far more than a pass over a few thousand keys.

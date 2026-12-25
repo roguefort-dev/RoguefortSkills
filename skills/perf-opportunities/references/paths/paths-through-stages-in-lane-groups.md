@@ -20,6 +20,7 @@ Problem: Lanes that run in groups of 32 take many paths of light through several
 ## Notes
 
 - See the path `branches-of-work-in-idle-lanes` if one item splits into several equal branches while other lanes have nothing to do.
+- See the path `programs-in-groups-of-lanes` if each item needs a single program.
 - Nothing was timed: a model counts units of work. Assumed for a group of 32 lanes: search 40, surface 30, the long program 200, light test 40, a launch 300, and 0.5 to list a waiting item. With very cheap work the launches and lists cost more than they save.
 - The pool of the light tests has twice the size of the other one.
 - B has the long work in a list of its own, too. In the case with free places that are filled, C has it as well.

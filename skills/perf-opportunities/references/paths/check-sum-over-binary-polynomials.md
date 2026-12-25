@@ -34,6 +34,7 @@ Problem: Work out the check sum h = (h xor block) * k over blocks of 16 bytes, w
 
 ## Notes
 
+- See the path `polynomial-check-sum-of-a-message` if the sum is taken modulo 2^130 - 5 (Poly1305).
 - B reads places in memory that depend on the key and the data: use it only for data that everybody may know.
 - The shuffle of D needs SSSE3.
 - Compare a check sum with the expected one in a time that does not depend on where they differ.

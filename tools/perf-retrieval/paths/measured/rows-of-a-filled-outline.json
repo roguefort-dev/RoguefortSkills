@@ -1,0 +1,11 @@
+{"versions":["all edges for each row","kafka-011, melonds-169 list of live edges that step","the same, entt-002 last one over a finished one","crossings put into the list of their row","redis-006 rows if there are more edges than rows, else live edges","skia-001 one left and one right edge"],"cases":{
+"circle of 8 points, 20 rows, ns per row":{"unit":"ns","base":{"0":6.925,"1":7.427,"2":8.083,"3":5.54,"4":7.357,"5":3.013},"native":{"0":7.437,"1":9.907,"2":10.43,"3":5.473,"4":9.9,"5":3.033}},
+"circle of 32 points, 100 rows, ns per row":{"unit":"ns","base":{"0":18.32,"1":6.744,"2":7.269,"3":6.166,"4":6.718,"5":2.764},"native":{"0":19.08,"1":10.2,"2":10.63,"3":6.063,"4":10.15,"5":2.824}},
+"circle of 128 points, 1000 rows, ns per row":{"unit":"ns","base":{"0":63.84,"1":5.688,"2":5.91,"3":6.211,"4":5.644,"5":1.509},"native":{"0":64.3,"1":8.463,"2":8.52,"3":6.304,"4":8.446,"5":1.552}},
+"star of 20 points, 64 rows, ns per row":{"unit":"ns","base":{"0":16.92,"1":9.4,"2":10.05,"3":7.253,"4":9.521},"native":{"0":16.96,"1":10.77,"2":10.96,"3":7.362,"4":10.83}},
+"star of 300 points, 600 rows, ns per row":{"unit":"ns","base":{"0":187.1,"1":60.5,"2":74.45,"3":44.24,"4":61.44},"native":{"0":188.7,"1":65.31,"2":76.88,"3":45.15,"4":66.96}},
+"scribble of 30 points, 300 rows, ns per row":{"unit":"ns","base":{"0":42.78,"1":23.5,"2":26.18,"3":35.7,"4":23.73},"native":{"0":42.01,"1":25.07,"2":26.56,"3":35.98,"4":25}},
+"scribble of 1000 points, 600 rows, ns per row":{"unit":"ns","base":{"0":2414,"1":2103,"2":2395,"3":2036,"4":2059},"native":{"0":2450,"1":2157,"2":2415,"3":2093,"4":2094}},
+"star of 2000 points, 60 rows, ns per row":{"unit":"ns","base":{"0":2092,"1":2603,"2":3898,"3":952.8,"4":949.4},"native":{"0":2093,"1":2436,"2":3598,"3":965.3,"4":962.8}},
+"scribble of 400 points, 40 rows, ns per row":{"unit":"ns","base":{"0":1133,"1":1936,"2":2166,"3":779,"4":778.8},"native":{"0":1138,"1":1765,"2":2043,"3":781.8,"4":782}}
+}}

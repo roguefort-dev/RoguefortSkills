@@ -21,5 +21,6 @@ Problem: Write bytes as hexadecimal digits, with a separator after every g bytes
 
 ## Notes
 
+- See the path `random-identifiers-for-each-row` if the bytes are random and made in the same loop.
 - The time of a table depends on the bytes: for secrets take the digits by comparison.
 - F and G take the table for the last bytes, F also for the first group: for secrets replace it there too.

@@ -1,0 +1,16 @@
+{"versions":["read into new memory","read in pieces of 64 KB (aeron-124)","read in pieces of 256 KB (aeron-124)","map (sqlite-166)","a read for each page","map (zstd-035)","map, pages copied on writing (mgba-025)","read","map that is in use already (rocksdb-156)"],"cases":{
+"64 KB, all of it once":{"unit":"us","base":{"0":27.22,"1":23.48,"2":25.83,"3":30.84},"native":{"0":28.09,"1":23.34,"2":25.52,"3":30.91}},
+"4 MB, all of it once":{"unit":"us","base":{"0":541.4,"1":296.2,"2":250.1,"3":685.7},"native":{"0":539.2,"1":276.3,"2":231.4,"3":684.6}},
+"4 MB, 1% of its pages":{"unit":"us","base":{"0":514.2,"4":26.4,"5":38.6},"native":{"0":521.2,"4":26.8,"5":38.3}},
+"4 MB, a private copy, 1% of its pages read and changed, no others looked at":{"unit":"us","base":{"0":514.3,"6":49.4},"native":{"0":513.1,"6":50.3}},
+"4 MB, a private copy, 1% of the pages changed":{"unit":"us","base":{"0":543.7,"6":696},"native":{"0":534.4,"6":694.2}},
+"4 MB, a private copy, all of the pages changed":{"unit":"us","base":{"0":567.7,"6":1390},"native":{"0":551.1,"6":1389}},
+"256 MB, all of it once":{"unit":"us","base":{"0":47660,"1":30590,"2":27010,"3":70010},"native":{"0":50570,"1":31140,"2":27170,"3":75530}},
+"256 MB, 1% of its pages":{"unit":"us","base":{"0":42270,"4":1529,"5":1147},"native":{"0":42690,"4":1536,"5":1191}},
+"256 MB, a private copy, 1% of its pages read and changed, no others looked at":{"unit":"us","base":{"0":42070,"6":1698},"native":{"0":42740,"6":2406}},
+"256 MB, a private copy, 1% of the pages changed":{"unit":"us","base":{"0":46600,"6":72370},"native":{"0":50230,"6":72600}},
+"256 MB, a private copy, all of the pages changed":{"unit":"us","base":{"0":49270,"6":120400},"native":{"0":48760,"6":116700}},
+"random pages of an open 256 MB file, 1 threads, time for a page":{"unit":"ns","base":{"7":2323,"8":227.3},"native":{"7":2333,"8":197}},
+"random pages of an open 256 MB file, 4 threads, time for a page":{"unit":"ns","base":{"7":1430,"8":71.1},"native":{"7":1433,"8":62.57}},
+"random pages of an open 256 MB file, 16 threads, time for a page":{"unit":"ns","base":{"7":2980,"8":54.25},"native":{"7":2969,"8":48.81}}
+}}

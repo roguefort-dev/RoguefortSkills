@@ -1,0 +1,6 @@
+{"versions":["start: byte by byte (shows the data)","ffmpeg-109: column as one word (shows the data)","zstd-067: 4 tables (show the data)","zstd-067: 1 table, rotations (shows the data)","same steps: whole table under a mask, words","same steps: highway-024, 16-entry tables","same steps: envoy-103, instruction","the walk alone"],"cases":{
+"tables":{"unit":"bytes","base":{"0":256,"1":256,"2":4352,"3":1024,"4":256,"5":160},"native":{"0":256,"1":256,"2":4352,"3":1024,"4":256,"5":160}},
+"tables in the cache":{"unit":"ns","base":{"0":142.6,"1":73.85,"2":39.28,"3":42.43,"4":606.8,"5":103.9,"6":17.74},"native":{"0":94.74,"1":93.52,"2":68.65,"3":72.38,"4":830.1,"5":108.1,"6":15.2}},
+"1 block after other work":{"unit":"ns","base":{"0":562.6,"1":493.3,"2":475.7,"3":463.8,"4":1019,"5":507.8,"6":417.2,"7":409.5},"native":{"0":500,"1":497,"2":507.3,"3":481.9,"4":1231,"5":501,"6":412.1,"7":403.6}},
+"8 blocks after other work":{"unit":"ns","base":{"0":196.7,"1":128.5,"2":96.36,"3":95.62,"4":658.8,"5":154.7,"6":66.38,"7":51.14},"native":{"0":145.1,"1":143.8,"2":125.8,"3":124.6,"4":884,"5":158.4,"6":64.1,"7":50.69}}
+}}

@@ -1,0 +1,5 @@
+{"versions":["start: every last position entered","stockfish-017","ppsspp-137: last level by set sizes, no list","the same, counts kept by position","start: base and index","base and index, no bounds checks","mgba-017"],"cases":{
+"depth 2":{"unit":"ns","base":{"0":5.541,"1":0.9259,"2":0.3985,"3":0.4458},"native":{"0":5.279,"1":0.8108,"2":0.2551,"3":0.2834}},
+"depth 3":{"unit":"ns","base":{"0":5.444,"1":0.8694,"2":0.3948,"3":0.4232},"native":{"0":5.253,"1":0.7724,"2":0.2534,"3":0.2743}},
+"recursion over a stack of records, 2,047 calls":{"unit":"ns","base":{"4":2.539,"5":2.533,"6":2.328},"native":{"4":2.608,"5":2.527,"6":2.362}}
+}}

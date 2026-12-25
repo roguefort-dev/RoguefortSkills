@@ -343,7 +343,7 @@ N Work out the error for your own coefficients and the largest x, then take the 
 N The compiler must not reorder float operations in this code ("fast math"), or the pairs lose their lower part.
 N The versions in 4 lanes also use fused multiply-add.
 N The plain loop over a list runs in lanes only if the compiler unrolls the loop over the coefficients. With many coefficients, cut that loop into parts of a few steps.
-
+X polynomial-of-many-terms | if the digits of one float are enough
 == running-hash-beside-coding-threads
 P Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
 S same

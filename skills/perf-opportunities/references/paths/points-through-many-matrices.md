@@ -23,4 +23,5 @@ Problem: Send one point through each of many stored matrices that only turn and 
 ## Notes
 
 - See the path `inverse-of-a-rotation-with-a-shift` if a matrix is to be inverted.
+- See the path `points-through-a-matrix` if many points go through one matrix.
 - Not exactly the same result: within rounding.

@@ -1,0 +1,6 @@
+{"versions":["kafka-169 credits for each key","memcached-144 credits in whole ticks","envoy-122 one time for each key","scylladb small table, each copy its own random number","scylladb small table, the same random number","times of the last second for each key","envoy-122 one time, table of fixed size","scylladb small table, rejected by chance","scylladb the same, aged when used"],"cases":{
+"three copies, one key with 5000 requests per second":{"unit":"% not accepted by all","base":{"0":98.23,"1":98.24,"2":98.24,"3":98.22,"4":0.0992},"native":{"0":98.23,"1":98.24,"2":98.24,"3":98.22,"4":0.0992}},
+"three copies, one key with 50000 requests per second":{"unit":"% not accepted by all","base":{"0":99.99,"1":99.99,"2":99.99,"3":99.99,"4":0.1799},"native":{"0":99.99,"1":99.99,"2":99.99,"3":99.99,"4":0.1799}},
+"10000 other keys":{"unit":"ns","base":{"0":7.245,"1":6.714,"2":4.485,"5":19.14,"6":8.519,"7":8.455,"8":9.874},"native":{"0":6.723,"1":6.903,"2":4.65,"5":19,"6":9.166,"7":9.033,"8":9.825}},
+"2000000 other keys":{"unit":"ns","base":{"0":28.53,"1":30.9,"2":26.41,"5":54.74,"6":12.25,"7":15.5,"8":19.22},"native":{"0":27.68,"1":30.41,"2":24.74,"5":66.25,"6":13.32,"7":15.35,"8":18.92}}
+}}

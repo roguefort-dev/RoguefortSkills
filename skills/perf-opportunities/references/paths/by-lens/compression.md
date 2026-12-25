@@ -1,4 +1,4 @@
-# Problems: compression (64)
+# Problems: compression (71)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -43,6 +43,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - numbers-from-a-range-for-selected-rows | Turn the values of the selected rows into small numbers, add them to an output, and report a selected value outside of the allowed range.
 - numbers-in-a-text-log | Write a log of small events with start time, length and thread, and read it again.
 - numbers-of-a-source-map | Write signed numbers as base-64 characters with 5 bits in each, lowest bits first, as in source maps.
+- numbers-with-a-common-step-in-few-bits | Store a column of 64-bit numbers in as few bits as possible, so that single rows can still be read.
 - numbers-written-in-variable-width | Write a list of whole numbers that are mostly small in as few bytes as they need.
 - offsets-of-texts-before-a-compressor | Write the offsets of a text column (32 bits each) so that they take little room, and read them back as offsets.
 - one-model-size-chosen-by-its-error | Of the predictors with 1, 2, 3 ... up to n coefficients, only the one with the best error is wanted.
@@ -57,6 +58,12 @@ Format: `page | problem`. The page is ../<page>.md.
 - pieces-of-values-with-headers | Values are stored as one or more pieces in memory whose pieces can move; each piece has a header.
 - places-of-the-few-nonzero-values | List the places of the values that are not zero in a block of 64 numbers of 16 bits.
 - present-values-appended-to-an-output | Append the present values of a column with gaps to an output, one behind the other.
+- product-of-half-byte-codes | Multiply one vector with many stored vectors of 4-bit numbers, two in each byte, and add up the products.
+- product-with-one-bit-vectors | Multiply a query of 4-bit numbers with many stored vectors that have one bit for each number.
+- range-test-on-stored-steps | Tell for every row of a packed column whether its value lies in a range, and write the answers as bits.
+- records-from-a-small-read-buffer | Read numbers or records of fixed size from a source through a buffer of 4 or 64 KB.
+- residuals-into-a-bit-stream | Write small differences into a bit stream, each as a code for its size followed by its low bits, highest bit first.
+- rising-time-stamps-in-packed-blocks | Keep a long column of rising time stamps of 64 bits in little memory and read single ones or all of them.
 - short-strings-out-of-json | Decode strings from a JSON text into string objects that hold short texts inside themselves.
 - shortest-text-of-a-double | Write a double as the shortest text that reads back as the same number.
 - small-numbers-in-seven-bit-groups | Write whole numbers of up to 21 bits in groups of seven bits, with a flag in each byte that says whether another one follows.
@@ -67,4 +74,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 - unpack-text-from-seven-bits | Turn a text that is stored with 7 bits for each character back into bytes.
 
-Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, lanes-to-a-number, last-present-entries-before-a-row, limit-distinct-keys, literals-and-copies-decoded, long-number-from-hex-text, many-texts-with-repeats-to-write, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, numbers-of-ten-or-twelve-bits, numbers-of-variable-width, numbers-packed-into-ten-or-twelve-bits, one-pass-of-a-byte-sort, one-record-for-each-set-bit, output-with-a-known-bound, pack-text-to-seven-bits, positions-of-matching-slots, records-behind-their-lengths, records-in-repetition-levels, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, values-of-one-byte-counted, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, lanes-to-a-number, last-present-entries-before-a-row, limit-distinct-keys, literals-and-copies-decoded, long-number-from-hex-text, many-texts-with-repeats-to-write, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, numbers-of-ten-or-twelve-bits, numbers-of-variable-width, numbers-packed-into-ten-or-twelve-bits, one-pass-of-a-byte-sort, one-record-for-each-set-bit, output-with-a-known-bound, pack-text-to-seven-bits, positions-of-matching-slots, positions-of-true-bytes, quantise-a-block-of-coefficients, quote-a-name, random-read-of-small-integers, reach-along-the-lines-of-a-board, record-behind-a-length-in-seven-bit-groups, record-behind-its-length, records-behind-their-lengths, records-in-repetition-levels, register-machine-that-checks-memory, results-with-few-missing-values, rows-left-between-excluded-runs, rows-out-of-run-length-data, short-text-in-each-object, spread-values-over-present-rows, two-columns-with-missing-values, unescape-into-a-new-text, values-of-one-byte-counted, words-within-a-small-distance

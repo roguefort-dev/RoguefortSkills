@@ -21,6 +21,7 @@ Problem: Choose one version of each needed package so that all wishes hold, newe
 ## Notes
 
 - See the path `field-that-is-a-text-or-a-list` if the choice is between readers of one value.
+- See the path `rejected-versions-of-a-package` for the set of rejected versions alone.
 - C must allow each pair of packages only one change of place, or the search can go round for ever.
 - With few dead ends B and C try the same versions, so the lead of C there does not come from its rule. The rule pays off at dead ends.
 - E gives the last answer back as a whole, also packages that nobody needs any more after a wish was dropped.

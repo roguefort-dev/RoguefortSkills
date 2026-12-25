@@ -331,6 +331,7 @@ A size-known | if the size of a block is known only after it was made
 > shape: destination that only reads the bytes, such as a sum | to a sum
 N Lent memory counts only after the commit, and it must not move between the two.
 N A producer that writes whole words needs a few more bytes than the block: ask for them too.
+X reply-with-its-length-in-front | if a whole reply is written behind its length
 == device-buffers-made-and-freed-over-frames
 P Give a program the device buffers that it makes and frees in every frame.
 S same
@@ -456,6 +457,8 @@ S same
 N B, C and D are plain loops and also work without AVX2; they were only measured with it.
 N H reads and writes up to a full vector behind each row: give picture and output that room.
 N All versions use the same rule at the edges: above the first row stands 0, and left of the first column the sample above. Another rule changes the first row and the first sample of each row.
+X row-filter-with-mirrored-ends | if a row is filtered with weights and its ends are mirrored
+
 == different-values-of-one-list
 P List the different values of one list of 32-bit numbers.
 S within the order, where any order will do; the same list if a sorted one is asked for

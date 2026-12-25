@@ -24,6 +24,7 @@ Problem: Many threads read data that is replaced seldom.
 
 - See the path `elements-read-from-a-shared-list` if single elements of a list are replaced.
 - See the path `a-set-that-grows-while-threads-look` if threads add to the data and not only replace it.
+- See the path `relation-asked-by-all-threads` if each reader works out an answer that it can keep.
 - The old data lives until each thread has read again (G); with H the writer knows when it can go.
 - In a language with a garbage collector (Go, Java, C#) and for data that is never changed in place, one atomic pointer to the current version is enough: readers load it, the writer stores a new one, the collector frees the old. This was not part of the measurements; see `nginx-111` and `netty-114`.
 - A, B and H are written for one writer at a time: several need a lock among them.

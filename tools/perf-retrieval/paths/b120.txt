@@ -16,7 +16,7 @@ X sum-of-optional-fields | if all fields of each object are read
 N C needs a machine instruction that counts bits; without it the place is found by a few more steps.
 N For objects with nearly all fields set, B reads two cache lines of the object where A reads one.
 N A takes about twice the memory of B, because the flag of each field is filled up to the size of its value.
-
+X records-with-mostly-empty-fields | if whole records with a rare large part are stored, made and read
 == sum-of-optional-fields
 M optional-fields-of-objects
 P Objects have a few dozen optional fields of a few bytes; add up all fields that are set.
@@ -300,7 +300,7 @@ N Four questions were asked for each new item; with more questions the cost of a
 N A single insertion into A can take as long as the whole list, and one into B, C or D when all numbers are given anew.
 N New items only at the end of the list were not measured. There A, B and C just count on, while D as written halves its last gap each time and must number all anew again and again: give an item at the end a fixed step instead.
 N A was left out with hundreds of thousands of items at a few places, because it takes far too long.
-
+X rank-in-an-ordered-set | if the rank itself is wanted
 == ordered-tree-insert-delete
 P Keep a changing set of numbers in order in a balanced tree: insert, delete, find.
 S same
@@ -527,7 +527,8 @@ S within rounding of the times; versions marked as approximate let slightly more
 X pace-senders-on-several-threads | if several threads ask the same limiter
 N Many limiters that often say no were not measured.
 N A, C, D and E subtract the last time from the present one, so the clock must never go back. B needs no such rule.
-
+X requests-allowed-per-key | if each of many keys has a limit of its own
+X requests-allowed-by-several-copies | if several copies decide about the same requests
 == pace-senders-on-several-threads
 M pace-a-sender
 P Several threads ask one limiter whether they may send now.
@@ -607,7 +608,7 @@ N C must allow each pair of packages only one change of place, or the search can
 X field-that-is-a-text-or-a-list | if the choice is between readers of one value
 N With few dead ends B and C try the same versions, so the lead of C there does not come from its rule. The rule pays off at dead ends.
 N E gives the last answer back as a whole, also packages that nobody needs any more after a wish was dropped.
-
+X rejected-versions-of-a-package | for the set of rejected versions alone
 == packages-fetched-and-unpacked
 P Fetch many packages over a few connections, unpack them and install them; all must be there as early as possible.
 S same

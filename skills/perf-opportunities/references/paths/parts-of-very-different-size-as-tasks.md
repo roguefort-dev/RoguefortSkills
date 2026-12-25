@@ -13,7 +13,7 @@ Problem: Search a set of data parts of different length with a pool of threads, 
 ## Go straight to
 
 - size: up to about 100 parts, each of about 1,000 rows; use: the end of the last task counts: **C** (`lucene-128`). Gain over A 1.67-2.4x, B 1.67-2.4x, D 2.7-3.9x, E 1.06-2.1x.
-- size: all parts of about 200,000 rows; use: the end of the last task counts: **A**. Gain over B 1.00x, C 1.01-1.32x, D 1.01-1.32x, E 0.84-0.97x. Slower than E in "20 parts, all of 200,000 rows, until the last task ends" (compiled for plain x86-64).
+- size: all parts of about 200,000 rows; use: the end of the last task counts: **A**. Gain over B 1.00x, C 1.01-1.32x, D 1.01-1.32x, E 0.84-0.97x. Slower than E in "20 parts, all of 200,000 rows, until the last task ends".
 - size: most parts small and a few with millions of rows; use: the end of the last task counts: **E** (`eigen-119`). Gain over A 1.45-4.9x, B 1.11-4.8x, C 1.05-5.1x, D 1.07-5.1x.
   - If a part can only be searched as a whole: **B** (`ffmpeg-229`). Gain over A 1.01-1.31x, C 0.95-1.06x, D 0.97-1.06x.
 - size: all parts of about 1,000 rows; use: the work of all threads counts: **D** (`lucene-128`). Gain over A 4.2-4.9x, B 4.2-4.9x, C 1.50-1.77x, E 1.24-6.2x.

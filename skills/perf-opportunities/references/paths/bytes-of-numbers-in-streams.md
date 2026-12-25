@@ -23,5 +23,6 @@ Problem: Put the first bytes of all numbers into one stream, the second bytes in
 ## Notes
 
 - See the path `streams-of-bytes-to-numbers` for the way back.
+- See the path `rotate-image-by-90-degrees` if whole pixels of a picture change rows and columns.
 - The vectors are those that every x86-64 has. A few numbers at the end go one by one.
 - F needs numbers whose size is a multiple of 8 bytes or a loop for the rest, G a size that is a power of two.

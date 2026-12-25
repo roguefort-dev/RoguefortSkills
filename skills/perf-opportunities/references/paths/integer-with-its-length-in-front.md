@@ -20,3 +20,4 @@ Problem: Write whole numbers as text with its length in front, as in "$3\r\n123\
 ## Notes
 
 - See the path `line-of-texts-and-numbers` if several texts and numbers make one line.
+- See the path `reply-with-its-length-in-front` if many values stand behind one length.

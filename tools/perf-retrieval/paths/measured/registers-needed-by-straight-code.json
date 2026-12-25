@@ -1,0 +1,14 @@
+{"versions":["all variants","start: the rest scanned at each position","luajit-084, hash set","the same with an ordered set","the same with a bit for each value (curl-015)","the same with a byte for each value (curl-015)","last use noted first, then counted forwards (no card)"],"cases":{
+"200 instructions, uses near by, registers":{"unit":"values","base":{"0":18},"native":{"0":18}},
+"200 instructions, uses near by":{"unit":"ns","base":{"1":253.3,"2":18.3,"3":49.9,"4":3.976,"5":3.404,"6":3.943},"native":{"1":250.3,"2":18.79,"3":48.27,"4":4.007,"5":3.377,"6":3.895}},
+"200 instructions, some uses far back, registers":{"unit":"values","base":{"0":27},"native":{"0":27}},
+"200 instructions, some uses far back":{"unit":"ns","base":{"1":276.2,"2":18.23,"3":54.2,"4":3.861,"5":3.386,"6":3.939},"native":{"1":269.6,"2":18.7,"3":52.11,"4":3.837,"5":3.367,"6":3.903}},
+"5000 instructions, uses near by, registers":{"unit":"values","base":{"0":22},"native":{"0":22}},
+"5000 instructions, uses near by":{"unit":"ns","base":{"2":18.46,"3":49.87,"4":3.183,"5":2.226,"6":3.448},"native":{"2":19.3,"3":48.39,"4":3.147,"5":2.208,"6":3.224}},
+"5000 instructions, some uses far back, registers":{"unit":"values","base":{"0":362},"native":{"0":362}},
+"5000 instructions, some uses far back":{"unit":"ns","base":{"2":17.02,"3":73.7,"4":2.968,"5":2.214,"6":3.131},"native":{"2":16.91,"3":71.48,"4":2.928,"5":2.214,"6":3.381}},
+"300000 instructions, uses near by, registers":{"unit":"values","base":{"0":24},"native":{"0":24}},
+"300000 instructions, uses near by":{"unit":"ns","base":{"2":18.5,"3":48.81,"4":3.863,"5":3.375,"6":4.139},"native":{"2":19.37,"3":48.39,"4":3.9,"5":3.324,"6":4.466}},
+"300000 instructions, some uses far back, registers":{"unit":"values","base":{"0":20150},"native":{"0":20150}},
+"300000 instructions, some uses far back":{"unit":"ns","base":{"2":18.77,"3":88.45,"4":3.594,"5":3.352,"6":4.197},"native":{"2":18.63,"3":88.77,"4":3.705,"5":3.356,"6":4.168}}
+}}

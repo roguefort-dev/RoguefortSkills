@@ -1,0 +1,5 @@
+{"versions":["start: the long number","times ten for each step, remainders","cpython-091 squares of remainders, by division","cpython-091 squares of remainders, by shift and sum","cpython-091 with cpython-015 five bits at a time","a table of powers for each five bits"],"cases":{
+"exponents 0 to 20":{"unit":"ns","base":{"0":41.28,"1":8.049,"2":8.252,"3":6.765,"4":2.439,"5":1.917},"native":{"0":38.42,"1":6.868,"2":5.603,"3":4.319,"4":2.165,"5":1.826}},
+"exponents up to 300":{"unit":"ns","base":{"0":98.25,"1":130,"2":18.79,"3":15.3,"4":6.354,"5":2.675},"native":{"0":93.63,"1":121.4,"2":16.56,"3":13.87,"4":6.205,"5":2.545}},
+"exponents up to 20,000":{"unit":"ns","base":{"0":32780,"1":8567,"2":34.25,"3":22.06,"4":14.02,"5":3.555},"native":{"0":28320,"1":8542,"2":32.91,"3":23.75,"4":14.44,"5":3.612}}
+}}

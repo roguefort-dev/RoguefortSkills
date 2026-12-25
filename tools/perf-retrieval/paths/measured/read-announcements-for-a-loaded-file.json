@@ -1,0 +1,14 @@
+{"versions":["always announced","tested, then announced","lucene-141, rarely after 1,024 hits","redis-032, every 256th call","never announced"],"cases":{
+"all in memory, system calls":{"unit":"per read","base":{"0":1,"1":1,"2":0.0049,"3":0.0039,"4":0},"native":{"0":1,"1":1,"2":0.0049,"3":0.0039,"4":0}},
+"all in memory, misses without announcement":{"unit":"per 1,000 reads","base":{"0":0,"1":0,"2":0,"3":0,"4":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0}},
+"1 in 100,000 missing, system calls":{"unit":"per read","base":{"0":1,"1":1,"2":0.0049,"3":0.0039,"4":0},"native":{"0":1,"1":1,"2":0.0049,"3":0.0039,"4":0}},
+"1 in 100,000 missing, misses without announcement":{"unit":"per 1,000 reads","base":{"0":0,"1":0,"2":0.014,"3":0.015,"4":0.015},"native":{"0":0,"1":0,"2":0.014,"3":0.015,"4":0.015}},
+"1% missing, system calls":{"unit":"per read","base":{"0":1,"1":1.01,"2":1.01,"3":0.0039,"4":0},"native":{"0":1,"1":1.01,"2":1.01,"3":0.0039,"4":0}},
+"1% missing, misses without announcement":{"unit":"per 1,000 reads","base":{"0":0,"1":0,"2":0,"3":9.844,"4":9.874},"native":{"0":0,"1":0,"2":0,"3":9.844,"4":9.874}},
+"half missing, system calls":{"unit":"per read","base":{"0":1,"1":1.5,"2":1.5,"3":0.0039,"4":0},"native":{"0":1,"1":1.5,"2":1.5,"3":0.0039,"4":0}},
+"half missing, misses without announcement":{"unit":"per 1,000 reads","base":{"0":0,"1":0,"2":0,"3":498,"4":500},"native":{"0":0,"1":0,"2":0,"3":498,"4":500}},
+"all missing, system calls":{"unit":"per read","base":{"0":1,"1":2,"2":2,"3":0.0039,"4":0},"native":{"0":1,"1":2,"2":2,"3":0.0039,"4":0}},
+"all missing, misses without announcement":{"unit":"per 1,000 reads","base":{"0":0,"1":0,"2":0,"3":996.1,"4":1000},"native":{"0":0,"1":0,"2":0,"3":996.1,"4":1000}},
+"lost half way, system calls":{"unit":"per read","base":{"0":1,"1":1.5,"2":1.002,"3":0.0039,"4":0},"native":{"0":1,"1":1.5,"2":1.002,"3":0.0039,"4":0}},
+"lost half way, misses without announcement":{"unit":"per 1,000 reads","base":{"0":0,"1":0,"2":0.221,"3":498,"4":500},"native":{"0":0,"1":0,"2":0.221,"3":498,"4":500}}
+}}

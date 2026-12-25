@@ -18,3 +18,4 @@ Problem: Decide in each call of a routine whether one thread or all processors d
 ## Notes
 
 - See the path `kernel-for-this-processor` if the question is which instructions the processor has.
+- See the path `pool-for-a-short-command` if a command has several jobs of its own.

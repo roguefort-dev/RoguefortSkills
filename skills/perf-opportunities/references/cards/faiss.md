@@ -93,7 +93,7 @@ Lens: algorithms · Source: Faiss
 Principle: In local search or annealing over permutations, a swap touches only the terms that involve the two swapped elements. Derive the difference in cost from those terms. Recompute the full cost only as an occasional check.
 Why it is faster: With a pairwise objective over n elements, the full cost needs n squared terms, and the difference needs a number linear in n. The search can then try far more moves in the same time. Rounding errors build up slowly in the running total.
 Applies elsewhere: Web / backend: Update schedule or routing scores per move. • Native / systems: Optimise data placement by the difference of a swap. • Audio / DSP / graphics: Tune dither patterns or blue noise masks by swapping pixels. • Embedded: Improve lookup orders offline with cheap move evaluation.
-Watch out: Test the delta against a full recomputation in a unit test, including moves of neighbouring and equal elements.
+Watch out: Test the delta against a full recomputation in a unit test, including moves of neighbouring and equal elements. Measured for this catalogue on a Ryzen 9 7900X: in a sweep over split thresholds with 18 counts for each side it ran at 1.08-1.63x with 60 samples, but at 0.40-0.56x from 4,000 on, where most counts change at each step and the full sum runs in vector lanes.
 Seen in Faiss: c670118a4e 2017-02-22 The initial import trains code assignments by simulated annealing in PolysemousTraining.cpp. Its objectives have a dedicated update method that visits only the affected rows and columns.
 
 ### faiss-016 — Turn all-pairs distances into a matrix product plus norms

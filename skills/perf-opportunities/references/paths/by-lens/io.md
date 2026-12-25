@@ -1,4 +1,4 @@
-# Problems: io (25)
+# Problems: io (35)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -12,6 +12,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - file-names-looked-up-beside-a-listing | A program lists a folder for its own use and also needs to know which of a few file names exists there.
 - files-merged-in-several-rounds | There are more sorted files than one merge can take; merge some of them first, so that a last merge can take the rest.
 - files-of-a-package-and-their-marker | Write the files of a package; a marker file, which says that the package is complete, must not exist before the others.
+- flags-set-back-in-each-round | Set a flag of every element back to its default before the real values are computed.
 - folder-trees-put-into-a-target | Put many folder trees into one target folder.
 - instances-that-start-from-an-image | Give each new instance a memory that begins with the same start data, run it, and throw its changes away.
 - large-value-in-a-commit | Commit one large value: it must be safe, and in the end stand in its place in the data file.
@@ -21,11 +22,20 @@ Format: `page | problem`. The page is ../<page>.md.
 - one-of-a-few-files-in-a-folder | Find which of a few possible file names exists in a folder, for example a file with settings.
 - pages-missing-in-a-cache | Read a range of pages through a cache, where some pages are there and the others must come from the disk.
 - pages-of-a-mapped-file | List the records of a mapped file and send each one with a number that is worked out on the way.
+- parts-of-a-remote-file-with-an-index | Open a file in a slow remote store whose index stands at its end, and read some or all of its parts.
 - parts-written-as-they-finish | Threads finish the parts of a file in any order; write them to the file.
 - pass-file-on | Copy a file to another place on the same disk.
+- private-copy-of-a-file | Load a file into memory that the program may change, without changing the file.
+- questions-to-a-distant-source | Go through a ranked list and take the first item that passes a test, when each item must be asked for from a service far away.
+- random-pages-of-an-open-file | Read pages at random places of a large file that stays open.
+- ranges-read-from-a-remote-file | Read many known parts of a file from a store that answers slowly (requests over a network).
+- read-or-map-file | Go once through a whole file that is not open yet, from the first byte to the last.
+- reader-served-by-a-helper | A helper thread reads the input of a program and hands it over; decide how much it reads for each request.
 - reads-a-decoder-will-make | A decoder needs some buffers of a file that lies behind slow requests; load them.
+- record-with-one-busy-field | A record holds a field that is written in each round and an input that rarely changes; whoever sees a new change stamp has to pass the input on.
+- replies-that-wait-for-the-log | A server answers commands of many clients; the answer to a write may go out only after the log is on the disk.
 - small-files-read-whole | Read a whole file, already in the cache of the system, into memory of exactly its size.
 - start-of-a-file-asked-again | Answer questions about the first 16 bytes of a file, again and again.
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already.
 
-Pages in other lists that use a technique of this lens: buffer-rewritten-while-a-device-reads-it, bytes-passed-between-two-ends, cache-entries-packed-by-use, changes-stored-in-a-slow-place, cleaning-paid-by-those-who-take, common-versions-over-a-network, compiled-code-read-from-a-file, completion-to-object-and-kind, csv-block-to-columns, data-that-travels-with-commands, decode-short-runs, digest-over-scattered-pieces, draws-that-change-a-few-settings, entries-of-a-new-period, entries-that-must-be-visible-at-once, equal-files-from-many-packages, event-list-that-came-back-full, few-random-bytes-at-a-time, file-sent-over-a-connection, files-looked-for-in-many-folders, first-use-of-large-buffer, folders-above-sorted-names, history-of-changing-values, large-table-emptied-between-tasks, lock-asks-who-holds-it, lookups-in-a-store-of-packed-blocks, many-files-checked-for-changes, many-small-files-put-into-a-tree, memory-reset-between-requests, message-in-pieces, new-names-checked-in-a-batch, next-id-in-a-list-of-blocks, numbers-from-a-buffered-stream, oldest-unused-cache-entry, one-small-file-of-a-remote-archive, one-timer-for-many-deadlines, output-into-a-list-of-buffers, packages-fetched-and-unpacked, part-of-a-packed-picture, place-in-a-text-made-of-pieces, record-made-of-several-pieces, small-files-served-again-and-again, stored-reply-that-is-checked-again, tiles-missing-in-a-batch, undo-point-before-each-unit
+Pages in other lists that use a technique of this lens: buffer-rewritten-while-a-device-reads-it, bytes-passed-between-two-ends, cache-entries-packed-by-use, changes-stored-in-a-slow-place, cleaning-paid-by-those-who-take, common-versions-over-a-network, compiled-code-read-from-a-file, completion-to-object-and-kind, csv-block-to-columns, data-that-travels-with-commands, decode-short-runs, digest-over-scattered-pieces, draws-that-change-a-few-settings, entries-of-a-new-period, entries-that-must-be-visible-at-once, equal-files-from-many-packages, event-list-that-came-back-full, few-random-bytes-at-a-time, file-sent-over-a-connection, files-looked-for-in-many-folders, first-use-of-large-buffer, folders-above-sorted-names, history-of-changing-values, large-table-emptied-between-tasks, lock-asks-who-holds-it, lookups-in-a-store-of-packed-blocks, many-files-checked-for-changes, many-small-files-put-into-a-tree, memory-reset-between-requests, message-in-pieces, new-names-checked-in-a-batch, next-id-in-a-list-of-blocks, numbers-from-a-buffered-stream, oldest-unused-cache-entry, one-small-file-of-a-remote-archive, one-timer-for-many-deadlines, output-into-a-list-of-buffers, packages-fetched-and-unpacked, packed-records-for-a-receiver-with-the-old-ones, part-of-a-packed-picture, place-in-a-text-made-of-pieces, pool-after-a-peak, random-words-from-a-block-generator, read-announcements-for-a-loaded-file, reader-restarted-by-a-queue, record-made-of-several-pieces, records-copied-into-a-new-file, reports-for-a-list-of-ids, small-files-served-again-and-again, small-records-written-to-a-new-file, stored-reply-that-is-checked-again, tiles-missing-in-a-batch, undo-point-before-each-unit

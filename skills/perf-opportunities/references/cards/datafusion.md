@@ -45,7 +45,7 @@ Why it is faster: Without it, every partial result is first spread to full lengt
 Applies elsewhere: Web / backend: Join results of several backends in request order. • Native / systems: Reassemble per-material results in pixel order. • Audio / DSP / graphics: Join voices processed by filter type in channel order. • Embedded: Return values read from two buses in list order.
 Watch out: Each branch must keep the input order of its rows. With long runs of one branch, copy ranges. For numbers with cheap branches, computing all branches and selecting is faster.
 Seen in DataFusion: e9431fc694 2025-10-28 CASE gets its own filtering and a merge of the partial results of all branches in place of a scatter per branch. • 32d26187a3 2025-11-05 For one condition with THEN and ELSE, a merge variant of `zip` takes results that are not aligned with the mask.
-Where it doesn't help: when stretches of about 100 rows come from the same branch: copying each stretch at once was as fast or up to 2.3x faster than moving row by row
+Where it doesn't help: when stretches of about 100 rows come from the same branch: copying each stretch at once was 1.2-2.2x faster than moving row by row
 
 ### datafusion-026 — Evaluate groups that end inside a batch directly and keep state only for the open one
 Lens: algorithms · Source: DataFusion

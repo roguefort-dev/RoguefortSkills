@@ -20,6 +20,7 @@ Problem: List the places where two byte arrays of the same length differ.
 
 ## Notes
 
+- See the path `positions-of-true-bytes` if the flags are bytes in a long array.
 - A length that is no multiple of the word or vector needs the loop of A for the rest.
 - B, E and F write past the count: leave room for one more place in B, for 8 in E, for a whole vector in F.
 - The compress of bytes in F needs VBMI2, which the first processors with AVX-512 lack.

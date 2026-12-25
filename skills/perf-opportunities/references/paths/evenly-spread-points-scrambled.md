@@ -24,6 +24,7 @@ Problem: Make evenly spread points for each pixel, scrambled with a seed so that
 
 ## Notes
 
+- See the path `random-picks-from-a-long-list` if the random numbers pick records of a long list.
 - C needs a number of points that is a power of two and known before.
 - E has only as many different pixels as stored sets. E and F have no more points than a stored set holds.
 - G is ahead of E only with AVX-512 DQ, which has the multiplication of 64-bit numbers in lanes.

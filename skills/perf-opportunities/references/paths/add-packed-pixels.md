@@ -16,3 +16,4 @@ Problem: Add two images of 5-6-5 bit pixels, where each channel stops at its lar
 ## Notes
 
 - See the path `dim-packed-pixels` if one image is scaled and not two added.
+- See the path `rounds-of-a-table-cipher` if the bytes of a word are replaced through a table and mixed.

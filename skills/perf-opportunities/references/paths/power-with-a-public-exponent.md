@@ -25,4 +25,5 @@ Problem: A power modulo a large prime with an exponent that is no secret.
 - See the path `inverses-modulo-a-prime` if the power is an inverse.
 - See the path `root-of-a-quotient-modulo-a-prime` if the power is a root of a quotient.
 - See the path `whole-power-with-a-varying-exponent` if the numbers fit in one machine word.
+- See the path `power-modulo-a-long-number` if the modulus is not known beforehand.
 - None of these is for a secret exponent: the steps or the places read in a table depend on it.

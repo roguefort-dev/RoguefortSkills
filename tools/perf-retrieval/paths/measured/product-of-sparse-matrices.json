@@ -1,0 +1,16 @@
+{"versions":["merge one row after another","croaring-086 shortest rows first","sort all products of a row","eigen dense row with marks, sorted","eigen dense row, all marks scanned","eigen dense row, the cheaper of both","as if no two products met","eigen items of both inputs","nothing reserved","exact size known"],"cases":{
+"1000 rows of 3 at random":{"unit":"ns","base":{"0":8.013,"1":11.45,"2":5.65,"3":5.886,"4":48.62,"5":6.157},"native":{"0":7.795,"1":12.12,"2":5.678,"3":5.36,"4":40.91,"5":5.617}},
+"size of the result, 1000 rows of 3 at random":{"unit":"ns","base":{"6":3.685,"7":3.776,"8":3.978,"9":3.685},"native":{"6":3.73,"7":3.773,"8":4.132,"9":3.706}},
+"1000 rows of 30 at random":{"unit":"ns","base":{"0":21.01,"1":18.06,"2":13.2,"3":7.086,"4":6.27,"5":6.394},"native":{"0":19.61,"1":17.3,"2":11.66,"3":7.053,"4":6.375,"5":6.245}},
+"size of the result, 1000 rows of 30 at random":{"unit":"ns","base":{"6":7.748,"7":9.211,"8":9.336,"9":7.752},"native":{"6":7.736,"7":9.164,"8":9.246,"9":7.697}},
+"1000 rows of 60 near the diagonal":{"unit":"ns","base":{"0":9.966,"1":10.59,"2":11.1,"3":1.957,"4":1.57,"5":1.647},"native":{"0":9.114,"1":10.54,"2":10.57,"3":2.081,"4":1.606,"5":1.634}},
+"size of the result, 1000 rows of 60 near the diagonal":{"unit":"ns","base":{"6":2.069,"7":2.24,"8":2.352,"9":2.072},"native":{"6":2.104,"7":2.286,"8":2.4,"9":2.099}},
+"10000 rows of 10 at random":{"unit":"ns","base":{"0":13.07,"1":15.71,"2":10.64,"3":7.035,"4":44.3,"5":7.093},"native":{"0":12.43,"1":15.44,"2":9.017,"3":7.221,"4":37.53,"5":7.307}},
+"size of the result, 10000 rows of 10 at random":{"unit":"ns","base":{"6":8.037,"7":10.14,"8":9.962,"9":8.052},"native":{"6":8.265,"7":10.29,"8":10.22,"9":8.197}},
+"10000 rows of 30 near the diagonal":{"unit":"ns","base":{"0":9.809,"1":11.27,"2":12.22,"3":3.074,"4":8.025,"5":3.181},"native":{"0":9.318,"1":11.09,"2":10.82,"3":3.051,"4":6.825,"5":2.994}},
+"size of the result, 10000 rows of 30 near the diagonal":{"unit":"ns","base":{"6":3.325,"7":3.673,"8":3.852,"9":3.358},"native":{"6":3.236,"7":3.579,"8":3.733,"9":3.247}},
+"100000 rows of 5 at random":{"unit":"ns","base":{"0":13.2,"1":15.27,"2":9.409,"3":7.179,"5":7.181},"native":{"0":12.76,"1":14.86,"2":7.319,"3":7.159,"5":7.064}},
+"size of the result, 100000 rows of 5 at random":{"unit":"ns","base":{"6":8.165,"7":9.797,"8":10.19,"9":8.036},"native":{"6":8.026,"7":9.713,"8":10.12,"9":7.983}},
+"100000 rows of 5 near the diagonal":{"unit":"ns","base":{"0":9.03,"1":12.8,"2":8.4,"3":6.675,"5":6.917},"native":{"0":8.799,"1":12.81,"2":8.004,"3":6.529,"5":6.738}},
+"size of the result, 100000 rows of 5 near the diagonal":{"unit":"ns","base":{"6":7.546,"7":8.172,"8":9.011,"9":7.499},"native":{"6":7.324,"7":8.061,"8":8.93,"9":7.338}}
+}}

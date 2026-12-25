@@ -62,6 +62,7 @@ N With differences a single number can only be read by unpacking its block from 
 A own-format | if the stored form is given
 N Keep the start of the column apart, one step before the first number. If the first number itself is stored as a difference to zero, the first block holds one very large difference and C cannot use the formula for it.
 X packed-numbers-of-one-width | if the packed format is given and only the reading can be changed
+X numbers-with-a-common-step-in-few-bits | if single rows are read at random, or the numbers have a common step
 == numbers-below-a-bound-from-a-byte-stream
 P Draw 256 numbers below a bound from the byte stream of a hash (Keccak) with a public seed: numbers that are too large are thrown away.
 S same
@@ -78,7 +79,7 @@ A own-stream | if someone else goes on reading the stream behind the last number
 N The time tells which numbers were thrown away. That is allowed only if the seed is public.
 N E, F and G store before they test, so they must stop a few places before the end of the output.
 A sse41 | on a processor without SSE4.1
-
+X random-number-below-a-bound | if each number has a random word of its own
 == numbers-for-large-sets
 P Give each different set of bits a number, in the order of first appearance.
 S same
@@ -478,7 +479,7 @@ X objects-of-one-kind-in-a-set | if only the objects of one kind are wanted out 
 N E can send an object again that the receiver has only from a version before the border. That must do no harm.
 N The stored bits must be made for new versions. That is not part of the times.
 A ordered | if no number or date tells that a version is newer than all versions behind it
-
+X rejected-versions-of-a-package | if the set holds the rejected versions of one package
 == objects-of-one-kind-in-a-set
 M objects-behind-some-but-not-others
 P List all objects of one kind out of a set of objects that is stored as bits.

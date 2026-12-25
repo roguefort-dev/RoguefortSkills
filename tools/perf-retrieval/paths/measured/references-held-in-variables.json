@@ -1,0 +1,10 @@
+{"versions":["counted in every variable","wasmtime-026, table of 256","the same, table of 8,192","tokio-064 arguments are lent (adaptation)"],"cases":{
+"500 cells, mostly loads and new objects, per step":{"unit":"ns","base":{"0":10.63,"1":7.141,"2":6.471,"3":9.062},"native":{"0":8.807,"1":6.812,"2":6.226,"3":8.159}},
+"500 cells, mostly loads and new objects: more places for objects than with exact counts":{"unit":"objects","base":{"1":70,"2":2284},"native":{"1":70,"2":2284}},
+"500 cells, mostly copies between variables, per step":{"unit":"ns","base":{"0":6.587,"1":4.323,"2":4.045,"3":6.204},"native":{"0":6.562,"1":4.489,"2":4.182,"3":6.257}},
+"500 cells, mostly copies between variables: more places for objects than with exact counts":{"unit":"objects","base":{"1":70,"2":799},"native":{"1":70,"2":799}},
+"1000000 cells, mostly loads and new objects, per step":{"unit":"ns","base":{"0":13.73,"1":11.68,"2":11.56,"3":13.03},"native":{"0":14.21,"1":12.17,"2":12.3,"3":13.05}},
+"1000000 cells, mostly loads and new objects: more places for objects than with exact counts":{"unit":"objects","base":{"1":48,"2":1775},"native":{"1":48,"2":1775}},
+"1000000 cells, mostly copies between variables, per step":{"unit":"ns","base":{"0":9.254,"1":6.84,"2":6.623,"3":8.696},"native":{"0":9.536,"1":7.099,"2":6.884,"3":8.786}},
+"1000000 cells, mostly copies between variables: more places for objects than with exact counts":{"unit":"objects","base":{"1":68,"2":716},"native":{"1":68,"2":716}}
+}}

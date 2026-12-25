@@ -1,0 +1,11 @@
+{"versions":["a union for each piece","unions of halves","kafka-011 sorted, then one pass","skia-007 straight from sorted pieces","skia-007 straight if sorted, else sorted first","sqlite-005, nginx-061 last one first"],"cases":{
+"6 pieces, sorted, ns per piece":{"unit":"ns","base":{"0":28.88,"1":46.2,"2":15.4,"3":10.34,"4":10.77,"5":11.28},"native":{"0":28.29,"1":45.68,"2":14.96,"3":9.567,"4":9.894,"5":10.71}},
+"100 pieces, sorted, ns per piece":{"unit":"ns","base":{"0":90.3,"1":57.08,"2":4.942,"3":4.192,"4":4.386,"5":4.3},"native":{"0":104,"1":57.78,"2":4.894,"3":4.198,"4":4.288,"5":4.253}},
+"2000 pieces, sorted, ns per piece":{"unit":"ns","base":{"0":913.4,"1":60.9,"2":2.717,"3":2.104,"4":2.26,"5":2.389},"native":{"0":1085,"1":61.82,"2":2.74,"3":2.242,"4":2.273,"5":2.308}},
+"6 pieces, one of 50 out of place, ns per piece":{"unit":"ns","base":{"0":30.54,"1":48.38,"2":17.72,"4":17.69,"5":13.83},"native":{"0":30.25,"1":48.09,"2":17.04,"4":17.19,"5":13.41}},
+"100 pieces, one of 50 out of place, ns per piece":{"unit":"ns","base":{"0":81.12,"1":56.86,"2":10.25,"4":10.42,"5":8.082},"native":{"0":80.19,"1":57.82,"2":10.23,"4":10.39,"5":8.012}},
+"2000 pieces, one of 50 out of place, ns per piece":{"unit":"ns","base":{"0":943.1,"1":62.53,"2":11.79,"4":11.64,"5":19.99},"native":{"0":961.6,"1":62.6,"2":11.63,"4":11.49,"5":20.19}},
+"6 pieces, any order, overlapping, ns per piece":{"unit":"ns","base":{"0":34.13,"1":51.22,"2":19.13,"4":19.33,"5":15.55},"native":{"0":33.45,"1":51.13,"2":18.4,"4":18.94,"5":15.36}},
+"100 pieces, any order, overlapping, ns per piece":{"unit":"ns","base":{"0":79.16,"1":71.62,"2":14.3,"4":14.28,"5":20.79},"native":{"0":79.63,"1":71.9,"2":12.17,"4":12.12,"5":21.08}},
+"2000 pieces, any order, overlapping, ns per piece":{"unit":"ns","base":{"0":868.3,"1":88.67,"2":12.8,"4":12.78,"5":43.67},"native":{"0":875.4,"1":89.88,"2":12.62,"4":12.5,"5":44.19}}
+}}

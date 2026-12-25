@@ -23,6 +23,7 @@ Problem: Find the class of a character (letter, mark, digit, sign) for any code 
 
 ## Notes
 
+- See the path `rare-16-bit-characters-of-any-script` if a few characters are searched in a text where they are rare.
 - The tables are made by a generator from the list of ranges; test all code points against the list.
 - A number above 0x10FFFF must be caught before the look-up.
 - The table with a byte for each code point was alone in the caches here; beside other data it loses more.

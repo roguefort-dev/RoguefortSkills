@@ -1,4 +1,4 @@
-# Problems: allocation (103)
+# Problems: allocation (119)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -42,6 +42,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - first-row-of-a-long-product | Multiply two long whole numbers.
 - first-use-of-large-buffer | Give each job a large zeroed buffer.
 - formula-over-boxed-numbers | A machine computes a formula over number objects with a count of their references.
+- found-values-kept-until-the-reply | Copy the values that a request with many keys has found, keep them until the reply is made, then free them.
 - frames-that-closures-may-keep | In an interpreter give each call a frame for its values, which a closure may keep after the call.
 - free-a-tree-of-many-objects | Build a tree of many nodes of one size and free it as a whole.
 - free-many-results | Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
@@ -95,9 +96,24 @@ Format: `page | problem`. The page is ../<page>.md.
 - pages-to-fill-after-a-clean-up | After a clean-up many pages have free places; choose the page that takes the next new objects.
 - part-of-a-packed-picture | Unpack a window of a compressed picture whose blocks can only be read one after the other.
 - path-from-links-to-the-parent | Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent.
+- pool-after-a-peak | A pool keeps buffers that were given back, and must shrink again after a time of high need.
+- quote-a-name | Put quotes around a text and double each quote inside it; every result gets memory of its own.
+- reader-restarted-by-a-queue | A reader in the background fills a queue of limited size and stops when it is full; decide when it starts again.
+- record-behind-a-length-in-seven-bit-groups | Write records behind their length, which is stored in groups of seven bits and so has no fixed width.
+- record-behind-its-length | Write records behind their length in four bytes; a record can hold records that stand behind their lengths, too.
 - record-made-of-several-pieces | Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
+- records-counted-before-reading | Read a file of records with different lengths into a new list, and reserve the right room for it.
 - records-taken-from-a-queue | Take records of a fixed size out of a ring and read them.
+- records-written-by-their-type | Write records as JSON text; a description says which fields a type has.
+- registers-given-before-the-steps-are-ordered | A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits.
+- reply-with-its-length-in-front | Write a reply of many numbers and short texts whose total length stands in front of it.
+- rest-of-a-private-buffer | A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area?
+- results-remembered-for-several-arguments | Remember the results of a function with several arguments, and find the result again when the same arguments come.
+- results-with-few-missing-values | Compute a column in which some results are missing, and a bitmap that says which ones are there.
+- rewrite-a-sequence-with-few-changes | Go through a sequence of records and replace those that pass a filter by none, one or several others.
+- rewrite-a-tree-of-expressions | Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again.
 - room-behind-a-growing-array | Grow an array whose memory comes from an allocator that rounds sizes up.
+- room-for-a-sparse-product | Reserve memory for the result of a product of two sparse matrices before its size is known.
 - size-class-of-a-request | Find the number of the block size that a request of n bytes gets, if the sizes are powers of two and 24 bytes.
 - small-number-added-to-a-long-one | Add a small number to a whole number of many 64-bit digits, into a new number.
 - table-for-a-small-checksum | A checksum needs a fixed table of numbers that can be computed.
@@ -106,4 +122,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
 - two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, items-that-arrive-at-the-front, join-constant-and-column-texts, library-and-user-state, lines-of-a-request-head, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, longest-pause-of-a-collector, message-opened-with-its-check-key, named-arguments-of-a-call, number-of-each-text, numbers-for-large-sets, one-choice-from-a-long-index-reply, own-file-read-back, packages-chosen-with-going-back, page-with-levels-and-codes, present-values-appended-to-an-output, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, items-that-arrive-at-the-front, join-constant-and-column-texts, library-and-user-state, lines-of-a-request-head, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, longest-pause-of-a-collector, message-opened-with-its-check-key, named-arguments-of-a-call, number-of-each-text, numbers-for-large-sets, one-choice-from-a-long-index-reply, own-file-read-back, packages-chosen-with-going-back, page-with-levels-and-codes, present-values-appended-to-an-output, ranges-of-one-set-without-another, region-from-sorted-pieces, replies-built-whole-or-in-pieces, results-stored-in-a-full-cache, room-found-by-cleaning-pages, rows-out-of-run-length-data, spare-room-of-several-heaps, take-rows-by-a-list-of-numbers, unescape-into-a-new-text, write-that-reaches-a-read

@@ -21,4 +21,5 @@ Problem: Turn flags that are stored as runs and packed groups into a bitmap.
 
 ## Notes
 
+- See the path `presence-runs-of-a-column` for the way back.
 - C writes past the end of its list, and E, G and H write past the last byte of the bitmap: keep room for 8 numbers or 8 bytes more. G and H also read up to 8 bytes past the end of the packed groups.

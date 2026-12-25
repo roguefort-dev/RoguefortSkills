@@ -35,6 +35,7 @@ Problem: Tell for each id of a sequence whether it is in the small sorted set of
 ## Notes
 
 - See the path `numbers-that-occur-in-a-second-list` if the set is new for each long list, so that the time to make its table counts.
+- See the path `ranges-and-rising-ids-into-a-paged-set` if the question is how to fill such a set.
 - F marks an empty slot with the largest number of 32 bits, so this number cannot be a member there.
 - D, G and I need a set with at least one member.
 - I writes the place of the last page at each change of page, so each thread needs a place of its own.

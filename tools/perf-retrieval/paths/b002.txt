@@ -194,6 +194,7 @@ S same
 > shape: runs of up to about 60 flags | runs of (5|60),
 > shape: runs of thousands of flags | runs of 2000,
 N C writes past the end of its list, and E, G and H write past the last byte of the bitmap: keep room for 8 numbers or 8 bytes more. G and H also read up to 8 bytes past the end of the packed groups.
+X presence-runs-of-a-column | for the way back
 == floats-that-need-care
 P Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal.
 S within rounding: special numbers give the same result
@@ -450,6 +451,7 @@ S same
 5 `haproxy-099` a small buffer is filled from right to left, digits, header and all, then appended once
 > size: any | digits$
 X line-of-texts-and-numbers | if several texts and numbers make one line
+X reply-with-its-length-in-front | if many values stand behind one length
 == line-of-texts-and-numbers
 M integer-with-its-length-in-front
 P Append a line made of a few texts and numbers to an output buffer.
@@ -706,6 +708,7 @@ S within chance: each version draws other letters, all with even chances
 N Wipe random bytes that are left over in a block.
 N C and D take one byte for a letter: the alphabet can have at most 256 letters.
 N Every version looks the letter up at a secret place, which leaves a trace in the cache.
+X random-number-below-a-bound | if numbers, not letters, are drawn from a cheap generator
 == letters-in-fewer-bits
 P Store texts of small letters, digits and a few signs, and read them back.
 S same

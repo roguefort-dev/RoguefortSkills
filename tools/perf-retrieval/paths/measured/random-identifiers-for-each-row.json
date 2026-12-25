@@ -1,0 +1,8 @@
+{"versions":["a call and a small buffer for each row","datafusion random bytes in bulk","datafusion pairs of digits, a call for each row","both: bulk and pairs of digits","folly-012 hashed counter, pairs of digits","bulk, digits by arithmetic","folly-012 hashed counter, digits by arithmetic","digit by digit into a small buffer","datafusion pairs of digits into the output","both digits by arithmetic"],"cases":{
+"identifiers for 100 rows":{"unit":"ns","base":{"0":44.96,"1":42.77,"2":16.7,"3":12.16,"4":4.749,"5":10.27,"6":13.5},"native":{"0":43.59,"1":36.2,"2":14.75,"3":5.723,"4":5.097,"5":2.66,"6":12.76}},
+"identifiers for 8192 rows":{"unit":"ns","base":{"0":45.54,"1":42.96,"2":16.83,"3":12.37,"4":4.718,"5":10.37,"6":13.63},"native":{"0":44.03,"1":36.32,"2":14.76,"3":5.647,"4":5.04,"5":2.561,"6":13.79}},
+"digits of 4096 rows of 8 bytes":{"unit":"ns","base":{"7":1.391,"8":0.3283,"9":0.2502},"native":{"7":1.415,"8":0.3282,"9":0.2581}},
+"digits of 2048 rows of 16 bytes":{"unit":"ns","base":{"7":1.056,"8":0.2515,"9":0.1635},"native":{"7":1.052,"8":0.2394,"9":0.1525}},
+"digits of 327 rows of 100 bytes":{"unit":"ns","base":{"7":0.8191,"8":0.2091,"9":0.1129},"native":{"7":0.8208,"8":0.2177,"9":0.0684}},
+"digits of 8 rows of 4096 bytes":{"unit":"ns","base":{"7":0.798,"8":0.2072,"9":0.0762},"native":{"7":0.7963,"8":0.2152,"9":0.0219}}
+}}

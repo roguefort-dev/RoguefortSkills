@@ -12,7 +12,7 @@ A misses | if every repeated load must be found
 > size: 1,000 loads and stores or more | ^(1000|20000) operations, 1 in \d+ a store$
 N The fixed places lose more and more facts as the code gets longer: with thousands of loads they find only a small part.
 N The lists of D and the counters of E and F need fields with small numbers from a known range.
-
+X property-of-a-character | if a fixed property of a small whole number is looked up
 == lock-asks-who-holds-it
 P Take a lock that its owner may take again: compare the owner with the running thread.
 S same
@@ -231,6 +231,7 @@ S same
 > size: up to 32 words | ^(2|8|32) words, per digit$
 > size: 128 words or more | ^(128|512|2048) words, per digit$
 N The powers of ten for the splitting are made once and kept; making them is not in these times.
+X print-wide-integers | if the numbers have 128 or 256 bits
 == long-number-over-one-word
 P Divide a long number by one word.
 S same

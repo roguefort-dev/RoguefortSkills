@@ -24,4 +24,5 @@ Problem: Find the last entry whose position is not behind a given address, among
 ## Notes
 
 - See the path `value-at-an-exact-position` if only an entry at the address itself counts.
+- See the path `range-that-holds-an-address` if the ranges stay the same for many questions, so that a table can be made.
 - Do not walk the range of a tree from its start to its last element: that is a step for each entry before the address.

@@ -23,6 +23,7 @@ Problem: Add random noise to rows of floats.
 
 - See the path `start-of-random-lanes` if the question is how the lanes get their first states.
 - See the path `repeating-pattern-added-to-rows` if a fixed pattern is good enough.
+- See the path `random-words-from-a-block-generator` if nobody may be able to foretell the numbers.
 - Not for keys or other secrets.
 - C, D, E and G make 8 numbers at a time, A and B two. Treat the rest of a row apart.
 - In F and G each number depends on two older ones. This is enough for noise, but not for simulations.

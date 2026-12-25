@@ -1,0 +1,7 @@
+{"versions":["start: general power","logarithm and exponential (no card)","dolphin-048","ffx-019 from the bits, one step of Newton","libvips-033 table of 1,024 lines (adaptation)","dolphin-048, root twice","the same, one at a time"],"cases":{
+"exponent 1.5, a list, lanes allowed: ns per value":{"unit":"ns","base":{"0":7.483,"1":4.712,"2":0.3729,"3":0.26,"4":1.986},"native":{"0":7.211,"1":4.585,"2":0.1813,"3":0.1094,"4":1.82}},
+"exponent 1.5, a list, one at a time: ns per value":{"unit":"ns","base":{"0":9.799,"1":5.804,"2":1.505,"3":1.267,"4":2.224},"native":{"0":9.634,"1":5.769,"2":1.496,"3":1.223,"4":2.037}},
+"exponent 1.5, a chain, each angle depends on the last value: ns per value":{"unit":"ns","base":{"0":22.65,"1":17.23,"2":7.067,"3":7.452,"4":9.451},"native":{"0":22.57,"1":17.27,"2":7.212,"3":7.282,"4":8.398}},
+"exponent 1.5":{"unit":"largest relative error","base":{"0":0.000006149,"1":0.000006298,"2":0.000006149,"3":0.005248,"4":0.0221},"native":{"0":0.000006149,"1":0.000006298,"2":0.000006149,"3":0.005248,"4":0.0221}},
+"exponent 0.25: ns per value":{"unit":"ns","base":{"0":3.84,"5":0.4453,"6":1.784},"native":{"0":3.925,"5":0.2227,"6":1.785}}
+}}

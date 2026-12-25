@@ -88,7 +88,7 @@ N Items with equal keys can leave the heap in another order in each version.
 N C to G need the new item at the moment when the smallest one leaves. If items only leave, or only arrive, there is nothing to overwrite.
 N The first group of four children of G can be made to start at a cache line; that was not done for these timings.
 N If every new number stays near the smallest, the whole heap soon holds only numbers of that short range. A new number can then land anywhere in it, and the case for that applies.
-
+X queue-that-gives-the-smallest-first | for short queues, for items of 32 bytes, and for the way the smaller child is chosen
 == imports-of-every-new-instance
 P Find the functions that a module imports by their two names and compare their types, each time an instance of the module starts.
 S same
@@ -247,7 +247,7 @@ N The keys must be hashed again after the table has grown. Test for room before 
 N The numbers follow the order in which new keys arrive in every version.
 N The key zero marks an empty slot here and needs a place of its own.
 > size: the table fits the cache; hits: about half of the keys are new, in random order | ^table of 128 KB, half are new
-
+X probe-multi-column-keys | if keys are only looked up
 == insert-while-the-table-grows
 P Insert new keys into a hash table that has to grow while it is in use, and look keys up afterwards.
 S same
@@ -460,7 +460,7 @@ A similarity | if the matrices also shear or scale differently along the axes
 U ^(inverse|projection x view) | other jobs
 X inverse-of-a-rotation-with-a-shift | if a matrix is to be inverted
 A last-row | if the last row of a matrix can be something else than 0 0 0 1
-
+X points-through-a-matrix | if many points go through one matrix
 == inverse-transform-of-few-numbers
 P Run the inverse cosine transform of blocks when the place of the last number that is not zero is known, and most blocks hold only a few.
 S same
@@ -550,6 +550,7 @@ N F marks an empty slot with the largest number of 32 bits, so this number canno
 N D, G and I need a set with at least one member.
 N I writes the place of the last page at each change of page, so each thread needs a place of its own.
 X numbers-that-occur-in-a-second-list | if the set is new for each long list, so that the time to make its table counts
+X ranges-and-rising-ids-into-a-paged-set | if the question is how to fill such a set
 == is-the-text-plain-ascii
 P Tell whether a text holds only bytes below 128.
 S same

@@ -18,5 +18,6 @@ Problem: Find the first place of a byte with vectors, on a processor that has no
 
 - See the path `one-algorithm-on-several-lane-types` if only yes or no is asked.
 - See the path `smallest-signed-byte-without-its-instruction` if another instruction is missing.
+- See the path `position-of-a-byte-in-sixteen` if the processor can collect one bit from each lane.
 - Measured on x86-64, where the mask instruction exists; B and C do without it.
 - B to D look at whole blocks of 16 bytes. Search a shorter rest with A.

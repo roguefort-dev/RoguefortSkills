@@ -17,13 +17,14 @@ Problem: A program needs one small file out of an archive that lies on a server;
 - size: about 30 KB: **A**. Gain over B 2.1-2.2x, C 1.09-1.28x, D 1.00x, E 1.00x, F 0.98-0.99x, G 0.97x.
 - size: a megabyte or more; order: the file stands near the front: **F** (`aeron-024` + `kafka-023`). Gain over A 2.6-34x, B 3.0-4.0x, C 1.98-3.0x, D 2.2x, E 2.6-3.7x, G 0.98x.
 - size: a megabyte or more; order: the file stands in the middle or near the end, or nobody knows: **G** (`rocksdb-046`). Gain over A 2.6-34x, B 2.4-4.1x, C 1.42-3.1x, D 1.21-2.2x, E 2.6-3.7x, F 1.81-34x.
-  - If the server does not offer the small file beside the archive: **D** (`polars-112`). Gain over A 1.19-28x, B 1.36-3.4x, C 0.91-2.5x, E 1.19-2.3x, F 0.82-28x. Slower than F in "1 MB, file in the middle: time" (compiled for plain x86-64).
+  - If the server does not offer the small file beside the archive: **D** (`polars-112`). Gain over A 1.19-28x, B 1.36-3.4x, C 0.91-2.5x, E 1.19-2.3x, F 0.82-28x. Slower than F in "1 MB, file in the middle: time".
     - If the server cannot send a part of a file: **F** (`aeron-024` + `kafka-023`). Gain over A 1.00-1.96x.
 - Anything else: **F** (`aeron-024` + `kafka-023`), the best over all measured cases without special needs.
 
 ## Notes
 
 - See the path `broken-transfer-of-a-large-file` if a long transfer can break.
+- See the path `parts-of-a-remote-file-with-an-index` if several parts of a file with an index at its end are wanted.
 - Nothing was timed: the times are worked out from an assumed 30 ms for each round trip and 20 MB/s, over a connection that is open already.
 - F must close the connection in the middle of an answer, so the next request needs a new one.
 - If the directory is longer than the part that was fetched, B to E ask once more.

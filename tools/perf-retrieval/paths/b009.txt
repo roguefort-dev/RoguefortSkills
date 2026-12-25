@@ -168,6 +168,7 @@ X complex-multiply-with-parts-in-two-arrays | if real and imaginary parts stand 
 N C also needs the fused operations (FMA), which nearly all processors with AVX2 have.
 N The loops of B and C take four numbers at a time: the last one to three need the plain form.
 N If the products are only added up, B and C take the same time: the chain of additions sets it.
+X product-of-complex-matrices | if whole matrices are multiplied
 == complex-multiply-with-parts-in-two-arrays
 M complex-array-multiply
 P Multiply two arrays of complex numbers whose real and imaginary parts stand in arrays of their own.
@@ -465,6 +466,7 @@ S same
 N D, E and F read past the end of the text, and F also writes past the end of the output: keep at least 16 spare bytes behind both, or do the last bytes one by one.
 N F needs an output apart from the input: in place, it writes over bytes that were not read yet.
 N All versions rely on a closing quote. If it may be missing, test for the end as well.
+X replace-one-character | if one byte is replaced by one other byte
 == corner-of-a-transform
 P Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
 S within a few percent of the energy for C; the corner is the same in all

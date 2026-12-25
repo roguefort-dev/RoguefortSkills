@@ -1,4 +1,4 @@
-# Problems: other (8)
+# Problems: other (9)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -7,8 +7,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - key-without-its-text | A generator makes a text and the key of that text, and most callers need only the key.
 - lock-and-state-around-each-item | A loop takes a lock and saves and restores a state for every single item.
 - parents-of-children-in-any-order | Child rows lie in another table than their parents, in any order; give the parents of a list of child rows, each once and in order.
+- power-to-the-quarter | Raise every 32-bit float of a list to the power 1/4.
 - slow-units-in-lock-step | Several units are moved on in every step of a loop, though most of them change only every so many steps.
 - table-made-at-first-use | A table of a checksum is made at the first use, and each call tests whether it is ready.
 - uploads-that-come-in-bursts | Large pictures arrive in bursts, must be uploaded, and make single frames far too long.
 
-Pages in other lists that use a technique of this lens: chains-that-may-be-hostile, delete-all-entries, hooks-in-an-interpreter
+Pages in other lists that use a technique of this lens: chains-that-may-be-hostile, delete-all-entries, hooks-in-an-interpreter, power-curve-on-floats, power-with-a-half-exponent

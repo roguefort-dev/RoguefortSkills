@@ -1,0 +1,9 @@
+{"versions":["floats","bytes, each vector decoded first","faiss-051, decoding moved into the query","lucene-store-numbers-as-small-steps","the same, lucene-add-in-narrow-lanes"],"cases":{
+"64 numbers, true 10 best found":{"unit":"%","high":1,"base":{"0":100,"1":97.33,"2":97.33,"3":97,"4":97},"native":{"0":100,"1":97.33,"2":97.33,"3":97,"4":97}},
+"256 numbers, true 10 best found":{"unit":"%","high":1,"base":{"0":100,"1":98,"2":98,"3":97,"4":97},"native":{"0":100,"1":98,"2":98,"3":97,"4":97}},
+"768 numbers, true 10 best found":{"unit":"%","high":1,"base":{"0":100,"1":99,"2":99,"3":98,"4":98},"native":{"0":100,"1":99,"2":99,"3":98,"4":98}},
+"500 vectors of 64, ns per vector":{"unit":"ns","base":{"0":7.085,"1":14.08,"2":9.945,"3":7.073,"4":4.286},"native":{"0":4.41,"1":18.05,"2":5.454,"3":3.396,"4":3.358}},
+"60 vectors of 768, ns per vector":{"unit":"ns","base":{"0":43.01,"1":110.7,"2":65.99,"3":58.77,"4":31.69},"native":{"0":32.2,"1":57.59,"2":27.97,"3":16.8,"4":15.07}},
+"1000000 vectors of 64, ns per vector":{"unit":"ns","base":{"0":7.095,"1":13.91,"2":9.804,"3":6.963,"4":4.219},"native":{"0":4.624,"1":17.94,"2":5.466,"3":3.43,"4":3.382}},
+"100000 vectors of 768, ns per vector":{"unit":"ns","base":{"0":50.54,"1":107.9,"2":65.73,"3":58.19,"4":31.64},"native":{"0":55.23,"1":55.5,"2":28.75,"3":17.54,"4":15.52}}
+}}

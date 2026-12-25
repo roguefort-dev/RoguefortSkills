@@ -24,6 +24,7 @@ Problem: Threads test the items of an input and write the converted valid ones i
 ## Notes
 
 - See the path `threads-partition-an-array` if the other items are kept as well.
+- See the path `restore-block-order` if the input is cut into blocks that threads take one after another.
 - E and F write by the number of the input item: the output needs room for all items.
 - If the test is dear, keep its answers (D) instead of testing twice.
 - B and C run the test twice, E too if an item is not valid: the test must give the same answer both times, and the items must not change in between.

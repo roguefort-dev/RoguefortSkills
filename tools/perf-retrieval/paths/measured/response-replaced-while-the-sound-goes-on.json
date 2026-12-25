@@ -1,0 +1,14 @@
+{"versions":["start: the whole response in one block","aeron-033 one part for each block","aeron-033 adapted: ready within 32 blocks","redis-140"],"cases":{
+"16 parts of 64 samples, mean block while loading":{"unit":"ns","base":{"0":9500,"1":1953,"2":1940,"3":1500},"native":{"0":9100,"1":1800,"2":1800,"3":1300}},
+"16 parts of 64 samples, slowest block":{"unit":"ns","base":{"0":9500,"1":2000,"2":2000,"3":1600},"native":{"0":9100,"1":1800,"2":1800,"3":1400}},
+"16 parts of 64 samples, blocks until complete":{"unit":"blocks","base":{"0":0,"1":15,"2":15,"3":1},"native":{"0":0,"1":15,"2":15,"3":1}},
+"128 parts of 64 samples, mean block while loading":{"unit":"ns","base":{"0":69500,"1":4692,"2":6226,"3":4300},"native":{"0":68100,"1":3895,"2":5403,"3":3100}},
+"128 parts of 64 samples, slowest block":{"unit":"ns","base":{"0":69500,"1":4800,"2":6300,"3":4700},"native":{"0":68100,"1":4000,"2":5500,"3":3500}},
+"128 parts of 64 samples, blocks until complete":{"unit":"blocks","base":{"0":0,"1":127,"2":31,"3":1},"native":{"0":0,"1":127,"2":31,"3":1}},
+"1024 parts of 64 samples, mean block while loading":{"unit":"ns","base":{"0":572300,"1":37980,"2":54260,"3":37560},"native":{"0":541400,"1":23000,"2":38900,"3":21410}},
+"1024 parts of 64 samples, slowest block":{"unit":"ns","base":{"0":572300,"1":38800,"2":55200,"3":38200},"native":{"0":541400,"1":23700,"2":39400,"3":23500}},
+"1024 parts of 64 samples, blocks until complete":{"unit":"blocks","base":{"0":0,"1":1023,"2":31,"3":19},"native":{"0":0,"1":1023,"2":31,"3":29}},
+"128 parts of 256 samples, mean block while loading":{"unit":"ns","base":{"0":324200,"1":19660,"2":26990,"3":17500},"native":{"0":319400,"1":15080,"2":22220,"3":13200}},
+"128 parts of 256 samples, slowest block":{"unit":"ns","base":{"0":324200,"1":20600,"2":27600,"3":18500},"native":{"0":319400,"1":15800,"2":22800,"3":13800}},
+"128 parts of 256 samples, blocks until complete":{"unit":"blocks","base":{"0":0,"1":127,"2":31,"3":2},"native":{"0":0,"1":127,"2":31,"3":2}}
+}}

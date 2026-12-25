@@ -15,7 +15,7 @@ Lens: algorithms · Source: Lucene
 Principle: If each row has exactly one value, the rows outside a range are the complement of those inside. When more than half of the rows match, start from a full set and visit only the rest.
 Why it is faster: The work of the tree walk grows with the number of rows it reports. A range that covers 90 percent of the data needs one ninth of the visits this way.
 Applies elsewhere: Web / backend: List active users by removing the few inactive ones. • Native / systems: Compute free blocks as the complement of used ones. • Audio / DSP / graphics: Repaint all tiles except the unchanged ones. • Embedded: Poll all channels except the masked ones.
-Watch out: Rows without a value or with several values break the complement. The estimate must be cheap. Deleted rows have to be handled in the same way in both forms. Measured for this catalogue on a Ryzen 9 7900X: it ran at 0.84-1.15x of adding matches when 40% of the rows or fewer match
+Watch out: Rows without a value or with several values break the complement. The estimate must be cheap. Deleted rows have to be handled in the same way in both forms. Measured for this catalogue on a Ryzen 9 7900X: it ran at 0.97-1.04x of adding matches when 40% of the rows or fewer match
 Seen in Lucene: 3404677e57 2017-01-18 Point range queries clear the documents that do not match if every document has one value and the estimate says that more than half match. • 5f09bb3fab 2021-12-03 If the ids of a leaf are stored as bits, removing them is an AND NOT with whole words.
 
 ### lucene-010 — Tighten inherited bounds with an exact pass every few levels
@@ -127,7 +127,7 @@ Lens: algorithms · Source: Lucene
 Principle: Give the iterator a method that returns the end of the run of consecutive matches at the current position. If the run is excluded, jump to its end. If it is included, pass it on as a range.
 Why it is faster: Sorted or clustered data has long runs. Without the method, a run of a million ids costs a million steps in both lists. The method may always answer "one", so each source can implement it only where it is cheap.
 Applies elsewhere: Web / backend: Skip a deleted range of keys at once. • Native / systems: Skip holes in a sparse file. • Audio / DSP / graphics: Skip transparent spans in a scan line. • Embedded: Skip a run of masked channels.
-Watch out: The answer may be too short but never too long. With a condition that needs a check per entry, the approximation's run says nothing about real matches. The project tests this and uses the run only without such a check. Measured for this catalogue on a Ryzen 9 7900X: excluded runs of one row ran at 0.2-0.57x of single steps; for runs of about 20, whole words of the remaining rows were faster
+Watch out: The answer may be too short but never too long. With a condition that needs a check per entry, the approximation's run says nothing about real matches. The project tests this and uses the run only without such a check. Measured for this catalogue on a Ryzen 9 7900X: on a bitmap with 1% of the rows excluded at random it ran at 0.73-0.77x of single steps, on a sorted list with runs of 1 to 20 rows at 0.18-0.84x; with half or more of a bitmap excluded at random or in runs of about 20, whole words of the remaining rows were 1.6-3.0x faster
 Seen in Lucene: a039d907c5 2025-06-06 The iterator over documents with a value answers how far its current run goes. • 182208e84b 2025-07-23 The scorer for exclusions uses the answer to jump over a run of excluded documents.
 
 ### lucene-038 — Treat an optional part as required once the rest alone cannot reach the bar
@@ -207,7 +207,7 @@ Lens: lookup-tables · Source: Lucene
 Principle: Lay a grid over the bounding box of a shape. For each cell, store whether it lies inside, outside or on the border. For a point, look up its cell and run the exact test only for border cells.
 Why it is faster: The exact test grows with the number of edges. Most points fall into cells that are completely inside or outside, so one table access answers them. The grid is computed once per query.
 Applies elsewhere: Web / backend: Test map markers against a region. • Native / systems: Filter rows by a geographic area. • Audio / DSP / graphics: Test the mouse against a complex shape. • Embedded: Check a position against a zone on a tracker.
-Watch out: For few points, the grid costs more than it saves. The answer for a cell must never be wrong, so in doubt a cell counts as border. Coordinates that wrap around need care. The shape must lie inside the box. Measured for this catalogue on a Ryzen 9 7900X: 100 points ran at 0.27-0.64x, points near the border gained nothing; edges listed per strip were often faster
+Watch out: For few points, the grid costs more than it saves. The answer for a cell must never be wrong, so in doubt a cell counts as border. Coordinates that wrap around need care. The shape must lie inside the box. Measured for this catalogue on a Ryzen 9 7900X: 100 points ran at 0.14-0.58x, points near the border gained nothing; edges listed per strip were often faster
 Seen in Lucene: 74240be0f5 2017-01-30 Queries for points in a polygon compute the relation of the polygon to a grid of cells first. Distance queries already had such a grid of up to 64 cells per side.
 
 ### lucene-080 — Fill the queue with placeholders so that it is always full
@@ -239,7 +239,7 @@ Lens: cpu-microopt · Source: Lucene
 Principle: If two 4-bit values share a byte, unpack the query once before the search. Write the product so that it takes the low and the high half of each stored byte directly. Lay out the unpacked query so that both halves are read in order.
 Why it is faster: Unpacking each stored vector into a buffer means an extra pass with writes and reads. A mask and a shift inside the loop work on registers only.
 Applies elsewhere: Web / backend: Filter on a packed column without decoding it. • Native / systems: Compare packed flags in place. • Audio / DSP / graphics: Mix 12-bit packed samples directly. • Embedded: Compute checksums on packed sensor values.
-Watch out: This couples the arithmetic to the storage format, so a new format needs a new function. Values with an odd count need a padded last byte. Measured for this catalogue on a Ryzen 9 7900X: unpacking into an array on the stack was close (0.96-2.88x); the packed form is fastest with bytes multiplied in pairs
+Watch out: This couples the arithmetic to the storage format, so a new format needs a new function. Values with an odd count need a padded last byte. Measured for this catalogue on a Ryzen 9 7900X: over unpacking into an array on the stack it gained 0.99-2.74x; the packed form is fastest with bytes multiplied in pairs
 Seen in Lucene: e40e1086f5 2024-05-01 The product of 4-bit vectors gets a form for one packed side, tied to the way they are stored. The message says that packed search is now faster than unpacked search on ARM, and still a bit slower with AVX2 and AVX-512.
 
 ### lucene-101 — Collect ids in a list first and change to a bit set at a threshold

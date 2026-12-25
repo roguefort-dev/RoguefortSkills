@@ -15,5 +15,6 @@ Problem: Multiply numbers of 255 bits modulo 2^255 - 19, where each product need
 ## Notes
 
 - See the path `chain-of-squares-modulo-a-prime` if the two factors are the same number.
+- See the path `power-modulo-a-long-number` if the modulus has several words.
 - Pieces of 51 bits also allow a few additions between two products without a carry, which this timing does not show.
 - The scaled form is for a modulus that is not close to a power of two.

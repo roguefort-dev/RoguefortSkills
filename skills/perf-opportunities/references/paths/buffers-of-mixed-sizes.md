@@ -24,5 +24,6 @@ Problem: Jobs of very different size take a buffer and give it back later, many 
 
 ## Notes
 
+- See the path `pool-after-a-peak` if all buffers have one size and the pool must shrink after a peak.
 - Without a class for each size, small jobs end up with the largest buffers, and the pool only grows.
 - A buffer from a pool still holds the bytes of its last job.

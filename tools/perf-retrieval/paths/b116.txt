@@ -210,6 +210,7 @@ S within one step of a byte; only A gives the nearest byte almost always
 > size: any | ^to bytes, values
 X display-bytes-to-light | if bytes must be turned into light
 N Even steps in D and G are the most exact of the tables, then the parabolas; straight pieces miss the nearest byte for a few values in a hundred. H can be wrong by more than one step.
+X power-curve-on-floats | if the result stays a float
 == display-bytes-to-light
 M light-to-display-bytes
 P Turn bytes with the curve of a display (sRGB) into linear light as 32-bit numbers.

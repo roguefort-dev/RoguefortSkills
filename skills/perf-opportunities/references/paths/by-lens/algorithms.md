@@ -1,4 +1,4 @@
-# Problems: algorithms (557)
+# Problems: algorithms (635)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -141,6 +141,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - edge-between-two-nodes | Find the edge from one node to another in a graph that does not change.
 - effort-for-each-pixel-of-an-average | Average random samples for every pixel of a picture until the noise is low enough.
 - end-of-a-head-that-arrives-in-pieces | Find the empty line that ends the head of a message while the message arrives in pieces.
+- enough-rows-in-a-value-range | Say whether at least a given number of rows have a value in a range, from an index that is sorted by value and has the smallest and largest value of each block.
 - entries-between-two-clean-ups | Keep entries in order between periodic passes that visit all of them and drop some.
 - entries-listed-in-order-of-names | List the entries of a hash table in the order of their names.
 - entries-of-different-age-in-a-side-table | A table refers to objects of different age; a frequent pass wants only the entries of young objects.
@@ -263,6 +264,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - items-crowded-in-a-grid-cell | Build a tree over boxes from short grid codes when many boxes may lie in one cell of the grid.
 - items-of-each-key-read-in-order | Go through the lists of items of all keys, one key after the other.
 - items-reached-from-roots | Mark all records that can be reached from some roots, and go through the references of each once.
+- items-taken-smallest-first-after-filling | Put all items into a queue, then take them out, the smallest first; all of them, or only the first few.
 - items-that-arrive-at-the-front | Build a list whose new items mostly go to its front, then read it in order.
 - items-that-cover-a-row | List the items whose range of rows covers a given row, in the order of the items.
 - items-that-cross-each-row | Visit, for every row of an image, the items that reach into this row.
@@ -306,6 +308,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - links-between-blocks-after-each-pass | Passes over the blocks of a function sometimes change a branch; keep the lists of predecessors right for those who read them.
 - links-of-consumed-nodes | Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently.
 - lists-divided-by-another-list | Divide three lists of floats, item by item, by a fourth list.
+- lists-of-rows-from-a-column-in-parts | Fetch the values of one or several lists of rows from a column that lies in parts, with or without joining the parts first.
 - lists-that-share-their-objects | Compare two lists of texts place by place, where equal texts are often the same object.
 - load-seen-by-all-cores | Each core stores its load after every reply and needs the largest load of all cores.
 - loads-repeated-in-straight-code | Find the loads in straight code whose result is known already, because the same field of the same object was loaded or stored before and no store to this field, of any object, came between.
@@ -326,6 +329,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - many-inputs-mixed-into-one-buffer | Add several input buffers into one output buffer.
 - many-keys-searched-in-one-sorted-list | Find the places of many keys in one sorted list.
 - many-passes-over-one-input | Run a hundred passes over one sequence of ids; each pass looks for its own small set of ids and replaces or counts them.
+- many-ranges-into-a-paged-set | Add many ranges of ids, which may overlap, to a set that is stored as pages of 512 bits.
 - many-small-batches-to-sort | Sort rows that arrive in many small batches.
 - many-strings-in-a-text | Report every place in a text where one of a set of strings ends.
 - many-texts-with-repeats-to-write | Copy a column of texts, many of which repeat, into a write buffer, and note the place of the text of each row.
@@ -338,6 +342,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - matrices-with-structure | Solve equations whose matrix is a diagonal plus a product of two thin matrices.
 - mean-and-deviation-over-image-windows | For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it.
 - median-of-the-last-samples | Give the median of the last n samples after each new sample.
+- members-between-two-names | Count the members of an ordered set (a skip list with counts at its links) between two names.
 - merge-blocks-that-rarely-overlap | Merge sorted lists whose rows lie in blocks; long stretches may come from one list.
 - merge-rows-of-many-columns | Merge sorted inputs whose rows have many columns.
 - merge-runs-of-plain-numbers | Merge sorted runs of plain whole numbers into one sorted run.
@@ -442,8 +447,10 @@ Format: `page | problem`. The page is ../<page>.md.
 - own-file-read-back | A program reads a text file that it wrote itself in a fixed layout, but that people may have changed.
 - packages-chosen-with-going-back | Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end.
 - packed-pixels-split-into-planes | Split packed pixels of three channels, bytes or floats, into planes.
+- packed-records-for-a-receiver-with-the-old-ones | Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others.
 - packed-times-compared-field-by-field | Say which of two packed values, such as a version with a major number, a minor number and a build, comes first.
 - page-out-of-a-sorted-list | Give one page of a list in sorted order, such as rows 20 to 40, the last 20 rows or only the first one; equal rows keep their order.
+- paged-set-inside-another | Two sets of ids are kept as sorted pages of 512 bits; tell whether all ids of one are in the other.
 - pairs-between-two-trees | Find all overlapping pairs between the items of two trees of boxes.
 - pairs-checked-after-an-insertion | A node keeps a short sorted list of neighbours in which no two may be too close to each other; after each insertion find the one that has to go.
 - pairs-held-by-several-rows | Find the pairs of numbers that occur in two or more rows, unless the work would be above a limit.
@@ -470,43 +477,113 @@ Format: `page | problem`. The page is ../<page>.md.
 - place-of-a-present-row | Only the values of present rows are stored, close together; find the place of a row's value.
 - place-reached-by-any-attacker | On a board of 8 x 8 as a 64-bit set, tell whether any attacker reaches a given place along a free line.
 - places-from-a-sorted-order | The numbers of the items in sorted order are known; find for each item its place in this order.
+- plain-factors-that-change-seldom | Each sample is multiplied by one to seven plain factors that change only between blocks.
 - points-at-the-same-place | Give each point the number of the first point at exactly the same place.
+- points-inside-a-polygon | Count which of many points lie inside a polygon.
 - pool-for-each-request | Memory is divided into equal pools, one for each processor; choose the pool for each request.
+- pools-in-order-of-their-free-blocks | Blocks are always taken from the pool that has the fewest free ones, so the pools must stay in this order while blocks come and go.
+- positions-counted-to-a-depth | Count all sequences of moves of a game down to a given depth.
 - positions-of-matching-slots | List the positions of the used slots, or of the rows that pass a test.
 - power-of-numbers-near-one | Raise a float between a half and two to a fixed power.
 - power-with-a-public-exponent | A power modulo a large prime with an exponent that is no secret.
 - prefilter-rows-by-join-keys | Drop the rows whose key has no partner in a join, when the join table is an array indexed by the key.
 - prefix-sums-in-single-precision | Running sums of a row of 32-bit floats, stored as 32-bit floats.
+- prefixes-of-a-key | Find all stored prefixes with which a key begins, the shortest first.
+- presence-runs-of-a-column | Write which rows of a column have a value, as runs of present or missing rows.
+- prime-among-random-numbers | Say whether a random odd number of 256 to 1,024 bits is prime, with small divisors first and 8 rounds of the Miller-Rabin test behind them.
+- private-buffers-added-together | Several threads add numbers into the same array, at places in no order.
+- probe-multi-column-keys | Look up the rows of a batch in a hash table whose keys have one or several columns; each key is there at most once.
+- product-of-many-numbers | Multiply a list of small whole numbers into one long number, such as a factorial.
+- product-of-sparse-matrices | Multiply two sparse matrices that are stored row by row; the items of each row of the result must be in order.
+- product-of-two-long-numbers | Multiply two whole numbers of many machine words.
+- product-with-its-own-transpose | Add the product of a matrix and its own transpose to a result, of which only the lower half is needed.
+- product-with-many-slow-factors | Each sample is multiplied by factors that change only between blocks, and some of them are results of functions such as exp.
+- products-of-two-clamped-halves | Clamp two halves of 16-bit numbers to 0 to 255, multiply them in pairs, shift by 9 and store bytes, which a dot product with signed weights reads next.
 - products-with-a-common-factor | Compute g*x1 + g*x2 + ... for 2, 4 or 8 terms, with another g for each item.
+- proof-looked-for-up-a-tree | For each node of a tree look among its ancestors for one that is about the same variable and proves the claim of the node; at most four such ancestors are tried.
+- property-of-a-character | Look up a small property (a value of 4 bits) of a 21-bit character code; the characters that have one lie in 12 to 150 blocks.
+- quantiles-of-a-stream | Find the 50%, 99% and 99.9% quantile of a stream of numbers.
 - queries-for-some-kinds-of-items | Find the items of a tree of boxes that touch a query box and are of a wanted kind.
 - queries-of-mixed-directions | Follow many rays through a tree of boxes, in batches of eight.
+- question-that-splits-samples-best | Among all thresholds of six small properties, find the one that splits a set of samples so that the symbols of both sides cost the fewest bits.
+- questions-that-overlap-in-a-shared-graph | Answer many questions about nodes of one graph, where the answer of a node follows from its inputs and the inputs are shared.
+- queue-of-paths-that-shrinks | Many paths take one step in each round, and some end in each round; go on until all have ended.
+- queue-that-gives-the-smallest-first | Take the smallest item out of a queue and put a later one in, again and again, such as the next event and the one that follows from it.
+- quicksort-with-the-first-item-as-pivot | Sort a list of 32-bit numbers in place.
+- quotient-between-limits | Divide pairs of floats and keep the quotients that lie between two limits.
+- radix-sort-row-numbers | Sort row numbers by a 32-bit key.
 - raise-a-block-to-a-common-exponent | Multiply every number of a block by the same power of ten.
 - random-entry-of-a-table | Pick a random bucket of a table and a random entry in it.
+- random-identifiers-for-each-row | Write a new random identifier, 16 bytes as 32 hexadecimal digits, for each row of a column.
+- random-item-of-a-hash-table | Pick one random item from a hash table whose buckets hold up to 7 items; many buckets may be empty.
+- random-words-from-a-block-generator | Hand out single random numbers of 32 bits from a generator that makes blocks of 64 bytes (a cipher).
+- range-of-keys-in-one-mask | Set the bits of a whole range of keys in a 64-bit mask that is indexed by the key modulo 64.
+- range-query-over-blocks | Count and add up the values of a column that lie between two bounds.
+- range-that-holds-an-address | Find which of many ranges, sorted and one behind the other, holds an address.
+- ranges-added-first-then-asked | Add separate ranges in any order, then ask which range holds a number, then throw everything away.
+- ranges-and-rising-ids-into-a-paged-set | Add ids that come in rising order to a set that is stored as pages of 512 bits.
+- ranges-of-one-set-without-another | Take one set of numbers away from another; both are sorted lists of separate ranges.
+- ranges-put-into-shared-slots | Give items that are in use during ranges of time as few shared places as possible: two items share a place only if their ranges do not overlap.
 - ranges-that-cover-all-once | Say whether a list of ranges in any order covers every position exactly once.
+- rank-in-an-ordered-set | Keep a set of keys in order and answer how many keys are smaller than a given one, and which key has a given rank.
+- rank-of-an-item-you-hold | Find the rank of a member of an ordered set when its node is already in hand, for example from a hash table.
+- rank-of-each-window | Give the median, or another rank, of the window around each pixel of a picture with 8-bit values.
+- rare-16-bit-characters-of-any-script | Find the characters of a small set, which may come from any script, in 16-bit text where they are rare.
+- rate-raised-by-a-broken-factor | Raise the sample rate by a factor that is not a whole number, such as 44,100 to 192,000.
 - ready-trees-joined-into-one | Join ready trees of boxes under one upper tree, so that queries over all of them are fast.
+- reasons-that-repeat-close-together | Collect the reasons for a result while it is computed; the same reason comes again and again, and each one costs work later.
+- records-copied-into-a-new-file | Write a new file with a choice of the packed records of an old file; some records refer to an earlier one by its distance.
 - records-in-repetition-levels | A level of 0 marks the start of a record; find the place where the next so many records end.
+- reference-fields-of-objects | A pass over many objects must find which fields of each object are references.
 - refine-many-divisions | Refine 8 ways to divide the points of a small block, in at most 4 rounds that gain little each, and keep the best.
 - refine-many-starts | Refine several starts of a clustering (assign points, move centres, again) and keep the best result.
+- region-from-sorted-pieces | Add many pieces [start, end) to a region that is kept as a sorted list without overlaps.
+- registers-needed-by-straight-code | Find how many values are needed at the same time at most in a list of instructions without branches.
+- rejected-versions-of-a-package | A search for package versions rejects one version after another; keep the rejected ones and find the newest that is left.
+- remainder-of-a-huge-power-of-ten | Work out the remainder of a decimal number, digits times a power of ten, by 2^61 - 1.
 - remove-many-from-an-ordered-list | Take a given set of items out of a list.
 - renamed-files-in-a-merge | In a merge find out which new file of one version is a file that is missing there, by comparing contents.
+- renamed-files-paired | After a change of a folder tree some files are missing and others are new; find for each new file the missing one that it came from.
+- reorder-axes-of-an-array | Copy an array with several axes into another order of its axes.
+- repeat-short-pattern | Fill a stretch of memory by repeating the 1 to 16 bytes just before it, as a decompressor does when source and target overlap.
 - repeated-letters-in-a-pattern | Find a pattern that starts with "one or more letters of a class", such as [a-z]+ing.
+- repeated-name-in-a-list | Tell whether a name stands twice in a list of names, such as parameters or the keys of an object.
+- repeated-operations-in-straight-code | Find operations in a list of straight code that were worked out before with the same inputs, and turn them into copies.
+- repeats-counted-in-one-scan | Many counters wait for the same byte that ends a run, each with its own start and its own bounds; report every place where a count lies within them.
+- repeats-of-the-last-value-decoded | Decode a stream in which a token means "the last value again, n times"; store the values or add them to the last output.
+- replies-built-whole-or-in-pieces | Write a nested reply as JSON and send it; most replies are small, and some may be a megabyte.
 - resize-without-reading-keys | Double or halve a hash table whose slots point to text keys.
 - results-in-the-order-they-finish | Take the results of many tasks of an event loop in the order in which they finish.
+- results-of-branches-to-rows | Each row took one of several branches, and each branch gave a dense array of results; put the results back in the order of the rows.
+- rewrite-a-list-until-nothing-changes | Apply simplifications to a list of instructions until none of them applies any more.
 - rising-keys-in-a-sorted-list | Look up many rising keys in one sorted list.
+- rising-positions-in-a-list-of-intervals | Say for many positions, which mostly rise, whether an interval of a sorted list covers them.
+- room-behind-the-slowest-reader | The sender of a ring waits until every reader has passed the place it wants to write.
 - root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime: the even one of the two roots, or none.
 - rotate-by-a-secret-amount | Rotate a short buffer of bytes by an amount that must not show in time or memory accesses.
+- route-request-path | Find the handler for a path in a list of patterns with fixed parts and named parts such as /user/:id.
+- row-numbers-in-key-order | Return the numbers of the rows in the order of their keys, with a radix sort of 8 bits for each pass.
+- row-repeated-over-a-grid | Fill a grid with copies of one row whose numbers have to be converted first.
+- rows-gathered-from-parts | Fetch the values of many rows from a column that lies in parts of uneven size.
+- rows-in-range-through-a-value-tree | Return the rows whose value lies in a range, as a bitmap, from an index that is sorted by value and has the smallest and largest value of each block.
 - rows-inside-time-window | For each row of a sorted time column, find the first row inside a time span.
+- rows-left-between-excluded-runs | Hand on the ranges of rows that are not excluded; the excluded rows are a bitmap or a sorted list.
+- rows-of-a-filled-outline | Fill an outline of straight edges row by row: find for every row the spans that lie inside.
 - rows-of-one-year | Mark the rows of a column of day numbers that lie in a certain year.
+- rows-out-of-run-length-data | Take a range of rows out of a column that is stored as runs of equal values, and hand it on in the same form.
 - rows-picked-from-many-batches | Build a column from a list of (batch, row) pairs, where each batch knows how its values are stored.
 - rows-with-a-larger-partner | Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner).
 - running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes.
+- runs-counted-with-a-byte-each | Each of several counters is ended by a byte of its own and reports when its run has reached a length; the reports must come in the order of their places.
 - runs-in-a-changing-set | Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has.
+- samples-split-again-and-again | The same set of samples is priced again and again for splits, so work done once before can be left out of the count.
 - search-by-score-then-name | Find the place of a member in a list that is sorted by a floating-point score and then by name.
 - search-in-sorted-time-identifiers | Find the place of a time-based identifier of 16 bytes in a sorted list, when the order looks at the bytes in another sequence than they are stored in.
 - sequences-joined-one-after-another | Join sequences one after another, then go through the items of the result once.
 - sets-checked-for-overlap | Check that no id occurs in two of many small sets, and name the first set that shares an id with an earlier one.
 - settings-tried-on-a-picture | Find the best of 24 ways to change the three colours of a picture before it is coded, then change the picture that way.
 - several-groups-of-a-token-kind | Ask for each token of a source text whether its kind belongs to each of three fixed groups.
+- several-items-of-a-hash-table | Pick several different random items from a hash table.
 - short-label-of-a-shared-graph | Give each node of a graph of expressions a name: its text with all parts written out, cut after a fixed number of bytes.
 - short-text-keys-in-a-table | Give each different short text a number with a hash table.
 - simple-predictors-for-a-block | Add up the sizes of the errors of five simple predictors (orders 0 to 4) over a block of sound samples, to choose the best one.
@@ -544,6 +621,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - tree-after-items-moved | Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again.
 - tree-of-links-from-untrusted-data | Walk a tree of links from untrusted data, add up the sizes, and stop if the links do not form a tree.
 - two-sets-with-a-common-member | Do two hash sets have a member in common?
+- two-updates-of-a-sum-in-a-row | Apply two updates to a long vector of 16-bit sums, one after the other; only the last sum is read.
 - undo-point-before-each-unit | A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit.
 - unescape-into-a-new-text | Take the backslashes out of an escaped text and give the result as a new text.
 - unused-low-bits-of-a-block | How many low bits are zero in every sample of a block.
@@ -560,4 +638,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
 - write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, date-of-a-day-number, day-number-of-a-date, delay-of-a-few-or-many-samples, deleted-rows-out-of-matches, dictionaries-merged-into-one, division-by-one-or-two, drawing-commands-shared-by-threads, draws-that-change-a-few-settings, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, entries-ordered-by-a-hash, entries-with-own-lifetimes, error-function-of-array, errors-against-one-block, features-that-are-mostly-off, field-read-where-shapes-vary, files-shared-out-among-workers, filter-in-front-of-a-table, filter-on-one-side-of-a-join, filter-whose-setting-glides, find-record-key-in-short-list, first-word-of-a-request, free-entry-claimed-by-several-workers, function-found-for-argument-types, glide-along-a-parabola, group-by-two-dictionary-columns, group-of-a-token-kind, hash-table-churn-deletions, ids-of-unknown-number, index-of-blocks-of-keys, insert-groups-in-batches, items-of-a-source-into-one-array, kind-and-its-parents, last-change-of-every-file, layer-over-a-picture, length-of-transform-blocks, level-for-the-result-of-a-merge, limits-passed-down-a-tree, literals-and-copies-decoded, log-line-from-its-parts, long-number-below-a-fixed-limit, long-number-in-decimal-text, long-response-under-a-deadline, longest-pause-of-a-collector, merge-two-hash-tables, mostly-zero-bytes-times-a-small-matrix, names-in-nested-blocks, names-most-like-a-given-one, nearest-of-a-few-centres, nearest-surface-for-each-pixel, nested-blocks-without-hidden-names, new-keys-in-a-full-cache, newest-entry-in-a-chain-of-blocks, next-ready-instruction, nodes-seen-in-one-search, nudge-values-of-a-small-grid, objects-held-while-work-runs, objects-that-depend-on-a-changed-one, one-choice-from-a-long-index-reply, one-frequent-case-among-many, one-large-tree-on-threads, output-of-unknown-length, output-with-a-known-bound, output-with-gaps, pace-a-sender, pages-to-fill-after-a-clean-up, part-that-depends-on-little, path-from-links-to-the-parent, phases-joined-into-a-continuous-line, plain-text-with-few-marks, polynomial-fitted-to-each-window, product-brought-below-a-long-modulus, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, states-saved-before-each-block, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release
+Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, date-of-a-day-number, day-number-of-a-date, delay-of-a-few-or-many-samples, deleted-rows-out-of-matches, dictionaries-merged-into-one, division-by-one-or-two, drawing-commands-shared-by-threads, draws-that-change-a-few-settings, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, entries-ordered-by-a-hash, entries-with-own-lifetimes, error-function-of-array, errors-against-one-block, features-that-are-mostly-off, field-read-where-shapes-vary, files-shared-out-among-workers, filter-in-front-of-a-table, filter-on-one-side-of-a-join, filter-whose-setting-glides, find-record-key-in-short-list, first-word-of-a-request, free-entry-claimed-by-several-workers, function-found-for-argument-types, glide-along-a-parabola, group-by-two-dictionary-columns, group-of-a-token-kind, hash-table-churn-deletions, ids-of-unknown-number, index-of-blocks-of-keys, insert-groups-in-batches, items-of-a-source-into-one-array, kind-and-its-parents, last-change-of-every-file, layer-over-a-picture, length-of-transform-blocks, level-for-the-result-of-a-merge, limits-passed-down-a-tree, literals-and-copies-decoded, log-line-from-its-parts, long-number-below-a-fixed-limit, long-number-in-decimal-text, long-response-under-a-deadline, longest-pause-of-a-collector, merge-two-hash-tables, mostly-zero-bytes-times-a-small-matrix, names-in-nested-blocks, names-most-like-a-given-one, nearest-of-a-few-centres, nearest-surface-for-each-pixel, nested-blocks-without-hidden-names, new-keys-in-a-full-cache, newest-entry-in-a-chain-of-blocks, next-ready-instruction, nodes-seen-in-one-search, nudge-values-of-a-small-grid, objects-held-while-work-runs, objects-that-depend-on-a-changed-one, one-choice-from-a-long-index-reply, one-frequent-case-among-many, one-large-tree-on-threads, output-of-unknown-length, output-with-a-known-bound, output-with-gaps, pace-a-sender, pages-to-fill-after-a-clean-up, part-that-depends-on-little, path-from-links-to-the-parent, phases-joined-into-a-continuous-line, plain-text-with-few-marks, polynomial-fitted-to-each-window, prediction-weighted-by-nearby-errors, premultiply-by-alpha, product-brought-below-a-long-modulus, product-of-complex-matrices, product-with-symmetric-matrix, quotient-compared-with-listed-values, random-numbers-for-several-threads, random-waiting-times, rate-lowered-by-a-large-factor, reads-for-a-server-with-an-empty-cache, record-starts-in-quoted-text, records-with-mostly-empty-fields, register-machine-that-checks-memory, repeated-key-lookup, requests-allowed-by-several-copies, requests-allowed-per-key, result-of-a-device-that-must-be-asked-for, rewrite-a-sequence-with-few-changes, rewrite-a-tree-of-expressions, rotate-image-by-90-degrees, rows-added-to-and-taken-from-a-sum, rows-with-any-partner, search-that-finds-few-matches, set-of-texts-behind-pointers, slot-for-a-word-in-a-match-table, smooth-filter-inside-an-average, split-of-a-cache-for-changing-use, states-saved-before-each-block, sum-of-floats, table-of-ids-or-hashes, taps-of-a-signal-delayed-twice, totals-by-a-short-key, use-counts-in-little-memory, visit-hit-children, voices-that-fade-after-their-release

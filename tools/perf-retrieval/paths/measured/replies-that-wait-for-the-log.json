@@ -1,0 +1,13 @@
+{"versions":["a sync for each write","redis-175, one sync a turn, then all replies","valkey-129, sync in a thread, replies to writes held"],"cases":{
+"100% writes, time per command":{"unit":"ns","base":{"0":1998000,"1":31340,"2":31500},"native":{"0":1989000,"1":30980,"2":31250}},
+"100% writes, wait of a write":{"unit":"us","base":{"0":127800,"1":2006,"2":2005},"native":{"0":127300,"1":1983,"2":1989}},
+"10% writes, time per command":{"unit":"ns","base":{"0":200400,"1":31460,"2":29570},"native":{"0":200500,"1":31220,"2":31670}},
+"10% writes, wait of a read":{"unit":"us","base":{"0":12630,"1":2013,"2":1691},"native":{"0":12640,"1":1999,"2":1826}},
+"10% writes, wait of a write":{"unit":"us","base":{"0":14590,"1":2009,"2":3774},"native":{"0":14590,"1":1996,"2":3889}},
+"1% writes, time per command":{"unit":"ns","base":{"0":17720,"1":13750,"2":13240},"native":{"0":17940,"1":13840,"2":12910}},
+"1% writes, wait of a read":{"unit":"us","base":{"0":1117,"1":869.5,"2":818.1},"native":{"0":1130,"1":875.3,"2":797.1}},
+"1% writes, wait of a write":{"unit":"us","base":{"0":3013,"1":1953,"2":3931},"native":{"0":3098,"1":1977,"2":3870}},
+"8 clients write, 56 read, time per command":{"unit":"ns","base":{"0":249700,"1":31220,"2":100.4},"native":{"0":254500,"1":31220,"2":83.29}},
+"8 clients write, 56 read, wait of a read":{"unit":"us","base":{"0":15980,"1":1998,"2":5.626},"native":{"0":16290,"1":1998,"2":4.667}},
+"8 clients write, 56 read, wait of a write":{"unit":"us","base":{"0":15980,"1":1998,"2":2005},"native":{"0":16290,"1":1998,"2":1877}}
+}}

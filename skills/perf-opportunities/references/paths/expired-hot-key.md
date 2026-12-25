@@ -30,6 +30,7 @@ Problem: Many threads ask for one cached value; it expires, and getting it again
 
 ## Notes
 
+- See the path `requests-for-a-flush-from-many-callers` if the shared work is a flush that must cover each request.
 - If the early fetch of D fails, test the time of the old value again before it is handed out.
 - In F the marker must end after a while, because a later answer may be one that can be shared.
 - Not exactly the same result: within the age of the value and of a failure: C hands out a value past its time, E a failure of a moment ago.

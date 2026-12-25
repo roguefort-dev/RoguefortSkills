@@ -1,0 +1,11 @@
+{"versions":["one after the other","the library's iterator","ffmpeg-167","ffmpeg-158 shuffle in halves, store halves","cmsisdsp-032 gather with falling offsets","ffmpeg-167 halves loaded in reverse, shuffle within"],"cases":{
+"reverse 67 floats: ns per item":{"unit":"ns","base":{"0":0.2411,"1":0.11,"2":0.0725,"3":0.0982,"4":0.2886},"native":{"0":0.2388,"1":0.0907,"2":0.0735,"3":0.0922,"4":0.291}},
+"reverse 268 bytes: ns per item":{"unit":"ns","base":{"0":0.2056,"1":0.0516,"2":0.0291,"3":0.0286},"native":{"0":0.2062,"1":0.0322,"2":0.0288,"3":0.0285}},
+"product with a list read backwards, 67 floats: ns per item":{"unit":"ns","base":{"0":0.393,"2":0.107,"4":0.2905,"5":0.1172},"native":{"0":0.4095,"2":0.109,"4":0.293,"5":0.1164}},
+"reverse 4099 floats: ns per item":{"unit":"ns","base":{"0":0.1875,"1":0.0783,"2":0.0552,"3":0.0596,"4":0.2504},"native":{"0":0.187,"1":0.0458,"2":0.0559,"3":0.0586,"4":0.2513}},
+"reverse 16396 bytes: ns per item":{"unit":"ns","base":{"0":0.1839,"1":0.0444,"2":0.0138,"3":0.0139},"native":{"0":0.1831,"1":0.0113,"2":0.0137,"3":0.0137}},
+"product with a list read backwards, 4099 floats: ns per item":{"unit":"ns","base":{"0":0.5464,"2":0.041,"4":0.2171,"5":0.0522},"native":{"0":0.5445,"2":0.043,"4":0.2023,"5":0.0501}},
+"reverse 1048579 floats: ns per item":{"unit":"ns","base":{"0":0.1833,"1":0.0763,"2":0.0622,"3":0.0646,"4":0.2502},"native":{"0":0.1807,"1":0.0607,"2":0.0606,"3":0.0619,"4":0.2488}},
+"reverse 4194316 bytes: ns per item":{"unit":"ns","base":{"0":0.1829,"1":0.0437,"2":0.0152,"3":0.0153},"native":{"0":0.1844,"1":0.015,"2":0.0154,"3":0.0154}},
+"product with a list read backwards, 1048579 floats: ns per item":{"unit":"ns","base":{"0":0.5493,"2":0.0525,"4":0.2181,"5":0.0527},"native":{"0":0.5468,"2":0.0524,"4":0.2025,"5":0.0524}}
+}}

@@ -1,0 +1,12 @@
+{"versions":["start: one stamp for the record","bevy-030 a stamp for the input alone","sqlite-157 one stamp, busy flag compared first","start: record by record through a call","record by record, inlined","hashbrown-034 the container loops, record by record","bevy-079 whole columns, stamps filled afterwards","start: record by record, inlined","bevy-079 whole column, 16 sums at once","start: flag and stamp, element by element","sqlite-157 flag compared first","bevy-080 flags filled, stamps left","flags as bits"],"cases":{
+"1000 elements, busy flag and input, 1% of the inputs change":{"unit":"ns","base":{"0":0.7736,"1":0.26,"2":4.518},"native":{"0":0.7827,"1":0.2671,"2":2.518}},
+"1000 elements, busy flag and input, 20% of the inputs change":{"unit":"ns","base":{"0":0.8769,"1":2.063,"2":4.503},"native":{"0":0.8689,"1":2.042,"2":2.265}},
+"1000 elements, position and velocity":{"unit":"ns","base":{"3":1.453,"4":0.657,"5":0.6573,"6":0.6837},"native":{"3":1.462,"4":0.1593,"5":0.1587,"6":0.1627}},
+"1000 elements, sum of one column":{"unit":"ns","base":{"5":0.5062,"7":0.5044,"8":0.0377},"native":{"5":0.518,"7":0.5152,"8":0.0477}},
+"1000 elements, flag set back each round":{"unit":"ns","base":{"9":0.3931,"10":0.2736,"11":0.0068,"12":0.0041},"native":{"9":0.3933,"10":0.3676,"11":0.0069,"12":0.0042}},
+"1000000 elements, busy flag and input, 1% of the inputs change":{"unit":"ns","base":{"0":0.7899,"1":0.3128,"2":4.704},"native":{"0":0.7794,"1":0.3243,"2":2.515}},
+"1000000 elements, busy flag and input, 20% of the inputs change":{"unit":"ns","base":{"0":0.8959,"1":1.369,"2":4.584},"native":{"0":0.8909,"1":1.366,"2":2.269}},
+"1000000 elements, position and velocity":{"unit":"ns","base":{"3":1.489,"4":0.6693,"5":0.675,"6":0.7072},"native":{"3":1.475,"4":0.2602,"5":0.256,"6":0.2455}},
+"1000000 elements, sum of one column":{"unit":"ns","base":{"5":0.5345,"7":0.5369,"8":0.034},"native":{"5":0.532,"7":0.5345,"8":0.0334}},
+"1000000 elements, flag set back each round":{"unit":"ns","base":{"9":0.4061,"10":0.2709,"11":0.0062,"12":0.0007},"native":{"9":0.4067,"10":0.271,"11":0.0061,"12":0.0007}}
+}}

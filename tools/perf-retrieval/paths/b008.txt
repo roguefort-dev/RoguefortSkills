@@ -170,6 +170,7 @@ S same
 X strings-reported-once | if each string is wanted only the first time
 N The mask of waiting groups must be kept up to date at each change, before the next candidate is looked at.
 N More than 64 groups need several words; or let several rules share a bit, and ask the rules after a hit.
+X rare-requests-to-a-hot-loop | if the question is what the test for a request costs
 == strings-reported-once
 M candidates-whose-answer-is-not-needed
 P A filter gives candidates (place, string); report the first real place of each string.
@@ -332,6 +333,7 @@ S same
 X chain-of-squares-modulo-a-prime | if the two factors are the same number
 N Pieces of 51 bits also allow a few additions between two products without a carry, which this timing does not show.
 N The scaled form is for a modulus that is not close to a power of two.
+X power-modulo-a-long-number | if the modulus has several words
 == change-element-of-shared-list
 P Replace one element of a packed list (length byte and text for each element) that others may still hold in its old state.
 S same
@@ -546,6 +548,7 @@ A clmul | if the processor has no instruction for products without carries
 N B reads places in memory that depend on the key and the data: use it only for data that everybody may know.
 N The shuffle of D needs SSSE3.
 N Compare a check sum with the expected one in a time that does not depend on where they differ.
+X polynomial-check-sum-of-a-message | if the sum is taken modulo 2^130 - 5 (Poly1305)
 == check-sum-with-powers-made-when-needed
 P Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four blocks at once that needs powers of the key, for keys with few or many messages.
 S same
@@ -563,6 +566,7 @@ X check-sum-over-binary-polynomials | if the check sum is one of binary polynomi
 N The choice may depend on the length of a message, never on its contents.
 N Where in doubt make the powers late (A): a key that only sees short messages then never pays for them.
 N A, D, E and F change the record of the key while they work: if several threads use one key, make the powers with the key (B) or guard their making.
+X polynomial-check-sum-of-a-message | if each message has a key of its own
 == checksum-of-more-bytes
 M checksum-of-joined-blocks
 P Go on with a CRC-32 over the bytes of a further block.

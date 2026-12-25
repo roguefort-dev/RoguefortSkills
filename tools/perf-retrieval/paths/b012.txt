@@ -70,6 +70,7 @@ S within the numbers of the expressions that are left; D can also leave some tha
 N B needs finished operands. In a loop, an operand that comes later has to be looked at again.
 N The rules here are for whole numbers. With real numbers x + 0 and x * 0 have other results for -0, NaN and infinity.
 N A, C and D go on after a change, see `ispc-003`. E was measured with the shortest lists only: its time for each expression grows with the length of the list.
+X repeated-operations-in-straight-code | if variables are written again, so that equal text can mean another value
 == extremes-of-a-recording-for-each-pixel
 P Draw a long recording: find the smallest and the largest sample of the span behind each pixel.
 S within the sign of a zero
@@ -392,6 +393,9 @@ N B and C must wipe what they have handed out. After a fork or a restored snapsh
 N B, C, D and E need a state for each thread, or a lock.
 N Do not write the cipher yourself: use the generator of a known library, which does what B does.
 N Measured on Windows, which makes random bytes without entering the kernel. For half of the measurements a short system call was put before each request to the system, in place of a system that enters the kernel each time.
+X random-words-from-a-block-generator | if single numbers of 32 bits are taken from a generator in the program
+X random-identifiers-for-each-row | if a whole column of random identifiers is written
+X random-bytes-from-a-generator | if a whole array is filled and the bytes need not be secret
 == few-texts-as-keys-of-a-map
 P Look up a text in a map that has three to eight texts as keys.
 S same

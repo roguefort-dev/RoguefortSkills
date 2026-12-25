@@ -36,5 +36,6 @@ Problem: Draw 8-bit pixels, already multiplied by their alpha, over the pixels o
 
 - See the path `pictures-mixed-as-light` if the colours must be mixed as light, through tables.
 - See the path `one-colour-through-a-mask` if a single colour is blended through a mask.
+- See the path `premultiply-by-alpha` if a picture is only multiplied by its own alpha.
 - No colour may be larger than its alpha, or a sum overflows; the versions then differ.
 - The rounded shift is off by one step of a byte at most, the counting of almost clear as clear by several. The errors of several layers add up.

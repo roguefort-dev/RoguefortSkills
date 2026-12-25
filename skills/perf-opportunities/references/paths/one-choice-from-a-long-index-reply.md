@@ -28,6 +28,7 @@ Problem: Read a long JSON index with thousands of records, find the newest one w
 ## Notes
 
 - See the path `own-file-read-back` if the program itself wrote the text and needs all records.
+- See the path `repeated-text-parsing` if a whole column of texts is parsed and texts repeat.
 - Texts with escapes cannot be borrowed as they stand; decode them into memory of their own.
 - Fields that are skipped are not checked: an error in them stays unseen.
 - The map of C to H and of L grows with the number of different rules. I has a fixed size.

@@ -30,3 +30,4 @@ Problem: Cut the input into blocks, let threads code them, and write the results
 
 - See the path `owner-of-a-query-takes-tasks-back` if many queries share the workers and each thread needs only its own results.
 - See the path `parts-written-as-they-finish` if the parts may stand in the file in any order.
+- See the path `restore-block-order` if the results go into one array in memory.

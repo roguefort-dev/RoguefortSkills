@@ -1,0 +1,15 @@
+{"versions":["page searched for each id","harfbuzz last page tried first","harfbuzz a run of ids for each page","harfbuzz and a run for each word","dolphin-286 flat bitmap, cleared","every id of every range","harfbuzz ids behind the last range only","harfbuzz masks and whole words","harfbuzz both","kafka-011 ranges joined in a sweep","dolphin-286 flat bitmap, filled by words"],"cases":{
+"20 rising ids, side by side, ns per id":{"unit":"ns","base":{"0":1.712,"1":1.396,"2":1.111,"3":0.7032,"4":0.9207},"native":{"0":1.695,"1":1.34,"2":1.022,"3":0.7187,"4":0.9083}},
+"20 rising ids, steps up to 8, ns per id":{"unit":"ns","base":{"0":1.61,"1":1.392,"2":1.031,"3":0.7335,"4":0.8903},"native":{"0":1.642,"1":1.345,"2":0.9458,"3":0.7347,"4":0.8867}},
+"20 rising ids, steps up to 100, ns per id":{"unit":"ns","base":{"0":2.347,"1":1.905,"2":1.525,"3":2.89,"4":0.7747},"native":{"0":2.165,"1":1.463,"2":1.067,"3":2.064,"4":0.7792}},
+"20 rising ids, steps up to 1,300, ns per id":{"unit":"ns","base":{"0":3.903,"1":3.753,"2":3.802,"3":4.045,"4":1.232},"native":{"0":4.347,"1":3.84,"2":3.928,"3":4.268,"4":1.245}},
+"3000 rising ids, side by side, ns per id":{"unit":"ns","base":{"0":1.895,"1":1.101,"2":0.6802,"3":0.3943,"4":0.5456},"native":{"0":2.035,"1":1.031,"2":0.5234,"3":0.4024,"4":0.4387}},
+"3000 rising ids, steps up to 8, ns per id":{"unit":"ns","base":{"0":2.351,"1":1.334,"2":0.7973,"3":0.6749,"4":0.5474},"native":{"0":2.519,"1":1.048,"2":0.7022,"3":0.6912,"4":0.7042}},
+"3000 rising ids, steps up to 100, ns per id":{"unit":"ns","base":{"0":4.031,"1":1.867,"2":1.403,"3":3.221,"4":0.4715},"native":{"0":4.396,"1":1.965,"2":1.276,"3":3.041,"4":0.4071}},
+"3000 rising ids, steps up to 1,300, ns per id":{"unit":"ns","base":{"0":6.198,"1":5.045,"2":5.574,"3":5.786,"4":0.9528},"native":{"0":6.716,"1":6.602,"2":5.456,"3":6.077,"4":0.9407}},
+"200 ranges of up to 6 ids, ns per range":{"unit":"ns","base":{"5":11.03,"6":11.23,"7":3.301,"8":3.834,"9":4.22,"10":0.8093},"native":{"5":11.13,"6":11.87,"7":3.361,"8":3.741,"9":3.98,"10":0.7693}},
+"200 of up to 300, ns per range":{"unit":"ns","base":{"5":387.3,"6":319,"7":13.63,"8":12.57,"9":11.92,"10":4.767},"native":{"5":406.5,"6":325.7,"7":14.43,"8":13.56,"9":11.48,"10":4.971}},
+"200 of up to 5,000, rarely overlapping, ns per range":{"unit":"ns","base":{"5":8896,"6":6834,"7":62.14,"8":41.76,"9":42.74,"10":13.16},"native":{"5":8731,"6":7181,"7":62.77,"8":49.5,"9":38.31,"10":13.27}},
+"200 of up to 5,000 ids, much overlap, ns per range":{"unit":"ns","base":{"5":5307,"6":116.3,"7":41.69,"8":1.984,"9":0.9957,"10":10.47},"native":{"5":5380,"6":113.6,"7":44.35,"8":2.346,"9":1.061,"10":10.53}},
+"1,000 that cover nearly the same 30,000 ids, ns per range":{"unit":"ns","base":{"5":87110,"6":79.83,"7":358.4,"8":4.462,"9":0.7326,"10":22.69},"native":{"5":85370,"6":80.63,"7":438.9,"8":5.068,"9":0.7578,"10":22.69}}
+}}

@@ -26,5 +26,6 @@ Problem: Write one record for each set bit of a word.
 - See the path `changed-places-of-a-small-board` if two arrays are compared.
 - See the path `positions-of-matching-slots` if the positions come from a long table and not from single words.
 - See the path `present-values-appended-to-an-output` if the values at the set bits are copied, for a whole column.
+- See the path `positions-of-true-bytes` if the flags are bytes and only their positions are wanted.
 - C to G write past the count: leave room for 64 records in C, 8 in D, E and F, a whole vector in G.
 - G and H need VBMI2, which the first processors with AVX-512 lack.

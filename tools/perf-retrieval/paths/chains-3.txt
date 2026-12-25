@@ -45,6 +45,7 @@ X positions-of-matching-slots | if the positions come from a long table and not 
 X present-values-appended-to-an-output | if the values at the set bits are copied, for a whole column
 N C to G write past the count: leave room for 64 records in C, 8 in D, E and F, a whole vector in G.
 N G and H need VBMI2, which the first processors with AVX-512 lack.
+X positions-of-true-bytes | if the flags are bytes and only their positions are wanted
 == ones-in-a-bitmap
 P Count the set bits of a byte array.
 S same
@@ -62,6 +63,7 @@ S same
 > size: 8 KB or more | ^(8192|65536|262144|16777216) bytes
 N The build for AVX2 or AVX-512 was measured with AVX-512 allowed. On a machine without AVX-512, D gets no vector instruction: follow the lines of the plain build.
 N F, G, H and I are functions written for their instruction set, also in the plain build; choose them at run time.
+X product-with-one-bit-vectors | if the bits are multiplied with small numbers
 == operations-on-values-of-mixed-types
 P An operator of an interpreter that takes values of any type.
 S same
@@ -146,6 +148,7 @@ S same
 X one-record-for-each-set-bit | if the flags are already bits in a word
 X changed-places-of-a-small-board | if two arrays are compared
 N B, E and F write past the count: leave room for one more position in B, for 8 in E, for a whole vector in F.
+X positions-of-true-bytes | if the flags are bytes of 0 and 1
 == power-with-a-public-exponent
 P A power modulo a large prime with an exponent that is no secret.
 S same
@@ -164,6 +167,7 @@ X inverses-modulo-a-prime | if the power is an inverse
 X root-of-a-quotient-modulo-a-prime | if the power is a root of a quotient
 X whole-power-with-a-varying-exponent | if the numbers fit in one machine word
 N None of these is for a secret exponent: the steps or the places read in a table depend on it.
+X power-modulo-a-long-number | if the modulus is not known beforehand
 == product-of-many-factors
 P The product of many positive numbers that leaves the number range on the way.
 S within rounding: less than 1e-13 of the logarithm
@@ -181,6 +185,7 @@ N B, C, D, F and G are also far more exact than A and E.
 N If the logarithm is wanted: logarithm of the mantissa product plus exponent times ln 2, one logarithm in all.
 N All versions but A and E take the bits of the numbers apart: zero, negative and subnormal numbers, infinity and NaN give a wrong result, so test for them.
 N E holds only while each product of 8 factors stays in the number range.
+X product-of-many-numbers | if the factors are whole numbers and every digit counts
 == readers-of-rarely-replaced-data
 P Many threads read data that is replaced seldom.
 S within the age of the data: a reader may still see the version that was replaced a moment ago
@@ -201,6 +206,7 @@ N The old data lives until each thread has read again (G); with H the writer kno
 N In a language with a garbage collector (Go, Java, C#) and for data that is never changed in place, one atomic pointer to the current version is enough: readers load it, the writer stores a new one, the collector frees the old. This was not part of the measurements; see `nginx-111` and `netty-114`.
 N A, B and H are written for one writer at a time: several need a lock among them.
 N In H a reader that stays long in one version stops the writer when all places for versions are used.
+X relation-asked-by-all-threads | if each reader works out an answer that it can keep
 == rising-keys-in-a-sorted-list
 P Look up many rising keys in one sorted list.
 S same
@@ -343,6 +349,7 @@ X intersect-two-sorted-lists | if the ids that stand in both lists are wanted
 N C, D, E and F can keep the second copy of an excluded id.
 N C, F and G write before they know whether an id stays: make room for the whole list.
 N The bitset (G) spans all numbers from the first to the last excluded id: far apart, they take much memory.
+X ranges-of-one-set-without-another | if the sets are stored as ranges
 == text-column-in-one-piece
 P Change the letters of every text of a column that lies in one block of bytes with a list of borders; the length of the texts stays.
 S same
@@ -371,6 +378,7 @@ X text-column-in-one-piece | if the letters are changed
 X utf-8-test-of-a-text-column | if the bytes are tested
 N Only the sum over the column was measured, not a length for each text.
 N B and C take the length of the whole block: right only if the texts fill it without gaps or overlaps. A slice of a column must be cut to its own bytes first.
+X quote-a-name | if the quoted text itself is needed
 == utf-8-test-of-a-text-column
 M text-column-in-one-piece
 P Test whether every text of a column, lying in one block of bytes with a list of borders, is valid UTF-8.

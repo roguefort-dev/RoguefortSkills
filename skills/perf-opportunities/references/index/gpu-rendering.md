@@ -10,9 +10,9 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - bevy-145 | Count the work groups while filling the queue | If a later stage works in groups of 64, raise its group count whenever a claimed queue position is a multiple of 64.
 - bevy-147 | Compute a prefix sum in blocks: local scan, block scan, fan out | Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element. (also: Cycles) [path: running-sum-on-threads]
 - bevy-149 | Resolve depth and identity with a single atomic maximum | Put the depth in the upper 32 bits and the id in the lower 32 bits of a word. [path: nearest-surface-for-each-pixel]
-- bevy-153 | Draw random samples once into tiles and let neighbours share a tile | Before the main pass, choose for example 128 tiles of 1,024 random lights and store all their data packed.
+- bevy-153 | Draw random samples once into tiles and let neighbours share a tile | Before the main pass, choose for example 128 tiles of 1,024 random lights and store all their data packed. [path: random-picks-from-a-long-list]
 - csound-092 | Let GPU threads add straight into the output instead of storing every part | When thousands of threads each compute one contribution to a shared output, they can add it with an atomic operation.
-- cycles-091 | Sort by program only inside chunks so that neighbours stay close in memory as well | A full sort by program places items next to each other whose data lie far apart.
+- cycles-091 | Sort by program only inside chunks so that neighbours stay close in memory as well | A full sort by program places items next to each other whose data lie far apart. [path: programs-in-groups-of-lanes]
 - dolphin-022 | Reuse resources instead of destroying and recreating them | Creating a texture or device buffer allocates driver memory, validates it and possibly syncs. (also: DuckStation, PPSSPP, mGBA, Flycast, Bevy)
 - dolphin-025 | Upload in the narrowest format and let the GPU build mipmaps | Expanding single-channel data to RGBA on the CPU quadruples the bytes decoded, copied and uploaded.
 - dolphin-058 | Filter redundant state uploads with a shadow copy and one memcmp | Driver calls are expensive. Keep a shadow copy of what was last sent and skip the call when nothing changed. Do the comparison as a single `memcmp` over the whole range and the update as one `memcpy`, not as… (also: PCSX2, libuv, memcached) [path: draws-that-change-a-few-settings]
@@ -51,7 +51,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-166 | Read the framebuffer in the shader instead of splitting draws | Blend modes that fixed-function hardware can't express usually mean multiple passes, a separate depth/mask buffer, or one draw per primitive.
 - duckstation-167 | Copy within a resource instead of through a shadow copy | If the API allows copies within the same texture, do the copy directly when source and destination don't overlap.
 - duckstation-171 | Prune variant permutations that can never be used | Shader permutation counts multiply across dimensions. (also: Filament, Caffeine)
-- duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. (also: Filament, Mesa) [path: buffer-rewritten-while-a-device-reads-it]
+- duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. (also: Filament, Mesa) [path: buffer-rewritten-while-a-device-reads-it, references-handed-to-another-thread]
 - duckstation-173 | Use integer texel fetches for exact lookups | When a shader wants an exact texel (palette lookups, unfiltered VRAM reads), converting to normalized float coordinates and going through the sampler costs a multiply and filtering setup, and risks rounding…
 - duckstation-174 | Cull primitives on the CPU before they reach the batch | Clamp a primitive's bounds to the clip rectangle once.
 - duckstation-175 | Import host memory so the GPU reads into it directly | GPU-to-CPU readbacks normally land in a driver staging buffer and then get copied again into application memory.
@@ -168,7 +168,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - melonds-110 | Replace full pipeline drains with fences and double buffers | `glFinish`-style calls stall the CPU until the GPU has drained all queued work, which serializes the two processors. (also: Snes9x, mGBA) [path: buffer-rewritten-while-a-device-reads-it]
 - melonds-111 | Lay out GPU-shared structs to the API's alignment rules | Uniform and constant buffers have strict alignment and size rules (std140: 16-byte multiples).
 - melonds-134 | Two-level tile binning with bitmasks | A tiled GPU rasteriser first assigns primitives to screen tiles so each tile only shades what touches it. [path: drawing-commands-shared-by-threads]
-- melonds-135 | Bucket GPU work by pipeline state with a counting sort, then dispatch per bucket | Branching on material or blend mode inside one shader causes divergence and register pressure. (also: Cycles) [path: draws-with-changing-pictures]
+- melonds-135 | Bucket GPU work by pipeline state with a counting sort, then dispatch per bucket | Branching on material or blend mode inside one shader causes divergence and register pressure. (also: Cycles) [path: draws-with-changing-pictures, programs-in-groups-of-lanes]
 - melonds-136 | Let the GPU size its own dispatches (indirect dispatch) | If the CPU needs a count the GPU just produced, it must stall on a readback. (also: Mesa)
 - melonds-145 | Upload only the dirty sub-ranges of a GPU texture | Re-uploading a whole texture each frame wastes bus bandwidth when only a few blocks changed. [path: uploads-of-changed-blocks]
 - mesa-156 | Separate the test from the update to allow an early rejection | A routine may cancel its item late, and therefore the update of the shared state must wait until its end.
@@ -176,7 +176,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - mesa-158 | Discard small triangles that lie between the sample points | A pixel is drawn only if its centre lies in the triangle.
 - mesa-159 | Clip only what exceeds the number range, and cut the rest per pixel | A triangle that crosses the edge of the picture need not be cut into new triangles.
 - mesa-169 | Put as many items into a group as its resources allow | If groups of parallel work are started one at a time, compute the number of items per group from the limits: lanes, shared memory and output space.
-- mesa-170 | Choose the walking order by what the job writes | For three-dimensional work, decide for each job which axis runs fastest. (also: Cycles)
+- mesa-170 | Choose the walking order by what the job writes | For three-dimensional work, decide for each job which axis runs fastest. (also: Cycles) [path: cells-and-repetitions-in-groups-of-lanes]
 - mesa-172 | Skip lookups whose results only neighbour pixels would need | Pixel shaders run in blocks of 2 x 2, and pixels outside the triangle run as helpers so that slopes can be computed.
 - mesen2-037 | Throttle and filter UI refresh notifications | A producer that can emit thousands of updates per second will swamp a UI thread that redraws on each one.
 - mesen2-038 | Use the renderer's native pixel format | If bitmaps are stored in a format other than the one the drawing backend composites in, every draw converts each pixel. (also: Snes9x, DuckStation, Flycast)

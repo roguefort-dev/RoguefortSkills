@@ -24,6 +24,7 @@ Problem: Unpack a column of 64-bit whole numbers that is stored in blocks with a
 ## Notes
 
 - See the path `packed-numbers-of-one-width` if the packed format is given and only the reading can be changed.
+- See the path `numbers-with-a-common-step-in-few-bits` if single rows are read at random, or the numbers have a common step.
 - C has the same size as B. The differences may wrap around, as long as the sum wraps in the same way.
 - With differences a single number can only be read by unpacking its block from the start. E does not need that.
 - Keep the start of the column apart, one step before the first number. If the first number itself is stored as a difference to zero, the first block holds one very large difference and C cannot use the formula for it.

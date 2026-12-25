@@ -23,6 +23,7 @@ Problem: Objects have a few dozen optional fields of a few bytes; read one field
 ## Notes
 
 - See the path `sum-of-optional-fields` if all fields of each object are read.
+- See the path `records-with-mostly-empty-fields` if whole records with a rare large part are stored, made and read.
 - C needs a machine instruction that counts bits; without it the place is found by a few more steps.
 - For objects with nearly all fields set, B reads two cache lines of the object where A reads one.
 - A takes about twice the memory of B, because the flag of each field is filled up to the size of its value.

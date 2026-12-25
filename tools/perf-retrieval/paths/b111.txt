@@ -92,6 +92,7 @@ N The time of F depends on the input only if the compiler adds an early exit, wh
 N Compare the lengths first: A to F look only at as many bytes as the first string has.
 N The length must not be a secret in any version.
 N C is ahead of D at 32 and 64 bytes only if the next step waits for the answer; for independent comparisons D is 1.2-1.5x ahead.
+X row-of-a-table-read-in-secret | if a row of a table is picked by a secret number
 
 == error-function-of-array
 P The error function of every number of a list, for numbers from 0 on.
@@ -227,7 +228,7 @@ A rougher | if the average must be as exact as with A
 N C needs a number of points that is a power of two and known before.
 N E has only as many different pixels as stored sets. E and F have no more points than a stored set holds.
 N G is ahead of E only with AVX-512 DQ, which has the multiplication of 64-bit numbers in lanes.
-
+X random-picks-from-a-long-list | if the random numbers pick records of a long list
 == event-list-that-came-back-full
 P An event loop asks for ready events with a list of limited length and has to decide when to ask again.
 S within the moment at which an event is handled; each event is handled once
@@ -409,6 +410,7 @@ U the origin answers: longest wait | every version waits once for the very first
 U (the origin fails.*|cannot be shared): oldest value | the age depends on the origin here, not on the version
 N If the early fetch of D fails, test the time of the old value again before it is handed out.
 N In F the marker must end after a while, because a later answer may be one that can be shared.
+X requests-for-a-flush-from-many-callers | if the shared work is a flush that must cover each request
 == expired-rows-in-a-cache
 P A cache holds rows read from a disk; some of the rows have expired but are still on the disk.
 S same

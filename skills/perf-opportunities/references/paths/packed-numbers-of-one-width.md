@@ -26,5 +26,6 @@ Problem: Read a run of whole numbers that all have the same width of 1 to 31 bit
 - See the path `numbers-of-ten-or-twelve-bits` if the width is 4 to 12 bits and known beforehand.
 - See the path `unpack-short-blocks-of-values` if the numbers have at most 8 bits and lie in a block of 16 bytes.
 - See the path `numbers-as-differences-in-blocks` if you can still choose how the numbers are stored.
+- See the path `random-read-of-small-integers` if single numbers at random places are read.
 - The loads reach behind the last number: keep 16 spare bytes there, or read the last numbers one by one.
 - The routines for 8 or 32 numbers begin at the border of a byte; read single numbers until the run gets there. A run that starts inside a byte never does with a width of whole bytes, and with other even widths it depends on the first bit; then all numbers are read one by one.

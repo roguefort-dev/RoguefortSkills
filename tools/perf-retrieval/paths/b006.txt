@@ -348,6 +348,7 @@ N D and E read an entry while it may be written: load its parts as atomic values
 N A writer that is stopped between its two steps leaves an odd version: in D everybody waits for it, in E the place is only dead for a while.
 N The caches of F each fill on their own, and an answer that has become wrong must be dropped in all of them.
 N G keeps part of the key or value only if the rest can be worked out from it.
+X relation-asked-by-all-threads | if a change makes all answers wrong at once
 == answers-spread-until-nothing-changes
 P Each entry of a table is won if one of its successors is won; find all won entries, beginning with a few known ones.
 S same
@@ -893,6 +894,7 @@ N H as measured is right only for values from 0 up, because it orders them by th
 N The versions with 16 values at once read whole blocks: treat the rest of the input apart.
 N K and L can lose a value when several of the best fall into the same lane. K gives at most 32 values, L at most 96.
 X page-out-of-a-sorted-list | if the page begins in the middle or at the end of the sorted list
+X items-taken-smallest-first-after-filling | if more items may be asked for later
 == best-n-of-small-whole-numbers
 M best-n-of-many-values
 P Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first.

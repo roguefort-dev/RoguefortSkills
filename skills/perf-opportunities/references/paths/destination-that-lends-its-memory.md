@@ -19,5 +19,6 @@ Problem: Produce blocks and hand them to a destination that is known only throug
 
 ## Notes
 
+- See the path `reply-with-its-length-in-front` if a whole reply is written behind its length.
 - Lent memory counts only after the commit, and it must not move between the two.
 - A producer that writes whole words needs a few more bytes than the block: ask for them too.

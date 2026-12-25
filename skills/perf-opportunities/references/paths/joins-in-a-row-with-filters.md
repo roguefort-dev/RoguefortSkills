@@ -34,4 +34,5 @@ Problem: Send rows through three joins, one after the other, where each join dro
 ## Notes
 
 - See the path `join-table-from-the-smaller-side` for the choice of the side that gets the table.
+- See the path `probe-multi-column-keys` if there is one lookup and the key has several columns.
 - A filter may drop rows only in joins that drop rows without a partner. In an outer join it may not.

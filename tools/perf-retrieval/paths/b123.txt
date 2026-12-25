@@ -1,0 +1,665 @@
+== read-or-map-file
+P Go once through a whole file that is not open yet, from the first byte to the last.
+S same
+0 the whole file is read into new memory with one call
+1 `aeron-124` one buffer of 64 KB is filled again and again, and each piece is worked on before the next is read
+2 `aeron-124` the same with a buffer of 256 KB
+3 `sqlite-166` `lz4-068` `varnish-171` the file is mapped, and the bytes are read where the system holds them
+> size: files of about 64 KB | ^64 KB, all of it once
+> size: files of 4 MB or more | ^(4|256) MB, all of it once
+U , 1% of its pages$|private copy|^random pages | few pages, private copies and files that stay open have pages of their own
+X few-pages-of-a-file | if only a few known pages are needed
+X private-copy-of-a-file | if the bytes are changed in memory only
+N Measured on Windows with the file in the memory of the system; opening it is part of the time. The buffer of B and C was there already; a new one for each file costs more.
+N With pieces, a record can be cut by the end of the buffer: move its first part to the front before the next piece is read.
+N If another program makes a mapped file shorter, reading it stops the program with a fault.
+
+== few-pages-of-a-file
+M read-or-map-file
+P Open a file and read about one page in a hundred, at known places.
+S same
+0 the whole file is read into new memory first
+4 one read call for each page
+5 `zstd-035` the file is mapped, and only the pages that are needed are touched
+> size: files of about 4 MB, some ten pages of them | ^4 MB, 1% of its pages$
+> size: files of about 256 MB, hundreds of pages of them | ^256 MB, 1% of its pages$
+U , all of it once$|private copy|^random pages | whole files, private copies and files that stay open have pages of their own
+X read-or-map-file | if the whole file is needed
+X random-pages-of-an-open-file | if the file stays open and is asked again and again
+N Measured on Windows with the file in the memory of the system. From a disk, a call can ask for several pages at once; a map waits for each page.
+N If another program makes a mapped file shorter, touching the missing part stops the program with a fault.
+
+== private-copy-of-a-file
+M read-or-map-file
+P Load a file into memory that the program may change, without changing the file.
+S same
+0 the file is read into new memory
+6 `mgba-025` the file is mapped privately: the system copies a page when it is written for the first time
+> use: about one page in a hundred is looked at and changed, the others are not touched | private copy, 1% of its pages read and changed, no others looked at$
+> use: the whole file is looked at, whatever number of pages is changed | private copy, (1%|all) of the pages changed$
+U , all of it once$|MB, 1% of its pages$|^random pages | reading without a change has pages of its own
+X read-or-map-file | if nothing is changed
+N Measured on Windows with the file in the memory of the system. Opening the file and giving the memory back are part of the time.
+N Pages of B that were not copied yet can still show later changes of the file by other programs, and a file made shorter ends in a fault.
+
+== random-pages-of-an-open-file
+M read-or-map-file
+P Read pages at random places of a large file that stays open.
+S same
+A steady | if others can make the file shorter, or if a read error must come back as an error code
+7 a read call with its own position for each page
+8 {steady} `rocksdb-156` the file is mapped once, and the pages are read in place
+> size: any; threads: 1 to 16 | ^random pages of an open 256 MB file
+U , all of it once$|, 1% of its pages$|private copy | files that are opened for the job have pages of their own
+X cached-file-read-by-a-map | if the pieces are small, or if pages may be missing from memory
+X few-pages-of-a-file | if the file is opened for each job
+N Measured on Windows with a file of 256 MB in the memory of the system and pages that were touched before. With pages missing, each first touch waits for the disk and cannot be told apart from a slow program.
+N Each thread opened the file for itself, because Windows lets only one read at a time through one handle.
+
+== read-through-page-table
+P Read a byte at an address of an emulated machine: find its page in a table, then read from memory or call a handler.
+S same
+0 each entry holds a base, a mask and the number of a handler; the address is masked and added to the base
+1 `snes9x-107` each entry is one word: the address of the page, or a small number for a handler; the offset in the page is masked
+2 `duckstation-134` the entry holds the base minus the start of its page, so that the whole address is added without a mask; the handler has a field of its own
+3 `flycast-208` the low bits of the entry hold the number of offset bits, from which the mask is made; without an address above them they are the number of a handler
+4 `pcsx2-283` one word with the base minus the start of the page; the whole address is added, and a sum below zero means a handler
+> size: any | , (sequential|random|chain)$
+N If each address depends on the byte that was just read, the versions differ less. B and E are close in most cases, and B was a little ahead there with few pages: take the one whose limit fits.
+N Measured with pages of 4 KB; up to one page in five had a handler. If the pages have different sizes, only A and D as they are can serve them.
+N B needs a limit below which no page of memory lies. E needs the emulated memory above the largest emulated address and below the middle of the address space, or the sign is wrong.
+
+== reader-restarted-by-a-queue
+P A reader in the background fills a queue of limited size and stops when it is full; decide when it starts again.
+S same
+A thread-held | if the reader has to give its thread back while the queue is full
+0 it is started again as soon as one place is free
+1 `netty-140` it is started again when half of the queue is free
+2 `envoy-074` it is started again when only a quarter of the items is left
+3 it is started again when the queue is empty
+4 {thread-held} `netty-061` it does not stop at once: it waits up to 100 us for a free place, and only then ends
+5 {thread-held} `netty-061` `netty-140` it waits like E, and once ended it is started again at half full
+> use: each start of the reader costs much | , starts$ | @starts of the reader
+> use: the reader holds a thread that others need | , thread$ | @ms the thread is held
+U , time$ | the whole time was the same for all, but for a few per cent more in D when the queue is short
+N Nothing was timed: a model counted this, with 20 us for a start and 2 to 50 us for reading or using an item.
+N D lets the program wait for the reader once in each round. If the time to read an item varies much, start earlier.
+N If the reader is slower than the program, the queue never fills, and all versions do the same.
+N E and F are only good while an item is used in less time than they wait. If using one takes longer, they end at each full queue all the same: E then starts again for each free place, like A, and F like B.
+
+== reader-served-by-a-helper
+P A helper thread reads the input of a program and hands it over; decide how much it reads for each request.
+S same
+A ahead | if the helper must not read on its own between two requests
+0 1 KB for each request
+1 `tokio-096` 64 KB for each request, whatever the program wants
+2 `tokio-096` as much as the program wants, at most 64 KB
+3 {memory} `rocksdb-141` the first piece has 4 KB, and each one after it is twice as large, up to 256 KB
+4 {ahead memory} `duckstation-119` the helper goes on alone and fills up to eight pieces of 64 KB before they are asked for
+> use: time; shape: a file that is always ready | ^(16|1) MB file.*: time until the end$|^3 KB file.*: time until the end$
+U ^lines from a terminal|: threads woken$|: largest buffers$ | with a line now and then all versions wait for the input; the other two are the reason for the times and the price in memory
+N Nothing was timed: a model counted this, with 8 us to wake the other thread and 1.5 us for a call of the system.
+N C is the worst of all if the program wants a few hundred bytes at a time: each small wish wakes both threads.
+N B, D and E read bytes that may never be used if the program stops early, and that nobody else can read from the source any more.
+N For each source B needs up to 64 KB, D up to 256 KB and E up to 512 KB.
+
+== reads-for-a-server-with-an-empty-cache
+P Spread reads over servers that hold the same data, when one of them has just started and its cache is empty.
+S same
+A may-stay-cold | if the new server has to take its full share of the reads soon
+0 every server gets the same share
+1 `envoy-146` `haproxy-005` two servers are drawn, and the one with fewer open reads is taken
+2 {may-stay-cold} `envoy-146` `haproxy-005` two servers are drawn, and the one with the smaller product of mean time and open reads is taken
+3 `scylladb-100` shares in proportion to 1 / (1 - hit rate), told once a second; hit rates count as 0.95 at most
+4 `scylladb-100` the same, but no server gets less than a tenth of an even share
+5 {may-stay-cold} `scylladb-100` the same as D without the limit of 0.95
+> use: misses on the disks count; hits: one server is cold | ^\d servers, \d asked, one cold, others hit 98%, \d+ reads/s for each$ | @thousand misses
+> use: mean time of a read counts; hits: one server is cold | ^\d servers, \d asked, one cold.*\(ms mean\)$ | @ms mean
+> use: seconds until the cold server is warm count | ^\d servers, \d asked, one cold.*\(s until warm\)$ | @s until warm
+U , all hit 98%|, one hits 99.8%|99th percentile|hits of the first server | with like hit rates all versions are about the same; the rest explains the other counts
+N Nothing was timed: a model counted this, with 0.1 ms for a hit, 5 ms for a miss and a disk that serves 8 misses at once.
+N Warm means nine reads in ten found in the cache; in the model a cache gets there after about 12,500 misses that were served. The model stops after 60 s; a server that was not warm by then counts as 60 s.
+N C starves the cold server: after a minute it still found less than one read in twenty in its cache, so there is one server less for a long time. With F it was not warm after the minute either, and with D and E only if many reads came.
+X pool-for-each-request | if the choice is between pools of memory
+N A is the quickest way to a warm cache, but the reads that go to the cold server wait in a long line at its disk.
+
+== reasons-that-repeat-close-together
+P Collect the reasons for a result while it is computed; the same reason comes again and again, and each one costs work later.
+S within repeats: every reason is kept at least once, but A to E can keep some more often
+A repeats-allowed | if each reason must be kept only once
+A any-order | if the reasons must stay in the order in which they came
+0 {repeats-allowed} every reason is appended to a list
+1 {repeats-allowed} `re2-015` a reason is appended only if it differs from the last one in the list
+2 {repeats-allowed} `re2-015` it is compared with the last 8 in the list
+3 {repeats-allowed} `re2-015` it is compared with the last 64 in the list
+4 {repeats-allowed} `re2-015` it is compared with the last 64, the newest first, and the search stops at an equal one
+5 `redis-003` a hash set with a cheap hash tells whether it is new
+6 `envoy-012` the whole list is searched; above 32 entries a hash set takes over
+7 {any-order} `rocksdb-004` every reason is appended; the list is sorted at the end and equal neighbours are removed
+> use: a kept reason costs next to nothing later | , use 0 ns$
+> use: a kept reason costs 20 ns or more later; order: equal ones come directly one after another | equal behind each other, use (20|200) ns$
+> use: a kept reason costs 20 ns or more later; order: other reasons come between equal ones | equal (among the last (4|40)|far apart), use (20|200) ns$
+> use: a kept reason costs 20 ns or more later; order: no reason comes twice | none equal, use (20|200) ns$
+U : kept$ | how many were kept explains the times
+N Measured with lists of 200 and 20,000 reasons that keep their memory between two uses.
+N A cheap hash can be attacked: if strangers choose the reasons, take a hash with a secret key for F and G.
+N To empty a hash set costs time for all its places. After one long list, F pays this for each short one, too, unless the set is made small again.
+
+== recent-values-in-parallel-parts
+P Code a long list of settings, where a setting costs less if a history of the settings before holds it; the list is cut into parts for several threads.
+S within the size: each version starts its parts with another history, so the coded size differs a little; whoever decodes must build the same history
+A one-side | if a decoder has to rebuild the history before it knows the part
+3 one thread goes through the whole list with one history
+0 {threads} each part starts with an empty history
+1 {threads} `lz4-057` the history of a part is first filled from the settings just before it
+2 {threads one-side} `astcenc-087` the history of a part is first filled from settings picked at random inside the part
+> use: time; rate: a look into the history or a miss costs about 100 ns or more | , last 8, parts of \d+: ns per setting$
+> use: time; rate: a setting costs about 10 ns; size: parts of 64 settings | , counts, parts of 64: ns per setting$
+> use: time; rate: a setting costs about 10 ns; size: parts of 512 settings or more | , counts, parts of (512|4096): ns per setting$
+> use: coded size; size: parts of 64 settings | , parts of 64: coded size$ | @bits
+> use: coded size; size: parts of 512 settings or more | , parts of (512|4096): coded size$ | @bits
+N Measured with 6 threads that wait for work without sleeping, each on a core of its own on one die, and 16 or 48 settings to fill a history.
+N C can read settings that belong to another thread's part; this is safe as long as nobody changes the list.
+N With C a decoder needs the end of the part before, so it cannot decode the parts independently of each other. With B it can, with D only if it gets the picked settings first.
+
+== record-behind-its-length
+P Write records behind their length in four bytes; a record can hold records that stand behind their lengths, too.
+S same
+A whole-batch | if records are handed on one by one, or if the output must begin at a fixed place
+0 `jolt-056` a first walk over the fields adds up the size, the length is written, and a second walk writes the fields; each level does this again
+1 `redis-168` one first walk keeps the sizes of all levels in a list, and the second walk takes them from there
+2 `scylladb-047` the fields go into a scratch buffer; then the length and a copy of the buffer go to the output
+3 `simdjson-028` four bytes are left free, the fields are written behind them, and the length is filled in at the end
+4 `victoriametrics-109` a buffer is filled from its end to its front, the length last; then it is copied to the output
+5 {whole-batch} `victoriametrics-109` all records of a batch are written from the end of one buffer to its front, the last record first
+> size: any | , length in four bytes$
+U , length in seven-bit groups$ | a length without a fixed width has a page of its own
+X record-behind-a-length-in-seven-bit-groups | if the length has as many bytes as it needs
+N Test that the length fits in four bytes before it is stored.
+N E and F grow their buffer at the front: everything written so far moves when it is full.
+X reply-with-its-length-in-front | if a flat reply stands behind one length
+== record-behind-a-length-in-seven-bit-groups
+M record-behind-its-length
+P Write records behind their length, which is stored in groups of seven bits and so has no fixed width.
+S same
+A whole-batch | if records are handed on one by one, or if the output must begin at a fixed place
+0 `jolt-056` a first walk over the fields adds up the size, the length is written, and a second walk writes the fields; each level does this again
+1 `redis-168` one first walk keeps the sizes of all levels in a list, and the second walk takes them from there
+2 `scylladb-047` the fields go into a scratch buffer; then the length and a copy of the buffer go to the output
+6 `h2o-043` one byte is left free for the length; if the length needs more, the fields are moved back to make room
+4 `victoriametrics-109` a buffer is filled from its end to its front, the length last; then it is copied to the output
+5 {whole-batch} `victoriametrics-109` all records of a batch are written from the end of one buffer to its front, the last record first
+> size: up to about 300 bytes; shape: no records inside | ^(small records|records of 100 to 300 bytes), length in seven-bit groups$
+> size: texts of 64 KB; shape: no records inside | ^texts of 64 KB, length in seven-bit groups$
+> size: few bytes in each record; shape: records inside records, several levels deep | ^six levels, length in seven-bit groups$
+> size: 1 KB or more in each record; shape: records inside records, several levels deep | ^six levels with texts of 1 to 3 KB, length in seven-bit groups$
+U , length in four bytes$ | a length of four bytes has a page of its own
+X record-behind-its-length | if the length always has four bytes
+N D moves the content of long records once for each level around it.
+N E and F grow their buffer at the front: everything written so far moves when it is full.
+
+== record-starts-in-quoted-text
+P Cut a CSV text into chunks and find where the first record of each chunk begins; a line break inside quotes ends no record.
+S same
+0 one pass over the text, byte by byte, counts the quotes and takes the first line break behind an even number
+3 `simdjson-046` `simdjson-047` one pass with masks for 64 bytes: a running exclusive or of the quote bits marks what is inside quotes, and one bit goes on to the next block
+2 {threads} `questdb-018` each thread notes for its chunk the first line break for both cases, an even and an odd number of quotes before it; the counts then tell which one holds
+5 {threads} `questdb-018` `simdjson-046` `simdjson-047` the same, but each thread uses the masks for 64 bytes
+> size: texts of about 64 KB | ^64 KB, 
+> size: texts of 1 MB or more | ^(1024|32768) KB, 
+U questdb.*1 thread | on one thread the work for both cases is only extra
+N Quotes inside a field must be doubled. A backslash before a quote needs more cases.
+N A chunk that lies inside one long field has no record start: all versions say so, and the chunk belongs to the one before.
+N Measured with 8 chunks and 8 threads that wait for work without sleeping, each on a core of its own. Starting or waking threads costs more than the whole scan of a short text.
+
+== record-with-one-busy-field
+P A record holds a field that is written in each round and an input that rarely changes; whoever sees a new change stamp has to pass the input on.
+S same
+0 one stamp for the record: every write of the busy field renews it
+1 `bevy-030` the input has a stamp of its own, and only that one is looked at
+2 `sqlite-157` one stamp, but the busy field is compared first, and the stamp is renewed only if the value differs
+> rate: about 1 input in 100 changes in a round | busy flag and input, 1% of the inputs change$
+> rate: about 1 input in 5 changes in a round | busy flag and input, 20% of the inputs change$
+U , (position and velocity|sum of one column|flag set back each round)$ | other problems of columns with stamps; two of them have pages of their own
+N Passing on cost only four single-byte stores here. The more it costs, the more B gains, also when many inputs change.
+N The busy field changed in half of the rounds. C gains only if it nearly always keeps its value.
+X flags-set-back-in-each-round | if the write only puts back a default
+
+== stamps-for-a-whole-column
+M record-with-one-busy-field
+P Change every element of a column and note a change stamp for each one.
+S same
+3 a loop asks for one element after the other through a function that is not inlined
+4 one loop with an index over the columns, in the same function
+6 `bevy-079` one loop changes the whole column, and the stamps are filled afterwards
+> size: any | , position and velocity$
+U , (busy flag and input.*|sum of one column|flag set back each round)$ | other problems of the same program
+X flags-set-back-in-each-round | if every element only gets its default
+X sum-of-floats | if the column is only added up
+N The gain is the call that is left out: B and C become the same loop of vectors.
+N A container that runs the loop itself and hands each element to an inlined body (`hashbrown-034`) becomes that loop, too.
+
+== flags-set-back-in-each-round
+M record-with-one-busy-field
+P Set a flag of every element back to its default before the real values are computed.
+S within the stamps: B stamps only flags that were set, C and D stamp nothing
+A silent | if somebody has to learn from the stamp that the flag was set back
+9 a loop writes flag and change stamp of each element
+10 `sqlite-157` flag and stamp are written only if the flag is not at its default
+11 {silent} `bevy-080` the whole column of flags is filled at once, and the stamps stay as they are
+12 {silent layout} `bevy-080` the flags are bits, and whole words are cleared
+> size: any | , flag set back each round$
+U , (busy flag and input.*|position and velocity|sum of one column)$ | other problems of the same program
+X record-with-one-busy-field | if the flag gets a real value that shares its stamp with another field
+N For B no flag was set, its best case. A mix of set and unset flags was not timed.
+N With D, two threads must not write flags of the same word.
+
+== records-a-short-jump-apart
+P Read small records from a file; between two records some bytes are skipped.
+S same
+A end-known | if the reader does not know beforehand how far it will go
+0 a buffered reader that empties its buffer at each jump
+1 `ffmpeg-241` a jump that ends inside the buffer only moves the place in it
+2 `zstd-034` there is no jump: the gap is read through the buffer and thrown away
+3 each record is read with a call of its own at its position, without a buffer
+4 {end-known} the whole stretch from the first to the last record is read with one call into a buffer that is kept
+> size: gaps of up to about 500 bytes | ^gaps of about (20|500) bytes
+> size: gaps of about 5,000 bytes, buffer of 8 KB | ^gaps of about 5000 bytes, buffer 8 KB
+> size: gaps of about 5,000 bytes, buffer of 128 KB | ^gaps of about 5000 bytes, buffer 128 KB
+> size: gaps of about 100,000 bytes | ^gaps of about 100000 bytes
+U ^\d+ records written | writing has a page of its own
+N Measured on Windows with records of 30 bytes and the file in the memory of the system. A call to a remote source or a disk costs far more, which speaks for the versions with fewer calls.
+X small-records-written-to-a-new-file | if the small pieces are written
+N B and C are close while the gaps are small. E needs a buffer as large as the whole stretch.
+
+== small-records-written-to-a-new-file
+M records-a-short-jump-apart
+P Write many small records to a new file.
+S same
+5 a call of the system for each record
+6 `redis-153` a buffer of 8 KB, written when it is full and at the end
+7 `redis-153` a buffer of 128 KB
+8 `nats-038` all records are put together in memory and written with one call
+> size: 20 records of 10 to 50 bytes | ^20 records written
+> size: 2,000 records of 10 to 50 bytes | ^2000 records written
+U ^gaps of | reading has a page of its own
+N Creating the file is part of the time and is most of it with 20 records: B, C and D are then the same. D holds the whole file in memory.
+N Write out the rest of the buffer at the end and look at the error of that call. What is still in the buffer is lost if the program dies.
+X records-a-short-jump-apart | if the small pieces are read
+
+== records-built-in-uncached-memory
+P Build a list of records of 64 bytes, with a header that counts them, in memory that a device reads.
+S same
+0 fields are written one by one in place; bits are added to a word that was written already, and the count in the header is raised for each record
+1 `duckstation-012` each word is put together in registers and written once, in the order of the code; the count is written at the end
+2 `duckstation-012` `duckstation-079` the same, but the words are written in the order of their addresses
+3 `duckstation-012` the whole list is built in ordinary memory and then copied
+4 `duckstation-012` `pcsx2-054` the same, but copied with streaming stores
+5 `duckstation-012` `pcsx2-054` each record is built in a local variable of 64 bytes and written with streaming stores
+> use: the memory is mapped as write-combining | ^write-combining, 
+> use: ordinary memory | ^ordinary memory, 
+N Every version needs a fence before the device is told to look: ordinary writes to such memory wait in buffers, too, and can arrive in another order. Streaming stores also need addresses that are a multiple of 16.
+N Real write-combining memory of Windows was used, but no device read it.
+N Look for hidden reads of such memory: adding bits to a word, a counter, a comparison before a write.
+
+== records-copied-into-a-new-file
+P Write a new file with a choice of the packed records of an old file; some records refer to an earlier one by its distance.
+S same
+1 each record is unpacked and packed again
+2 `pebble-158` the packed bytes of each record are copied; only its head with the distance is made anew
+3 `pebble-158` `fmt-008` neighbours whose heads stay right are copied together in one piece
+> rate: every record is wanted | ^wanted: all$
+> rate: half of the records are left out, at random | ^wanted: half at random$
+U : size|^half at random: size|receiver has the bases | sizes, and a receiver that has the other records, on a page of its own
+X packed-records-for-a-receiver-with-the-old-ones | if the receiver has the records that are left out
+N A record whose base is left out must be packed in full in every version; with half of the records gone, this is most of the time.
+N If the write call takes a list of pieces, hand it pieces of the old file and the new heads without a copy (`velox-031`). Making this list took nearly no time; the sending was not timed.
+N Records that are copied keep their old packing, good or bad, and errors in them: check their check sums on the way.
+> rate: about 1 record in 100 is left out | ^wanted: all but 1%, (single ones|in blocks of 50)$
+
+== packed-records-for-a-receiver-with-the-old-ones
+M records-copied-into-a-new-file
+P Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others.
+S same
+1 each record is unpacked and packed again
+6 `pebble-158` the packed bytes of each record are copied, differences too, and only the head is made anew
+3 `pebble-158` `fmt-008` neighbours whose heads stay right are copied together in one piece
+> rate: half of the records are sent, chosen at random | ^wanted: half at random, receiver has the bases$
+U : size|^half at random: size|^wanted: (all|half at random$) | a file that must stand alone, on a page of its own
+X records-copied-into-a-new-file | if the new file must be complete by itself
+N Be sure that the receiver has the base of each difference, or send that record in full.
+N If the write call takes a list of pieces, hand it pieces of the old file and the new heads without a copy (`velox-031`). Making this list took nearly no time; the sending was not timed.
+
+== records-counted-before-reading
+P Read a file of records with different lengths into a new list, and reserve the right room for it.
+S same
+A like-the-last | if the sizes of the files have nothing to do with each other
+0 the whole file is parsed once only to count the records, then again to read them
+1 `tokio-043` a short loop hops from header to header by the length in each one and counts; then the file is parsed
+2 the list starts empty and grows by itself
+3 {like-the-last} `clickhouse-080` as much room as the list of the file before needed
+4 {memory} room for one record for every four words of the file
+5 {memory} room for one record for every word of the file; what is left is given back at the end
+> size: files of about 100 words | ^100 words, (whole|error in the middle)$
+> size: files of about 20,000 words | ^20000 words, (whole|error in the middle)$
+> size: files of millions of words | ^3000000 words, (whole|error in the middle)$
+U places reserved$ | how much room was taken explains the times
+N The loop of B must stop at a length of zero and at one that goes past the end of the file.
+N The records had about seven words each. For E take a number of words that your records rarely fall below; if there are more records, the list grows and moves once more.
+N A list in the time of each version is new, so the first touch of its memory is part of the time. If the list can be kept for the next file, do that instead.
+
+== records-from-a-small-read-buffer
+P Read numbers or records of fixed size from a source through a buffer of 4 or 64 KB.
+S same
+0 a function returns the next byte; it takes a lock and tests the buffer each time
+1 a function returns the next byte and tests the buffer each time
+2 each record is copied out of the buffered reader into a variable and then taken apart
+3 `ffmpeg-272` before each number one test asks whether all its bytes lie in the buffer; then it is loaded at once
+4 `ffmpeg-269` one test for each record; then its numbers are loaded without tests
+6 `ffmpeg-269` one test finds how many whole records lie in the buffer; an inner loop reads them all without tests
+5 {memory} the whole input lies in memory, and there is no buffer
+> size: records of 2 bytes | ^records of 2 bytes, 
+> size: records of 8 bytes | ^records of 8 bytes, 
+> size: records of 60 bytes or more | ^records of (60|240) bytes, 
+N D, E and F move the bytes of a record that is cut by the end of the buffer to the front before they read on; the buffer must have room for the largest record.
+N The work on a record was a short check sum. The more is done with it, the less the reader counts.
+N A record that is cut by the end of the input needs an answer: the versions here leave it out.
+N Bytes in memory stood for the source, and filling the buffer was a copy. Calls of the system come on top of all versions but G.
+N From 8 bytes on D, E and F take about the same time, and with large records C does, too: take the simplest one then.
+
+== records-over-cache-lines
+P Read a few fields of records in an array, in random order.
+S same
+0 the records have 72 bytes, so most of them lie on two cache lines
+1 the records have 64 bytes, but the array starts in the middle of a cache line
+2 {layout} `tigerbeetle-037` `aeron-043` the records have 64 bytes, and the array starts on a cache line
+3 {layout memory} each record is filled up to 128 bytes
+> size: a few hundred records, which fit into the first cache | ^200 records
+> size: thousands of records, which fit into the second cache | ^5000 records
+> size: a million records | ^1000000 records
+U ^copy \d+ bytes | copies between buffers gained almost nothing from a start on a cache line
+N The first, the middle and the last word of the 64 used bytes were read. If a reader needs only one word, less is gained.
+N To come from 72 to 64 bytes, a field has to be left out or made smaller.
+N `haproxy-057` says how to align such records without making the type larger.
+
+== records-to-one-consumer
+P Several threads send small records with a text of up to 40 bytes to one thread, which reads those of each sender in their order.
+S same
+A may-wait | if a sender must never wait for the reader
+0 each record is an object of its own in a queue behind one lock
+1 the bytes of the records are appended to one buffer behind a lock; the reader exchanges the whole buffer for an empty one
+2 each record is an object of its own in the channel of the library
+3 `jemalloc-112` each record is an object that is put on a linked stack with one compare-and-swap; the reader takes the whole stack and turns it round
+4 {may-wait} `haproxy-129` a ring of 64 KB: a sender reserves room with a compare-and-swap, copies its bytes there and writes the size last
+5 {may-wait} `folly-130` a ring of 1,024 pointers: a sender draws its place with one atomic addition and stores the pointer to its object there
+6 `onetbb-038` a linked list: a sender makes its object the last one with one atomic exchange, then links the one before to it
+> threads: 1 sender | ^1 senders
+> threads: 4 senders, on the same die as the reader | ^4 senders
+> threads: 11 senders, on two dies | ^11 senders
+N Measured with all threads sending as fast as they can, each on a core of its own. The times for 11 senders differ by up to half between two runs.
+N With 4 senders E had two speeds: in some runs it was far ahead of all others, in more of them a little behind G. G took about the same time in every run.
+N In E and F a sender that is stopped between its two steps holds up all records behind it, and in G it hides them for a while.
+N A, B, C, D and G have no limit: if the reader falls behind, they take more and more memory.
+N In E no record may be larger than the ring, or its sender waits for ever.
+N With 1 sender the time of B differed several times between runs; it always stayed behind E and ahead of the others.
+
+== records-visited-in-each-round
+P Go through all records in each round and work on those that have a certain fact set.
+S same
+A fact-kept-in-step | if the fact changes and nobody can find the pointers to the record
+0 the records are linked in a list, and the fact stands in the record
+1 `pcsx2-180` an array of pointers to the records
+2 `pcsx2-180` `seastar-082` `redis-137` `duckdb-116` an array of pointers; the record six places ahead is fetched early
+3 {fact-kept-in-step} `pcsx2-180` `nginx-039` the fact stands in a free low bit of each pointer, and only records that have it are touched
+4 {fact-kept-in-step} `pcsx2-180` `nginx-039` `seastar-082` the same, and the records ahead that have the fact are fetched early
+5 {layout} `pcsx2-180` the records themselves lie side by side in an array
+> size: about 1,000 records; rate: up to 1 in 3 has the fact | ^1000 records, (2|30)% with
+U records, 100% with | all versions but the first read every record then, and which one is ahead changes with the build and the run
+N The records of A to E lay in random order over the heap. From an array the processor can load several of them at once; in a list each address stands in the record before.
+N The times with 250,000 records differ by up to two times between two runs; D was ahead in both while a part of the records had the fact.
+N If all records have the fact, take any array of B to F; none was ahead in both builds.
+N Mask the bit away before a pointer is used, and be sure that every record starts at an even address.
+N Only the first cache line of each record was read, so even 250,000 of them fit into the last cache. Larger sets were not timed.
+N F had a copy of all records of its own beside those of A to E. Whether this cost it time with 250,000 records was not measured.
+> size: hundreds of thousands of records; rate: up to 1 in 3 has the fact | ^250000 records, (2|30)% with
+
+== records-with-four-fields
+P Work on all four float fields of each record, record after record.
+S same
+0 one record at a time
+5 the same loop, but the compiler may make vectors of it
+1 {avx2} each field of eight records is collected with a gather instruction
+2 {avx2} `box2d-046` eight whole records are loaded and turned in registers, so that each register holds one field
+3 {layout avx2} `faiss-066` the records are stored in blocks of eight, field after field inside a block
+4 {layout avx2} a column for each field
+> size: a few thousand records | ^all fields of 2048 records
+> size: a million records | ^all fields of a million records
+U ^one field of |^records of a list | one field alone and records from a list have pages of their own
+X one-field-of-records-with-four | if only one of the fields is needed
+X listed-records-with-four-fields | if the records come from a list of places
+N A was kept from vectors on purpose. A build for old processors did not make vectors of B, a build for AVX-512 did.
+N The last records, if their number is no multiple of eight, need a loop of their own.
+
+== one-field-of-records-with-four
+M records-with-four-fields
+P Add up one of the four float fields of all records.
+S within rounding, because the numbers are added in another order; whole numbers give the same result
+0 one record at a time
+6 {avx2} the field of eight records is collected with a gather instruction
+2 {avx2} `box2d-046` eight whole records are loaded and turned, and three of the four registers are thrown away
+3 {layout avx2} `faiss-066` the records are stored in blocks of eight, field after field inside a block
+4 {layout avx2} a column for each field
+> size: a few thousand records | ^one field of 2048 records
+> size: a million records | ^one field of a million records
+U ^all fields of |^records of a list | all fields and records from a list have pages of their own
+X records-with-four-fields | if all fields are needed
+X listed-records-with-four-fields | if all fields of records from a list are needed
+X sum-of-floats | if the field already has a column of its own
+N Two sums of eight numbers were kept side by side in B to E.
+
+== listed-records-with-four-fields
+M records-with-four-fields
+P Work on all four float fields of records whose places stand in a list.
+S same
+0 one record at a time
+5 the same loop, but the compiler may make vectors of it
+1 {avx2} each field of eight records is collected with a gather instruction
+7 {avx2} `box2d-046` eight whole records are loaded, each with one load, and turned in registers, so that each register holds one field
+8 {layout avx2} `faiss-066` the records are stored in blocks of eight, field after field; four gathers for eight records
+9 {layout avx2} a column for each field; four gathers for eight records
+> size: a list out of a few thousand records | ^records of a list out of 2048 records
+> size: a list out of a million records | ^records of a list out of a million records
+U ^(all fields|one field) of | records in their order have pages of their own
+X records-with-four-fields | if the records are taken in their order
+X one-field-of-records-with-four | if one field of all records is added up
+N The gathers do not test the places: a wrong place in the list reads foreign memory.
+N With a million records the times differ by up to two times between two runs; D was ahead in both.
+
+== records-with-mostly-empty-fields
+P Records have six yes/no fields, ten numbers of which most can be missing, and a rare block of settings; store many of them.
+S same
+A free-value | if every value of a number can occur, so that none is left to say "missing"
+A built-once | if fields are set or removed after the record is made
+0 every number and the block have a mark of their own beside them
+1 `redis-061` the large fields come first, and all marks stand together as bytes at the end
+2 `memcached-005` the yes/no fields are bits in one word; numbers and block keep a mark of their own
+3 `duckstation-285` all marks and yes/no fields are bits in one word, and the numbers are bare
+4 `duckstation-285` `nginx-034` the same, and the rare block has an allocation of its own behind a pointer
+5 `duckstation-285` `ppsspp-059` the same, but the blocks lie in a table beside the records, and the record holds the place there
+6 {free-value} `envoy-037` `ppsspp-059` a number that never occurs says "missing"; the blocks lie in a table beside the records
+7 {built-once} `envoy-050` only the numbers that are always there are fields; the others are pairs (number of the field, value) in one list for all records
+> use: memory; rate: 1 number in 20 is there | 5%: bytes for each$ | @bytes
+> use: memory; rate: most numbers are there | 60%: bytes for each$ | @bytes
+> use: records are made | : make$
+> use: the numbers that are always there are read, record after record | : read common fields$
+> use: one number that may be missing is read, in random records | : read one optional number$
+> use: the rare block is looked for in every record | : read the settings of all$
+X optional-fields-of-objects | if objects have a few dozen optional fields and one of them is read
+N Test for a missing number without a branch if missing ones come at random. In A and C the compiler probably still made one: with most numbers there, a read took five times as long as in B.
+N Blocks in the table of F, G and H stay there when a record is removed: note the free places.
+N B left the place of the block in each record, so it is still large.
+N B and D copy the rare block whole, from the input or from an empty constant. A program that made the empty block anew for each record took much longer with AVX-512, D several times as long.
+
+== records-written-by-their-type
+P Write records as JSON text; a description says which fields a type has.
+S same
+A build-time | if the types are known only when the program runs
+0 the description is walked for every value, and the names are quoted each time
+1 `simdjson-041` the same walk, but each name is stored in its final form, with quotes and colon
+2 `varnish-054` the same walk as A, but numbers are written straight into the free end of the output and not into a text of their own first
+3 `ppsspp-008` the description is turned once into nested functions, one for each field
+4 `ppsspp-008` `simdjson-041` nested functions, and names in their final form
+5 `ppsspp-008` `simdjson-041` `varnish-054` nested functions, names in their final form, numbers straight into the output
+6 `dolphin-334` `simdjson-041` `varnish-054` a flat list of steps that one loop runs; fixed text of neighbours is joined, numbers go straight into the output
+7 {build-time} `kafka-082` `simdjson-041` `varnish-054` a function for the type, made when the program is built
+> size: any | ^(three small fields|eight fields with lists and a record inside)$
+U : building once$ | turning the description into functions or steps took as long as writing a few records
+N Keep the functions or steps of a type for its next record, or the building costs more than it saves.
+N Numbers straight into the output need a test for the room of the longest number first.
+N B finds each stored name through a hash table. Names kept in the description itself save that.
+
+== reference-fields-of-objects
+P A pass over many objects must find which fields of each object are references.
+S same
+0 the description of the type is looked up in a hash table for each object
+1 {layout} `wasmtime-067` a bitmap in the header of the object marks its references; a flag there sends objects with too many fields to the description
+2 `duckdb-001` types have small numbers, and an array holds the list of reference fields for each one
+3 `duckdb-001` `tokio-004` the same array with a bitmap for each type, whose set bits are walked
+> size: any | , (all in order, per object|\d+% reached and marked, per object reached)$
+N The bitmap of B had 30 places in a header word that was free. An object with more fields goes the way of C.
+N D holds types of up to 64 fields. A type with more needs the list.
+N The hash of A was cheap already. A slower one makes A worse.
+
+== references-copied-with-a-record-of-changes
+P Copy references into an object or into local memory; for an object, a fence must come first and changed parts are marked for the collector.
+S within the marks: C, D and E mark every part that was written, also without a young reference in it, so the collector looks at more
+A wide-marks | if only parts with a young reference may be marked
+0 a helper stores each reference and asks each time whether the target lies in an object
+1 `mesen2-007` the kind of the target is asked once, and there is a loop for each kind; each reference is still tested for its mark
+2 {wide-marks} `mesen2-007` the kind is asked once, the references are copied in a loop, and then the whole range is marked
+3 {wide-marks} `mesen2-007` `ffmpeg-092` the same, but one block copy takes the place of the loop
+4 {wide-marks} `ffmpeg-092` nothing is asked: always a fence, a block copy and marks for the range
+> size: any | references, \d+% into the heap$
+N If another thread reads the references while they are copied, the copy must move whole references, never single bytes.
+N E marks parts of local memory, too: the table of marks must cover it.
+N If source and target can overlap, the loops of A, B and C must begin at the right end; the block copy of D and E allows it.
+N If there is nothing to copy, C, D and E must return before they mark: the last part would lie before the first.
+
+== references-handed-to-another-thread
+P One thread takes a reference to a buffer for each piece of work and hands the work on; a second thread gives the references back.
+S same
+A loose-count | if code tests the count for "only one user"
+A one-releaser | if several threads can give references back
+A jobs-in-order | if batches can end in another order, or if somebody else holds references to the same buffers
+0 one atomic addition and one atomic subtraction for each piece of work
+1 {loose-count} `mesa-117` the first thread takes 1,000 references at once and hands them out from a counter of its own
+2 {loose-count} `v8-174` the second thread collects what it gives back in a table of 64 places and subtracts the sums at the end of a batch or when a place is needed
+3 {loose-count} `mesa-117` `v8-174` both
+4 {loose-count} `netty-122` two counts: the first thread counts up without an atomic operation, the second counts down atomically in another word
+5 {loose-count one-releaser} `netty-122` the same, and neighbours with the same buffer are counted together and stored without an atomic addition
+6 `rocksdb-167` one reference for each buffer and batch, however often the batch uses it; the buffer notes the last batch that took one
+7 {jobs-in-order} `duckstation-172` no references: the buffer notes the number of the last batch that uses it, and the second thread tells which batch it has finished
+> size: 16 buffers or fewer | ^(1|16) buffers, 
+> size: thousands of buffers; order: another buffer each time | ^4096 buffers, runs of about 1:
+> size: thousands of buffers; order: about 20 times the same one in a row | ^4096 buffers, runs of about 20:
+N Measured with batches of 512 pieces and two threads on two cores of one die. In G the first thread alone may take references.
+N With B the first thread must give back what is left of its 1,000 when it stops using the buffer. The buffer is free only after both threads have settled their counters.
+N In E and F the buffer is free when both counts are equal and the first thread takes no more. The counts may wrap around.
+N In H a buffer is free when the finished batch is not smaller than its number; batches must not have so many that the numbers wrap.
+
+== references-held-in-variables
+P An interpreter copies counted references between variables, arguments and shared cells.
+S within the time of release: B and C release objects later
+A all-found | if not every variable that holds a reference can be found at any time
+0 every variable that gets or loses a reference changes the count in the object
+1 {all-found} `wasmtime-026` variables are not counted; loaded and new objects go into a table of 256 with one count, and a full table is compared with all variables
+2 {all-found} `wasmtime-026` the same with a table of 8,192
+3 `tokio-064` arguments are lent and not counted, as the caller keeps its reference; all other variables are counted
+> size: any | , per step$
+U : more places for objects | how many objects wait for their release, told in a note
+N C let up to a few thousand objects wait for their release, B fewer than a hundred. If objects are large or hold other things open, that counts.
+N In B and C the table must grow when it stays full after a comparison, or each load starts another one.
+N In D an argument must not be overwritten by the function that got it.
+N If not every variable can be found, compare A with D: D was a little ahead in every case.
+
+== region-from-sorted-pieces
+P Add many pieces [start, end) to a region that is kept as a sorted list without overlaps.
+S same
+A sorted-apart | if pieces can overlap or come in another order
+0 each piece is merged into the region by a pass over both lists
+1 the pieces are halved again and again, and the two regions are merged
+2 `kafka-011` the pieces are sorted by their start, then one pass joins neighbours
+3 {sorted-apart} `skia-007` the pieces are written straight to the end of the result; a piece that touches the last one makes it longer
+4 `skia-007` `kafka-011` one pass tests the order; if it is right the pieces are joined in one pass, else they are sorted first
+5 `sqlite-005` `nginx-061` each piece is compared with the last one of the result; only if it belongs before it, its place is searched and it is put in
+> order: sorted, without overlaps | , sorted, ns per piece$
+> order: nearly sorted, a single piece or about 1 in 50 at a wrong place; size: up to about 100 pieces | ^(6|100) pieces, one of 50 out of place
+> order: nearly sorted, about 1 piece in 50 at a wrong place; size: thousands of pieces | ^2000 pieces, one of 50 out of place
+> order: any; size: a handful of pieces | ^6 pieces, any order
+> order: any; size: 100 pieces or more | ^(100|2000) pieces, any order
+N Leave out empty pieces first.
+N F moves the rest of the list for each piece in the middle, so its time grows with the square of the number when the order is random.
+N The region was empty at first. If it holds a long list already, join the new pieces among themselves, then merge the two lists once.
+
+== register-machine-that-checks-memory
+P An interpreter runs a program in which each access to memory adds an offset to an address and tests it against the size of the memory.
+S same
+0 four instructions for an access: widen the address, add the offset, test, load or store; each operand has a byte or a word of its own
+1 `sqlite-129` one instruction does all four steps
+2 `redis-065` four instructions; three operands are packed into two bytes, and small offsets take one byte
+3 `sqlite-129` `redis-065` one instruction for the access, with packed operands and small offsets in one byte
+4 `ppsspp-221` `melonds-081` two instructions: widen and add, test and load
+5 `luajit-123` four instructions, and the first byte of an offset tells its length
+> use: time; size: a loop of up to about 1,500 steps; rate: most steps use memory | ^a (short loop|loop of 1500 steps), 6 of 10 steps use memory, per step$
+> use: time; size: tens of thousands of steps in a row, or few steps use memory | (^60,000 steps in a row, .*|, 3 of 20 steps use memory), per step$
+> use: bytes of the program | : code$ | @bytes for each step
+N The sum of address and offset must be worked out in 64 bits, or it can wrap around and pass the test.
+N Packed operands need more shifts and masks for each instruction: they pay only where fewer instructions are run as well.
+N If the test fails, nothing may be written. Debuggers and error messages must know the joined instructions.
+
+== register-one-waiter
+P One task waits for one event: it asks whether the event has happened, and if not, leaves its handle to be woken.
+S same
+A small-handle | if a handle does not fit into one word together with the "done" mark
+0 flag and handle lie behind one lock
+1 `tokio-070` the flag can be read without the lock; the handle lies behind it
+2 `polars-096` the handle is stored with one atomic write, then the flag is looked at again; no lock
+3 {small-handle} `polars-096` flag and handle share one atomic word, which is exchanged at once
+> threads: asker and waker come at different times | , (asked too early, once|already finished, once|already finished, asked 10 times)$
+> threads: asker and waker come at the same moment | , two threads at once$
+U , two threads that only meet$ | the time that both threads need to meet, which is part of the times above
+N C needs the strongest memory order for the write of the handle and the second look at the flag, and the same on the other side; with a weaker one a wake-up can get lost.
+N All versions hold one handle: a second waiter overwrites the first. With the lock of A or B a list of waiters is easy to add, with C and D it is not.
+N A wake-up can come after the question was answered with yes: the task must bear it.
+N In D the asker takes a failed exchange as "done". This is right only if nobody but the waker writes the word: with two askers at once, one gets a false yes. The empty word and the "done" mark must not be possible handles.
+N For "different times" one thread asked and finished by turns, so the way of the word from one core to another is not in these times.
+
+== registers-given-before-the-steps-are-ordered
+P A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits.
+S within the choice of registers: the code computes the same, but with other registers and in another order of the steps
+0 a value gets the lowest free register
+1 `mesa-063` the search for a free register goes on behind the one that was given last, round and round
+2 `haproxy-061` a value gets the register that became free last
+> use: the time of the finished code counts | : cycles$ | @cycles
+> use: the number of registers in use counts | : registers used$ | @registers
+> use: the time of the compiler counts | registers$
+U no reuse at all | the best that could be reached with a register for each value
+N Only the time to give out the registers was timed. The cycles come from a model: one step begins in each cycle, a load takes 12, a multiplication 4.
+N Two values in one register keep their steps in place; B gives the later ordering more freedom because a register is used again later.
+N A processor that renames registers by itself gains little from B. If steps are ordered before registers are given out, B is not needed.
+N B breaks the free registers into pieces: values that need several neighbours may find no room.
+
+== registers-needed-by-straight-code
+P Find how many values are needed at the same time at most in a list of instructions without branches.
+S same
+1 for each position, the rest of the list is searched for values that were made before it
+2 `luajit-084` one walk from the last instruction to the first: a value enters a hash set at its last use and leaves it where it is made
+3 `luajit-084` the same walk with an ordered set
+4 `luajit-084` `curl-015` the same walk with a bit for each value and a counter
+5 `luajit-084` `curl-015` the same walk with a byte for each value and a counter
+6 one walk notes the last use of each value, a second one counts what begins and ends
+> size: any | ^\d+ instructions, (uses near by|some uses far back)$
+U , registers$ | the answer itself
+N The values must have small numbers in the order of the instructions. If they do not, number them first.
+N Clear only as many bits or bytes as there are values, and keep the array for the next piece of code.
+N Values that are needed after the last instruction must be in the set, and in the count, before the walk begins. A result that nobody uses is not counted, though it needs a register for a moment.

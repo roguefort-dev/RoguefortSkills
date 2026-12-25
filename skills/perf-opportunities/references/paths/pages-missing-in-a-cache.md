@@ -22,6 +22,7 @@ Problem: Read a range of pages through a cache, where some pages are there and t
 
 - See the path `blocks-in-a-row-from-a-file` if nothing is cached and one block follows the other.
 - See the path `reads-a-decoder-will-make` if the wanted parts are not pages in a row.
+- See the path `ranges-read-from-a-remote-file` if nothing is in a cache and the wanted parts have gaps between them.
 - Reading over cached pages costs up to twice the bytes. It pays while a request costs more than the bytes in the gap: measure both on your disk.
 - Pages that stay parts of the block keep the whole block in memory until the last one is dropped.
 - Keep the page from the cache if it was changed there; the copy from the disk is older.

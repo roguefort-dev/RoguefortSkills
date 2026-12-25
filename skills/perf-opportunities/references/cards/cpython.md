@@ -18,7 +18,7 @@ Why it is faster: The usual step is to walk past all elements with equal numbers
 Applies elsewhere: Web / backend: Least-loaded server selection and leaderboards with small integer scores. • Native / systems: Least-frequently-used caches, bucket queues in graph algorithms, partition refinement. • Audio / DSP / graphics: Mesh simplification and voice stealing with small integer priorities. • Embedded: Schedulers with a fixed number of priority levels.
 Watch out: It only works if the number changes by a small step and has few possible values. Elements with equal numbers change their order. Decreasing needs the mirror image with the first position of each number.
 Seen in CPython: 1c263e39c4 2019-05-31 Keeps the memory regions sorted by the number of free pools in constant time; the message says the worst case for freeing many objects falls from quadratic to linear in the number of regions. The order lets the allocator fill the fullest regions first, so that others can become empty.
-Where it doesn't help: for a linked list of about 100 pools in steady use: it only tied with walking the list, 0.95-1.00x; the last place of each count in an array gave 1.16-1.22x • for thousands of pools: the last place of each count in an array was faster than in a list, 2.23-2.96x over walking with 5,000 pools
+Where it doesn't help: for a linked list of about 100 pools in steady use: it ran at 0.96-0.97x of walking the list; the last place of each count in an array gave 1.14x • for thousands of pools: the last place of each count in an array was faster than in a list, 2.35-2.91x over walking with 5,000 pools, against 1.97-2.37x
 
 ### cpython-004 — Take objects out of the scan as soon as they cannot matter
 Lens: algorithms · Source: CPython

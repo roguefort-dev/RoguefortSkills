@@ -18,5 +18,6 @@ Problem: The total length of all texts of a column, lying in one block of bytes,
 
 - See the path `text-column-in-one-piece` if the letters are changed.
 - See the path `utf-8-test-of-a-text-column` if the bytes are tested.
+- See the path `quote-a-name` if the quoted text itself is needed.
 - Only the sum over the column was measured, not a length for each text.
 - B and C take the length of the whole block: right only if the texts fill it without gaps or overlaps. A slice of a column must be cut to its own bytes first.

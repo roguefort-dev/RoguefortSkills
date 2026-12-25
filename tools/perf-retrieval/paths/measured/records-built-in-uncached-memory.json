@@ -1,0 +1,8 @@
+{"versions":["start: in place, with reads","duckstation-012, order of the code","the same in the order of the addresses, duckstation-079","duckstation-012, copy of the library","the same, pcsx2-054 streaming stores","each record composed, streaming stores"],"cases":{
+"write-combining, 8 records: ns per record":{"unit":"ns","base":{"0":651.7,"1":13.69,"2":13.7,"3":15.28,"4":15.18,"5":12.69},"native":{"0":647.8,"1":14.08,"2":13.87,"3":14.96,"4":14.76,"5":12.93}},
+"write-combining, 200 records: ns per record":{"unit":"ns","base":{"0":639.8,"1":2.47,"2":2.468,"3":5.159,"4":5.188,"5":2.405},"native":{"0":646.8,"1":2.48,"2":2.478,"3":5.175,"4":5.2,"5":2.433}},
+"write-combining, 10000 records: ns per record":{"unit":"ns","base":{"0":647.6,"1":2.033,"2":2.025,"3":4.666,"4":4.813,"5":2.015},"native":{"0":656.9,"1":2.027,"2":2.017,"3":4.637,"4":4.817,"5":2.017}},
+"ordinary memory, 8 records: ns per record":{"unit":"ns","base":{"0":3.433,"1":2.796,"2":2.863,"3":3.496,"4":15.03,"5":12.45},"native":{"0":3.413,"1":2.763,"2":2.818,"3":3.38,"4":14.85,"5":12.32}},
+"ordinary memory, 200 records: ns per record":{"unit":"ns","base":{"0":3.084,"1":2.071,"2":2.085,"3":3.24,"4":5.299,"5":2.413},"native":{"0":3.006,"1":2.047,"2":2.052,"3":3.167,"4":5.223,"5":2.407}},
+"ordinary memory, 10000 records: ns per record":{"unit":"ns","base":{"0":2.829,"1":2.099,"2":2.132,"3":3.586,"4":4.841,"5":2.014},"native":{"0":2.806,"1":2.072,"2":2.097,"3":3.551,"4":4.804,"5":2.014}}
+}}

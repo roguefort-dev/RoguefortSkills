@@ -21,6 +21,8 @@ Problem: Decide for each message whether a sender may send now, so that it keeps
 ## Notes
 
 - See the path `pace-senders-on-several-threads` if several threads ask the same limiter.
+- See the path `requests-allowed-per-key` if each of many keys has a limit of its own.
+- See the path `requests-allowed-by-several-copies` if several copies decide about the same requests.
 - Many limiters that often say no were not measured.
 - A, C, D and E subtract the last time from the present one, so the clock must never go back. B needs no such rule.
 - Not exactly the same result: within rounding of the times; versions marked as approximate let slightly more or less through in a short time.

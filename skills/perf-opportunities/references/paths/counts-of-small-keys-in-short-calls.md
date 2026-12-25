@@ -24,6 +24,7 @@ Problem: A function gets a short list of 16-bit numbers and says how many differ
 ## Notes
 
 - See the path `counts-for-small-batches-of-blocks` if the counts themselves are read, for a table of any size.
+- See the path `product-of-sparse-matrices` if rows of a matrix are added up instead of counted.
 - The table takes 256 KB for each thread that calls the function.
 - H: here 12 bits hold the call and 20 bits the count: the table must be cleared once in 4,095 calls, and a call may have at most about a million numbers.
 - An empty list: C answers 1 and 1, the others 0 and 0. Test for it first.

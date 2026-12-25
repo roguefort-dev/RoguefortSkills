@@ -18,6 +18,7 @@ Problem: Make a random text, such as a password, from an alphabet; every letter 
 
 ## Notes
 
+- See the path `random-number-below-a-bound` if numbers, not letters, are drawn from a cheap generator.
 - Wipe random bytes that are left over in a block.
 - C and D take one byte for a letter: the alphabet can have at most 256 letters.
 - Every version looks the letter up at a secret place, which leaves a trace in the cache.

@@ -413,7 +413,7 @@ U finding the pairs$ | only the order of the two tests, which costs little besid
 X folder-tree-merged-from-three-versions | if the names are the same in all versions
 N A list of all renamed files cannot be made with C or D.
 N The times are counted comparisons with an assumed cost for each. D tests first whether the name matters. If the pairs must be those of B, pair the equal hashes of all missing files first and leave names out after that.
-
+X renamed-files-paired | if all renamed files are wanted
 == folder-trees-put-into-a-target
 P Put many folder trees into one target folder.
 S same

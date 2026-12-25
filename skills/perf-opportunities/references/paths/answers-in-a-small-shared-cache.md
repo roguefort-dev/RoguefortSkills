@@ -24,6 +24,7 @@ Problem: Several threads ask a small cache for answers that can always be worked
 ## Notes
 
 - See the path `readers-while-an-entry-is-rewritten` if a reader must always get the present entry.
+- See the path `relation-asked-by-all-threads` if a change makes all answers wrong at once.
 - D and E read an entry while it may be written: load its parts as atomic values, use nothing before the version was compared, and follow no address in it.
 - A writer that is stopped between its two steps leaves an odd version: in D everybody waits for it, in E the place is only dead for a while.
 - The caches of F each fill on their own, and an answer that has become wrong must be dropped in all of them.

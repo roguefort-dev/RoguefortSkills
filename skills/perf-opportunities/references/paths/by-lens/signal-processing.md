@@ -1,4 +1,4 @@
-# Problems: signal-processing (8)
+# Problems: signal-processing (10)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -9,6 +9,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - long-response-under-a-deadline | Run a signal through a long response in blocks of 64 samples; each block must be ready in time.
 - models-of-every-size | Predictors with 1, 2, 3 ... up to n coefficients are all wanted, each with its error.
 - polynomial-fitted-to-each-window | Smooth values by fitting a polynomial to each window by least squares and taking its value in the middle.
+- rate-lowered-by-a-large-factor | Lower the sample rate by a whole factor of 4 to 64 without folding high tones back.
+- rate-raised-by-a-power-of-two | Raise the sample rate by 4, 8 or 32.
 - sum-over-a-sparse-block | Add up the absolute values of a block in which only the first diagonals hold anything.
 
-Pages in other lists that use a technique of this lens: block-scaled-changed-and-divided, cascade-of-second-order-stages, copy-of-a-sparse-block, coverage-along-a-slanted-edge, coverage-of-a-filled-outline, delay-of-a-few-or-many-samples, far-side-of-boxes-with-a-margin, filter-columns-with-borders, fixed-delay-with-feedback, half-sample-errors-around-a-block, items-interpolated-from-a-small-grid, long-smooth-filter, main-direction-of-a-few-channels, map-of-a-sparse-block, one-model-size-chosen-by-its-error, stored-signal-read-between-its-samples, taps-of-a-signal-delayed-twice, window-over-ring-buffer
+Pages in other lists that use a technique of this lens: block-scaled-changed-and-divided, cascade-of-second-order-stages, copy-of-a-sparse-block, coverage-along-a-slanted-edge, coverage-of-a-filled-outline, delay-of-a-few-or-many-samples, far-side-of-boxes-with-a-margin, filter-columns-with-borders, fixed-delay-with-feedback, half-sample-errors-around-a-block, items-interpolated-from-a-small-grid, long-smooth-filter, main-direction-of-a-few-channels, map-of-a-sparse-block, one-model-size-chosen-by-its-error, quantise-a-block-of-coefficients, rate-raised-by-a-broken-factor, row-moved-by-an-offset, stored-signal-read-between-its-samples, taps-of-a-signal-delayed-twice, window-over-ring-buffer
