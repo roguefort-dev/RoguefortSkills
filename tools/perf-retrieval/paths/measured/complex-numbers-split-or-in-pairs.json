@@ -1,0 +1,8 @@
+{"versions":["one number at a time","separate the parts, multiply, join","cmsisdsp-027 multiply the pairs directly","start: one complex number after the other","numbers moved one by one (no card)","volk-024 split and joined at each step","cmsisdsp-027 pairs directly","volk-024 sum stays split until the last step","tan-separate-planes-for-complex-products","tan-separate-planes-for-complex-products, one side and the sum turned"],"cases":{
+"1024 complex numbers":{"unit":"ns","base":{"0":0.4116,"1":0.2145,"2":0.2515},"native":{"0":0.2272,"1":0.2287,"2":0.2489}},
+"32768 complex numbers":{"unit":"ns","base":{"0":0.2369,"1":0.1688,"2":0.1861},"native":{"0":0.2019,"1":0.1799,"2":0.2026}},
+"8 products of 32768 complex numbers added up":{"unit":"ns","base":{"3":0.5913,"4":1.001,"5":0.4631,"6":0.375,"7":0.4469,"8":0.4381,"9":0.4477},"native":{"3":0.4375,"4":1.011,"5":0.3712,"6":0.3646,"7":0.4507,"8":0.3394,"9":0.4568}},
+"8 products of 1048576 complex numbers added up":{"unit":"ns","base":{"3":0.4231,"4":0.7311,"5":0.3553,"6":0.3449,"7":0.3532,"8":0.3556,"9":0.5458},"native":{"3":0.3721,"4":0.7173,"5":0.3448,"6":0.3611,"7":0.3565,"8":0.3533,"9":0.5519}},
+"8 products of 1024 complex numbers added up":{"unit":"ns","base":{"3":0.2163,"4":0.6924,"5":0.1319,"6":0.1215,"7":0.1244,"8":0.1213,"9":0.222},"native":{"3":0.1537,"4":0.686,"5":0.1373,"6":0.1304,"7":0.1335,"8":0.1344,"9":0.2418}},
+"2097152 complex numbers":{"unit":"ns","base":{"0":0.3808,"1":0.3484,"2":0.343},"native":{"0":0.3633,"1":0.3547,"2":0.3457}}
+}}

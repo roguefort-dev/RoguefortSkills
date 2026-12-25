@@ -1,0 +1,10 @@
+{"versions":["start: test each number","parity once, a jump for each number (no card)","ggmlvk-apply-sign-bits-without-branch, one number at a time","opus-069 mask form, the last number apart","times 1 or -1 (no card)","highway-032 mask from two shifts","ggmlvk-apply-sign-bits-without-branch","table of masks (no card)","times 1 or -1, vectors by hand","ggmlvk-apply-sign-bits-without-branch, vectors by hand","start: test each float","ffmpeg-115 sign bit"],"cases":{
+"4 KB, signs at random":{"unit":"ns","base":{"0":0.3698,"1":2.023,"2":0.6374,"3":0.3233,"4":0.393,"5":0.3347,"6":0.3107,"7":0.1209,"8":0.1228,"9":0.1228},"native":{"0":0.1477,"1":2.024,"2":0.5552,"3":0.1651,"4":0.1548,"5":0.155,"6":0.1582,"7":0.4837,"8":0.0942,"9":0.0943}},
+"4 KB of floats, signs at random":{"unit":"ns","base":{"4":0.3366,"10":0.3534,"11":0.2687},"native":{"4":0.1776,"10":0.154,"11":0.1523}},
+"4 KB, 1 in 20 negative":{"unit":"ns","base":{"0":0.3724,"1":0.5818,"2":0.6374,"3":0.3215,"4":0.3916,"5":0.332,"6":0.3132,"7":0.1194,"8":0.1216,"9":0.1228},"native":{"0":0.1471,"1":0.5465,"2":0.5631,"3":0.1641,"4":0.1529,"5":0.1531,"6":0.1569,"7":0.4883,"8":0.0938,"9":0.0935}},
+"4 KB of floats, 1 in 20 negative":{"unit":"ns","base":{"4":0.3362,"10":0.3543,"11":0.2669},"native":{"4":0.1773,"10":0.1542,"11":0.1524}},
+"16 MB of floats, 1 in 20 negative":{"unit":"ns","base":{"4":0.2257,"10":0.2175,"11":0.1653},"native":{"4":0.1609,"10":0.1425,"11":0.144}},
+"16 MB of floats, signs at random":{"unit":"ns","base":{"4":0.2285,"10":0.2183,"11":0.166},"native":{"4":0.171,"10":0.1437,"11":0.1567}},
+"16 MB, 1 in 20 negative":{"unit":"ns","base":{"0":0.2166,"1":0.4678,"2":0.433,"3":0.1932,"4":0.2587,"5":0.1948,"6":0.1909,"7":0.087,"8":0.0847,"9":0.0858},"native":{"0":0.1361,"1":0.4246,"2":0.4102,"3":0.1506,"4":0.1434,"5":0.1464,"6":0.142,"7":0.3521,"8":0.0795,"9":0.079}},
+"16 MB, signs at random":{"unit":"ns","base":{},"native":{"0":0.1544,"1":1.958,"2":0.5229,"3":0.1806,"4":0.1724,"5":0.1797,"6":0.1667,"7":0.4794,"8":0.1117,"9":0.1139}}
+}}

@@ -27,4 +27,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - text-message-assembly | Build a text message from a status line, header fields and a body, and send it. | http, writev, single buffer, format, string builder
 - weighted-target-pick | Pick the next target of a list again and again, each in proportion to its weight. | weighted round-robin, alias method, smooth, scheduling
 
-Pages in other lists that use a technique of this lens: 37. The lines of ../../index/networking.md name them.
+Pages in other lists that use a technique of this lens: 38. The lines of ../../index/networking.md name them.

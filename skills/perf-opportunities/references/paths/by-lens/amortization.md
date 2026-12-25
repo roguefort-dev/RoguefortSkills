@@ -1,4 +1,4 @@
-# Problems: amortization (65)
+# Problems: amortization (66)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
@@ -23,6 +23,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - hash-table-churn-deletions | Keep an open-addressing table fast while entries are added and deleted all the time. | tombstone, open addressing, backward shift, linear probing
 - heap-cleaned-or-grown | Decide in a heap with a copying collector whether to clean or to grow when it is full. | garbage collector, heap size, occupancy, semispace
 - history-moved-in-a-buffer | Keep the last W bytes of a stream in a buffer for a search for repeats, together with a table of positions. | sliding window, ring buffer, lz77, deflate, match finder
+- inputs-converted-for-several-uses | Operations read inputs that are stored in a compact form and must be widened first; several operations can read the same input. | dequantize, half float, scratch buffer, memo
 - insert-while-the-table-grows | Insert new keys into a hash table that has to grow while it is in use, and look keys up afterwards. | incremental rehash
 - items-of-flows-through-a-scheduler | A scheduler hands items to several workers, and the items of one flow must stay in order, so a flow is with one worker at a time. All waits are from a counted model, not timings of real code. | batching, coalesce, event device, affinity, deadline
 - last-row-end-of-a-block | Find the end of the last complete row in a block of text, so that the rest goes to the next block. | csv, memrchr, quote, newline

@@ -113,7 +113,7 @@ Why it is faster: Reuse avoids allocation and page clearing. Gradual eviction av
 Applies elsewhere: Web / backend: Connection pools with idle timeouts. • Native / systems: Slab caches with a high-water trim. • Audio / DSP / graphics: Render-target pools, sample buffers. • Embedded: Bounded pools give predictable memory use.
 Watch out: Recycled memory keeps old content: clear it if a consumer can see it. The reuse factor bounds the waste, so keep it small.
 Seen in Filament: 43a00f0e2 2026-06-08 Returns discarded frame-history textures to the cache they came from; they used to be destroyed at once. • 84768b931 2026-11-06 Adds a soft trickle plus hard-age eviction to a cache that previously held on to 10 to more than 60 MiB. • e99101295 2026-12-08 Large staging blocks get dedicated allocations, are reused within a factor of two, and newest first; the message reports 957 to 829 MiB and 797 to 669 MiB.
-Where it doesn't help: for sizes that change from run to run: use `varnish-071` (Bucket free extents by size and coalesce neighbours); places cut from blocks of 16 MB ran 1.83-4.34x faster
+Where it doesn't help: for sizes that change from run to run: see the path `results-of-a-program-run-with-other-sizes`; places cut from blocks of 16 MB ran 1.83-4.34x faster
 
 ### filament-020 — Store cached data relative to an origin so that moving the viewer does not invalidate it
 Lens: caching · Source: Filament

@@ -19,4 +19,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - response-that-changes-with-a-fade | A convolution in equal blocks gets another response while sound runs through it; for one block the old and the new output are faded into each other. | crossfade, partitioned convolution, reverb, click
 - sum-over-a-sparse-block | Add up the absolute values of a block in which only the first diagonals hold anything. | satd, hadamard, dct
 
-Pages in other lists that use a technique of this lens: 36. The lines of ../../index/signal-processing.md name them.
+Pages in other lists that use a technique of this lens: 37. The lines of ../../index/signal-processing.md name them.

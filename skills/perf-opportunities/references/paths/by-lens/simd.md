@@ -1,4 +1,4 @@
-# Problems: simd (100)
+# Problems: simd (101)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
@@ -22,6 +22,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - clear-a-block-of-known-size | Set a block to zero whose size is known when the code is compiled, but not its address. | memset, bzero, constant size
 - complex-array-multiply | Multiply two arrays of complex numbers (real, imaginary, real, imaginary ...) and store the products. | complex multiply, interleaved, fma
 - complex-multiply-with-parts-in-two-arrays | Multiply two arrays of complex numbers whose real and imaginary parts stand in arrays of their own. | soa, planar
+- complex-products-added-into-one-sum | Multiply several pairs of arrays of complex numbers and add all products into one array. | fast convolution, multiply-accumulate, simd, fdl
 - cosine-of-every-angle | The cosine of every angle of a list of 64-bit floats. | trigonometry, range reduction, sincos
 - counts-while-levels-are-written | Count how often each of a few small values (0 to 1, or 0 to 7) occurs in a list of 16-bit numbers. | mode, frequency
 - digests-of-many-messages | Compute the SHA-256 digests of a group of messages. | multi-buffer, lanes, transpose

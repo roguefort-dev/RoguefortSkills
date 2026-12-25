@@ -1,0 +1,10 @@
+{"versions":["start: all windows tested","remainder test for each place in the window","bevy-017 ggmlvk first and last window solved for each output","bevy-017 ggmlvk first and last window moved along","libvips-004 windows that touch the tile, each adds its part"],"cases":{
+"1000 windows of 4, every 2 places":{"unit":"ns","base":{"0":392.3,"1":5.029,"2":2.577,"3":1.781,"4":1.442},"native":{"0":370.4,"1":5.404,"2":2.616,"3":2.393,"4":3.07}},
+"1000 windows of 4, every 8 places":{"unit":"ns","base":{"0":682.5,"1":5.129,"2":2.417,"3":1.833,"4":0.6907},"native":{"0":371.6,"1":5.103,"2":2.391,"3":1.933,"4":0.8468}},
+"1000 windows of 16, every 2 places":{"unit":"ns","base":{"0":685.6,"1":20.23,"2":5.182,"3":5.851,"4":2.9},"native":{"0":206.7,"1":20.16,"2":3.799,"3":2.849,"4":2.62}},
+"1000 windows of 16, every 8 places":{"unit":"ns","base":{"0":684.6,"1":19.79,"2":2.637,"3":2.465,"4":0.7238},"native":{"0":372.7,"1":19.87,"2":2.583,"3":2.44,"4":0.8529}},
+"100000 windows of 16, every 8 places":{"unit":"ns","base":{"0":39840,"1":20.58,"2":2.671,"3":1.783,"4":0.427},"native":{"0":19980,"1":20.41,"2":2.839,"3":1.812,"4":0.4923}},
+"100000 windows of 4, every 8 places":{"unit":"ns","base":{"0":39870,"1":5.211,"2":2.483,"3":1.569,"4":0.3797},"native":{"0":21270,"1":5.214,"2":2.474,"3":1.672,"4":0.4762}},
+"100000 windows of 16, every 2 places":{"unit":"ns","base":{"0":39920,"1":20.05,"2":3.427,"3":3.498,"4":2.568},"native":{"0":19750,"1":19.99,"2":3.789,"3":2.824,"4":2.602}},
+"100000 windows of 4, every 2 places":{"unit":"ns","base":{"0":38340,"1":5.171,"2":2.677,"3":1.785,"4":1.412},"native":{"0":19870,"1":5.193,"2":2.862,"3":1.812,"4":1.815}}
+}}

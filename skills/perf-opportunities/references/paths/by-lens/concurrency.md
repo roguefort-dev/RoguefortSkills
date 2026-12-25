@@ -1,4 +1,4 @@
-# Problems: concurrency (160)
+# Problems: concurrency (162)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
@@ -154,6 +154,8 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - updates-of-a-shared-map | Many threads add to entries of one map. | concurrent map, sharded, per-thread, contention, mutex
 - urgent-job-behind-long-work | A program hands long work that is due later and a short job whose result it needs now to a graphics processor. The time is the wait for the result of the short job. (graphics card) | compute queue, priority, latency, frame deadline
 - value-missing-in-a-shared-cache | Look values up in a cache that several threads share, and compute a value that is missing. | concurrent map, lock, read-through, cache stampede
+- variants-built-when-first-asked-for | Several threads ask for variants of a function that take long to build, and only some of all variants are ever used. | shader compile, lazy, single flight, call once
+- versions-with-few-changed-objects | A set of objects is kept in several versions that are used in turn, so that readers never see half a change; at each change the next version gets the new data and everything else it lacks. | double buffering, triple buffer, copy-on-write, frame data
 - voices-mixed-by-threads-into-one-bus | Several threads make 64 notes for each block and add them to one output. | polyphony, audio, reduction, per-thread, lock-free
 - wait-for-next-item | A thread waits for items that another thread puts into a list. | condition variable, spin, futex, wakeup, polling
 - wait-for-other-thread | Two threads take turns; each waits until the other one has finished its part. | semaphore, handoff, futex, ping-pong, condition variable
@@ -163,4 +165,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - work-after-overlapping-requests | Fetch 32 blocks from a slow source and decode each of them. | thread pool, async, concurrency
 - workers-for-a-changing-load | Choose how many of 32 cores work on a job whose load changes. | autoscaling, hill climbing, concurrency, utilization
 
-Pages in other lists that use a technique of this lens: 79. The lines of ../../index/concurrency.md name them.
+Pages in other lists that use a technique of this lens: 80. The lines of ../../index/concurrency.md name them.

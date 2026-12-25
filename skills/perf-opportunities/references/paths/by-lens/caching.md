@@ -141,4 +141,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - wide-matrix-packed-in-slices | Multiply by a wide matrix that must be packed into panels first. | gemm, matrix multiply, blas
 - windows-made-of-shared-blocks | Give every window of a picture a score that is made from the histograms of its overlapping blocks. | hog, sliding window, histogram of gradients, block cache
 
-Pages in other lists that use a technique of this lens: 174. The lines of ../../index/caching.md name them.
+Pages in other lists that use a technique of this lens: 177. The lines of ../../index/caching.md name them.

@@ -1,4 +1,4 @@
-# Problems: algorithms (884)
+# Problems: algorithms (886)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
@@ -109,6 +109,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - contexts-while-values-change | Go through a list of small numbers from the last to the first and lower some by one; the choice depends on a sum over later neighbours, which may just have changed. | trellis, rate-distortion, quantization
 - copies-out-of-a-repeating-base | Write a text as copies out of an older version and new bytes, where the older version may repeat itself a lot. | hash chain, delta compression, lz77
 - copy-of-a-whole-hash-table | Copy a whole open-addressing hash table. | clone, memcpy, rehash
+- cosine-transform-of-a-block | Compute the cosine transform (type II) of a list of real numbers. | dct, fft, discrete cosine, reorder
 - cost-of-a-block-of-levels | Add up the cost in bits of a block of small numbers, where the price of a number depends on its size and its context. | rate-distortion, bit cost, entropy, quantized
 - cost-of-every-cut | Find the best place to cut a row of bins in two, where the cost of a side comes from the box around its bins. | sweep, sah, bvh, surface area
 - cost-of-every-cut-with-sums | Find the best place to cut a row of bins in two, where the cost of a side comes from sums over its bins. | sah, gradient, decision tree
@@ -881,6 +882,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - window-edges-over-sorted-times | Find both edges of a sliding time window in a sorted list of times, for many output points. | two pointers, sliding window, promql, range query, cursor
 - window-over-the-whole-partition | Give every row the sum and the largest value of the partition it belongs to. | window function, partition by, hash aggregation, self join
 - window-with-the-lowest-sum | The smallest sum of W neighbours in a long series of whole numbers. | running sum, moving average, lower bound, pruning
+- windows-that-reach-an-output | Windows that overlap each write a piece of the output, and pieces at the same place are added up; for each output, find the windows that reach it. | overlap-add, transposed convolution, istft, tiles
 - word-in-16-bit-text-any-case | Count the places where a word stands in a text of 16-bit units, in any mix of large and small ASCII letters. | case-insensitive, substring search, utf-16, rare byte
 - words-in-front-of-a-sign | Find all places in a text where a fixed text, such as "@" or "-Jan-", stands behind letters or digits. | regex, inner literal, prefilter, memmem, backtracking
 - words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters. | levenshtein, edit distance, spell check, automaton, symspell

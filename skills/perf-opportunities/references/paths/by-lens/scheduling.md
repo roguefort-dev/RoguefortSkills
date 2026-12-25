@@ -1,10 +1,11 @@
-# Problems: scheduling (38)
+# Problems: scheduling (40)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - attempts-that-may-never-succeed | A place in a program is examined from time to time for a faster way; if it does not fit now, when is it examined again? | backoff, retry, exponential, polling
 - background-work-beside-requests | Background work is done in small pieces with pauses, so that it takes a given share of the time (here 1%). | throttle, sleep, duty cycle, backoff, idle
 - backlog-under-a-lock | A large backlog must be worked off under a lock that requests need as well. | mutex, yield
+- blocks-whose-costly-ones-stand-together | Share many small blocks among threads and add up the results, when some blocks cost much more than others. | load balance, static schedule, interleaved, omp
 - branches-of-work-in-idle-lanes | Some lanes hold an item with several equal branches of work, other lanes are idle; run all branches. | simt, divergence, ray
 - cache-entries-packed-by-use | Entries of a cache on disk are packed when they are stored, and the caller waits for it. | async, background, compress
 - clock-that-tests-can-stop | Read the time from a clock that tests can stop, though it is hardly ever stopped. | mock, time source
@@ -14,6 +15,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - how-many-reads-at-a-time | Decide how many reads, each with steps of work and waits for the disk, may run at the same time on one processor. | concurrency limit, hill climbing, queue depth, thread pool
 - item-passed-between-two-tasks | Pass items from a writing task to a reading task when all tasks take turns on one thread. | channel, wakeup, async, coroutine, yield
 - lanes-that-choose-different-tables | Read one value for each lane from tables, when the lanes can want different tables. | bindless, waterfall
+- leftover-items-of-equal-shares | Cut n items of about equal cost into shares for t threads, when n does not divide by t. | static schedule, remainder, chunk, ceil
 - lock-given-to-a-waiting-writer | The last reader leaves a read-write lock and makes a waiting writer its owner; the writer must now get a processor. | handoff, wakeup, futex, writer starvation, scheduler
 - next-ready-instruction | Put the instructions of a block into an order in which each one comes after its inputs, and the most expensive one that is ready comes next. | instruction scheduling, topological sort, list scheduling
 - one-job-on-unequal-devices | Share one job between a fast and a slow worker so that it ends as early as possible. | heterogeneous, hybrid, load balance, big.little

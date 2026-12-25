@@ -69,4 +69,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - writers-and-a-flush-of-memory | Writers fill a limited memory whose contents are written to a slower disk in the background; decide when to write out and when to hold the writers back. | dirty page, throttle, checkpoint, backpressure, buffer pool
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already. | dirty flag, change detection, redundant, emulation
 
-Pages in other lists that use a technique of this lens: 65. The lines of ../../index/io.md name them.
+Pages in other lists that use a technique of this lens: 66. The lines of ../../index/io.md name them.

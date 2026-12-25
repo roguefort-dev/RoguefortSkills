@@ -1,4 +1,4 @@
-# Problems: branching-fast-paths (103)
+# Problems: branching-fast-paths (104)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
@@ -78,6 +78,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - settings-written-again-with-the-same-value | Settings are written often, mostly with the value they already have; a table is made from some of them. | dirty flag, coefficient, invalidation
 - short-appends-with-several-tests | A decoder of a packed stream (as in Snappy) appends short runs and copies to its output; several conditions decide whether it may copy a fixed 16 bytes. | decompress, lz77, wild copy, literal, slop
 - sign-in-the-lowest-bit | Unfold whole numbers whose sign was stored in the lowest bit. | zigzag, decode
+- signs-packed-in-bits | Give whole numbers their signs from packed bits, eight numbers for each byte; the last sign follows from the parity of the others. | negate, conditional, branchless, codebook
 - size-of-a-record-with-optional-parts | Step from record to record when flags in each record say which optional parts follow: find the size of each record. | popcount, wasm
 - sizes-of-complex-numbers | The sizes of many complex numbers, without squares that leave the number range. | hypot, magnitude
 - skip-that-may-not-pay | A state machine reads a text; in most states only one or two byte values lead on, and a fast search could find the next one. | dfa, memchr, acceleration, regex, prefilter

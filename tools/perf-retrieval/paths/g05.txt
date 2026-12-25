@@ -1,0 +1,271 @@
+== channels-whose-input-has-ended
+P Each channel of a mixer runs through a long effect at every block, also when its sound ended long ago.
+K reverb tail, partitioned convolution, silence
+S same
+A told | if the caller does not say which blocks hold sound
+0 every channel is computed at every block
+1 {told} `csound-016` a counter for each channel: set to the length of the response at a block with sound, one less at a block without; at zero the channel is skipped
+2 `mgba-080` the same counter, but the samples of the block are tested for zeros
+3 `csound-016` the samples that are not zero are counted as they enter and leave a window as long as the response
+4 each past block has a mark for sound; only marked blocks are multiplied, and the mark comes from a test of the samples
+5 {told} the same, and the caller says which blocks hold sound
+> hits: sound for a tenth of the time, and the caller marks the silent blocks | sound for 10%
+> hits: sound for a tenth of the time, but the caller does not mark the silent blocks, which hold zeros | zeros for 90%
+> hits: sound nearly always | sound for 90%
+X weighted-sums-over-a-window-that-is-often-silent | if a few running sums follow the input and no long response does
+N Only exact zeros count as silence in C, D and E. Very small numbers that never become zero keep a channel alive: set them to zero first.
+N E and F need an effect that keeps its past blocks apart, as a convolution in parts does. An effect with feedback can only use B to D, and only if its tail has an end.
+
+== results-of-a-program-run-with-other-sizes
+M chunks-for-runs-of-changing-size
+P A network of steps runs again and again; each result needs memory until its last reader is done, and its size can change from run to run.
+K tensor, memory pool, first fit, arena, inference
+S same
+0 memory of the system for each result
+1 {memory} a list of freed chunks, the first that is large enough; all are kept for ever
+2 {memory} the same, but a chunk may be at most a third too large
+5 {memory} `yyjson-059` freed chunks sorted by size, the smallest that fits; if none does, the largest is replaced by one of the wished size
+6 {memory} `filament-018` the newest chunk of at most twice the size; after each run one goes if much lies idle
+7 {memory} `melonds-141` `dolphin-169` a list for each class of size; a chunk goes after ten idle runs
+8 {memory} `varnish-071` places cut from blocks of 16 MB, the first free range that is large enough; neighbours are joined
+9 {memory} `varnish-071` the same, and the free ranges lie in lists by size
+10 {memory} `netty-048` places of fixed classes of size, cut from blocks of 16 MB
+> use: every run has the same sizes | one input size
+> use: the sizes change from run to run | (slowly|any input size|then small)
+X device-buffers-made-and-freed-over-frames | if the buffers belong to a graphics device and must wait until it has finished
+N A large part of the gain comes from pages that are already in memory: the system hands out empty ones, and the first write to each costs time.
+N G to I give nothing back to the system in this form. After a run with very large sizes, drop blocks that stayed empty for some runs.
+
+== complex-products-added-into-one-sum
+M complex-numbers-split-or-in-pairs
+P Multiply several pairs of arrays of complex numbers and add all products into one array.
+K fast convolution, multiply-accumulate, simd, fdl
+S within rounding
+A planes | if the numbers must stay in pairs (real, imaginary) in memory
+3 a plain loop, one complex number after the other
+5 {avx2} `volk-024` real and imaginary parts are separated after each load and joined again before each store
+6 {avx2} `cmsisdsp-027` the pairs stay as they are; two fused operations, the second subtracts and adds in turn
+7 {avx2} `volk-024` the sum stays separated between the steps and is joined once at the end
+8 {avx2 planes} `volk-024` all arrays lie in memory as real parts first, then imaginary parts
+9 {avx2} `volk-024` one side and the sum are turned from pairs into that order and back, the other side already has it
+> size: arrays that fit the first cache | of 1024 complex
+> size: arrays that fit the second or third cache | of 32768 complex
+> size: arrays far larger than the caches | of 1048576 complex
+U ^\d+ complex numbers$ | one product without a sum: see the page complex-array-multiply
+X complex-array-multiply | if there is one product and nothing is added up
+
+== cosine-transform-of-a-block
+M cosine-transform-through-a-fourier-transform
+P Compute the cosine transform (type II) of a list of real numbers.
+K dct, fft, discrete cosine, reorder
+S within rounding
+0 the sum as it is defined, with one row of cosines and a cyclic index
+1 {memory} the sum with a full table of cosines, one row for each output
+2 a complex Fourier transform of four times the length, with zeros and a mirror image
+3 a complex transform of twice the length, with a mirror image
+4 `kfr-053` the same, through a complex transform of half that length because the input is real
+5 `liquiddsp-006` a complex transform of the same length: even places forward, odd places backward, then one factor for each output
+6 `liquiddsp-006` `kfr-053` the same, through a complex transform of half the length
+> size: about 16 numbers | n = 16$
+> size: about 64 numbers | n = 64$
+> size: 1,000 numbers or more | n = (1024|16384)$
+N Tables and plans were made before; make them once for each length.
+N For fixed short lengths such as 8 a hand-made sequence of steps is usual; it was not measured here.
+
+== blocks-whose-costly-ones-stand-together
+M costly-blocks-that-stand-together
+P Share many small blocks among threads and add up the results, when some blocks cost much more than others.
+K load balance, static schedule, interleaved, omp
+S same
+A costs | if the cost of a block is not known before
+0 one range of neighbours for each thread
+1 `pcsx2-293` each thread takes every n-th block
+2 `pcsx2-293` the same with bands of 16 neighbours
+3 each thread takes one block of each group, at a place that changes from group to group
+4 `ffmpeg-222` a shared counter hands out 16 blocks at a time
+5 `faiss-094` a shared counter hands out shares that shrink towards the end
+6 `highway-100` each thread works through its own range, then helps in the ranges of the others
+7 {costs} `eigen-119` the costs are added up, and each thread gets a range of equal cost
+> shape: all blocks cost the same | all alike
+> shape: the cost rises along the list | rising
+> shape: a tenth of the blocks, side by side, costs far more, or only these have work | a tenth side by side
+> shape: every sixth block is dear, and there are six threads | every sixth
+X rows-of-uneven-length-in-threads | if the cost of a row is the number of its items
+X rows-of-a-triangle-in-threads | if each row is longer than the one before by a fixed amount
+X one-job-on-unequal-devices | if the workers differ in speed
+N B is right as long as dear blocks do not come at the distance of the thread count: then one thread gets all of them.
+N If every block writes its own output, neighbouring blocks of B lie in the same cache lines of different threads; take C.
+
+== compiled-functions-kept-in-a-file
+M functions-compiled-again-at-each-start
+P A program compiles the same functions, such as shaders, at each start and can keep the compiled forms in files.
+K shader cache, pipeline cache, disk cache, checksum
+S same
+A trusted | if the file can be damaged
+0 everything is compiled at each start
+1 {trusted} `melonds-139` a file for each function; its key holds device and driver
+2 {trusted} `pcsx2-226` one file, read whole; the key of each entry holds device and driver
+3 {trusted} `pcsx2-226` one file with an index in front: the index is read, then only the entries in use
+4 `pcsx2-226` one file with device and driver in its head and one sum over all contents, tested at the start
+5 `pcsx2-226` the same, with the sum made byte by byte
+6 `pcsx2-226` one file, and a sum for each entry that is tested when it is used
+> shape: small functions (some KB), all used | of 4 KB, all used, file good
+> shape: large functions (64 KB), all used | of 64 KB, all used, file good
+> shape: one function in ten is used | (500 functions of 4 KB|of 64 KB), 1 in 10
+> shape: one entry of the file is damaged | damaged
+U another driver | every version compiles all functions again
+U ^20 functions of 4 KB, 1 in 10 | the stand-in for the compiler took less time than opening the file, which a real compiler does not
+X compiled-code-read-from-a-file | if the file holds machine code with addresses that must be adapted
+N The compiler here is a stand-in of a few nanoseconds for each byte. A real one takes far longer, so the gain over A is larger, and the order of the versions with a file stays.
+N Without a sum a changed bit runs damaged code. With one sum over all, a single damaged entry means compiling everything again.
+N The key must hold everything that changes the compiled form: source, options, version of the compiler, device and driver.
+N The files were in the cache of the system.
+
+== inputs-converted-for-several-uses
+M input-converted-for-every-use
+P Operations read inputs that are stored in a compact form and must be widened first; several operations can read the same input.
+K dequantize, half float, scratch buffer, memo
+S same
+0 each operation converts its input into a shared scratch buffer
+1 `duckdb-094` the same, but nothing is done if the scratch buffer already holds this input
+2 {memory} `ffx-012` each input gets a buffer of its own, filled at the first use
+3 {memory} `cpython-035` converted while computing at the first use, into a buffer of its own at the second
+4 {memory} `ffx-012` the number of uses is known: converted into a buffer of its own if there are several, else while computing
+5 `duckstation-003` never stored: each operation converts the numbers while it computes
+> shape: the conversion is one instruction, such as 16-bit floats | 16-bit floats
+> shape: the conversion is dear, such as sums of differences; use: one use | differences, 1 use
+> shape: the conversion is dear; use: several uses, one right after the other | differences, \d uses in a row
+> shape: the conversion is dear; use: several uses, with other inputs between | differences, \d uses in turn
+U plain already | nothing to convert
+N If an input already has the wide form, let the operation read it where it stands (`jpegturbo-064`); a copy into the scratch buffer is lost time.
+N In B every other writer of the scratch buffer must clear the note, and so must a change of the input in place. In C to E a change of the input makes its buffer invalid.
+
+== leftover-items-of-equal-shares
+P Cut n items of about equal cost into shares for t threads, when n does not divide by t.
+K static schedule, remainder, chunk, ceil
+S same
+0 equal shares; whoever comes last gets the whole rest as one more block
+1 `eigen-122` equal shares, then the rest one item at a time
+2 the first threads get one item more
+3 a shared counter, one item at a time
+4 `faiss-094` shares that shrink towards the end
+5 `fftw-019` the share is rounded up, and the last one ends at the end of the list
+> size: a few items for each thread | 4 for each thread.*until the last
+> size: about a hundred items for each thread | 100 for each thread.*until the last
+> size: fewer items than threads | fewer items.*until the last
+U shares taken$ | a count, not a time
+X share-out-last-tasks | if large tasks can be cut again
+X tiles-that-do-not-divide-by-the-threads | if the items are tiles of a picture or matrix with borders of their own
+X blocks-whose-costly-ones-stand-together | if some items cost much more than others
+N Counted in a model with an assumed cost for an item and for taking a share, not timed with real threads.
+N With F some threads can stay without work, for example 9 items for 8 threads make shares of 2. C never leaves a thread without work while another has two items more.
+
+== pieces-that-lie-side-by-side
+M pieces-side-by-side-copied-one-by-one
+P Copy many pieces of a known size, such as the rows of a picture or the buffers of channels, into one block without gaps.
+K memcpy, stride, pitch, blit
+S same
+0 one copy for each piece
+1 `pcsx2-235` the distance between rows is compared with their length: if equal, one copy for all
+2 `duckdb-102` all places in the list are compared first; if they touch each other, one copy for all
+3 `duckdb-102` neighbours are joined while walking through the list, and a gap ends a copy
+4 `duckdb-102` one copy for each piece, with the length as a constant, so that no call is needed
+> size: pieces of 64 bytes; shape: no gaps | of 64 bytes, no gaps
+> size: pieces of 64 bytes; shape: a gap behind each | of 64 bytes, a gap behind
+> size: pieces of 64 bytes; shape: one gap in the middle | of 64 bytes, one gap
+> size: pieces of 1 to 4 KB, up to 64 KB in all | ^(16 rows of 4 KB|8 channels|64 channels of 1 KB)
+> size: large pieces, megabytes in all; shape: no gaps | ^(4,096 rows of 4 KB|64 channels of 64 KB), no gaps
+> size: large pieces, megabytes in all; shape: gaps | ^(4,096 rows of 4 KB|64 channels of 64 KB), (a|one) gap
+N If each piece costs a system call or a command to a device, the number of copies decides, and B to D pay for every size.
+N In a joined copy of megabytes the copy function of the system changed its method and got slower. That was measured with the C library of Windows; measure it on yours.
+N E works only if the length is known when the code is compiled.
+
+== signs-packed-in-bits
+P Give whole numbers their signs from packed bits, eight numbers for each byte; the last sign follows from the parity of the others.
+K negate, conditional, branchless, codebook
+S same
+0 each number is tested and negated
+1 the parity bit is made once, then a jump for each number
+2 `opus-069` a mask from each bit, exclusive or and subtraction, one number at a time without vectors
+3 `opus-069` the same formula in a loop, with the last number apart
+4 multiply by 1 or -1
+5 `opus-069` `highway-032` the mask comes from two shifts
+6 `opus-069` the parity bit is made once, then the formula in a loop for all eight
+7 {memory} a table with eight masks for each value of the byte
+8 {avx2} vectors by hand: the byte is spread into lanes, then multiply by 1 or -1
+9 {avx2} `opus-069` vectors by hand: the byte is spread into lanes as masks, then exclusive or and subtraction
+> size: any | ^(4 KB|16 MB), 
+U of floats | see the page signs-of-floats-packed-in-bits
+X signs-of-floats-packed-in-bits | if the numbers are floats
+N The compiler turns A into the mask formula and vectors itself when it may use all instructions.
+
+== signs-of-floats-packed-in-bits
+M signs-packed-in-bits
+P Give floats their signs from packed bits, eight floats for each byte.
+K negate, conditional, branchless, xor
+S same
+10 each float is tested and negated
+4 multiply by 1 or -1
+11 `ffmpeg-115` the bit is moved to the place of the sign and joined with exclusive or
+> size: any | of floats
+U ^(4 KB|16 MB), | see the page signs-packed-in-bits
+X signs-packed-in-bits | if the numbers are whole ones
+
+== variants-built-when-first-asked-for
+P Several threads ask for variants of a function that take long to build, and only some of all variants are ever used.
+K shader compile, lazy, single flight, call once
+S same
+A idle | if start-up time counts, or most variants are never used
+A twice | if no variant may be built twice
+0 {idle} one thread builds all variants at the start
+1 {idle} all threads build all variants at the start
+2 `duckstation-170` built at the first use, under the lock that every look-up takes
+3 `duckstation-170` the same, but a finished variant is found without the lock
+4 {twice} `rocksdb-158` built without the lock; if two threads built the same one, one result is thrown away
+5 {twice} `rocksdb-158` the same, but a finished variant is found without the lock
+6 `varnish-144` the slot is marked as busy under the lock, the build runs without it, others wait for that slot
+7 `varnish-144` the same, but a finished variant is found without the lock
+8 a lock in each slot
+9 `rocksdb-106` one of 16 locks, chosen by the key
+10 `ppsspp-179` two helper threads build; the asking thread does other work and waits only when it needs the result
+> use: all threads want the same variants in the same order | same order$
+> use: all threads want the same variants, each in its own order | own order$
+> use: each thread wants variants of its own | own variants$
+> use: finished variants are looked up while another one is built | finished ones, mean
+U : builds$ | a count, not a time
+U longest$ | the longest look-up changes too much from run to run
+X first-loads-into-a-new-map | if values are loaded into a map that grows
+N E and F can build a variant twice. If a build costs money, memory or a licence, take another one.
+N The state of a slot must go back to empty when a build fails, and the waiting threads must be woken.
+
+== versions-with-few-changed-objects
+P A set of objects is kept in several versions that are used in turn, so that readers never see half a change; at each change the next version gets the new data and everything else it lacks.
+K double buffering, triple buffer, copy-on-write, frame data
+S same
+A apart | if the objects of a version must lie in one piece
+0 every object that did not change is copied
+1 `bevy-031` an object is copied again until all versions have it, then no more
+2 `bevy-031` a stamp for each object and version; only what is older than the source is copied
+3 `pebble-041` a bit for each object says what a version lacks; only set bits are visited
+4 {apart} `duckdb-146` a version is a list of pointers; objects that did not change are shared
+> size: two objects of 1 KB; use: one changes | ^2 objects of 1 KB, one
+> size: 16 objects of 1 KB; use: one changes | ^16 objects of 1 KB, one
+> size: about a thousand objects of 1 KB; use: one changes | ^1024 objects of 1 KB, one
+> size: objects of 256 KB; use: one changes | of 256 KB, one
+> use: half of the objects or all of them change | (half|all) change
+U : read, | the time to read a version, not to change it
+X history-of-changing-values | if old versions are kept to be read later
+N In E every read goes through a pointer: with many small objects reading gets slower, with large ones it does not.
+N E needs memory for each changed object while a reader still holds the old one, and somebody who frees it.
+
+== windows-that-reach-an-output
+P Windows that overlap each write a piece of the output, and pieces at the same place are added up; for each output, find the windows that reach it.
+K overlap-add, transposed convolution, istft, tiles
+S same
+0 every window is tested
+1 each place inside a window is tried: the place is subtracted and the remainder by the distance must be zero
+2 `bevy-017` the first and the last window are computed with two divisions for each output
+3 `bevy-017` the same two borders, moved on from one output to the next
+4 `libvips-004` turned round: the windows that touch the tile are computed once, and each adds its part to the outputs
+> size: any | .
+N E needs the outputs of a tile in memory that one thread owns. If each output is computed on its own, as in many kernels, take C.

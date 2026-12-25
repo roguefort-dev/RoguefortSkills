@@ -1,0 +1,7 @@
+{"versions":["start: always computed","tan-count-down-the-tail","mgba-080 adapted: block tested for zeros, counted down","csound-016: nonzero samples counted","past blocks without sound left out, block tested (not in a card)","past blocks without sound left out, as the caller says (not in a card)"],"cases":{
+"response of 4800, input that is zeros for 90% of the time":{"unit":"ns","base":{"0":2754,"1":2765,"2":383.5,"3":385.7,"4":276.1,"5":2744},"native":{"0":1634,"1":1670,"2":236.3,"3":239.8,"4":182.4,"5":1657}},
+"response of 48000, sound for 10% of the time":{"unit":"ns","base":{"0":28550,"1":16890,"2":17790,"3":17230,"4":2583,"5":2603},"native":{"0":13550,"1":8372,"2":8377,"3":8484,"4":1832,"5":1677}},
+"response of 48000, input that is zeros for 90% of the time":{"unit":"ns","base":{"0":28140,"1":27880,"2":13060,"3":12960,"4":2567,"5":28040},"native":{"0":13400,"1":13670,"2":6246,"3":6116,"4":1459,"5":12940}},
+"response of 4800, sound for 90% of the time":{"unit":"ns","base":{"0":2872,"1":2922,"2":2742,"3":2756,"4":2452,"5":2503},"native":{"0":1642,"1":1612,"2":1694,"3":1731,"4":1554,"5":1508}},
+"response of 4800, sound for 10% of the time":{"unit":"ns","base":{"0":2672,"1":376.6,"2":374.5,"3":382.7,"4":279.4,"5":279.3},"native":{"0":1566,"1":230.8,"2":231.4,"3":234.5,"4":181.4,"5":179}}
+}}

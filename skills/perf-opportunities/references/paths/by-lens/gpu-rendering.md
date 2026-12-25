@@ -1,4 +1,4 @@
-# Problems: gpu-rendering (58)
+# Problems: gpu-rendering (59)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
@@ -13,6 +13,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - changed-entries-sent-to-a-device | Bring a dense array of entries on a device up to date when some entries changed. | upload, dirty, scatter, sparse update, gpu
 - channels-read-back-before-they-are-mixed | A graphics processor computes many channels of sound, and the host needs their sum as one channel of 16-bit numbers. (graphics card) | readback, mixdown, audio bus
 - codes-through-a-small-table | A compute kernel turns codes of 4 bits into values with a table of 16 entries. (graphics card) | lookup table, lut, codebook, dequantize
+- compiled-functions-kept-in-a-file | A program compiles the same functions, such as shaders, at each start and can keep the compiled forms in files. | shader cache, pipeline cache, disk cache, checksum
 - convolution-3x3-with-many-channels | A compute kernel applies a convolution with a 3x3 window to a picture with many input and output channels. (graphics card) | winograd, im2col, conv2d
 - data-sent-to-a-kernel | The host has new data for a compute kernel, sends it to a graphics card and starts the kernel. (graphics card) | upload, staging, resizable bar, pcie
 - data-that-travels-with-commands | Send pieces of data of many sizes to a device together with commands. | upload, staging, doorbell
@@ -61,4 +62,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - triangles-that-leave-the-picture | Draw triangles that lie partly outside of the picture. | clipping, guard band, software rasterizer, scissor
 - uploads-of-changed-blocks | In each frame some blocks of a large buffer have changed and must reach the device. | staging, dirty, compute shader, coalesce, gpu
 
-Pages in other lists that use a technique of this lens: 48. The lines of ../../index/gpu-rendering.md name them.
+Pages in other lists that use a technique of this lens: 49. The lines of ../../index/gpu-rendering.md name them.

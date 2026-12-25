@@ -1,0 +1,16 @@
+{"versions":["start: compiled at each start","melonds-139 a file for each, key with device and driver","pcsx2-226 one file read whole, key with device and driver, contents not tested","pcsx2-226 one file, its index first, then only the entries in use","ncnnvk one file, device and driver in the head, one sum over all","the same, the sum made byte by byte","the same, a sum for each entry, tested when it is used"],"cases":{
+"20 functions of 4 KB, all used, file good":{"unit":"ns","base":{"0":12120,"1":44960,"2":3892,"3":4060,"4":3917,"5":7095,"6":3945},"native":{"0":11980,"1":44190,"2":3805,"3":4027,"4":3840,"5":7058,"6":3975}},
+"20 functions of 4 KB, 1 in 10 used, file good":{"unit":"ns","base":{"0":12090,"1":46600,"2":34820,"3":20830,"4":36920,"5":68200,"6":36050},"native":{"0":12010,"1":44930,"2":37330,"3":21190,"4":39400,"5":70230,"6":38320}},
+"20 functions of 4 KB, all used, file of another driver":{"unit":"ns","base":{"0":12050,"1":29030,"2":14940,"3":14280,"4":14460,"5":14450,"6":14650},"native":{"0":11960,"1":29800,"2":15190,"3":14420,"4":15090,"5":14860,"6":14820}},
+"20 functions of 4 KB, all used, one function damaged":{"unit":"ns","base":{"0":12040,"4":15100,"5":17800,"6":4173},"native":{"0":11960,"4":14800,"5":17870,"6":4325}},
+"500 functions of 4 KB, all used, file good":{"unit":"ns","base":{"0":12180,"1":43530,"2":996.8,"3":2515,"4":1139,"5":4190,"6":1168},"native":{}},
+"500 functions of 4 KB, 1 in 10 used, file good":{"unit":"ns","base":{"0":12190,"1":43620,"2":6072,"3":3294,"4":7516,"5":38030,"6":6512},"native":{"0":12020,"1":44440,"2":6574,"3":3151,"4":8142,"5":38000,"6":6308}},
+"20 functions of 64 KB, all used, one function damaged":{"unit":"ns","base":{"0":189300,"4":201000,"5":247900,"6":22410},"native":{"0":189000,"4":202400,"5":248400,"6":21870}},
+"500 functions of 64 KB, all used, file good":{"unit":"ns","base":{"0":189500,"1":40030,"2":14250,"3":11060,"4":15380,"5":63110,"6":15600},"native":{"0":189400,"1":38370,"2":14110,"3":11450,"4":14980,"5":63650,"6":14910}},
+"20 functions of 64 KB, all used, file good":{"unit":"ns","base":{"0":191400,"1":38950,"2":11750,"3":7175,"4":13160,"5":61500,"6":13220},"native":{"0":191200,"1":38280,"2":12200,"3":7675,"4":13480,"5":61660,"6":14880}},
+"20 functions of 64 KB, 1 in 10 used, file good":{"unit":"ns","base":{"0":191300,"1":42530,"2":99950,"3":20110,"4":110600,"5":592500,"6":96750},"native":{"0":190200,"1":42100,"2":98250,"3":22630,"4":123700,"5":602600,"6":107100}},
+"20 functions of 64 KB, all used, file of another driver":{"unit":"ns","base":{"0":188800,"1":203800,"2":201000,"3":194400,"4":200800,"5":201100,"6":200000},"native":{"0":188300,"1":203100,"2":199800,"3":192200,"4":199500,"5":199400,"6":199600}},
+"500 functions of 64 KB, 1 in 10 used, file good":{"unit":"ns","base":{"0":189800,"1":40880,"2":104600,"3":15180,"4":133700,"5":609500,"6":109700},"native":{"0":189400,"1":40180,"2":106600,"3":13560,"4":129600,"5":606200,"6":111900}},
+"500 functions of 4 KB, all used, file of another driver":{"unit":"ns","base":{"0":11980,"1":24430,"2":12760,"3":12260,"4":12730,"5":12740,"6":12650},"native":{"0":11850,"1":23990,"2":12500,"3":12040,"4":12330,"5":12410,"6":12460}},
+"500 functions of 4 KB, all used, one function damaged":{"unit":"ns","base":{"0":11890,"4":12640,"5":15550,"6":860},"native":{"0":11840,"4":12550,"5":15610,"6":866.2}}
+}}

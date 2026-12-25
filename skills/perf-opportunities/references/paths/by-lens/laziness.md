@@ -1,9 +1,10 @@
-# Problems: laziness (57)
+# Problems: laziness (58)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
 - bodies-that-may-not-shrink | A server packs response bodies before it sends them, and some of them (pictures, packed files) do not get smaller. | gzip, compress, content type, incompressible, deflate
 - changes-wanted-by-two-scans | A short task that comes often and a long scan both need the parts that changed since their own last look; every write marks the part. | change detection, dirty bit, ecs
+- channels-whose-input-has-ended | Each channel of a mixer runs through a long effect at every block, also when its sound ended long ago. | reverb tail, partitioned convolution, silence
 - cheapest-of-several-strategies | Try several strategies on the whole input and take the one with the lowest cost. | heuristics, cost model
 - columns-copied-for-one-expression | Evaluate an expression that reads two columns on the selected rows of a batch with many columns. | projection, selection vector, column pruning
 - constant-block-found-from-the-sums | Find out whether a block of sound samples holds a single value, before the best of the simple predictors is taken. | silence, rle, flac
@@ -60,4 +61,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - words-that-end-in-a-zero | Cut words and numbers out of a text in a buffer, each for a function that wants a zero byte at its end. | tokenizer, null-terminated, c string, in-situ parsing, csv
 - work-memory-filled-in-several-passes | Fill a large work area in one or more passes, as the hash of a password does, and leave no secret in it. | argon2, memory hard, page fault, huge page, zeroing
 
-Pages in other lists that use a technique of this lens: 197. The lines of ../../index/laziness.md name them.
+Pages in other lists that use a technique of this lens: 200. The lines of ../../index/laziness.md name them.

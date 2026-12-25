@@ -154,4 +154,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - wide-rows-in-sorted-order | Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches. | parquet, take, external sort
 - width-of-the-items-in-a-ring | Pass the addresses of objects from one step to the next through a ring. | spsc, pointer compression, index, fifo, handle
 
-Pages in other lists that use a technique of this lens: 313. The lines of ../../index/memory-layout.md name them.
+Pages in other lists that use a technique of this lens: 315. The lines of ../../index/memory-layout.md name them.

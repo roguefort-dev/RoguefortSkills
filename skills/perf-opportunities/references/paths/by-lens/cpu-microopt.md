@@ -1,4 +1,4 @@
-# Problems: cpu-microopt (353)
+# Problems: cpu-microopt (355)
 
 Format: `page | problem | search words`. The page is ../<page>.md. "(graphics card)" marks work that was timed on one.
 
@@ -192,6 +192,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - phases-joined-into-a-continuous-line | Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before. | phase unwrap, unwrap, running sum, rounding, floor
 - picture-at-half-its-size | Make a picture of half the width and height, where each new pixel is the average of four. | bilinear, mipmap, downsample, box filter
 - pieces-needed-for-a-curve | Work out into how many straight pieces a curve must be cut: the fourth root of an error measure, rounded up, or 0 if it is within the limit. | square root, logarithm, bezier, tessellation, stroke
+- pieces-that-lie-side-by-side | Copy many pieces of a known size, such as the rows of a picture or the buffers of channels, into one block without gaps. | memcpy, stride, pitch, blit
 - pixels-between-four-texels | Mix 16 bytes from four rows with two weights of 0 to 256, first along x, then along y. | bilinear, lerp, saturating, fixed point, warp
 - place-of-the-nth-character | Find the byte position of the n-th character of a UTF-8 text. | substring, popcount, continuation byte
 - plain-text-with-few-marks | Copy a text, drop each backslash and turn each line end into a space. | unescape, memchr, attribute
@@ -274,6 +275,7 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - side-of-a-plane | Test for many points or vectors whether their product with a direction is above zero. | dot product, normalize, half space, backface
 - signal-split-into-two-bands | Split a signal into a low and a high band, each at half the rate. | filter bank, wavelet, qmf, polyphase, half-band
 - signed-compared-with-unsigned | For pairs of a signed and an unsigned 64-bit number, say whether the signed one is smaller. | mixed sign, integer compare, sql
+- signs-of-floats-packed-in-bits | Give floats their signs from packed bits, eight floats for each byte. | negate, conditional, branchless, xor
 - signs-of-markup-written-as-names | Copy a text into a page and write the signs & < > and " as their names (&amp; and so on). | html escape, xml, memchr
 - size-times-count-below-a-limit | Decide whether size * count stays within a limit, without being fooled by an overflow. | overflow check, multiplication, leading zeros, builtin
 - skip-characters-of-a-set | Split a text into fields: skip characters of one set, then find the next character of a second set. The caller gives both sets. | strtok, delimiter, tokenizer
@@ -356,4 +358,4 @@ Format: `page | problem | search words`. The page is ../<page>.md. "(graphics ca
 - zeros-at-the-end-of-a-number | Take the zeros at the end of a whole number off and count them. | trailing zeros, modular inverse, divisible, rotate, shortest
 - zeros-behind-the-last-digit-of-a-text | Write a number of 16 digits as text without the zeros at its end. | float to string, itoa, swar, decimal, bcd
 
-Pages in other lists that use a technique of this lens: 363. The lines of ../../index/cpu-microopt.md name them.
+Pages in other lists that use a technique of this lens: 365. The lines of ../../index/cpu-microopt.md name them.
