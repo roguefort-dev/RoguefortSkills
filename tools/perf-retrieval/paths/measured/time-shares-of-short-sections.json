@@ -1,0 +1,11 @@
+{"versions":["start: clock at both ends of each section","one clock reading between two sections (no card)","jemalloc-152 clock for every 16th section","luajit-125 flag raised by a timer, read at the end","cycles-097 number stored, read by another thread","no profile"],"cases":{
+"sections of about 25 ns: ns for each":{"unit":"ns","base":{"0":62.13,"1":43.32,"2":24.59,"3":22.57,"4":22.63,"5":22.63},"native":{"0":61.69,"1":41.76,"2":24.43,"3":22.48,"4":22.49,"5":22.51}},
+"sections of about 25 ns: error of the shares":{"unit":"% (sum of differences)","base":{"0":20.9,"1":25.97,"2":21.57,"3":9.966,"4":5.635},"native":{"0":21.13,"1":25.82,"2":21.87,"3":5.058,"4":2.681}},
+"sections of about 25 ns: error of the shares (thousandths: 1 / samples)":{"unit":"thousandths: 1 / samples","base":{"3":0.5025},"native":{"3":0.5025}},
+"sections of about 250 ns: ns for each":{"unit":"ns","base":{"0":279.8,"1":261.9,"2":241.6,"3":238.6,"4":239.2,"5":238.9},"native":{"0":279.6,"1":259.3,"2":241.6,"3":238.6,"4":239.2,"5":238.9}},
+"sections of about 250 ns: error of the shares":{"unit":"% (sum of differences)","base":{"0":0.5967,"1":2.949,"2":0.438,"3":5.083,"4":2.199},"native":{"0":1.746,"1":3.685,"2":1.618,"3":2.422,"4":2.303}},
+"sections of about 250 ns: error of the shares (thousandths: 1 / samples)":{"unit":"thousandths: 1 / samples","base":{"3":0.5013},"native":{"3":0.5003}},
+"sections of about 5 us: ns for each":{"unit":"ns","base":{"0":4604,"1":4414,"2":4509,"3":4162,"4":4714,"5":4422},"native":{"0":4604,"1":4411,"2":4634,"3":4255,"4":4707,"5":4491}},
+"sections of about 5 us: error of the shares":{"unit":"% (sum of differences)","base":{"0":0.1034,"1":0.2381,"2":0.7262,"3":3.427,"4":2.968},"native":{"0":0.1005,"1":0.2091,"2":0.7579,"3":3.272,"4":3.612}},
+"sections of about 5 us: error of the shares (thousandths: 1 / samples)":{"unit":"thousandths: 1 / samples","base":{"3":0.4507},"native":{"3":0.4509}}
+}}

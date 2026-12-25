@@ -510,7 +510,7 @@ N The phase of a wave that is left out must still move on.
 X sine-and-cosine-of-angles | if the angles have no fixed step
 X voices-that-fade-after-their-release | if whole voices become silent for good
 N C, D and E take eight values at a time: the length of a block must be a multiple of eight. The sine and cosine of the fixed angle are kept, so make them anew when the frequency changes.
-
+X tone-of-many-equal-harmonics | if all waves are equally strong and lie at whole multiples of one frequency
 == sum-of-multiples-of-points
 P Add up multiples of several points on a curve, with factors that everybody may know.
 S same

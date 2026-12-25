@@ -1,4 +1,4 @@
-# Problems: gpu-rendering (19)
+# Problems: gpu-rendering (20)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -20,6 +20,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - programs-in-groups-of-lanes | Run many items, each with one of 64 programs, in an order that you can choose.
 - random-picks-from-a-long-list | Read 16 random records of a long list for each pixel of a picture.
 - tiles-of-a-picture-that-hardly-changes | Finished tiles of a picture lie in a small fast buffer; bring them into the picture in main memory, where most tiles are the same as in the last picture.
+- triangles-that-leave-the-picture | Draw triangles that lie partly outside of the picture.
 - uploads-of-changed-blocks | In each frame some blocks of a large buffer have changed and must reach the device.
 
-Pages in other lists that use a technique of this lens: ancestors-that-match-a-pattern, calculation-on-both-sides-of-a-branch, colour-difference, curves-on-the-right-of-a-pixel, device-buffers-made-and-freed-over-frames, drawing-commands-shared-by-threads, effort-for-functions-that-get-hot, empty-and-single-layers-in-a-list, extremes-of-a-recording-for-each-pixel, frames-prepared-and-then-drawn, gains-between-two-speakers, items-that-cover-a-row, items-that-cross-each-row, lights-for-each-pixel, nearest-surface-for-each-pixel, numbers-handed-out-to-groups, pieces-needed-for-a-curve, references-handed-to-another-thread, running-sum-on-threads, slow-work-beside-a-loop, small-pictures-into-a-shared-one, steps-through-a-volume-with-empty-space, sum-of-terms-with-products-as-weights, texture-lookups-for-pixels-nobody-sees, weight-as-a-product-with-many-ones
+Pages in other lists that use a technique of this lens: ancestors-that-match-a-pattern, calculation-on-both-sides-of-a-branch, colour-difference, curves-on-the-right-of-a-pixel, device-buffers-made-and-freed-over-frames, drawing-commands-shared-by-threads, effort-for-functions-that-get-hot, empty-and-single-layers-in-a-list, extremes-of-a-recording-for-each-pixel, frames-prepared-and-then-drawn, gains-between-two-speakers, items-that-cover-a-row, items-that-cross-each-row, lights-for-each-pixel, nearest-surface-for-each-pixel, numbers-handed-out-to-groups, pieces-needed-for-a-curve, references-handed-to-another-thread, running-sum-on-threads, slow-work-beside-a-loop, small-pictures-into-a-shared-one, steps-through-a-volume-with-empty-space, sum-of-terms-with-products-as-weights, texture-lookups-for-pixels-nobody-sees, tokens-with-a-rare-value, triangles-smaller-than-a-pixel, triangles-with-a-depth-test, weight-as-a-product-with-many-ones

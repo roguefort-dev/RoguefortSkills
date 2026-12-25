@@ -21,6 +21,7 @@ Problem: Find where each character that a user sees begins in UTF-16 text (combi
 
 - See the path `place-of-the-nth-character` if characters are counted to a place in UTF-8 text.
 - See the path `column-in-16-bit-units` if a place in UTF-8 text is wanted as a number of 16-bit units.
+- See the path `validate-mostly-plain-text` if the text is only tested for valid UTF-8.
 - CR must not count as simple: it is joined with LF.
 - The rule here was a short form with a small table. The one of a library costs more, so the tests in front of it gain more.
 - Make the bit map from the same version of Unicode as the rule.

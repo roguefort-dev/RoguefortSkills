@@ -104,7 +104,7 @@ N D: writers wait for each other during the copy, so no change gets lost. Each r
 N The cost of a write in D grows with the table; measured up to 4,096 entries.
 N Measured with a cheap hash and the threads busy with nothing else. With more work between two steps the locks wait less.
 X copy-of-a-whole-hash-table | to make the copy of the table
-
+X updates-of-a-shared-map | if nearly every step changes an entry
 == shared-records-in-a-stream
 P A stream names records by number and holds each record itself behind its first use; the reader has to find the records it already knows.
 S same

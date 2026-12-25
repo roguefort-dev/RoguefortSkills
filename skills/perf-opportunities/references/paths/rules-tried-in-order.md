@@ -33,6 +33,7 @@ Problem: At each place of a list of ids try the rules for this id in order; a ru
 
 - See the path `rules-that-ask-for-sets-of-ids` if a rule names a set and not one id.
 - See the path `rules-for-a-tree-node` if the rules look at a tree.
+- See the path `value-for-two-adjacent-ids` if the pair leads to one value.
 - If a rule may count an id that others step over, the next id must not be found once for all rules.
 - With two rules the versions with a target differ by little.
 - The words and the ends of the runs were made before the clock started.

@@ -23,6 +23,7 @@ Problem: Several threads look up and change entries of one table.
 ## Notes
 
 - See the path `copy-of-a-whole-hash-table` to make the copy of the table.
+- See the path `updates-of-a-shared-map` if nearly every step changes an entry.
 - D: writers wait for each other during the copy, so no change gets lost. Each reader keeps the copy that it looked at last, and its memory is free only when the last reader moves on.
 - The cost of a write in D grows with the table; measured up to 4,096 entries.
 - Measured with a cheap hash and the threads busy with nothing else. With more work between two steps the locks wait less.

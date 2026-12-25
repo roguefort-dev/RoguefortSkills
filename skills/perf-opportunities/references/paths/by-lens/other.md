@@ -15,4 +15,4 @@ Format: `page | problem`. The page is ../<page>.md.
 - table-made-at-first-use | A table of a checksum is made at the first use, and each call tests whether it is ready.
 - uploads-that-come-in-bursts | Large pictures arrive in bursts, must be uploaded, and make single frames far too long.
 
-Pages in other lists that use a technique of this lens: chains-that-may-be-hostile, delete-all-entries, hooks-in-an-interpreter, power-curve-on-floats, power-with-a-half-exponent
+Pages in other lists that use a technique of this lens: chains-that-may-be-hostile, delete-all-entries, hooks-in-an-interpreter, power-curve-on-floats, power-with-a-half-exponent, time-spent-in-short-work

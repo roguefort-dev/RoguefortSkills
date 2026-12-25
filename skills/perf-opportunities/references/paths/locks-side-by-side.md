@@ -22,5 +22,6 @@ Problem: Threads use small locks or counters that stand in one array.
 
 ## Notes
 
+- See the path `unrelated-data-under-one-lock` if one lock guards several things that have nothing to do with each other.
 - The odd number must bring neighbouring indexes into different cache lines, for all indexes that are in use at once. One more than the number of entries in a line does this for the first indexes. Another number can fail: with 37 and 64 entries of 8 bytes the first and the eighth index share a line, and D loses most of its gain with 8 threads.
 - The length of the array in D must be a power of two, else two indexes can get the same place. With few entries the array needs empty places (at least 64 entries of 8 bytes here), and then D takes as much memory as B.

@@ -1,0 +1,5 @@
+{"versions":["4 KB","16 KB","64 KB","128 KB","256 KB","1024 KB","4096 KB","all over the file, one at a time","neighbours, one at a time","neighbours, read 64 pages at once (sqlite-164)","all over the file, 32 at a time (postgresql-177)","neighbours, 64 pages at once, 4 at a time"],"cases":{
+"read size, in order, one read at a time (seastar-125)":{"unit":"GB/s","high":1,"base":{"0":0.2268,"1":0.7278,"2":1.781,"3":2.905,"4":3.7,"5":4.674,"6":6.019},"native":{"0":0.2391,"1":0.7503,"2":1.943,"3":2.926,"4":3.763,"5":4.768,"6":6.053}},
+"read size, in order, 8 at a time (seastar-125)":{"unit":"GB/s","high":1,"base":{"0":0.7214,"1":1.853,"2":4.691,"3":6.073,"4":7.096,"5":7.085,"6":7.162},"native":{"0":0.7025,"1":1.905,"2":5,"3":6.164,"4":7.138,"5":7.136,"6":7.2}},
+"2,048 pages of 16 KB in the order of their keys":{"unit":"ms","base":{"7":133,"8":44.83,"9":7.604,"10":12.92,"11":5.069},"native":{"7":134.1,"8":47.34,"9":7.723,"10":13.73,"11":5.085}}
+}}

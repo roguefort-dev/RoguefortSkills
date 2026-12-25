@@ -1,0 +1,8 @@
+{"versions":["start: the lock taken twice","memcached-090","one section, the clean-up inside as well","stored under the lock, counted by an atomic addition","nats-036 adapted: 8 sessions under one lock"],"cases":{
+"1 threads, nothing else to do, a call":{"unit":"ns","base":{"0":13.12,"1":10.62,"2":10.7,"3":11.68,"4":9.896},"native":{"0":13.12,"1":10.63,"2":10.69,"3":11.68,"4":9.813}},
+"1 threads, 0.3 us of other work, a call":{"unit":"ns","base":{"0":286.4,"1":294.3,"2":294.5,"3":295.7,"4":292.3},"native":{"0":284.6,"1":283.4,"2":282.8,"3":283.5,"4":282.7}},
+"4 threads, nothing else to do, a call":{"unit":"ns","base":{"0":124.3,"1":72.49,"2":53.64,"3":87.75,"4":10.23},"native":{"0":128.2,"1":73.2,"2":53.45,"3":86.72,"4":10.2}},
+"4 threads, 0.3 us of other work, a call":{"unit":"ns","base":{"0":75.59,"1":74,"2":80.43,"3":73.88,"4":72.1},"native":{"0":74.73,"1":73.77,"2":80.02,"3":73.48,"4":71.93}},
+"8 threads, nothing else to do, a call":{"unit":"ns","base":{"0":224.6,"1":130,"2":113.2,"3":154.3,"4":33.4},"native":{"0":225.3,"1":129.3,"2":115.2,"3":153.3,"4":32.15}},
+"8 threads, 0.3 us of other work, a call":{"unit":"ns","base":{"0":427.2,"1":253,"2":246.4,"3":265.6,"4":39.6},"native":{"0":400.1,"1":253.4,"2":250.1,"3":247.8,"4":39.6}}
+}}

@@ -19,6 +19,7 @@ Problem: Run a list of passes over a program again and again until none of them 
 ## Notes
 
 - See the path `answers-spread-until-nothing-changes` if values and not passes wait for a change.
+- See the path `unused-items-in-chains` if the only pass is the removal of unused items.
 - The table must not lack an entry, or work is left undone. In a test build, run one full round at the end and check that it changes nothing.
 - Ending at the last change is right only if a second run of the same pass would find nothing. The table needs the same, or an entry from the pass to itself.
 - Two passes that undo each other run for ever in every version: set a limit to the rounds.

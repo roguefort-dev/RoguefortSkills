@@ -346,6 +346,7 @@ N H adds one to each number before it picks the range, so numbers far below 1 sh
 N "Not a number" must be dropped before, because it has no rank; for D to G infinite numbers, too.
 N The counters of H have 32 bits here. Take 64 bits if more than four thousand million numbers can come.
 X several-quantiles-of-one-list | if the whole list is in memory
+X value-at-sorted-position | if the whole list is in memory and one quantile is wanted
 == quantise-a-block-of-coefficients
 P Divide the numbers of a block by a step (as a product and a shift), write them all, and count up to the last one that is not zero in scan order.
 S same

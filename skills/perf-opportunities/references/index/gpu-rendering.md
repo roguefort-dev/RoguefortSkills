@@ -53,7 +53,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - duckstation-171 | Prune variant permutations that can never be used | Shader permutation counts multiply across dimensions. (also: Filament, Caffeine)
 - duckstation-172 | Track last use to pick the cheap upload path | Updating a resource that the GPU may still be reading needs a staged copy ordered in the command stream. (also: Filament, Mesa) [path: buffer-rewritten-while-a-device-reads-it, references-handed-to-another-thread]
 - duckstation-173 | Use integer texel fetches for exact lookups | When a shader wants an exact texel (palette lookups, unfiltered VRAM reads), converting to normalized float coordinates and going through the sampler costs a multiply and filtering setup, and risks rounding…
-- duckstation-174 | Cull primitives on the CPU before they reach the batch | Clamp a primitive's bounds to the clip rectangle once.
+- duckstation-174 | Cull primitives on the CPU before they reach the batch | Clamp a primitive's bounds to the clip rectangle once. [path: triangles-smaller-than-a-pixel, triangles-that-leave-the-picture]
 - duckstation-175 | Import host memory so the GPU reads into it directly | GPU-to-CPU readbacks normally land in a driver staging buffer and then get copied again into application memory.
 - duckstation-204 | Keep uploaded results resident on the device, not just on the host | Caching decoded data in RAM still costs a host-to-device copy every time it is used.
 - duckstation-207 | Enable expensive optional features only in the programs that use them | Some driver paths get slower when a program merely declares a feature (framebuffer fetch, dual-source blending), even if it never uses it.
@@ -120,7 +120,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-101 | Reduce a control map to tiles and choose the cheapest kernel per tile | Variable-radius effects have large regions where the radius is zero or constant.
 - filament-103 | Gate rare features with a specialization constant so they compile to nothing | Instead of a uniform branch or a precompiled variant per feature, use a constant that is set when the pipeline is created. (also: SPIRV-Tools)
 - filament-105 | Fetch morph targets on the GPU by vertex index instead of rewriting vertex buffers | Store all deltas once in a texture array indexed by vertex and target.
-- filament-106 | Keep the common case in fixed-size attributes and flag overflow with a sign | Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight. (also: Oxc)
+- filament-106 | Keep the common case in fixed-size attributes and flag overflow with a sign | Most items fit in a small fixed record. Store the rare longer ones in a side table and signal them through a value that the common case never takes, such as a negative weight. (also: Oxc) [path: tokens-with-a-rare-value]
 - filament-107 | Jitter sample positions per pixel and let a later filter remove the noise | Under-sampling along a ray or spectrum gives visible bands. [path: steps-through-a-volume-with-empty-space]
 - filament-108 | Round pyramid sizes so every level halves exactly | Choose the base size as a multiple of 2 to the number of levels. (also: Bevy) [path: extremes-of-a-recording-for-each-pixel, lowest-value-of-any-area, passes-of-a-pyramid-on-a-device]
 - filament-109 | Find the lights for a pixel with a direct 3D grid index | Divide the view volume into cells, screen tiles by logarithmic depth slices, and store for every cell an offset and counts into a shared index list. [path: lights-for-each-pixel]
@@ -171,10 +171,10 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - melonds-135 | Bucket GPU work by pipeline state with a counting sort, then dispatch per bucket | Branching on material or blend mode inside one shader causes divergence and register pressure. (also: Cycles) [path: draws-with-changing-pictures, programs-in-groups-of-lanes]
 - melonds-136 | Let the GPU size its own dispatches (indirect dispatch) | If the CPU needs a count the GPU just produced, it must stall on a readback. (also: Mesa)
 - melonds-145 | Upload only the dirty sub-ranges of a GPU texture | Re-uploading a whole texture each frame wastes bus bandwidth when only a few blocks changed. [path: uploads-of-changed-blocks]
-- mesa-156 | Separate the test from the update to allow an early rejection | A routine may cancel its item late, and therefore the update of the shared state must wait until its end.
-- mesa-157 | Keep the farthest depth of each block and reject whole blocks | Store for every block of pixels one value that is at least as far as all depths in it.
-- mesa-158 | Discard small triangles that lie between the sample points | A pixel is drawn only if its centre lies in the triangle.
-- mesa-159 | Clip only what exceeds the number range, and cut the rest per pixel | A triangle that crosses the edge of the picture need not be cut into new triangles.
+- mesa-156 | Separate the test from the update to allow an early rejection | A routine may cancel its item late, and therefore the update of the shared state must wait until its end. [path: triangles-with-a-depth-test]
+- mesa-157 | Keep the farthest depth of each block and reject whole blocks | Store for every block of pixels one value that is at least as far as all depths in it. [path: triangles-with-a-depth-test]
+- mesa-158 | Discard small triangles that lie between the sample points | A pixel is drawn only if its centre lies in the triangle. [path: triangles-smaller-than-a-pixel]
+- mesa-159 | Clip only what exceeds the number range, and cut the rest per pixel | A triangle that crosses the edge of the picture need not be cut into new triangles. [path: triangles-that-leave-the-picture]
 - mesa-169 | Put as many items into a group as its resources allow | If groups of parallel work are started one at a time, compute the number of items per group from the limits: lanes, shared memory and output space.
 - mesa-170 | Choose the walking order by what the job writes | For three-dimensional work, decide for each job which axis runs fastest. (also: Cycles) [path: cells-and-repetitions-in-groups-of-lanes]
 - mesa-172 | Skip lookups whose results only neighbour pixels would need | Pixel shaders run in blocks of 2 x 2, and pixels outside the triangle run as helpers so that slopes can be computed. [path: texture-lookups-for-pixels-nobody-sees]

@@ -586,7 +586,7 @@ N The filters were cheap tests, compiled into the loop. If a filter is a costly 
 N The copy of the list before each call is in all times.
 
 == several-quantiles-of-one-list
-P Compute one or several quantiles of a list that is complete in memory.
+P Compute several quantiles of a list that is complete in memory.
 S within one version: G gives an estimate, the others the exact quantile
 A known | if the quantiles are asked for one after the other
 0 the list is copied and sorted for each quantile
@@ -596,17 +596,17 @@ A known | if the quantiles are asked for one after the other
 4 `polars-005` a small sorted sample gives two bounds around the quantile; only values between them are copied and searched
 5 `numpy-022` one copy; the places that earlier selections have fixed are kept and limit the next selection
 7 {approximate} `folly-008` a digest: the values are put into groups with a mean each, and the quantile is estimated between them
-> size: 100 values, not sorted; use: 1 quantile | ^100 (spread|many equal), 1 quantiles | C and E run the same code here
 > size: 100 to 10,000 values, not sorted; use: 3 quantiles | ^(100|10000) (spread|many equal), 3 quantiles
 > size: 200,000 values or more, not sorted; use: 3 quantiles | ^(200000|3000000) (spread|many equal), 3 quantiles
-> order: the list is sorted already | sorted, 
+> order: the list is sorted already | sorted, (3|10) quantiles
 X quantiles-of-a-stream | if the values come one by one or do not fit into memory
 N The quantile is the value of the nearest rank. The list must not be empty and must hold no NaN.
 N E falls back to C for fewer than 1,000 values, and also if the sample gave wrong bounds.
 N If the list is known to be sorted, read the quantile from it without a copy.
-> size: 10,000 values or more, not sorted; use: 1 quantile | ^(10000|200000|3000000) (spread|many equal), 1 quantiles
 > size: 100 values, not sorted; use: 10 quantiles | ^100 (spread|many equal), 10 quantiles
 > size: 10,000 to 200,000 values, not sorted; use: 10 quantiles | ^(10000|200000) (spread|many equal), 10 quantiles
+X value-at-sorted-position | if only one quantile is wanted
+U , 1 quantiles$ | a single quantile has a page of its own
 
 == several-totals-per-group
 P Compute several totals (sums, smallest, largest) for each group of a table.

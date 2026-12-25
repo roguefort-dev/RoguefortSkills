@@ -1,0 +1,8 @@
+{"versions":["start: count and sum apart","start with a branch","mimalloc-066: both in one word","seastar-085 adapted: lanes of 16 and 32 bits","start: four variables","mimalloc-066: two entries in one word","two entries in one register","runs of zeros at once (shows the numbers)"],"cases":{
+"count and sum: 16 numbers, 50% pass":{"unit":"ns","base":{"0":0.3926,"1":2.294,"2":0.3702,"3":0.2695},"native":{"0":0.2067,"1":2.363,"2":0.1721,"3":0.2282}},
+"count and sum: 1000 numbers, 10% pass":{"unit":"ns","base":{"0":0.2451,"1":0.6311,"2":0.2294,"3":0.0642},"native":{"0":0.0694,"1":0.6188,"2":0.0612,"3":0.0599}},
+"count and sum: 1000 numbers, 50% pass":{"unit":"ns","base":{"0":0.2451,"1":2.087,"2":0.2294,"3":0.0642},"native":{"0":0.0693,"1":2.112,"2":0.0611,"3":0.0572}},
+"count and sum: 1000 numbers, 90% pass":{"unit":"ns","base":{"0":0.2449,"1":0.7223,"2":0.2294,"3":0.0642},"native":{"0":0.0693,"1":0.7119,"2":0.061,"3":0.0572}},
+"count and sum: 60000 numbers, 50% pass":{"unit":"ns","base":{"0":0.2368,"1":1.944,"2":0.2239,"3":0.0599},"native":{"0":0.064,"1":1.95,"2":0.0582,"3":0.0538}},
+"steps: 30 at a time, each group waits for the last":{"unit":"ns","base":{"4":2.072,"5":1.739,"6":1.725,"7":1.156},"native":{"4":1.957,"5":1.633,"6":1.526,"7":1.06}}
+}}

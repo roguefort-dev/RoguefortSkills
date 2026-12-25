@@ -20,6 +20,7 @@ Problem: Draw spans of pixels when half a dozen mode flags decide what is done f
 
 ## Notes
 
+- See the path `units-called-for-small-blocks` if many small units with a mode each are called one after the other.
 - The loops were built ahead by the compiler for all 64 combinations, as in `dolphin-250`. With more flags, make them at run time when a combination first appears, as in `pcsx2-001`; the time for that is not in the timings.
 - E is right only if the flags of a stored span do not change after its pointer was chosen.
 - In a build with wide vectors, B is faster than D only while the texture index does not wrap around inside the span. If it wraps, B takes much longer than D, also in short spans.

@@ -403,6 +403,7 @@ S within rounding
 X solve-inside-a-chain-of-products | if a chain of products contains the inverse of a matrix
 N The result must not overlap one of the two factors.
 N The gain is large only for small matrices; from about 200 rows on the product itself takes nearly all the time.
+X updates-that-only-one-column-needs | if each update is made from the current state of one column
 == solve-inside-a-chain-of-products
 M difference-of-a-matrix-and-a-product
 P Compute s * inverse(r) * w, where s and r are small square matrices, r is a triangle and w may be wide.

@@ -464,6 +464,7 @@ A moves | if the address of an object must not change
 N All versions have the same memory. E can use only half of it at a time: it has to clean more often, and it is full as soon as the living need more than this half.
 N B and C leave a piece behind if the next object does not fit, until the next cleaning.
 N A, B and C can be out of room although enough is free, if it is free in small pieces. D and E can not.
+X unreachable-objects-of-a-compiler | if the objects belong to one compilation and may all go at its end
 == helpers-that-lock-what-the-caller-holds
 P Run an operation that locks a list and calls helpers which lock the same list again.
 S within what other threads see in between: A gives the lock back around each helper, the others hold it for the whole operation

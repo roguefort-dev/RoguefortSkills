@@ -27,4 +27,5 @@ Problem: Find the largest number of a list and the place of its first occurrence
 ## Notes
 
 - See the path `largest-size-without-its-place` if the place is not needed.
+- See the path `largest-number-of-a-list` if only the value is wanted, or it must be moved to the end.
 - Keep NaN out: the versions then give different places, and the search at the end (G, H, I) can run past the list.

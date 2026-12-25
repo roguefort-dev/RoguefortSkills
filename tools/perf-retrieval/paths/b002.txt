@@ -666,6 +666,7 @@ U ^pairs, | pairs have a page of their own
 X larger-of-two-with-missing-values | if two lists are compared pair by pair
 N For a list of nothing but NaN the library (B) gives NaN, the others minus infinity.
 X smallest-number-beside-a-mark | if the numbers are whole and the mark is the smallest number
+X largest-number-of-a-list | if the list has no missing values
 == largest-size-against-a-limit
 P Tell whether any number of a list, taken modulo m, is as far from zero as a limit or farther.
 S same

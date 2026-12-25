@@ -31,6 +31,7 @@ X column-in-16-bit-units | if a place in the line is wanted as a number of 16-bi
 X place-of-the-nth-character | if a position in the text is wanted, not a width
 N Plain means the bytes 32 to 126. Control characters have another width and must go to the table.
 N All versions add up the widths of single characters. A picture joined from several characters takes less room than this sum.
+X validate-mostly-plain-text | if the text is only tested for valid UTF-8
 == distances-to-listed-rows
 P Compute the squared distances of one vector to the rows of a table whose numbers are in a list.
 S within rounding

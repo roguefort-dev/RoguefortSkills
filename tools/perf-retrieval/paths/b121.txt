@@ -125,6 +125,7 @@ N D takes as many rounds as the step has periods, and never ends for an infinite
 N In F the step is rounded, so the phase drifts slowly; round the step once and keep it, or use 64 bits, if it runs for hours.
 A short-steps | if a step can be very many periods long
 X remainders-of-four-floats | if the values are not steps of a phase and can be many periods away
+X value-brought-back-into-a-range | if values of any kind are brought back into a range with a lower and an upper limit
 == phases-joined-into-a-continuous-line
 P Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before.
 S within rounding; F keeps only 32 bits for a turn
@@ -302,7 +303,8 @@ N C writes whole groups of 8 pixels, so the row needs room up to the next multip
 N Edge values must fit into 32 bits for the largest box.
 N A test that sends boxes up to 4 pixels to A did not pay: A was slower than D there as well, and above that it is the same code.
 N With AVX-512 the compiler turns the loop of B into vectors, and from 64 pixels on it is as fast as C.
-
+X triangles-smaller-than-a-pixel | if many triangles cover no pixel or cannot be seen
+X triangles-with-a-depth-test | if each pixel also has a depth and its colour takes work
 == pixels-of-a-square-inside-all-planes
 P Find which of the 16 pixels of a 4 x 4 square lie inside all edges, as a mask of 16 bits.
 S same

@@ -48,4 +48,4 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - svtav1-125 | Compute only the outputs that are kept | If only the low part of a transform is used, leave out all operations that lead to the other outputs, in both directions. [path: corner-of-a-transform, corner-of-a-transform-without-energy]
 - svtav1-126 | Measure dropped data before reordering it | If part of the data is only summed and then discarded, do the sum before a costly reordering. [path: corner-of-a-transform]
 - svtav1-128 | Derive neighbouring results in one pass | If the results for left and right neighbours use the same intermediate values one step apart, compute the values once and use each of them twice. [path: half-sample-errors-around-a-block]
-- x264-099 | Compare simple predictions in the transform domain where they are sparse | A linear transform of a difference equals the difference of the transforms.
+- x264-099 | Compare simple predictions in the transform domain where they are sparse | A linear transform of a difference equals the difference of the transforms. [path: one-block-against-simple-guesses]

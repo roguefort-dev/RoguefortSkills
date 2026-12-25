@@ -19,6 +19,7 @@ Problem: Make many small nodes of 16 to 64 bytes that are all given up together.
 ## Notes
 
 - See the path `small-objects-from-threads` if several threads take the objects.
+- See the path `unreachable-objects-of-a-compiler` if unreachable objects are to be removed before the end.
 - The five ways to cut a block lie within a tenth of each other. A change from one to another is hardly worth the work.
 - Blocks of 64 KB were kept for the next round. A node must be smaller than a block; larger ones need a way of their own.
 - Things that must be closed or freed by code of their own do not belong into such a block.

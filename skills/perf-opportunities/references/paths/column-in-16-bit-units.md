@@ -28,5 +28,6 @@ Problem: Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-
 
 - See the path `place-of-the-nth-character` if the other way is wanted: from a count of characters to the byte.
 - See the path `clusters-of-a-text` if the characters that a user sees are counted.
+- See the path `validate-mostly-plain-text` if the text is only tested for valid UTF-8.
 - The table of A takes four bytes for every byte of the text; B and D take next to nothing for plain text, but in lines with other characters the tables of B and C are as large.
 - The place must be the start of a character.

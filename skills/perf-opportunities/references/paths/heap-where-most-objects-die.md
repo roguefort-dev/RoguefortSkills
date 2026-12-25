@@ -20,6 +20,7 @@ Problem: Hand out memory for objects of different sizes and take back what is no
 
 ## Notes
 
+- See the path `unreachable-objects-of-a-compiler` if the objects belong to one compilation and may all go at its end.
 - All versions have the same memory. E can use only half of it at a time: it has to clean more often, and it is full as soon as the living need more than this half.
 - B and C leave a piece behind if the next object does not fit, until the next cleaning.
 - A, B and C can be out of room although enough is free, if it is free in small pieces. D and E can not.

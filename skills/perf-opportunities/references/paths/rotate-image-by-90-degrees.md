@@ -27,6 +27,7 @@ Problem: Turn an image by 90 degrees.
 ## Notes
 
 - See the path `bytes-of-numbers-in-streams` if the bytes of each number go to separate streams.
+- See the path `transpose-in-place` if a square matrix is turned over its diagonal in its own memory.
 - With sides of 4,096 pixels the lines of a column lie a power of two apart and push each other out of the cache; the buffer of E avoids that.
 - G and H work on pixels of 4 bytes. The rest of the width and height that does not fill 4 pixels is copied one by one.
 - For pixels of 1 byte at 1,920 x 1,080, compiled for plain x86-64, C and F are nearly equal.

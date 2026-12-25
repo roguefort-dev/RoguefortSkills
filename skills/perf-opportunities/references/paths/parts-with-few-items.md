@@ -18,6 +18,7 @@ Problem: Search in many parts that hold a few items each, with a tree over all p
 ## Notes
 
 - See the path `ready-trees-joined-into-one` if the trees of the parts are ready and large.
+- See the path `tree-with-a-few-changed-parts` if the parts are larger and some of them change.
 - A changed item of a small part changes the upper tree, and the search must know both kinds of entries.
 - A part without items gets no entry in the upper tree.
 - Not exactly the same result: within the order of the hits.

@@ -600,6 +600,7 @@ S same
 N To read a counter made of cells, all its cells are added up.
 X metric-kept-under-a-name | if one thread raises the metric and the search for its name takes the time
 X one-counter-for-many-threads | if there are at most some hundred counters, or counts may be approximate
+X uses-noted-by-many-readers | if hits of a cache are noted and some may be lost
 == counts-lowered-through-a-structure
 P The last use of an object ends: lower the counts of its children and free all that reach zero.
 S same

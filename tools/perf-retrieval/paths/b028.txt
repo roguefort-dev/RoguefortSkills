@@ -639,7 +639,7 @@ S same
 > rate: all functions are reached | ^100% reached, \d+ steps
 N The list of roots must be complete: entry points, exported functions, and everything whose address is taken or whose name is put together at run time.
 N B keeps two unneeded functions that call each other, and everything they name.
-
+X unused-items-in-chains | for ways to find the unused parts when one that goes leaves others unused
 == steps-that-cancel-out
 P Plan a conversion between two colour spaces: the list of steps without those that cancel each other.
 S same

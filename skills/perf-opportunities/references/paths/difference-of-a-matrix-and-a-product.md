@@ -18,6 +18,7 @@ Problem: Compute a matrix minus the product of two others.
 ## Notes
 
 - See the path `solve-inside-a-chain-of-products` if a chain of products contains the inverse of a matrix.
+- See the path `updates-that-only-one-column-needs` if each update is made from the current state of one column.
 - The result must not overlap one of the two factors.
 - The gain is large only for small matrices; from about 200 rows on the product itself takes nearly all the time.
 - Not exactly the same result: within rounding.

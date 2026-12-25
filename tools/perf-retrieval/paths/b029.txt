@@ -240,13 +240,15 @@ A stream | if the format of the stream is given
 8 {stream memory} `highway-107` `zstd-067` `zstd-081` four states that take turns, and a finished entry for each slot
 11 `libjxl-020` `libjxl-037` `zstd-081` as D, but a region whose class has one single symbol is filled at once
 12 {memory} `libjxl-020` `zstd-067` `zstd-081` as F, but a region whose class has one single symbol is filled at once
-> size: 1 class | ^1 class, .*: ns per symbol$
-> size: 64 classes or more, or one class for each region of 256 symbols; hits: no class with a single symbol | (^(64|2048) classes, .*|none with a single symbol): ns per symbol$
+> size: 1 class; shape: few symbols, or all symbols about equally frequent | ^1 class, (skewed|even): ns per symbol$
+> size: 64 classes or more, or one class for each region of 256 symbols; shape: few symbols, or all symbols about equally frequent; hits: no class with a single symbol | (^(64|2048) classes, (skewed|even)|none with a single symbol): ns per symbol$
 > shape: one class for each region of 256 symbols; hits: 2 of 3 regions have a class with a single symbol | 2 of 3 with a single symbol: ns per symbol$
 U : bytes of the stream$ | the stream with four states is only some bytes longer
-N In the tables timed here most rows nearly always give the same candidate, so the branch in A is easy to guess. Tables where both candidates are about equally likely were not timed; there the mask in C may gain more.
+N With few symbols, or with all about equally frequent, most picks go the same way, and the branch in A costs no more than the mask. With many rare symbols both candidates come about equally often, and the mask gains.
 N H and I need an encoder that writes the four states in turn.
 N J and K must also do what the skipped reads would have done, here nothing: a single symbol takes no bits.
+> size: 1 class; shape: some frequent symbols and many rare ones | ^1 class, many rare symbols: ns per symbol$
+> size: about 64 classes; shape: some frequent symbols and many rare ones | ^64 classes, many rare symbols: ns per symbol$
 
 == symbols-through-an-arithmetic-coder
 P Encode symbols of alphabets with 3 to 16 symbols with an adaptive arithmetic coder.
@@ -464,7 +466,7 @@ N The lead of C over B is small, and in one of four runs there was hardly any. B
 N A buffer belongs to the read until it has finished. Blocks that lie in the cache of the system were not timed.
 X cached-file-read-by-a-map | if the pages of the file are mostly in memory
 X how-many-reads-at-a-time | if the question is how many reads may run at once
-
+X uncached-read-pattern | if pages are read in the order of their keys and could lie side by side
 == table-cleared-for-every-input
 P A compressor (Snappy) uses a hash table of 32 KB with the last place of each word of four bytes; every input stands alone.
 S within the size of the output; each output decodes to the same bytes
@@ -675,6 +677,7 @@ N In each millisecond 200 items got a new time, and this work is part of the tim
 N The wheels must be turned for every millisecond; if some were missed, go through them one by one.
 X connection-timeouts | if the order of the timeouts or being late is the question
 X earliest-timer-of-a-list | if a loop wants to know when the next timer fires
+X timeouts-by-coarse-ticks | if a coarse tick is enough and the timeouts fit into one byte
 == take-from-front-of-buffer
 P Bytes wait in a buffer to be written; each write takes some from the front, and new ones may come in behind.
 S same

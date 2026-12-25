@@ -1,0 +1,706 @@
+== tiles-or-direct-drawing
+P Choose for every pass of a frame between a mode with a fixed cost and cheap pixels (tiles) and one without the fixed cost and with dear pixels (direct), before the number of pixels is known.
+S same
+0 tiles if the pass has more than a fixed number of draw calls
+1 `mesa-142` the device counts the pixels of each pass; the mean of the last four frames decides for the same pass
+2 `mesa-142` the same, but only the count of the last frame decides
+3 `mesa-142` `nginx-012` one moving average of the counts for each pass; a new count goes in with a weight of 0.05
+4 `mesa-142` `nginx-012` the same with a weight of 0.3
+5 tiles always
+6 direct always
+> use: a pass covers about as many pixels as in the frame before, or the number changes slowly | ^(steady|wanders slowly): cost of a pass$ | @units
+> use: mostly steady, but the whole scene changes at once now and then (measured with a cut every 50 frames) | ^a cut every 50 frames: cost of a pass$ | @units
+> use: every frame shows something new, so that the last count says nothing | ^new in every frame: cost of a pass$ | @units
+U : passes with the dearer mode$ | how often a choice was wrong does not say how much it cost
+N Nothing was timed: this is a counted model. Assumed: 100,000 units for the tiles of a pass, 0.1 unit for a pixel in tiles and 1 unit for a pixel drawn directly. Put in the costs of your device.
+N The count must not depend on the mode that was chosen, or the choice flips back and forth.
+N Which fixed mode is best without a useful history depends on how large the passes are. Here most passes were large enough for tiles.
+N A pass that is new, or whose target was made anew, has no history: begin with the fixed rule.
+
+== time-cut-to-a-unit
+P Round a column of UTC time stamps in whole seconds down to the minute, the hour or the day.
+S same
+A far | if a time stamp can be 2^51 or more away from 0
+0 every time stamp is split into year, month, day, hour and minute, and these are joined again
+1 `duckdb-022` the remainder of a division by the unit is taken off; the unit is a variable in the loop
+2 `duckdb-022` `duckdb-109` the same, but each unit has a loop of its own, in which it is a constant
+3 `questdb-042` `duckdb-022` the start of the last unit is kept; only a time outside of it is divided
+4 `duckdb-094` `duckdb-022` the last time stamp and its result are kept; only another time stamp is divided
+5 {avx2 far} four time stamps at a time are multiplied as doubles by the reciprocal of the unit and rounded down; a quotient that is off by one is corrected
+> order: rising by a second or two from row to row, or the same second many times | ^(a log|same second)
+> order: any | ^any time
+N All of this needs units of fixed length, counted from the start of 1970 in UTC. For months, years or local time with a change of clocks keep both ends of the last unit and compute them by the calendar.
+N Times before 1970 were measured too: the remainder of a negative number must be corrected, or the time is rounded up.
+N D and E divide in nearly every row if the times come in any order.
+N Counted in microseconds since 1970 a time reaches 2^51 in the year 2041; in nanoseconds it did so within the first month.
+X totals-per-time-bucket | if a value is added up for each minute, hour or day
+== time-shares-of-short-sections
+P Find out which share of its time a thread spends in each of several short sections of its code.
+S within the error of the shares, which was counted for each version
+A coarse | if the shares must be right to better than some percent
+0 the clock is read at the start and at the end of every section
+1 the clock is read once between two sections; this reading ends the one and starts the other
+2 `jemalloc-152` the clock is read only for every 16th section
+3 {threads coarse} `luajit-125` a second thread wakes every half to one millisecond and raises a flag; the worker looks at it at the end of each section and counts the section if it is raised
+4 {threads coarse} `cycles-097` the worker stores the number of the section in a word when it begins and puts the old number back when it ends; a second thread wakes every half to one millisecond and counts what it reads there
+> size: sections of about 250 ns; use: the time of the measuring counts | ^sections of about 250 ns: ns for each$
+> size: sections of about 25 ns | ^sections of about 25 ns: error of the shares$ | @% (sum of differences)
+> size: sections of about 250 ns or longer; use: the error of the shares counts | ^sections of about (250 ns|5 us): error of the shares$ | @% (sum of differences)
+U ^sections of about 25 ns: ns for each$ | the shares of A, B and C were wrong by a fifth or more there, so their time is no argument; D and E took no longer than the program without any measuring
+U thousandths | the number of samples behind the shares of D, not an error
+U no profile | the program without any measuring, only to compare with
+N D and E give shares only, not the time of a single section. In 1.5 seconds their shares were off by 2 to 10 in 100 with every length of section; sections of 5 us timed by A, B or C by less than 1 in 100, and sections of 250 ns by up to 4 in 100.
+N The clock of Windows steps in 100 ns. With sections of 25 ns the shares of A, B and C were off by 21 to 26 in 100, so none of them does the job there.
+N Move the time between two samples a little at random. A fixed step can fall in line with a loop of the program. The same holds for every 16th section in C: choose a step that matches no pattern in the work.
+N Nested sections work with E, because the old number is put back. The others were measured with sections side by side.
+X time-spent-in-short-work | if only the time of one kind of work is wanted
+U ^sections of about 5 us: ns for each$ | one or two readings of the clock are lost in 5 us: the runs differed by more than the versions
+
+== time-spent-in-short-work
+P Find out how much time all pieces of one kind of work take together.
+S within the accuracy of the clock
+A gaps | if work of another kind lies between the pieces and must not be counted
+A counter | if the processor has no counter of cycles that runs at a constant rate
+A sample | if pieces are few, or the time of each single piece is needed
+A mixed | if the thread does other work too
+0 the clock of the system is read before and after each piece
+3 {counter} `postgresql-215` the cycle counter of the processor is read before and after each piece
+4 {gaps} one reading of the clock ends a piece and starts the next one
+5 {sample} only one piece in 64 is timed, and the sum is multiplied by 64
+6 {mixed} `pcsx2-243` the system is asked once at the start and once at the end for the time that this thread ran
+> size: pieces of about 5 ns | ^pieces of ~5 ns
+> size: pieces of about 60 ns | ^pieces of ~60 ns
+> size: pieces of about 1 us or longer | ^pieces of ~1000 ns
+N If only the number of pieces is wanted, count them and read no clock (`postgresql-215`): that took no measurable time.
+N The cycle counter gives cycles, not nanoseconds: compare it with the clock once at the start of the program. Around very short pieces the processor can move instructions past the reading.
+N One reading of the clock took about 20 ns here (Windows). On another system measure it first.
+X time-shares-of-short-sections | if several kinds of short work follow each other and only their shares are wanted
+X waits-for-a-lock-measured | if the work is taking a lock
+
+== waits-for-a-lock-measured
+M time-spent-in-short-work
+P Find out how much the threads wait for a lock.
+S within what is told: the time of every use, the time of the waits, or their number
+A number | if the length of the waits is needed
+7 the clock is read before and after every use of the lock
+8 {number} `varnish-119` the lock is tried first; only if it is taken, a counter goes up and the thread waits
+9 `varnish-119` the lock is tried first; only if it is taken, the clock is read before and after the wait
+> threads: any | ^a short lock
+N Measured with one thread and with four threads that take the lock as often as they can, with about 4 ns of work inside. Of two runs with four threads one differed from the other by up to 1.5 times.
+N The try and the lock are two steps: a thread that finds the lock taken goes to the end of the queue as before.
+N Keep the counters on cache lines of their own, away from the lock.
+X time-spent-in-short-work | if you want the time of the work itself
+
+== timeouts-by-coarse-ticks
+P Keep one timeout for each connection, set it again whenever the connection is active, and find in each coarse tick of a timer those that have expired.
+S within the order of the connections that expire in the same tick
+A mixed | if the connections have timeouts of different length
+0 each connection holds the ticks that are left; in each tick 1 is taken from all of them
+1 `mgba-078` each connection holds the tick of its end as one byte, counted round and round; in each tick all of them are compared with the present tick
+2 the ticks that are left stand side by side in an array of bytes, apart from the connections
+3 `mgba-078` the ticks of the end stand side by side in an array of bytes, apart from the connections
+4 `mgba-078` each connection holds the tick of its end as a number that never starts again at 0
+5 `aeron-009` a ring of lists, one for each tick; setting a timeout moves the connection to another list, and a tick empties one list
+6 {mixed} `h2o-006` one list in the order of activity; an active connection moves to the end, and a tick looks only at the front
+> size: about 100 connections; use: all timeouts are equally long | ^100 connections.*equal times
+> size: about 100 connections; use: timeouts of different length | ^100 connections.*mixed times
+> size: about 10,000 connections; hits: about 1 in 1,000 is active in a tick | ^10000 connections, 10 active
+> size: about 300,000 connections; hits: about 1 in 100 is active in a tick | ^300000 connections
+N The timeouts were 120 ticks, or 1 to 200 mixed. A byte holds up to 240 ticks here; for longer timeouts take wider numbers or a coarser tick.
+X connection-timeouts | if a tree or a heap is in question, or a deadline may be moved less often than the connection is active
+X take-expired-fields | if every item must be taken in exactly its millisecond
+N In C and D the timeout stands apart from the connection. Setting it touches one more cache line for each active connection.
+N In F and G an active connection writes to its neighbours in the list, wherever they lie. The more connections are active in a tick, the less they gain.
+> size: about 10,000 connections; hits: about 1 in 10 is active in a tick; use: all timeouts are equally long | ^10000 connections, 1000 active a tick, equal
+> size: about 10,000 connections; hits: about 1 in 10 is active in a tick; use: timeouts of different length | ^10000 connections, 1000 active a tick, mixed
+N Measured with the thread on one core, and with 10,000 connections in four places of the memory, of which the best counts. Without both, versions changed places from run to run where 1 in 10 connections was active.
+
+== times-of-a-periodic-job
+P Store the times of the runs of a job that repeats at a fixed interval but comes a little early or late.
+S same
+A coarse | if a time may not be off by half an interval
+0 the real times: the differences between the steps, in groups of seven bits; one number if all steps are equal
+1 {approximate} `victoriametrics-108` the planned time is stored in place of the real one as long as both differ by less than a tenth of the interval
+2 `duckdb-070` the real times: for every 32 steps the least one, and the rest in as few bits as the largest needs
+3 {approximate} each time is rounded to a tenth of a second first
+4 {approximate coarse} each time is rounded to a whole interval first
+> use: small storage; shape: every run is exactly on time | ^no jitter, size$ | @bytes per time
+> use: small storage; shape: runs stray by up to 1 in 75 of the interval | ^jitter (1|5|200) ms, size$ | @bytes per time
+> use: small storage; shape: runs stray by up to a tenth of the interval or more | ^jitter (1200|3000) ms, size$ | @bytes per time
+> use: small storage; shape: the clock of the job drifts against the interval | clock drifts, size$ | @bytes per time
+> use: writing time counts; shape: every run is exactly on time or strays by some milliseconds, also with a clock that drifts | ^(no jitter|jitter 1 ms|jitter 5 ms|jitter 5 ms, clock drifts), write$
+> use: reading time counts; shape: every run is exactly on time | ^no jitter, read$
+> use: reading time counts; shape: runs stray by up to 1 in 75 of the interval | ^jitter (1|5|200) ms, read$
+> use: reading time counts; shape: runs stray by up to a tenth of the interval or more, or the clock drifts | (^jitter (1200|3000) ms|clock drifts), read$
+U , largest error$ | the error of the versions that round, not a cost
+N The interval was 15 seconds, and a block held 8,192 times. The largest error of B was 2 to 9 ms with small jitter, 0.4 seconds with 200 ms and 1.5 seconds with more jitter or a clock that drifts; D was off by up to 50 ms, E by up to 7.5 seconds.
+N B, D and E lose the real times for good. Do not use them where the exact moment matters, as for bills or for the search for an error.
+N If many runs stray by more than the limit of B, or the clock drifts, B saves little or nothing against C.
+> use: writing time counts; shape: runs stray by about 1 in 75 of the interval | ^jitter 200 ms, write$
+> use: writing time counts; shape: runs stray by up to a tenth of the interval or more | ^jitter (1200|3000) ms, write$
+
+== tiny-new-parts-in-a-view
+P Every second all threads hand over the rows they have collected, and a new view must show them to the queries.
+S same
+A apart | if the threads cannot write into one common buffer
+0 `rocksdb-026` the small part of each thread is shown as it is; a merge in the background joins ten parts of a size later
+1 `lucene-131` the new small parts are merged first and then shown; after 100 ms the view opens without waiting for the end
+2 `lucene-131` the same with a limit of 5 ms
+3 {apart} `tigerbeetle-125` all threads write into one buffer, which becomes one part
+> threads: one | ^1 threads.*parts in a query$ | @parts
+> threads: 8 or 32; size: about 20 rows from each thread | ^(8|32) threads, about 20 rows each, parts in a query$ | @parts
+> threads: 8 or 32; size: about 2,000 rows from each thread | ^(8|32) threads, about 2000 rows each, parts in a query$ | @parts
+> threads: 8 or 32; use: the rows that are written count, not the parts | ^(8|32) threads.*rows written$ | @per new row
+U ^1 threads.*rows written$ | all versions do the same with one thread
+U , wait for the view$ | a delay to weigh against the number of parts, see the notes
+N Nothing was timed: this is a counted model. Assumed: 1 us to merge a row, one new view in each second, ten parts of a size are joined in the background.
+N The view opens later with B: by less than 1 ms for 20 rows from each thread, by 16 ms for 2,000 rows from each of 8 threads and by 64 ms with 32 threads. With 2,000 rows C gave up every time and gained nothing.
+N The cost of the common buffer of D when many threads write at once is not in the count.
+N Deletions that arrive while B merges must be applied to the merged part too.
+
+== tokens-and-comments-in-order
+P Join two lists that are already sorted by position, such as the tokens and the comments of a file, into one sorted list.
+S within the order of a token and a comment at the same position
+A keep | if the longer list must stay as it is, or has no spare room for the other one behind it
+0 the lists are joined end to end and sorted with a stable sort
+1 the same with an unstable sort
+2 `kafka-011` for each entry of the shorter list the entries of the longer one before it are copied one by one
+3 `kafka-011` the same, but the end of each run is searched with steps that double, and the run is copied as a block
+4 `kafka-011` two positions; one comparison for each entry says which list gives the next one
+5 `kafka-011` the same, but the result of the comparison picks the entry and moves the positions without a branch
+6 `lmdb-004` the longer list is copied to the new place, then both are merged there from the back
+7 {keep} `lmdb-004` the shorter list is merged into the longer one from the back, in its own memory
+> rate: one entry in 100 to 200 comes from the shorter list; size: up to about 10,000 entries | ^(100|10000) tokens, 1 comment for 200$
+> rate: one entry in 200 comes from the shorter list; size: about a million entries | ^1000000 tokens, 1 comment for 200$
+> rate: one entry in six comes from the shorter list, or it is empty, or it lies wholly before the longer one | , (no comments|1 comment for 5|all comments first)$
+> rate: both lists are equally long and mixed at random | , as many comments$
+> use: the longer list has room behind it and is not needed afterwards | token list has room and is not kept$
+N In the last case only A, C and H were measured. C makes a new list there.
+N No two entries had the same position here. If that can happen, A, G and H put the entry of the longer list first, C to F the one of the shorter list, and B either of them. Turn the comparison round if you need the other order.
+N The stable sort of the Rust library finds sorted runs and merges them. Another sort can take much longer on such a list.
+
+== tokens-with-a-rare-value
+P Store the tokens of a file; a few of them need a value of their own, such as the decoded text of a name with escapes.
+S same
+0 every token has a field for the value and full-width positions: 48 bytes
+1 `haproxy-050` the fields are ordered by size and the positions have 32 bits: 32 bytes
+2 `ppsspp-059` `haproxy-050` the value lies in an allocation of its own, and the token has a pointer that is mostly empty: 24 bytes
+3 `filament-106` a flag in the token says that its value stands in a hash map, with the position as the key: 12 bytes
+4 `filament-106` a negative length says that the place in a side list stands there: 12 bytes
+> use: memory counts | with a value$ | @bytes per token
+> use: making the list; rate: up to 1 token in 20 has a value; size: a few thousand tokens | ^5000 tokens, (0.1|5)% with a value, making$
+> use: making the list; rate: half of the tokens have a value | , 50% with a value, making$
+> use: reading; size: a few thousand tokens, any number in their order, or several million at random | (^5000 tokens.*reading|reading in order$|^4000000 tokens.*reading at random$)
+U ^500000 tokens.*reading at random$ | two of four runs took two to three times as long as the other two, and the versions changed places
+N 32-bit positions hold files of up to 4 GB, and the signed length of E tokens of up to 2 GB.
+N In E a token with a value no longer holds its end: it stands in the side list.
+N D looks into the hash map for each value. In half a million tokens of which half have a value it took about three times as long as the others to read in order.
+> use: making the list; rate: up to 1 token in 20 has a value; size: some hundred thousand tokens | ^500000 tokens, (0.1|5)% with a value, making$
+N The memory of C counts 32 bytes for each allocation of a value. That number is assumed, not measured.
+
+== tone-curve-on-small-integers
+P Apply a curve that is slow to compute, with powers and cases, to every pixel of a picture with 8, 12 or 16 bits.
+S same
+A reuse | if the curve is new for each picture
+0 the curve is computed for each pixel
+1 {reuse} `dav1d-019` `ffmpeg-070` a table with the result for each possible value is made once and kept
+2 `dav1d-019` `ffmpeg-070` the same table is made anew for each picture
+3 {approximate} `libvips-033` a table of 257 points, and a straight line between two of them
+4 {reuse} `dav1d-019` the table is made at the first use; each pixel asks whether it is ready
+5 {reuse} `dav1d-019` `duckdb-096` the table is made at the first use; the question is asked once before the loop
+> size: a picture with four times as many pixels as the pixel type has values, or more | ^(8 bits, 16384|12 bits, 16384|8 bits, 100|12 bits, 100|16 bits, 100)
+> size: a picture with fewer pixels than the pixel type has values, or as many | ^(8 bits, 256|12 bits, 256|16 bits, 256|16 bits, 16384)
+N B and F run the same loop. A and D read no table of full size: D was off by up to 2 steps with 8 and 12 bits, and by up to 28 of 65,536 with 16 bits.
+N E and F were measured with 16 bits only.
+N If only some values can occur, as with 12 bits in a 16-bit pixel, make the table only that long.
+N Limit the value before the look-up if a pixel can lie outside of the table, as with 12 bits kept in 16.
+N Lanes for the curve itself were not measured. A curve without powers can be faster that way than any table.
+N D is wrong wherever the curve jumps between two of its points. Take a full table for a curve with steps.
+
+== tone-of-many-equal-harmonics
+P Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample.
+S within 1 in 10,000 of the peak, unless a version is marked
+A rough | if errors near the peak are not allowed: they grow with the number of harmonics, to 2.6 in 100 of the peak with 400
+0 a library cosine for each harmonic of each sample
+1 `kfr-027` one library cosine for each sample; the next harmonic follows from the last two by a multiplication and a subtraction
+2 `kfr-027` the same for eight samples at a time in lanes
+3 {rough} `supercollider-002` the sum as the quotient of two sines from the library; near the zero of the lower one the peak value n is put in
+4 `supercollider-002` the same quotient, but near the zero a short series is used in place of the peak value
+5 {rough} `supercollider-002` `pffft-005` the quotient with both sines from one table, read by a phase that wraps by itself
+6 {rough} `supercollider-002` `pffft-005` the same, but the reciprocal of the lower sine comes from a table too, with a mark near its zeros
+> size: a handful of harmonics | ^4 harmonics$
+> size: 50 harmonics or more | ^(50|400) harmonics$
+U ^largest error | the errors, not a cost; see the condition and the notes
+N The largest errors of D, F and G were within 1 in 1,000 of the peak with up to 50 harmonics, and 2.6 in 100 with 400.
+N When the number of harmonics changes, fade from the old sum to the new one, or a click is heard.
+N The highest harmonic must stay below half of the sample rate.
+N Count the harmonics with a floating-point number. A whole number that was turned into one in every step made A take twice as long in the build with AVX-512.
+X sum-of-many-sine-components | if each wave has its own frequency and strength
+== totals-per-time-bucket
+P Add up a value for each time bucket, such as a minute or a month, over rows with a time stamp.
+S same
+A rising | if the times do not rise from row to row
+0 the bucket is computed for each row and looked up in a hash table
+1 `duckdb-094` the bucket is computed for each row, but looked up only if it is not the one of the row before
+2 `questdb-042` start and end of the last bucket are kept: a time between them needs no computation, only the look-up
+3 `questdb-042` `duckdb-094` the same, and the place in the table is kept with them, so that the look-up is left out too
+4 {rising} `questdb-010` `duckdb-046` no table: one running sum; the bucket of each row is computed and compared with the present one
+5 {rising} `questdb-010` `questdb-042` no table: one running sum; each time is compared with the end of the present bucket
+> order: rising | , ascending \[?|, ascending$
+> order: nearly rising, about one row in 20 comes a little too late | nearly ascending$
+> order: any (measured with random times) | , random$
+N With rows in any order all versions of a table come close to each other. A month costs more to compute than a minute, and that is most of the time then.
+N E and F are wrong as soon as one row comes late. E writes its bucket out twice, and the two parts can be added afterwards. F adds the late row to the bucket it is in, and nothing shows the mistake. Test the order first.
+N The width of the bucket was a variable. A constant width makes the division cheaper, but not the calendar.
+X time-cut-to-a-unit | if only the rounded time is needed and nothing is added up
+
+== trace-of-an-error-in-layers
+P Give the caller of many nested functions an error with the call stack of the place where it began.
+S within the number of frames in the trace; the value of the error is the same
+A frames | if your functions cannot all keep a record in a chain
+A plain | if the trace is needed
+0 every layer that passes the error on writes the whole call stack into it
+1 `wasmtime-095` a layer writes the call stack only if the error holds none yet
+2 {frames} `wasmtime-096` `wasmtime-095` every function links a small record to the one of its caller; when the error is made, the chain of records is copied once
+3 {plain} `netty-084` a ready error without any trace is returned
+> hits: one call in 100 fails, or more | (1 call in 100 fails|every call fails)
+U no call fails | A and B run the same code as long as nothing fails, and all versions lay within 1.5 times of each other there
+N C makes its records in every call, also without an error. With 3 layers that cost up to an eighth of the time of B, with 30 layers nothing that could be measured.
+N Measured on Windows with the function of the system that walks the stack. Another way to walk it can be faster or much slower.
+N An error that is kept and used again would show an old trace: only the errors of D may be shared.
+
+== tracing-that-is-off
+P Leave trace points in code that runs often, although tracing is switched off nearly all the time.
+S within what is recorded: the text itself, or a number for the place and two values
+A build | if tracing must be switched on without a new build
+A text | if a trace point must write its text at once
+0 each trace point makes its text and hands it to the tracer, which throws it away when tracing is off
+1 `duckdb-154` `haproxy-175` one flag is tested first; the text is made only when it is set
+2 {text} one flag behind a lock for readers is tested; if it is set, the numbers go into a ring in memory
+3 {text} `seastar-155` one flag is tested with a plain load; if it is set, a function that is not made inline writes the numbers into the ring
+4 {text} `haproxy-174` `seastar-155` the same, but each trace point has a bit of its own in a common word
+5 {text} `abseil-029` `seastar-155` the same, but each trace point has a level of its own, which is filled in at its first visit
+6 {text} each trace point calls a function through a pointer; when tracing is off the function is empty
+7 {build} `tigerbeetle-160` the trace points are left out when the program is built
+> hits: tracing is off nearly all the time | , tracing off, ns per request$
+U , tracing on, ns per request$ | the price of tracing while it is on; see the notes
+N D, E and F took the same time when tracing was off. Choose by what you want to switch: all points at once, some of 64 points, or a level for each point.
+N While tracing was on, a request with the versions that write numbers took about a hundredth of the time of A and B, which make a text.
+N One thread was measured. With many threads a lock for readers makes them share a cache line at every trace point.
+N The numbers in the ring become text when somebody reads them. Keep the text of each place in the program.
+X trace-hook-in-translated-code | for code that a translator makes at run time
+== transform-split-into-steps
+P Choose how a transform of 2^n items is cut into steps of 1 to 6 levels, by timing on the machine where it will run.
+S within how close the chosen plan comes to the fastest one
+A slow | if a plan that takes a quarter to a third longer than the best is not good enough
+0 `fftw-001` every possible plan is timed as a whole
+1 `fftw-001` `meshopt-031` every possible plan is timed, but on a few rows only
+2 `fftw-009` each step is timed alone; for each number of levels that are left the best rest is kept
+3 `fftw-009` `meshopt-031` the same, timed on a few rows only
+4 `fftw-009` the cheapest beginning so far is made one step longer; every beginning is timed as a whole
+5 `fftw-009` `fftw-001` the same, but it goes on until eight complete plans are found, and these are timed once more
+6 `fftw-009` `fftw-001` `meshopt-031` the same, timed on a few rows only
+7 {slow} nothing is timed: steps of 3 levels
+> use: the time for choosing counts, as for a plan that runs a few times | : time for measuring$ | @runs of the best plan
+> use: the plan runs very often, so its own speed counts | measurements off by a few percent: chosen plan slower than the best$ | @percent
+U : measurements$ | the number of timings says less than the time they take
+U , exact measurements: chosen plan | nobody has a clock without error
+N Nothing was timed: this is a counted model. Assumed: the time of a step depends on its size, on the levels done before it (0.8 to 1.3 times) and on the step before it (up to 20% more); a timing is off by up to 3%, or up to 6% on a few rows.
+N The few rows were 16 of 1,024. The table of times for D must come from the same mix of threads and memory as the real run.
+N D came within 0.8 to 2.2% of the best plan, F within 0.04 to 0.2%.
+N Store the chosen plan with the name of the processor, and choose anew on another one.
+
+== transformed-difference-of-blocks
+P Add up the absolute values of the transformed difference (sums and differences in both directions) of one 8 x 8 block of bytes and another.
+S same
+A strong | if the blocks can differ by nearly the full range of a byte in most pixels
+0 the difference is stored, transformed along the rows and the columns with one number at a time, and then the absolute values are added
+1 {strong} `x264-066` two 16-bit numbers are carried in one 32-bit word through all sums and differences
+2 eight 16-bit lanes; the difference is stored in an array first and then loaded for the transform
+3 `ffmpeg-108` eight 16-bit lanes; the difference is made in registers, right before the first sums
+4 `x264-053` as C, but the last stage is not computed: twice the larger absolute value of each pair is added
+5 `ffmpeg-108` `x264-053` both: the difference stays in registers, and the last stage is replaced by the larger absolute value
+> size: any | ^one block against another
+N C to F use vector instructions of 16 bytes, which every x86-64 processor has. B needs none.
+N In B the sums can run over 16 bits when the blocks are very different. The others were checked with blocks of only 0 and 255.
+N F is right because |a + b| + |a - b| is twice the larger of |a| and |b|.
+X one-block-against-simple-guesses | if one block is compared with guesses that are flat, or equal in each row or column
+X transformed-differences-of-two-sizes | if the sums for 4 x 4 and for 8 x 8 are both needed
+
+== one-block-against-simple-guesses
+M transformed-difference-of-blocks
+P Compare one 8 x 8 block with simple guesses that are flat, or equal in each column or in each row, by the sum of the transformed differences.
+S same
+6 each guess is written into a block, and the two blocks are compared
+7 `svtav1-028` no block is written: the value or the row of the guess stays in a register, and the difference to it is taken there
+8 `x264-099` `faiss-017` the source is transformed once; for each guess only the few numbers in which its transform is not zero are corrected
+> size: one guess | against 1 simple predictions
+> size: three guesses or more | against (3|16) simple predictions
+N Measured with 1, 3 and 16 guesses. All three ways use vector instructions of 16 bytes.
+N C needs a transform without rounding, so that the difference of two transforms is the transform of the difference.
+X flat-guess-against-a-block | if plain differences without a transform are added up
+X transformed-difference-of-blocks | if the other block is a real picture and not a simple guess
+
+== flat-guess-against-a-block
+M transformed-difference-of-blocks
+P Add up the absolute or the squared differences between a block of 16 x 16 to 64 x 64 bytes and one single value.
+S same
+9 a block is filled with the value, and the two blocks are compared
+7 `svtav1-028` no block is written: the value stays in a register, and each row is compared with it
+> size: any | ^flat guess
+N Measured with absolute and squared differences, by vector instructions of 16 bytes.
+X one-block-against-simple-guesses | if the differences are transformed first
+
+== transformed-differences-of-two-sizes
+M transformed-difference-of-blocks
+P Get the sums of the transformed differences of an 8 x 8 block both for its four 4 x 4 blocks and for the whole block.
+S same
+10 two calls: four small transforms, and one large transform that begins with the pixels again
+11 `x264-024` one call: the large transform is made from the results of the four small ones with one more stage of sums and differences
+> size: any | ^sums for 4 x 4 and for 8 x 8
+N The order of the numbers in the large transform differs, but the sum of their absolute values does not.
+X transformed-difference-of-blocks | if only one of the two sizes is needed
+
+== translated-loop-in-machine-code
+P Run a program that was made for another processor by translating its blocks into machine code of this one, with loops that run often.
+S same
+0 no translation: an interpreter goes through instructions that are decoded already
+1 `flycast-025` a block becomes a row of calls, one for each instruction, to the function that the interpreter has for this kind of instruction
+2 `pcsx2-058` `dolphin-069` the work of each instruction is written into the block; the registers of the program stay in memory
+3 `pcsx2-058` `dolphin-119` the same, and the loop that finds the next block is made in machine code too and jumps to the blocks
+4 `pcsx2-058` `dolphin-119` the same, and a block jumps straight to the next one when that is known
+5 `pcsx2-058` `dolphin-119` `duckstation-021` the same, and registers of the program are kept in registers of the processor within a block
+6 `pcsx2-058` `dolphin-119` `duckstation-021` `melonds-080` the same, and a register that is about to be overwritten is not loaded
+7 `pcsx2-058` `dolphin-119` `duckstation-021` `melonds-080` `duckstation-135` the same, and a value that is overwritten before anybody reads it is not written to memory
+8 `pcsx2-058` `dolphin-119` `duckstation-021` `melonds-080` `duckstation-135` `flycast-004` the same, and instructions whose results nobody reads are left out
+9 `pcsx2-058` `dolphin-119` `duckstation-021` `melonds-080` `duckstation-135` `flycast-004` `flycast-099` `dolphin-299` the same, and values that are known while translating are written into the code as constants
+12 `pcsx2-058` `dolphin-119` `duckstation-021` `melonds-080` `duckstation-135` `flycast-004` `flycast-099` `dolphin-299` `dolphin-113` `dolphin-011` `dolphin-195` the same, with cheap forms for a multiplication by a constant, without needless moves, and with a comparison and the branch behind it as one
+13 `pcsx2-058` `dolphin-119` `ppsspp-292` `melonds-080` `duckstation-135` `flycast-004` `flycast-099` `dolphin-299` `dolphin-113` `dolphin-011` `dolphin-195` the same, but the registers of the program that are used most have a fixed register of the processor in all blocks and are not written back between them
+> size: any | ^(mostly arithmetic|short blocks)
+N The time for the translation is not in the numbers. Code that runs only a few times is better interpreted.
+N The largest steps from one version to the next were B to C (a call for each instruction against work in place), then D (the loop in machine code) and I (instructions left out).
+N In L every exit from the machine code, such as a call or a fault, must write the fixed registers back first.
+N The blocks were made at random and hold many results that nobody reads. In a program from a good compiler I gains less.
+N Measured with 4, 40 and 400 blocks and an own small translator for x86-64. Each result was compared with the interpreter.
+X memory-access-in-translated-code | for loads and stores of the program
+X call-from-translated-code | for instructions that need a helper function
+X choice-by-data-in-translated-code | for an instruction that chooses between two values
+X comparison-result-in-translated-code | for a comparison whose result is kept as 0 or 1
+X trace-hook-in-translated-code | for tests of switches that hardly ever change
+N The programs used about ten registers for nearly all of their work, and L gave a fixed register to each of these. With more registers in use some must stay in memory.
+
+== memory-access-in-translated-code
+M translated-loop-in-machine-code
+P Carry out the loads and stores of a program for another processor in translated code; most addresses are plain memory, a few belong to a device.
+S same
+A fault | if you cannot reserve the whole address range of the program and handle a fault in your own process
+16 every load and store calls a function that finds the memory
+17 `pcsx2-011` a look-up in a table of pages stands in the code; the call for all other addresses stands behind it at each place
+18 `pcsx2-011` the same, but all places jump to one shared piece of code for the call
+19 {fault} `duckstation-333` the whole address range of the program is reserved, so a load is one instruction relative to its start; an address of a device causes a fault
+20 every load and store calls a function, although the address is a constant in the program
+21 `pcsx2-011` the look-up stands in the code, although the address is a constant in the program
+22 `duckstation-052` a constant address is looked up while translating, and the code reads the memory directly
+23 {fault} `duckstation-052` `duckstation-333` the same, but through the reserved range
+> hits: all addresses are plain memory | ^(a third loads and stores|the same, 1000 blocks)
+> hits: about 1 in 20 of the accesses goes to a device | to a device
+> use: the address is a constant in the program | ^addresses that are constants
+N D and H were not measured with accesses to a device. There a fault costs far more than a call: replace the place that faulted by a call at once.
+N The memory behind a constant address must stay where it is, or the code must be thrown away when it moves.
+X translated-loop-in-machine-code | for the way the rest of the program is translated
+
+== call-from-translated-code
+M translated-loop-in-machine-code
+P Carry out an instruction in translated code that needs a helper function, while registers of the program are kept in registers of the processor.
+S same
+A own | if the helper is a common compiled function that may change any register it is allowed to
+24 all kept registers are written back before the call and loaded again when they are needed
+25 the same, and registers that a call may change are given out first
+26 `ppsspp-040` only the registers that a call may change are written back; the others stay
+27 {own} `dolphin-262` the helper is made to keep all registers but its own few, so nothing is written back
+28 `melonds-094` the work of the helper is written into the block, and there is no call
+> hits: 1 instruction in 12 needs the helper | calls a helper
+N The helper was short. For a long one the difference between the versions matters less, and E makes the code much larger.
+X translated-loop-in-machine-code | for the way the rest of the program is translated
+
+== choice-by-data-in-translated-code
+M translated-loop-in-machine-code
+P Carry out an instruction in translated code that takes one of two values, depending on data.
+S same
+29 a comparison and a branch around a move
+30 `duckstation-213` a comparison and a conditional move
+> hits: the choice changes at random | ^1 in 6 a selection by data
+> hits: the choice is always the same | always the same way
+N The conditional move always waits for both values. The branch is free as long as the processor guesses it.
+X comparison-result-in-translated-code | if the result is just 0 or 1
+X translated-loop-in-machine-code | for the way the rest of the program is translated
+
+== comparison-result-in-translated-code
+M translated-loop-in-machine-code
+P Put the result of a comparison into a register as 0 or 1 in translated x86-64 code.
+S same
+31 two registers get the constants 0 and 1, and a conditional move takes one of them
+32 `flycast-062` the comparison, then an instruction that sets one byte, then the byte is widened in the same register
+33 `flycast-062` the register is cleared before the comparison; then only its lowest byte is set
+> size: any | ^half comparisons
+N Clear the register before the comparison, because the usual way to clear it changes the flags. That needs a register that is not one of the two operands.
+N Measured with half of the instructions comparisons whose results are all read.
+X choice-by-data-in-translated-code | if two other values are to be chosen from
+X translated-loop-in-machine-code | for the way the rest of the program is translated
+
+== trace-hook-in-translated-code
+M translated-loop-in-machine-code
+P Keep a hook for tracing in translated code, although tracing is switched off nearly all the time.
+S same
+34 every block tests a flag in memory
+35 `dolphin-073` the test is left out while translating; when tracing is switched on, all blocks are thrown away and made anew with the hook
+> size: blocks of about four instructions | ^blocks of 4, a hook
+N The gain comes from very short blocks. In longer ones one test for each block weighs less.
+N Every block must really be made anew when the switch changes, also those that are running.
+X tracing-that-is-off | for code that was compiled beforehand
+X translated-loop-in-machine-code | for the way the rest of the program is translated
+
+== transpose-in-place
+P Swap the rows and columns of a square matrix of 32-bit numbers in its own memory.
+S same
+0 the numbers above and below the diagonal are swapped one by one, row after row
+1 `kfr-014` the matrix is cut into tiles of 8 x 8, and the numbers of two tiles are swapped one by one
+2 `kfr-014` tiles of 8 x 8 are turned in vector registers, two tiles at a time
+3 `fftw-029` tiles of 32 x 32, with the numbers swapped one by one
+4 `fftw-005` `kfr-014` the longer side is halved until a part has at most 32 rows; these parts are turned in vector registers
+5 `fftw-029` tiles of 32 x 32: one is copied to a small buffer, the other one takes its place, and the buffer is written to the other place
+> size: any; shape: the rows do not begin near a multiple of 4 KB apart | (^(8|37|64|255|256|257|1000|1500|3500) rows|, 100 spare items per row$)
+> size: 1,024 rows or more; shape: the rows begin a multiple of 4 KB apart, or a few bytes more | ^(1024|4096) rows($|, eigen one)
+N Rows that begin a multiple of 4 KB apart compete for the same few places in the cache. If you choose the memory yourself, give each row about 100 spare numbers (`dav1d-058`): then C was the fastest with 1,024 and 4,096 rows too, and faster than F without spare numbers. One spare number is not enough: A gains much from it, but F gets slower.
+N C and E use vectors of 32 bytes in a build that allows them, else of 16 bytes.
+N The distance of the rows decides, not their number: 1,024 rows with 100 spare numbers took about as long for each number as 1,000 or 1,500 rows.
+X rectangle-turned-in-place | if the matrix is not square
+X rotate-image-by-90-degrees | if a picture is turned by 90 degrees into another place
+== rectangle-turned-in-place
+M transpose-in-place
+P Swap the rows and columns of a matrix of 32-bit numbers that is not square, with the result in the same memory.
+S same
+A multiple | if neither side is a multiple of the other
+6 {memory} the result is written to a second matrix, item by item, and copied back
+7 {memory} `fftw-029` the same in tiles of 16 x 16
+8 {memory} `kfr-014` the same in blocks of 64 rows and 8 columns, with 8 x 8 numbers turned in vector registers
+9 `kfr-044` each number goes to its new place, and the one that stood there is moved next; one bit for each number says that it is done
+10 {multiple} `fftw-006` `kfr-014` the matrix is cut into squares along its longer side, these are turned in place, and then whole rows of the squares are moved
+> size: about 1,000 numbers | ^64 x 16
+> size: 256 x 1,024 or 1,024 x 256 | ^(1024 x 256|256 x 1024)
+> size: 2,048 x 1,024 | ^2048 x 1024
+N A, B and C need room for a second matrix of the same size; it was kept from call to call. D needs one bit for each number, and E a flag and room for one row of a square.
+N All sides were multiples of 8. For other sides C needs a plain loop for the rest.
+N The time of D at 2,048 x 1,024 differed by up to twice between two runs. It was never the fastest.
+X transpose-in-place | if the matrix is square
+
+== tree-of-boxes-built-once
+P Build a tree over a list of boxes that is complete, and find all boxes that meet a window.
+S within the order of the boxes that are found
+A listorder | if the boxes must be found in the order of the list
+0 every node is an object of its own with a list of its children; the levels are built one after the other
+1 `pebble-053` `duckdb-079` all nodes stand in one array that grows, and refer to each other by 32-bit numbers
+2 `skia-100` the nodes are counted first; one array has room for all of them, and the place of the children follows from the place of the node
+3 {listorder} `duckdb-019` `skia-100` the boxes are sorted into strips first, by one direction and then by the other; then the tree is built as in C
+> use: the time for building counts | , build, ns per box$
+> use: many queries; shape: neighbours in the list lie near each other, as in drawing order, or there are only about 20 boxes | (drawing order|^20 boxes, any order), query, ns per query$
+> use: many queries; shape: the list is in any order; size: about 1,000 boxes or more | ^(1000|50000) boxes, any order, query, ns per query$
+N Each node has six children. A query looked for a window with about 1% of the area.
+N If the list is in any order, sorting first pays after some tens of queries. In drawing order it needs more than 1,500 queries with 50,000 boxes.
+N C and D are for lists that are complete: a single box cannot be added later without a new build.
+
+== tree-read-in-one-order
+P Keep many trees in which each node has four children or none, build them once and walk them from front to back.
+S same
+0 each node is an object of its own with four pointers
+1 all nodes stand in one array; a node holds the numbers of its children
+2 `simdjson-022` the nodes stand in the order of the walk, and one bit says whether children follow; no pointers or numbers
+3 `simdjson-022` the same, and each node holds the place where its subtree ends
+4 `simdjson-022` the same as C, with the whole node packed in one 64-bit word
+5 `simdjson-022` C, walked in a loop without recursion
+6 `simdjson-022` D, walked in a loop without recursion
+7 `simdjson-022` E, walked in a loop without recursion
+8 `box2d-001` `simdjson-022` C, read from the end to the front, so that the children come before their parent
+> use: memory counts | : memory for a node$ | @bytes
+> use: the time for building counts | , building: ns per node$
+> use: a walk over all nodes from front to back | , walk: ns per node$
+> use: values are added up from the leaves to the root | , sums from the leaves up: ns per node$
+> use: single leaves are looked for by their place | , one leaf by its place: ns per leaf$
+N In C a subtree cannot be skipped without walking over it. D can skip, for four more bytes in each node.
+N The objects of A were made one after the other, so they lay in the order of the walk. After many changes they would not.
+N C to I cannot take a new node in the middle: build the tree anew.
+N F to H find the place of a node by counting in curve order. That fits only squares that are cut into four equal parts, and a counter of 32 bits holds 16 levels.
+N I needs a stack with three entries for each level: 64 entries are enough for 21 levels.
+
+== tree-search-by-several-threads
+P Search a game tree with alpha-beta and a table of results on several threads.
+S within the number of states that are looked at; the value of the root is the same
+0 {threads} the moves at the root are divided into fixed parts; each thread has a table and a best value of its own
+1 one thread searches the whole tree
+2 {threads} `rayon-014` the threads take the moves at the root from one queue and share the best value; each has a table of its own
+3 {threads} `rayon-014` the same queue, but all threads use one table
+4 {threads} `stockfish-122` every thread searches the whole tree, with the moves in another order; they only share one table
+> size: many moves at the root (14 here) | ^(cheap|costly) last states, \d threads$
+> size: fewer moves at the root than threads (3 moves here); threads: 4 or 8 | ^3 moves at the root, costly last states, (4|8) threads$
+> size: few moves at the root (3 here); threads: 2 | ^3 moves at the root, costly last states, 2 threads$
+U ^states computed | the number of states that were looked at, not a time
+N Each search was run eleven times and the middle time taken, because the work itself differs from run to run.
+N The shared table needs no lock: an entry is two words, and the key is stored mixed with the data, so an entry that was half written by another thread is not accepted.
+5 {threads} `rayon-014` the same fixed parts and tables, but all threads share the best value so far
+N Sharing the best value alone gained little here. With many moves at the root most of the gain comes from the common table: the threads look at far fewer states.
+
+== tree-with-a-few-changed-parts
+P Keep a tree of boxes over a scene of many parts when some of the parts have changed.
+S same
+0 one tree over all items is built again
+1 `embree-024` each part has a tree of its own; only the trees of changed parts are built again, and a small tree over the parts
+> use: the time for building counts | , ns per item$
+> use: the time of the queries counts | , ns per query$
+N Each query pays for the extra level of B, and far more if the parts lie on top of each other than if they lie apart. Weigh this against the time that B saves in building.
+N Measured with parts of 200 items; 1, 10 or 100% of them changed. B was the faster build even if all parts had changed.
+X tree-after-items-moved | if boxes only moved a little and none was added or removed
+X parts-with-few-items | if the parts hold only one to four items
+
+== trees-that-hold-few-keys
+P Keep a great many ordered maps of which most hold only a few keys.
+S same
+0 a tree whose first leaf has room for 16 pairs at once
+1 a tree whose first leaf grows from 1 to 2, 4, 8 and 16 pairs
+2 `h2o-013` the first leaf with 16 pairs lies inside the owner, without an allocation
+3 `netty-036` one pair lies inside the owner; a second one makes a leaf that grows
+4 one sorted array for each map, which grows
+5 the ordered map of the standard library
+> use: memory counts; hits: most maps hold 1 to 4 keys | ^bytes for each, .*(one key|mostly 1 to 4 keys)$ | @bytes
+> use: memory counts; hits: maps hold up to 16 keys, or some hundred | ^bytes for each, .*(1 to 16 keys|200 keys)$ | @bytes
+> use: filling the maps; hits: nearly all maps hold one key | ^build .*one key$
+> use: filling the maps; hits: most maps hold several keys | ^build .*(mostly 1 to 4 keys|1 to 16 keys|200 keys)$
+> use: searching; hits: nearly all maps hold one key | ^search .*one key$
+> use: searching; hits: most maps hold several keys | ^search .*(mostly 1 to 4 keys|1 to 16 keys|200 keys)$
+N In E every new key moves all larger ones. That was measured up to 200 keys; with many thousands use a tree.
+N The memory of F is an estimate.
+N Freed memory was kept for the next request here, so an allocation was cheap. With a slow allocator C and D gain more.
+N C takes 312 bytes for each map, also for an empty one.
+
+== triangles-smaller-than-a-pixel
+P Draw many small triangles, most of which cover no pixel centre or cannot be seen.
+S same
+0 every triangle is set up with its edges and slopes; the walk over its box finds nothing to draw
+1 `flycast-032` a triangle whose area is not positive is dropped before the setup
+2 `mesa-158` the box is rounded to pixel centres first; if none is left in one direction, the triangle is dropped
+3 `duckstation-174` `ares-142` the box is cut by the clip rectangle once; if nothing is left, the triangle is dropped
+4 `flycast-032` `mesa-158` `duckstation-174` all three tests before the setup
+5 {avx2} `flycast-032` `mesa-158` `duckstation-174` all three tests for eight triangles at once; the numbers of the rest go into a list
+> size: triangles of about half a pixel or less | ^about 0\.4 pixels wide: ns per triangle$
+> size: triangles of about 1.5 to 6 pixels | ^about (1\.5|6) pixels wide: ns per triangle$
+> size: triangles of about 40 pixels | ^about 40 pixels wide: ns per triangle$
+U : set up in 1000 | how many triangles reach the setup, not a time
+N A third of the triangles faced away and a tenth lay outside of the clip rectangle. With other shares B and D gain more or less.
+N B, E and F are right only if triangles that face away are not to be drawn.
+N Round the box to centres by the same rule as the walk, or pixels on a shared edge are lost or drawn twice.
+X pixels-inside-a-small-triangle | for the walk over the pixels of a small triangle
+X triangles-with-a-depth-test | if the triangles are larger and hide each other
+N F computes the area with 32-bit floats and drops a triangle only if it is clearly not positive. Test triangles wider than about 180 pixels with whole numbers, and those left over behind the last eight one by one.
+
+== triangles-that-leave-the-picture
+P Draw triangles that lie partly outside of the picture.
+S within some pixels at the edges of triangles that were cut
+0 the triangle is cut at the borders of the picture, and the rest is drawn as new triangles
+1 the same, and each pixel is tested against the borders again
+2 `mesa-159` a triangle inside a wide band around the picture is drawn whole; each pixel is tested against the borders
+3 `mesa-159` `melonds-018` `duckstation-174` the same, but the rows and the ends of each row are limited once before the loops
+> rate: up to about 40% of the triangles cross a border; size: about 60 pixels wide | ^about 60 pixels.*\b(5|40)% cross.*ns per triangle$
+> size: about 600 pixels wide or more, or 60 pixels where nearly all triangles cross a border | (all cross a border|far beyond the border|^about 600 pixels).*ns per triangle$
+U wrong pixels in a million | how exact the edges are, not a cost; see the notes
+N C and D drew every pixel right as long as a triangle stayed inside the band. A and B round the new corners, so some pixels on the edges are wrong.
+N Triangles that reach out of the band must still be cut, or the numbers overflow. The band ended 2,048 pixels from the origin here.
+
+== triangles-with-a-depth-test
+P Draw triangles into a picture with a depth for each pixel, where the colour of a pixel takes work (about 15 ns here).
+S same
+0 each pixel of the box is tested against the three edges and coloured, and only then its depth is compared
+1 `mesa-156` the depth is compared before the colour is computed
+2 `mesa-156` `flycast-032` the same, and triangles that face away are dropped first
+3 `mesa-156` `flycast-032` `ppsspp-239` the same, and four pixels are tested at once
+4 `mesa-156` `flycast-032` `bevy-017` as C, but the first and last pixel of each row are computed from the edges
+5 `mesa-156` `flycast-032` `flycast-027` as C, but blocks of 8 x 8 pixels are tested first: wholly outside, wholly inside, or mixed
+6 `mesa-156` `flycast-032` `flycast-027` `mesa-157` the same, and the farthest depth of each block is kept; if the triangle is nowhere nearer than that, the block is skipped
+7 `mesa-156` `flycast-032` `flycast-027` `mesa-157` the same, but the farthest depth is taken anew from all 64 pixels after each change
+> size: triangles of about 200 pixels; order: front to back | about 200 pixels, front to back: ns
+> size: triangles of about 30 pixels, or of about 200 pixels that do not come from front to back | (about 200 pixels, (back to front|no order)|about 30 pixels, .*): ns
+> size: triangles of about 4 pixels | about 4 pixels, .*: ns
+U colours per visible pixel | how many colours are computed, not a time
+N If the colour routine may drop a pixel, compare the depth first but write it only after the routine has kept the pixel.
+N In G the farthest depth of a block is lowered only by a triangle that covers the whole block and drops no pixel.
+N One thread was used. With several threads on one pixel the depth must be compared again when it is written.
+N The dearer the colour, the more B gains. Drawing from front to back adds to that.
+X triangles-smaller-than-a-pixel | if most triangles cover no pixel
+N G and H compare the nearest depth of a block, lowered by a small margin for rounding, with the farthest one. Without the margin a visible pixel can be lost. The margin here fits depths between 0 and 1.
+X pixels-inside-a-small-triangle | if only the pixels inside a triangle are needed, without depth
+== trim-text-column
+P Remove the spaces at the beginning of every row of a column of texts that lie one after the other in one buffer.
+S same
+A behind | if you may not read 16 bytes behind the column and write 16 bytes past the end of the output
+0 the spaces are skipped byte by byte, and the rest of each row is appended to the output
+1 {behind} `duckdb-102` `ppsspp-170` a row of up to 16 bytes is copied with one copy of fixed 16 bytes, and the end moves on by the true length
+2 `curl-088` rows that change nothing are collected and copied as one run
+3 `curl-088` the same, and the spaces are skipped 16 at a time
+4 all rows are looked at first; if none begins with a space, the whole column is copied, else each row as in A
+> hits: no row begins with a space | , 0% with
+> hits: about 1 row in 100 begins with a space | , 1% with
+> hits: about 1 row in 5 or more begins with a space; size: short rows of about 8 bytes with a few spaces | rows of about 8 bytes, (20|100)% with about 2 spaces
+> hits: about 1 row in 5 or more begins with a space; size: rows of about 100 bytes, or many spaces | (rows of about 100 bytes, (20|100)% with|about 40 spaces)
+N Only the plain space is removed here. For other white space the test for one byte grows, not the copying.
+N If the reader of the column can hold a start and a length for each row, nothing needs to be copied.
+
+== true-bytes-counted
+P Count the bytes that are not 0 in a list of flags.
+S same
+A bool | if the bytes can hold other values than 0 and 1 often
+0 a branch for each flag
+1 the result of the comparison is added to a 64-bit counter; the compiler makes the lanes
+2 {bool} `rocksdb-131` 24 flags are added up as 32-bit words, then the four parts are joined; a slow way takes over if another value than 0 and 1 is seen
+3 {bool} `rocksdb-131` 248 flags are added up as 64-bit words, with the same slow way
+4 `rocksdb-131` 64-bit words, where every byte is first turned into 0 or 1
+5 the comparison is added to a 32-bit counter
+6 `highway-073` 8-bit counters in lanes for up to 255 rounds, then these are added up; written as a plain loop for the compiler
+7 {avx2} `highway-073` 8-bit counters in vectors of 32 bytes for 127 rounds, then these are added up
+8 {avx2} `rocksdb-131` the results of each vector are added up at once
+9 {avx512} a mask for 64 flags, and its bits are counted
+> size: about 100 flags | ^100 flags
+> size: about 1,000 flags or more | ^([0-9]{4,}) flags
+N The slow way of C and D gives the right number for all values; it only takes longer.
+N In E keep the compiler from joining several groups, here by an empty barrier after each group. Without it the build with AVX-512 took several times as long with 64 MB.
+X positions-of-true-bytes | if the places are wanted, not only the number
+U ^16 flags | fewer flags than one group: C and F to J only ran the loop of B for the rest
+N With about 16 flags only A, B, D and E do what their lines say. B was the fastest of them in the build with AVX-512, and D in the one for plain x86-64.
+
+== two-buffers-swapped-by-a-secret-bit
+P Swap two buffers or leave them as a secret bit says, without showing by time or addresses which of both was done.
+S same
+0 byte by byte with a mask from the bit; the mask is hidden from the compiler for each byte
+1 `boringssl-065` byte by byte; the mask is hidden from the compiler once before the loop
+2 `netty-097` eight bytes at a time; the mask is hidden for each step
+3 `netty-097` `boringssl-065` eight bytes at a time; the mask is hidden once
+4 {avx2} `netty-097` `boringssl-065` 32 bytes at a time; the mask is hidden once
+> size: any | bytes
+N A branch on the bit, or two pointers that are chosen by it (`duckstation-301`), takes less time but shows the bit by its time or by the addresses that are read. Take them only if the bit is no secret.
+N Look at the machine code of each compiler and each version of it: it may still turn the mask into a branch.
+X row-of-a-table-read-in-secret | if one of several rows is read
+N The bit must be exactly 0 or 1. Any other number makes a wrong mask, and both buffers are spoiled.
+X equality-of-secret-bytes | if two secret byte strings are compared
+== two-bytes-from-a-list
+P Count the places in a text where one of a few given pairs of bytes stands.
+S same
+A grid | if the list does not hold every combination of the bits in which its pairs differ
+A product | if the list needs more than eight groups, each made of all combinations of some lower and some upper halves of the two bytes (a list of up to eight pairs never does)
+0 at each place the two bytes are compared with each pair of the list
+1 {grid} `dolphin-072` the bits in which the pairs differ are masked off, and one comparison is made at each place
+2 a table of 65,536 bits says for each pair whether it is in the list
+3 every pair of the list is compared at 16 places at once in lanes
+4 {grid} `vectorscan-080` `dolphin-072` the bits in which the pairs differ are masked off, and one comparison is made at 16 places at once
+5 {product} `vectorscan-084` four small tables, for the lower and the upper half of each of the two bytes, are read for 16 places at once by a shuffle; every group of pairs has a bit of its own
+> shape: the list holds every combination of the bits in which its pairs differ | ^\d+ pairs?,(?! without)
+N E uses instructions that every x86-64 processor has; F needs SSSE3.
+N With more groups than bits several groups must share a bit. Then F finds pairs that are not in the list: test each find again.
+N Lists of 1 to 32 pairs were measured. The time of D grows with the list, that of E and F does not.
+> shape: any other list, such as th, he, in, er | ^4 pairs without a pattern

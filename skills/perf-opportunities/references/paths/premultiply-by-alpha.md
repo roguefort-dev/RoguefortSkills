@@ -20,5 +20,6 @@ Problem: Multiply the three colours of 8-bit pixels by their alpha and divide by
 - See the path `one-colour-through-a-mask` if one colour is blended through a mask.
 - See the path `layer-over-a-picture` if the pixels are blended over others at once.
 - See the path `dim-packed-pixels` if all pixels are multiplied by the same factor.
+- See the path `undo-premultiplied-alpha` for the other direction, the division by alpha.
 - The fractions of 16 bits can be off by one step; the other versions are equal for all pairs of colour and alpha.
 - The loop leaves vectors to the compiler, which chooses other instructions in each build; that is why the two builds have different winners.

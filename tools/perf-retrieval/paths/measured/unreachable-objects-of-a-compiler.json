@@ -1,0 +1,14 @@
+{"versions":["start: each allocated and linked to its owner","mesa-106 slabs by size, unmarked slots free","duckdb-079 pointer raised, freed at the end","wasmtime-013 the living copied to new blocks"],"cases":{
+"2000 objects, 4 clean-ups, most die: most memory for an object":{"unit":"bytes","base":{"0":37.21,"1":49.15,"2":49.15,"3":49.15},"native":{"0":37.21,"1":49.15,"2":49.15,"3":49.15}},
+"2000 objects, 4 clean-ups, most die":{"unit":"ns","base":{"0":38.23,"1":16.49,"2":9.144,"3":17.59},"native":{"0":37.3,"1":16.6,"2":9.211,"3":17.22}},
+"2000 objects, 4 clean-ups, most stay: most memory for an object":{"unit":"bytes","base":{"0":43.84,"1":49.15,"2":49.15,"3":65.54},"native":{"0":43.84,"1":49.15,"2":49.15,"3":65.54}},
+"2000 objects, 4 clean-ups, most stay":{"unit":"ns","base":{"0":47.27,"1":21.01,"2":11.39,"3":23.52},"native":{"0":42.94,"1":21.34,"2":11.55,"3":24.18}},
+"100000 objects, 8 clean-ups, most die: most memory for an object":{"unit":"bytes","base":{"0":18.57,"1":11.8,"2":48.17,"3":16.71},"native":{"0":18.57,"1":11.8,"2":48.17,"3":16.71}},
+"100000 objects, 8 clean-ups, most die":{"unit":"ns","base":{"0":49.75,"1":17.15,"2":8.022,"3":19.05},"native":{"0":50.21,"1":17.52,"2":8.093,"3":18.99}},
+"100000 objects, 8 clean-ups, most stay: most memory for an object":{"unit":"bytes","base":{"0":29.97,"1":18.68,"2":48.17,"3":31.78},"native":{"0":29.97,"1":18.68,"2":48.17,"3":31.78}},
+"100000 objects, 8 clean-ups, most stay":{"unit":"ns","base":{"0":73.69,"1":29.57,"2":12.36,"3":32.49},"native":{"0":73.03,"1":29.26,"2":12.47,"3":32.24}},
+"100000 objects, 40 clean-ups, most die: most memory for an object":{"unit":"bytes","base":{"0":9.562,"1":6.226,"2":48.17,"3":10.49},"native":{"0":9.562,"1":6.226,"2":48.17,"3":10.49}},
+"100000 objects, 40 clean-ups, most die":{"unit":"ns","base":{"0":84.19,"1":36.1,"2":7.971,"3":50.91},"native":{"0":83.66,"1":36.45,"2":7.847,"3":50.19}},
+"100000 objects, 40 clean-ups, most stay: most memory for an object":{"unit":"bytes","base":{"0":19.25,"1":11.8,"2":48.17,"3":22.61},"native":{"0":19.25,"1":11.8,"2":48.17,"3":22.61}},
+"100000 objects, 40 clean-ups, most stay":{"unit":"ns","base":{"0":140.1,"1":64.69,"2":10.91,"3":87.34},"native":{"0":141.9,"1":63.8,"2":11.04,"3":87.37}}
+}}

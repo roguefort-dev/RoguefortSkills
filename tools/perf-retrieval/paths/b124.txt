@@ -220,7 +220,7 @@ N With sides of 4,096 pixels the lines of a column lie a power of two apart and 
 N G and H work on pixels of 4 bytes. The rest of the width and height that does not fill 4 pixels is copied one by one.
 X bytes-of-numbers-in-streams | if the bytes of each number go to separate streams
 N For pixels of 1 byte at 1,920 x 1,080, compiled for plain x86-64, C and F are nearly equal.
-
+X transpose-in-place | if a square matrix is turned over its diagonal in its own memory
 == rotation-factors-from-a-table
 P Read the cosine and sine of i/n of a turn from tables, as a Fourier transform does.
 S same
@@ -356,7 +356,7 @@ N No version is safe by its source alone. A new compiler can bring a branch back
 N A plain copy of the one row is much faster than G, but it shows the row through the cache. Take it if the row number is public.
 N The length of a row must be a multiple of 32 bytes for E, F and G, and of 16 bytes for D. D, E and G keep the masks of all rows in an array, here of 64 at most.
 X equality-of-secret-bytes | if two secret strings are compared
-
+X two-buffers-swapped-by-a-secret-bit | if two buffers change places or stay
 == row-repeated-over-a-grid
 P Fill a grid with copies of one row whose numbers have to be converted first.
 S same

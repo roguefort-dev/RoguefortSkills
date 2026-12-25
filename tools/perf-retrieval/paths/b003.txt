@@ -628,6 +628,7 @@ S same
 > shape: 16-bit numbers with a sign, the largest size counts | ^largest size
 X largest-size-without-its-place | if the place is not needed
 N Keep NaN out: the versions then give different places, and the search at the end (G, H, I) can run past the list.
+X largest-number-of-a-list | if only the value is wanted, or it must be moved to the end
 == largest-size-without-its-place
 M position-of-largest-value
 P Find the largest absolute value of a list of 16-bit numbers.

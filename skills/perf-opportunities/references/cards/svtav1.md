@@ -87,7 +87,7 @@ Lens: laziness · Source: SVT-AV1
 Principle: If a prediction is one value for the whole block, keep that value in a register and compare the source directly with it.
 Why it is faster: Filling a block writes every sample and the comparison loads them again. The fused form has half the memory traffic and no scratch buffer.
 Applies elsewhere: Web / backend: Compare a column with a literal without materialising it. • Native / systems: Broadcast scalars in array libraries. • Audio / DSP / graphics: Flat prediction, distance from silence. • Embedded: Compare a buffer with an erased-flash pattern.
-Watch out: Each fused pair of steps is another kernel to maintain. Do it for the pairs that dominate the profile. Measured for this catalogue on a Ryzen 9 7900X: for one guess in a transformed difference 1.26-1.36x (base), 0.88-1.07x (native); with 3 or more guesses transforming the source once was usually faster
+Watch out: Each fused pair of steps is another kernel to maintain. Do it for the pairs that dominate the profile. Measured for this catalogue on a Ryzen 9 7900X: for one guess in a transformed difference 1.09-1.36x; with 3 or more guesses transforming the source once was usually faster
 Seen in SVT-AV1: 7752a5f118 2026-11-20 Uses a kernel for the error against the average of the borders in the look-ahead model, in place of prediction and comparison. • 853096a36b 2026-11-20 Adds the AVX2 version of that kernel. • 14de678bbe 2026-11-20 Adds the Neon version. • 7f05bdc90f 2026-12-01 Moves the tests for available borders out of the loops.
 
 ### svtav1-033 — Do not retry kinds the same place just rejected

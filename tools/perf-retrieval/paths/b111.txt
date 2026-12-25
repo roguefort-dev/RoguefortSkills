@@ -93,7 +93,8 @@ N Compare the lengths first: A to F look only at as many bytes as the first stri
 N The length must not be a secret in any version.
 N C is ahead of D at 32 and 64 bytes only if the next step waits for the answer; for independent comparisons D is 1.2-1.5x ahead.
 X row-of-a-table-read-in-secret | if a row of a table is picked by a secret number
-
+X value-in-a-short-list-of-long-strings | if the value is compared with several
+X two-buffers-swapped-by-a-secret-bit | if two buffers are swapped or left as a secret bit says
 == error-function-of-array
 P The error function of every number of a list, for numbers from 0 on.
 S within an absolute error of 0.0000004, for each version
@@ -348,6 +349,7 @@ N Marks need room for every node, and each thread needs its own.
 X functions-that-call-a-marked-function | if a mark goes backwards along the calls
 N Measured with start nodes that come again, so the touched nodes were in the cache.
 X objects-of-a-list-each-once | if the list is given and nothing has to be followed
+X unused-items-in-chains | if what is not reached is to be removed and the uses are counted
 == exact-enough-dot-product
 P The dot product of two lists of 32-bit floats with a smaller error than sums in 32 bits have.
 S within the rounding of the sums, measured against the sum of the sizes of all products: A and B are nearly exact, C to F keep about as many digits as one 32-bit float has

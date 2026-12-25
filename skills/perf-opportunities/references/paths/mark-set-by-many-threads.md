@@ -20,5 +20,6 @@ Problem: Several threads write the number of the present round into an entry at 
 - See the path `small-records-shared-by-threads` if the largest number has to be kept.
 - See the path `count-from-many-threads` if hits are counted.
 - See the path `stores-of-young-objects-into-old-ones` if a store of a reference decides whether a mark is needed.
+- See the path `uses-noted-by-many-readers` if the mark tells which entries of a cache were used.
 - Only C tells exactly one thread that it was the first. A and B cannot tell this.
 - When a new round began every 20,000 hits, the times of B and C with 8 threads differed by 10 to 80% between two runs.

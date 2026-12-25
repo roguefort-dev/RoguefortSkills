@@ -1,0 +1,625 @@
+== two-channels-or-their-sum-and-difference
+P Code each block of two channels in the smallest of four forms: left and right, or one or two of them replaced by the middle and the side.
+S within the size of the output: A, B and C find the smallest form, the others may miss it; every form can be decoded to the same samples
+A larger | if the output must be the smallest that the four forms allow
+A limit | if no number of bits is known above which left and right are called too large
+0 each of the four pairs is coded completely, one pair after the other, and the smallest result is copied
+1 `x264-027` each of the four parts (left, right, middle, side) is coded completely once; the sizes are added for the four pairs
+2 `duckdb-068` only the size of each of the four parts is computed; then the two parts of the best pair are written
+4 {larger} `speexdsp-005` the sums of the absolute differences of neighbours are compared for the four pairs; only the two parts of the lowest pair are made and coded
+5 {larger} `opus-005` `speexdsp-005` the same sums, but taken from every 8th pair of samples only
+6 {larger} `jolt-017` `duckdb-068` in every 4th block the form is chosen as in C; the three blocks after it take the same form
+7 {limit larger} `embree-010` `duckdb-068` the size of left and right is computed first; the middle and the side are looked at only if left and right need more than 2.5 bits for a sample
+> use: blocks of 4,096 pairs of samples | : ns per sample of one channel$
+N Size of the output against the smallest form: D and E 0 to 0.2% more in all five kinds of sound; F up to 7.6% more where wide and narrow blocks take turns; G the smallest form everywhere but in near silence, 0.2% more there.
+N The limit of 2.5 bits in G is assumed. It has to fit the sound: with quiet blocks G hardly looks at the other forms.
+N If only the choice between left and right and middle and side is allowed, compare two sums instead of four: it took the same time as D, and the output was up to 4.5% larger than with all four forms.
+N If left and right are fixed from the start, do not make the middle and the side at all (`opus-012`).
+N All sizes hold for a coder with five fixed predictors. With another coder compare the choice of D with the exact sizes on your own data first.
+N The side needs one bit more than the samples: with samples that use all bits of their type it must be kept in a wider one.
+
+== two-copies-that-differ-a-little
+P Bring two copies of a table to the same state: find the rows that are missing on one side and send them.
+S within the chance that two hashes of 64 bits are equal by accident
+0 one digest for each range of 10,000 rows; if it differs, both sides send all rows of the range
+2 one digest for each range of 100 rows; if it differs, both sides send all rows of the range
+1 `scylladb-105` one digest for each range of 10,000 rows; if it differs, one side sends a hash of each row, and only the missing rows follow
+3 `scylladb-105` the same with ranges of 100 rows
+5 `h2o-011` each side sends one coded set of the hashes of all its rows, with one wrong answer in 2^40; the other side sends what is not in it
+> hits: between 1 in 100,000 and half of the rows are missing on one side | ^rows of \d+ bytes, (0.001%|0.1%|1%|10%|half) differ( in groups)?$ | @bytes sent
+> hits: every row is missing on one side | ^rows of \d+ bytes, all differ$ | @bytes sent
+N Nothing was timed: this is a count of the bytes that are sent, for 1,000,000 rows of 50 or 1,000 bytes, missing alone or in groups of 100.
+N If nothing differs, only the digests are sent, 16 bytes for each range. Large ranges are cheaper then; E sends the hashes of all rows even in this case.
+N Every version reads all rows once to make its digests or hashes. A and B read the rows of a differing range again to send them: up to twice as many bytes from the disk.
+N A coded set with one wrong answer in 2^10 is smaller, but rows stayed missing: up to 476 of 1,000,000. Take it only if a later round with other hashes repairs the rest.
+
+== two-jobs-with-many-running-values
+P Run two jobs over the same range of items, each of which keeps several running values in vector registers.
+S same
+0 `sqlite-014` one loop that does both jobs for each item
+1 `highway-035` two loops, one after the other, each over the whole range
+2 `highway-035` two loops that take turns on pieces of 2,048 items
+> shape: both jobs together keep up to 8 vectors alive from item to item | ^(2 \+ 2|4 \+ 4) running sums
+> shape: both jobs together keep 16 vectors or more alive from item to item | ^(8 \+ 8|12 \+ 12|14 \+ 14) running sums
+N Counted are the vectors that live from one item to the next; constants and the item itself need registers too. A processor with AVX2 has 16 vector registers, one with AVX-512 has 32: with 32 registers A and B took about the same time up to 24 vectors.
+N Measured with 4 to 28 vectors, multiply-and-add on 8 floats (AVX2 and FMA), 4,096 and 8 million items, both jobs on one list or on a list each. C was never the fastest, not even where the list is larger than the cache.
+N The loops can be joined or split only if neither job needs a result of the other. If the first writes a list that the second reads, `list-between-two-loops` has the times.
+X list-between-two-loops | if the first loop writes a list that the second one reads
+X two-results-from-one-input | if the loops keep hardly any running values and write their results
+
+== list-between-two-loops
+M two-jobs-with-many-running-values
+P A first loop writes a list of numbers, and a second loop reads it and writes the result.
+S same
+A unread | if something else reads the list afterwards
+3 the first loop runs to its end, then the second one
+6 `highway-035` both loops take turns on pieces of 1,024 items, with room for one piece between them
+4 `sqlite-014` one loop that writes the item into the list and at once reads it for the result
+5 {unread} `sqlite-014` one loop with a variable in the place of the list
+> size: any | ^a list of \d+ between two loops$
+N Joining is allowed only if item i of the result needs nothing of the list beyond item i.
+N With 1,000 items B is the same as A. With 4 million items and AVX-512, B was faster than C in both runs; compiled for plain x86-64 neither was in both.
+X two-jobs-with-many-running-values | if the two loops share no result but keep many running values
+X two-results-from-one-input | if both loops read the same input and write a result each
+
+== two-lists-with-checked-index
+P Read and write two or more lists with one index in a language that tests every index against the length.
+S same
+A promise | if nothing tests the lengths before the loop
+0 the loop runs to a count that is not the length of any of the lists, and each access is tested
+1 `pebble-103` the lists are cut to the length that the loop needs first; the loop then runs up to this length
+2 `highway-029` one test finds how far the index is away from every limit; up to there the loop reads without tests, the rest with them
+3 {promise} `tokio-057` the lengths are tested once, and in the loop the compiler is told that the index is below them
+4 `duckdb-096` iterators over the lists that run side by side, without an index
+5 `h2o-070` the last item of a group is touched first, so that its test covers the others
+> shape: loops that go through whole lists: one item, three neighbours or groups of four at a time; size: 7 to 100,000 items | ^(scale|three neighbours|sum of products), 
+> shape: a few neighbours are read at places that a list names | ^numbers of four bytes
+N If a list is too short, B, D and E stop the program before the first item is written, A, C and F only when they reach the end of it.
+N B and E lie close together: E is ahead for sums of products, B for the loop over single items. C and D use unsafe code and were no better as a whole.
+N Look at the machine code first: a loop without a call to the error routine needs none of this.
+
+== two-results-from-one-input
+P Compute two arrays of bytes from one array of 32-bit numbers and put both, one behind the other, into one buffer.
+S same
+A small | if a number can be 32,768 or more in size
+0 each result goes into a new buffer of its own; then both are copied into a third one
+1 `haproxy-070` `highway-035` two loops, each writes straight into its part of the final buffer
+3 `highway-035` `haproxy-070` the same two loops, taking turns on pieces of 2,048 numbers
+2 `sqlite-014` `ffmpeg-187` one loop reads each number once and writes both results into the final buffer
+4 {avx2 small} one loop by hand: 32 numbers are packed into 16-bit lanes, both results are computed there and packed into bytes
+> size: 32 numbers to 4 million | ^\d+ numbers$
+N E works on groups of 32 numbers; let D do the rest.
+N With 4 million numbers and AVX-512 allowed, C was as fast as E.
+N A asks for three new buffers in each call, and that belongs to its time.
+X two-jobs-with-many-running-values | if the loops keep many running values
+X list-between-two-loops | if the second loop reads what the first one wrote
+
+== two-short-locks-in-a-row
+P At the end of a session, store it in a shared table, count it, and start a clean-up after every 255th.
+S same
+A later | if other threads must see each session at once
+A brief | if the clean-up takes longer than a few microseconds, or itself waits for something
+0 the lock is taken to store the session, released, and taken again to count and to see whether a clean-up is due
+3 the session is stored under the lock; the count is an atomic addition after it
+1 `memcached-090` the lock is taken once: store, count, and note whether a clean-up is due; the clean-up runs after the release
+2 {brief} `memcached-090` the lock is taken once and held during the clean-up as well
+4 {later} `nats-036` each thread collects 8 sessions and stores them under one lock; a clean-up that is due runs after the release
+> threads: one, or 4 that want the lock only now and then (about 0.3 us of other work between two uses) | ^(1 threads|4 threads, 0.3 us)
+> threads: 4 or 8 that often wait for each other | ^(4 threads, nothing|8 threads)
+N In one section other threads never see a session that is stored but not yet counted.
+N E: a thread must hand in the rest of its sessions when it ends; until then they are in no table.
+N D holds the lock for the whole clean-up (about 2 us, once in 255 calls). Everybody else waits meanwhile, and how long the longest wait takes was not measured.
+N With 8 threads, four ran on each of the two dies of the processor.
+
+== two-small-results-of-one-loop
+P Count the numbers of a list that lie below a limit, and add them up.
+S same
+A small | if there can be more than 65,536 numbers between two unpackings, or one of them can be 65,536 or more
+1 a comparison and a branch for each number
+0 two variables; the comparison becomes a mask that is applied to the 1 and to the number
+2 {small} `mimalloc-066` one 64-bit variable: the sum in its upper half, the count in its lower half, both raised by one addition
+3 `seastar-085` the count in lanes of 16 bits, the sum in lanes of 32 bits, 8 numbers at a time; the lanes are emptied into wide variables before they can run over
+> size: 16 numbers | ^count and sum: 16 numbers
+> size: 1,000 numbers or more | ^count and sum: (1000|60000) numbers
+N The numbers have 16 bits. D empties its lanes after 30,000 steps of 8 numbers; it uses only instructions that every 64-bit x86 processor has.
+N Between 10 and 90 of 100 numbers passed. The time of A depends on it, that of the others does not.
+X four-small-numbers-through-the-same-steps | if the results are doubled and added to each other from step to step
+
+== four-small-numbers-through-the-same-steps
+M two-small-results-of-one-loop
+P Carry the four small entries of a matrix through 30 steps of a common divisor, each of which may exchange, add and double them.
+S same
+4 four variables, and masks in the place of branches
+5 `mimalloc-066` two entries in one 64-bit variable; every operation of a row is done once for both
+6 two entries in the lanes of one 128-bit register
+7 {varies-time} four variables; the number of zero bits at the end of the number tells how many steps are only doublings, and these are done with one shift
+> size: any | ^steps: 
+N Entries stay between -2^30 and 2^30. In B the lower half has a sign and borrows from the upper one: take the lower half off before the upper one is read.
+N A, B and C need the same time for all numbers, as secret ones require.
+X two-small-results-of-one-loop | if a count and a sum are taken from a list
+
+== unaligned-field-read
+P Read a 32-bit field from a stream of bytes in which the records may start at any address.
+S same
+A joined | if the compiler does not turn the four loads into one (look at the machine code)
+1 four bytes are loaded one by one and put together with shifts
+2 the record is copied to an aligned place first if its address is not a multiple of 4
+3 {joined} four bytes and shifts in the source, which the compiler may turn into one load
+0 `opus-073` `memcached-074` `mgba-224` four bytes are copied into a variable with a copy of fixed size, which becomes one plain load; for the other byte order the bytes are swapped after it
+> order: the field has the byte order of the processor | bytes$
+> order: the field has its high byte first and the processor its low byte (or the other way round) | high byte first
+N Holds for processors that load from any address, such as x86-64 and ARM64. The copy of fixed size is correct everywhere; a pointer cast is not, even where the processor allows the load.
+N In A the measured program keeps the compiler from joining the loads.
+N Compiled with Rust, C took about as long as D; only with the high byte first and AVX-512 allowed it took 1.1 to 1.2 times as long.
+
+== uncached-read-pattern
+P Read 2,048 pages of 16 KB from a solid-state disk in the order of their keys, past the cache of the system.
+S same
+A layout | if the pages lie where they lie and cannot be written in the order of their keys
+7 the pages lie all over the file; each one is read when it is needed
+10 `postgresql-177` the pages lie all over the file; 32 threads read ahead, each one page at a time
+8 {layout} `sqlite-164` pages with neighbouring keys lie side by side; each is read alone
+9 {layout} `sqlite-164` they lie side by side, and 64 pages are read with one call
+11 {layout} `sqlite-164` `postgresql-177` they lie side by side, 64 pages are read with one call, and 4 threads do so at the same time
+> size: any | ^2,048 pages of 16 KB
+N Measured on Windows with one disk. With another disk the best number of reads at a time differs; the order of the versions should be measured again.
+N Give every thread a handle of its own: Windows makes the reads through one plain handle wait for each other.
+N Read ahead only what will surely be needed.
+X size-of-reads-from-a-disk | if a whole file is read from start to end
+X scattered-reads-past-the-file-cache | if the question is whether threads wait or one thread keeps many reads under way
+
+== undo-premultiplied-alpha
+P Divide the three colours of each 8-bit pixel by its alpha, rounded down.
+S same
+A empty | if a pixel with alpha 0 can hold a colour other than 0
+0 three divisions of whole numbers for each pixel
+1 `libvips-039` a pixel with alpha 255 is copied and one with alpha 0 cleared; the others are divided
+2 `dolphin-065` a table with 255 / alpha as a float; each colour is multiplied by its entry
+3 `jpegturbo-041` the same table with whole numbers; multiplication and shift
+5 `libvips-039` `jpegturbo-041` alpha 255 and 0 are tested for each pixel, the table is used for the others
+4 {empty} `highway-048` the three colours are divided as floats, without a test, in a loop that the compiler turns into vectors
+6 {empty} `libvips-039` `highway-048` 16 pixels are tested together: all opaque are copied, all empty cleared, the others divided as floats
+> shape: mostly large opaque or empty areas (measured: opaque pictures, and shapes with soft edges) | ^(opaque|soft edges)
+> shape: alpha changes from pixel to pixel | ^noise
+N Holds for colours that are not above their alpha, as premultiplied pixels have them. Tested for all such pairs.
+N A pixel with alpha 0 becomes 0 in A to E. F leaves its colour multiplied by 255 and cut to 8 bits, which is 0 only if the colour was 0.
+N The tables are made for one direction and one rounding; test every pair when you change them.
+X premultiply-by-alpha | for the other direction
+
+== units-called-for-small-blocks
+P Call many small units of a sound engine one after the other for blocks of samples; each multiplies its input by a gain that is either one number or a signal.
+S same
+A alone | if the compiler cannot know that writing the output leaves the unit unchanged (in C and C++ without restrict, for example)
+A setup | if the kind of the gain or the size of the blocks can change after the unit was made
+8 for each sample the unit is asked again whether its gain is a signal
+0 {alone} the question stands inside the loop in the source, and the compiler asks it only once
+2 {alone} `pffft-006` as B, but a block of one sample has a path of its own without a loop
+3 `duckdb-109` the kind is read into a variable before the loop
+4 `pffft-006` `duckdb-109` as D, with the path for a block of one sample
+5 `duckdb-109` the kind is asked once, and there is one loop for each kind
+6 `pffft-006` `duckdb-109` as F, with the path for a block of one sample
+7 {setup} `duckstation-341` `duckdb-109` when the unit is made it gets a pointer to the function for its kind and for "one sample or more"
+> size: blocks of one sample | ^blocks of 1$
+> size: blocks of 4 to 1,024 samples | ^blocks of (4|16|64|1024)$
+N For one unit in three the gain is a signal, and the units come in random order. H was the slowest of B to H at blocks of 4 and 16.
+N The path for one sample takes for granted that such a block has no silent start or end.
+N Moving the error call out of line (`redis-115`) gave no gain that both runs show.
+X inner-loop-with-modes | if there are several modes and long runs of the same ones
+
+== unmask-payload
+P Take the repeated mask of 4 bytes off the payload of a frame (WebSocket).
+S same
+A moves | if the payload must stay where it is, or the 8 bytes behind it may not be read
+A barrier | if the language has no means to keep the compiler from joining several blocks of 64 bytes
+0 one byte after the other, with the mask byte i and 3
+1 `ffmpeg-130` 8 bytes at a time with the mask doubled, the rest byte by byte
+2 `ffmpeg-130` 8 bytes at a time, then one step each of 4, 2 and 1 bytes for what is left
+4 16 bytes at a time, then one word of 8, then bytes
+9 {barrier} `ffmpeg-142` 64 bytes at a time are loaded into a local array, changed there and stored; then words, then bytes
+3 {moves} `uws-016` whole words up to and beyond the end, written 4 or 8 bytes further to the front, over the header
+6 `ffmpeg-130` the mask is tested for 0 first; if it is not, as B
+> size: 1 to 12 bytes | ^1 to 12 bytes
+> size: 20 to 60 bytes | ^20 to 60 bytes, \d
+> size: 125 bytes | ^125 to 125 bytes
+> size: 1,000 bytes to 1 MB | ^(1000|16384|1048576) to \d+ bytes, \d
+> hits: the mask is 0 in every frame or nearly every one | mask 0
+N From 1,000 bytes on B, C, E, F and G lie within about a fifth of each other, and their order is not the same in both builds.
+N F: the header is lost, the payload begins 4 or 8 bytes earlier afterwards, and the buffer needs 8 bytes behind the last frame.
+N In E an empty piece of assembly stands between two blocks. The test for a mask of 0 can stand in front of any version; it cost something only with frames of 20 to 60 bytes.
+N Moving the payload to the exact start of the header, in blocks as in E, was not faster than F.
+
+== unreachable-objects-of-a-compiler
+P Hold many small linked objects of a program that is being compiled, and get rid of those that nothing reaches any more.
+S same
+A moving | if someone outside keeps addresses of objects that cannot be changed
+0 each object is allocated alone and hung into a list of its owner; the clean-up marks what is reached and frees the rest of the list
+1 `mesa-106` slabs of 32 KB for each size; the clean-up marks what is reached, and unmarked slots go back to the free list
+3 {moving} `wasmtime-013` a pointer is raised in blocks; the clean-up copies the living objects to new blocks and gives back the old ones
+2 {memory} `duckdb-079` a pointer is raised in blocks; nothing is freed before the end, and there is no clean-up
+> size: 2,000 to 100,000 objects of 32 to 96 bytes | ^\d+ objects, \d+ clean-ups, most (die|stay)$
+> size: 100,000 objects; use: the memory counts more than the time | ^100000 objects.*most memory for an object$ | @bytes
+> size: 2,000 objects; use: the memory counts more than the time | ^2000 objects.*most memory for an object$ | @bytes
+N D took about 48 bytes for each object that was ever made, however few of them live; at 100,000 objects this was up to 7.7 times the memory of B.
+N B, C and A need to find every reference. One that is forgotten leads to an object that is gone.
+N Objects that own something outside (files, other memory) must be closed by hand in C and D.
+N The blocks of B, C and D are kept by the program from one run to the next, as a compiler does it for many functions.
+X heap-where-most-objects-die | if the memory has a fixed size
+X small-objects-from-a-block | if nothing is freed before the end
+N The memory of A was counted without what the allocator adds to each block. B takes at least one slab of 32 KB for each size of object.
+
+== unrelated-data-under-one-lock
+P Guard a queue, a table of statistics and a list of free buffers that have nothing to do with each other.
+S same
+A split | if someone must see or change two of them at one single moment
+0 one lock for all three
+1 `nats-100` one lock for all three that lets readers in together
+2 {split} `haproxy-116` the queue has a lock of its own, the other two share one
+3 {split} `jemalloc-090` a lock for each of the three, side by side in memory
+4 {split} `jemalloc-090` a lock for each, and each lock with its data on cache lines of its own
+5 {split} `jemalloc-090` `nats-100` the same, and the lock of the statistics lets readers in together
+> threads: one | , 1 threads, ns
+> threads: 3 or 8; use: every operation changes something | ^(all writes|1 of 10 uses two), .*, [38] threads, ns
+> threads: 3 or 8; use: 9 of 10 operations only read the same one of the three | ^9 of 10 read the statistics, .*, [38] threads, ns
+N An operation that needs two of them takes the two locks one after the other and never holds both. If both are needed at once, take them in the same order everywhere.
+N Measured with about 5 ns and about 120 ns of work under the lock, and with nothing to do between two operations. Threads with other work between two operations were not timed.
+X locks-side-by-side | if there are many small locks in an array
+
+== unused-items-in-chains
+P Remove the unused variables of a program, where one that goes may leave others unused.
+S same
+A roots | if it is not known which variables are used from outside
+0 all variables are passed over again and again until a pass removes nothing
+1 the same, from the last variable to the first
+2 `ffmpeg-022` a list of the unused ones; whoever becomes unused is added, and the newest is taken first
+3 `sqlite-009` the same list, the oldest is taken first
+5 one pass over the variables; an unused one is removed at once, and so is everything that this leaves unused, before the pass goes on
+6 {roots} `ispc-033` what is used from outside is marked, then everything that these need; what has no mark goes
+> shape: hardly any chains; size: 100 to 10,000 variables; hits: up to a fifth of the variables is unused | ^(100|10000) variables, .*, (1|30)% unused$
+> shape: hardly any chains; size: 500,000 variables; hits: up to a fifth of the variables is unused | ^500000 variables, .*, (1|30)% unused$
+> shape: long chains, about half of the variables unused; order: uses stand on the same side of what they use, or only 100 variables | ^(\d+ variables, declared (before|after) use|100 variables, any order), long chains$
+> shape: long chains, about half of the variables unused; order: any; size: 10,000 variables or more | ^(10000|500000) variables, any order, long chains$
+N Variables that need each other in a ring stay with A to E, because their counters never reach zero. F removes them, too.
+N A to E need the number of uses of each variable. The time includes the copy of these counters. F needs none.
+N In a single pass A finds everything if each variable stands before those that it needs, and B if it stands behind them. In the other direction or in any order the number of passes grows with the length of the chains.
+N One list for each round instead of one for all (`ffmpeg-022`) gave no gain over D that both builds show.
+X everything-reached-from-a-few-nodes | for the marking itself on large graphs
+X steps-over-parts-nobody-needs | if the question is when to remove them
+X passes-repeated-until-nothing-changes | if several different passes depend on each other
+
+== updates-of-a-shared-map
+P Many threads add to entries of one map.
+S same
+A answer | if the sender needs an answer at once, or the owner of a part can be busy elsewhere for long
+A late | if an update may not wait until 32 for the same owner have come together
+0 one lock for the whole map
+1 `sqlite-176` `varnish-103` the map is divided into 64 parts by the key, each with a lock on a cache line of its own
+2 `sqlite-176` `varnish-103` the same with 1,024 parts
+3 {answer} `seastar-105` each part belongs to one thread, which changes it without a lock; updates for the parts of others go to them as messages, through a ring for each pair of threads
+4 {late answer} `seastar-105` the same, with 32 updates in a message
+> threads: one | ^1 threads
+> threads: 4 or 12; order: random keys, or 9 of 10 keys belong to the part of the sender | ^(4|12) threads
+N With one thread D is the plain map without a lock.
+N D and E: an update is seen only after its owner has looked at the ring; here it looks after every 64 updates of its own. A full ring makes the sender wait, and it has to empty its own rings meanwhile, or two threads wait for each other forever.
+N Reading the whole map in one step needs all locks in B and C, and a message to each owner in D and E.
+X shared-map-read-write-mix | if most steps only read
+N Each thread had a core of its own, and in D and E a thread that waits goes round in a loop. More threads than cores were not measured.
+N No single key was wanted much more often than the others. Dividing the map does not help if all threads want the same key.
+
+== updates-that-only-one-column-needs
+P Apply a row of updates to a symmetric matrix, each of which is made from the current state of one column.
+S within the rounding: the subtractions come in another order (measured: equal to 1e-9)
+A narrow | if a step reads more than one or two columns of the matrix
+0 each update changes the whole matrix at once
+1 {narrow} `eigen-028` before each step only the column that it reads is brought up to date; all updates are kept and applied together at the end as one matrix product
+> size: 16 rows with 8 updates, or 64 rows with 32 updates | ^(8 updates, 16 rows|32 updates, 64 rows)$
+> size: 64 rows or more with 8 updates, 400 rows or more with 32 updates | ^(8 updates, (64|1500) rows|32 updates, (400|1500) rows)$
+N B keeps the two vectors of every update twice, by rows and by columns: 4 numbers for each update and row.
+N Bringing a column up to date costs more the more updates wait. At most 32 waiting updates were measured.
+N The matrix product at the end must be a fast one with tiles held in registers; with a plain triple loop the gain was not measured.
+X difference-of-a-matrix-and-a-product | for the product at the end
+
+== upper-half-of-a-signed-product
+P Take the upper 32 bits of the product of two signed 32-bit numbers.
+S same
+A wide | if neither the language nor the processor has a product of twice the width
+0 the product of the absolute values is put together from four products of 16-bit halves; the sign is mended at the end
+1 `xxhash-019` the upper halves are taken with a shift that keeps the sign; four products are added in an order in which no sum runs over, and no sign is mended
+2 {wide} `fmt-039` one product of 64 bits, shifted down by 32
+> size: any | ^\d+ pairs, 
+N Tested at the borders of the range, also for the smallest number times itself.
+N B needs a shift to the right that keeps the sign, which C leaves open before C++20 but all common compilers give.
+X product-of-two-64-bit-numbers | if the factors have 64 bits
+
+== upright-edges-of-a-clip
+P Fill a mask from upright edges: in each row, every pixel is set for which the directions of the edges to its left do not add up to zero.
+S same
+0 for each row all edges are looked at; those that cross it are sorted by their place
+1 `skia-003` edges past the right end of the mask are dropped first; then as A
+2 `skia-002` edges that follow each other in the list and touch are joined, those that cancel each other are dropped; then as A
+3 `skia-002` `skia-003` both, then as A
+4 `kafka-011` the edges are sorted by their top; a list of those that cross the present row is kept in the order of their places
+5 `kafka-011` `skia-002` `skia-003` edges are dropped and joined first; then as E
+6 `x264-021` each edge adds its direction to one number in each of its rows; then every row is summed up from left to right
+7 `x264-021` `skia-002` `skia-003` edges are dropped and joined first; then as G
+> size: 300 edges in a mask of 64 x 64 | , 300 edges, 64 x 64
+> size: 20 edges in 64 x 64, or 300 in 800 x 400; shape: many edges touch or cancel each other (clipped curves, boxes side by side) | ^(pieces of clipped curves|boxes side by side), (20 edges|300 edges, 800)
+> size: 20 edges in 64 x 64, or 300 in 800 x 400; shape: edges with nothing in common | ^edges with nothing in common, (20 edges|300 edges, 800)
+N For upright edges only: a slanted edge has another place in each row.
+N Joining finds only edges that stand next to each other in the list, as clipping and boxes make them.
+N Edges to the left of the mask count for every pixel of their rows and must not be dropped.
+N G and H need one number of 32 bits for each pixel of the mask, cleared for each mask.
+X coverage-along-a-slanted-edge | if the edges are slanted and their borders are smoothed
+
+== uses-moved-to-another-value
+P Replace one value after the other in a program: every place that uses the old value shall use the new one, and after each step the number of uses of the new value is asked.
+S same
+A between | if somebody needs the places that use a value between two replacements
+0 before each replacement a table with the places of every value is made anew
+1 before each replacement all operands are read, the old value is replaced and the new one counted
+2 `rocksdb-051` the table is made once; each replacement adds the places of the old value to those of the new one
+3 `haproxy-014` the places of each value form a chain with a known start and end; the places are changed, and the two chains are joined in one step
+4 {between} `box2d-011` `rocksdb-053` a replacement only notes "a is now b" and adds the two counts; all operands are changed once at the end, along these notes
+> rate: about 10 replacements in the whole program | , 10 values replaced$
+> size: 1,000 operands; rate: a fifth of all values are replaced | ^1000 operands, .*, 66 values replaced$
+> size: 200,000 operands; rate: a fifth of all values are replaced | ^200000 operands, .*, 13333 values replaced$
+N The time of C and D includes making the table or the chains once, that of E the pass at the end.
+N In E the notes must not form a ring: a value that was replaced is never used as a new one.
+N A and B were not timed with 13,333 replacements in 200,000 operands: their time grows with both numbers.
+N Skip a value that is to be replaced by itself: D would join the chain with itself, and E would count its uses twice.
+
+== uses-noted-by-many-readers
+P Note each hit in a cache, so that the entries that were not used for long can be thrown out.
+S within what is noted: A and B bring every use into the list, C, D, E and F only a part of them, G, H and I keep no order, and J notes nothing
+A lossy | if every use must be counted
+A helper | if no thread of its own can be spared for the list
+A order | if the cache needs a list in the order of use
+A far | if the cache is close to its limit
+0 every hit takes the lock of the list and moves the entry to the front
+2 `pebble-091` each thread keeps its last 64 uses and then moves them all under one lock
+3 {lossy} `varnish-108` an entry is moved only if this was not done for some time, and only if the lock is free
+1 {helper lossy} `memcached-018` each thread writes its uses into a ring of its own; another thread moves the entries, and what does not fit into the ring is lost
+6 {lossy} `memcached-018` 128 small rings for all threads; who finds one full moves the entries of all rings if the lock is free
+7 {lossy} `caffeine-061` the same with one ring at first; their number is doubled when threads collide
+4 {order} `postgresql-181` no list: a small counter in each entry is raised up to 5
+5 {order} `rocksdb-093` no list: one bit in each entry is set at each use
+9 {order} `rocksdb-093` the same bit, but it is read first and written only if it is not yet set
+8 {far} `caffeine-016` only a flag is read that says whether the cache comes near its limit; nothing is noted before
+> threads: one, on hits only | ^1 threads$
+> threads: 4 or 8, on hits only | ^[48] threads$
+U uses that reached the list | how many uses arrive is told in a note
+N Half of the reads went to 100 of 10,000 entries; other mixes were not measured.
+N Of 100 uses reached the list: with one thread C 34, D 22 to 40, E and F 94; with 4 threads C 4 to 7, D 7 to 13, E 22 to 25, F 36; with 8 threads C 3, D 3 to 5, E 11, F 16. The others are lost.
+N D and I took about the same time with 4 and 8 threads; which one was ahead changed between the runs. The time of D is that of a ring that is mostly full: most uses are dropped.
+N G, H and I need a hand that goes round and lowers the counters when an entry must go; that work was not timed.
+N H writes the bit at every use, I only as long as it is not set.
+N J needs a rule for the moment when the limit comes near: from then on another version has to note the uses, and it begins without a history.
+X oldest-unused-cache-entry | if the question is how to find the entry that goes
+X counters-of-many-objects | if exact counts are wanted
+X mark-set-by-many-threads | if threads set a mark or a round number that mostly stands there already
+
+== utf-8-bytes-to-the-narrowest-text
+P Decode valid UTF-8 into a text with 1, 2 or 4 bytes for every letter, as few as its largest letter allows.
+S same
+0 decoded into 4 bytes for each letter; the largest letter is searched with a comparison for each; then the text is copied to its width
+1 `scylladb-057` the same, but the letters are joined with OR, and only the result is tested
+5 {memory} decoded into 4 bytes for each letter and left so
+4 `ppsspp-104` `duckdb-115` a first pass over the bytes, 16 at a time, finds the number of letters and the largest first byte; then one loop for the right width
+2 `redis-076` letters are written with 1 byte each until one does not fit; then the text so far is copied to 2 bytes, later to 4
+3 `redis-076` `sqlite-111` the same, and 8 bytes of ASCII at a time are taken without decoding
+6 `redis-076` `sqlite-111` the first byte outside ASCII decides: if it cannot belong to a letter below 256, the text gets 2 bytes for each letter from the start; otherwise the rest is searched for a higher one
+> shape: ASCII only | ^ASCII, \d+ letters
+> shape: Cyrillic or Chinese | ^(Cyrillic|Chinese), \d+ letters
+> shape: ASCII with one emoji near the end; size: 30 letters | ^ASCII, one emoji late, 30 letters
+> shape: ASCII with one emoji near the end; size: 1,000 letters or more | ^ASCII, one emoji late, 1000+ letters
+N The input must be valid UTF-8 already: a wrong or cut letter at the end is read past the buffer or gives a wrong letter.
+N C has another result type: always 4 bytes for a letter, where the others need 1 for ASCII and 2 for Cyrillic and Chinese.
+N G searches the rest only if the first byte outside ASCII is 0xC2 or 0xC3. Without this look it took about the same time.
+X numbers-stored-in-the-smallest-width | if numbers and not letters are stored
+X validate-mostly-plain-text | to test the input first
+X is-the-text-plain-ascii | if the only question is whether all bytes are plain ASCII
+> shape: ASCII with a few accents of western Europe | ^Latin with accents, \d+ letters
+
+== validate-mostly-plain-text
+P Test whether a text is valid UTF-8; most texts are plain ASCII.
+S same
+A ssse3 | on a processor without SSSE3
+0 one character after the other: a test of the first byte, then of those that must follow
+1 `sqlite-111` 16 bytes that are all below 128 are skipped with one test; otherwise one character is checked as in A
+2 `sqlite-111` the same with 8 bytes
+3 `duckdb-105` the whole text is asked first whether all bytes are below 128; if not, as A
+4 a state that is kept as a shift: a table gives a 64-bit word for each byte, which is shifted by the state
+5 `h2o-009` a table gives the class of each byte, a second one the next state for state and class
+6 `h2o-009` `sqlite-111` the same, and 8 plain bytes are skipped
+8 {ssse3} the allowed range of each byte is looked up from the three bytes before it, 16 bytes at a time
+9 {avx2} the same with 32 bytes at a time
+10 {avx2} `simdjson-069` three small tables, asked with the halves of the last and the present byte, give the possible errors; what remains after AND is an error; 32 bytes at a time
+11 {avx2} `simdjson-068` `simdjson-069` the same, but a block of 64 bytes that are all below 128 is passed over
+12 {avx2} `simdjson-068` `simdutf-021` as K, but while the text stays plain, 256 bytes are tested and passed over with one test
+15 {avx512} 64 bytes at a time: comparisons give bit masks of first and following bytes, which are shifted and compared
+> size: 1 to 256 bytes; hits: at most 1 character in 1,000 is not ASCII | ^(plain|0.1% two-byte), 1 to 256 bytes
+> size: 1 to 256 bytes; hits: 2 of 100 characters or more are not ASCII | ^(2% two-byte|10% two-byte|three-byte|random), 1 to 256 bytes
+> size: 4 KB to 1 MB; hits: every text is plain from start to end | ^plain, (4|1024) KB
+> size: 4 KB to 1 MB; hits: about 1 character in 1,000 is not ASCII | ^0.1% two-byte, (4|1024) KB
+> size: 4 KB to 1 MB; hits: about 2 of 100 characters are not ASCII | ^2% two-byte, (4|1024) KB
+N Tested against the standard library of Rust with all pairs of two bytes at several places and with 60,000 random texts, many of them damaged.
+N H to M say only that there is an error, not where. If the place is wanted, run A on a text that was found wrong.
+N D loses everything with the first character outside ASCII. Nearly every x86-64 processor has the SSSE3 that H needs, but a compiler must be told to use it.
+N Texts of up to 256 bytes: which of J, K and L is fastest changed between the runs. M also needs the byte permutation of AVX-512 (VBMI).
+N A pause of the plain test after a hit (`simdutf-022`), from 4 KB on: it gained at most 4 of 100 where 1 character in 10 or more is not ASCII, and cost 15 to 90 of 100 on plainer text.
+X utf-8-test-of-a-text-column | if the texts lie one behind the other in one block
+X utf-8-bytes-to-the-narrowest-text | if the text is decoded as well
+X clusters-of-a-text | if the text is cut into what a reader sees as letters
+X column-in-16-bit-units | if places in the text are counted in units of 16 bits
+X display-width-of-a-text | if the width of the text on a screen is wanted
+> size: 4 KB to 1 MB; hits: 1 character in 10 or more is not ASCII | ^(10% two-byte|three-byte|random), (4|1024) KB
+
+== value-and-slope-of-a-curve
+P Compute the value, the slope and the second slope of a cubic curve in three dimensions at given positions.
+S within 1e-5 for control points between 0 and 1
+A avx | if the processor has no AVX
+0 three sums over the four control points, written with a loop over the coordinates
+1 one vector of 4 floats for each result, with the coordinates in its lanes
+2 `embree-049` one vector for each coordinate, with the three results in its lanes; turned back at the end
+3 {several} four positions at a time, one in each lane: the control points are turned, or spread over the lanes if all four positions lie on one curve; the results are turned back
+4 {avx} `embree-049` one vector of 8 floats with the value in its lower and the slope in its upper half; the second slope in a vector of 4
+> shape: each position lies on a curve of its own | positions, 1 per curve
+N The four coordinates of a point must lie side by side in memory, with one unused.
+N D works on 4 positions at a time and F on 8; what is left over needs one of the other versions. Control points and results lie as in A; stored with the coordinates apart, D and F would not have to turn them, which was not measured.
+X cubic-curve-read-at-a-moving-place | if a curve through equally spaced samples is read
+A several | if the positions come one at a time
+5 {several avx} the same with eight positions at a time
+> shape: 8 positions or more lie on each curve | positions, (8|64) per curve
+N Without AVX, D is the best version as soon as four positions are at hand.
+
+== value-at-sorted-position
+P Find the median or another quantile of one unsorted list of floats.
+S same
+A trusted | if strangers can choose the order of the input
+0 a copy is sorted, and one place is read
+1 `sqlite-008` a copy goes through the quickselect of the library, which sorts only the part that holds the place
+4 {trusted} `sqlite-008` a quickselect of one's own with the middle of three items as pivot and no guard against the worst case
+3 the values are counted by the upper 16 bits of their sort key; then only the values of the right group are copied and searched
+2 `polars-005` a small sample gives two bounds around the place; the values below are counted, only those between the bounds are copied and searched
+> size: 1,000 values; order: not sorted | ^1000 (random|ten values|skewed), (median|99%)$
+> size: 100,000 values or more; order: not sorted | ^(100000|4000000) (random|ten values|skewed), (median|99%)$
+> order: often sorted already | sorted, median$
+N If the list is known to be sorted, read the place from it without any copy. The case "often sorted" is for a list of which this is not known.
+N The list must not be empty and must hold no NaN.
+N E falls back to B if the sample gave wrong bounds. The bracket leaves the input as it is; B and C leave a copy in which the smaller values stand in front.
+X several-quantiles-of-one-list | if more than one quantile is wanted
+X quantiles-of-a-stream | if the values come one by one
+X largest-number-of-a-list | if the place is the last one
+U , last place$ | the largest number has a page of its own
+N In another program B was also the best with 100 values, and with 10,000 values B and E lay close together.
+
+== largest-number-of-a-list
+M value-at-sorted-position
+P Find the largest number of an unsorted list of floats.
+S same
+A alone | if the list must be left with its largest number in the last place
+0 a copy is sorted, and its last place is read
+1 `sqlite-008` a copy goes through the quickselect of the library with the last place as target
+4 `sqlite-008` a copy goes through a quickselect with the middle of three items as pivot
+5 `sqlite-008` a copy; one scan finds the place of the largest number, which changes places with the last one
+6 {alone} one scan that keeps the largest value; no copy, and nothing is moved
+> size: any | , last place$
+N The list must not be empty and must hold no NaN: A, B and C stop or give a wrong place with one, and E passes over it.
+X position-of-largest-value | if its place is wanted
+X largest-of-a-list-with-missing-values | if NaN stands for missing values
+X value-at-sorted-position | for the median or another quantile
+U , (median|99%)$ | other places have a page of their own
+
+== value-brought-back-into-a-range
+P Bring a 64-bit float back into a range from lo to hi by adding or subtracting its width as often as needed; mostly the value lies inside.
+S within the last digits: at most 2e-14 of the width for values up to 40 widths away
+A near | if a value can be a whole width or more outside
+A steps | if a value can be thousands of widths away or infinite
+A quotient | if a value can be 2^31 or more widths away
+0 v - width * floor((v - lo) / width)
+1 `liquiddsp-036` the same with 1 / width, computed once and multiplied
+2 {quotient} `skia-073` `liquiddsp-036` the same, with the floor made by a conversion to a 32-bit number and a correction
+3 `liquiddsp-037` the width times 0 or 1 is subtracted, then added; if the value is still outside, a branch goes to the division
+5 `zstd-081` `liquiddsp-037` the same two steps as selects; if the value is still outside, a branch goes to the division
+4 `ffmpeg-116` a test whether the value is inside; only if it is not, the division
+6 {steps} the width is subtracted or added in a loop until the value is inside
+7 {near} the two steps as selects, and nothing behind them
+> use: many values that do not depend on each other; hits: those outside are less than a width away | ^(a list, (3|30)% outside|256 positions with small steps)$
+> use: many values that do not depend on each other; hits: some are many widths outside | ^a list, 5% far outside$
+> use: one position that moves on by small steps, each from the last | ^1 positions with small steps$
+N Rounding can give hi itself as a result, also in A, although the range should end before it. It did not happen in 32,768 values of each kind. If the result is an index, test for it.
+N NaN stays NaN in all versions. Infinity gives NaN in A, B, D, E and F and stays infinite in C and H; the loop of G never ends with it.
+N In lists the best version is not the same in both builds. Measure with your own compiler and target.
+X phase-brought-back-into-its-period | if the value is a phase that is brought back into one period
+
+== value-for-scope-and-name
+P Store and find values that belong to a pair of a scope and a name.
+S same
+A dense | if scopes or names are not small numbers without large gaps
+0 a hash map of scopes, which holds a hash map of names for each scope
+1 `dolphin-125` one hash map with scope and name joined to one key
+2 {scopes} `kafka-044` the scopes are numbered; an array holds one hash map of names for each
+4 all pairs with their values in one sorted list; a binary search finds them
+3 {dense memory} `tantivy-013` `duckdb-001` an array with a place for every scope and every name
+> use: looking up; size: up to 2,000 scopes with 2 to 60 of 1,000 names | ^(100|2000) scopes with \d+ names, looking up$
+> use: looking up or filling; size: 20,000 scopes with 2 or 10 names | ^20000 scopes with \d+ names, (looking up|filling)$
+> use: filling; size: 10 or 60 names for each scope, up to 2,000 scopes | ^(100|2000) scopes with (10|60) names, filling$
+> use: filling; size: 2 names for each scope, up to 2,000 scopes | ^(100|2000) scopes with 2 names, filling$
+N Weigh both: D was the slowest to look up in every case, so it fits only what is built often and seldom asked.
+N Memory for each value: E 2,000 bytes with 2 of 1,000 names in use, 400 with 10 and 67 with 60; the maps 18 to 56 bytes. With 20,000 scopes E would need 80 MB and was not run.
+N B cannot list the names of one scope without going through everything; the others can.
+N E needs a mark for "no value"; here it is 0.
+N Measured with a cheap hash. With a slow one each look-up of A costs two hashes, of B and C one.
+A scopes | if the scopes are not small numbers without large gaps
+N D needs every pair once. If a pair comes twice, the search finds either of the two values, and the maps and the array keep the last one.
+N The maps were filled without being told how many values will come; the list and the array were made in their full size.
+
+== value-for-two-adjacent-ids
+P For every two neighbours of a sequence, find the value that belongs to this pair of ids; most ids have a list of second ids with values, and most pairs have none.
+S same
+A dense | if there are more than some hundred first or second ids, or their numbers have large gaps
+0 each first id has its own list; it is walked from the start
+1 each first id has its own list; a binary search in it
+5 a binary search over all pairs in one sorted list
+6 a table of 64 x 64 bits says whether a pair can exist; then as C
+3 `harfbuzz-003` a word for each first id with a bit for the lowest 5 bits of its second ids is asked first; then the list is walked
+2 `harfbuzz-003` the same word, then a binary search in the list
+4 `harfbuzz-003` three words for each first id, made from different bits of the second id; then a binary search in the list
+7 `dolphin-125` both ids joined to one key in a hash table
+8 `sqlite-033` a Bloom filter over all pairs is asked first; then as C
+9 {dense memory} `duckdb-001` an array with a place for every first and every second id
+> shape: 500 second ids, but only 1 first id in 12 has a list | ^6 of 500, only
+> shape: 500 second ids, and each first id has a list | ^(5 of 500 second ids|60 of 500) in a list, \d
+> shape: 60,000 second ids; hits: 2 of 100 pairs have a value | ^(12|300) of 60,000 in a list, 2%
+> shape: 60,000 second ids; hits: 30 to 90 of 100 pairs have a value | ^(12|300) of 60,000 in a list, (30|90)%
+N Measured with 500 first ids. Extra memory: 2 KB for the word, 12 KB for three words, 488 KB for the array over 500 x 500 ids, 4 KB to 4 MB for the hash table.
+N A filter helps only where most pairs have no value: with 90 of 100 pairs in a list it gained little or nothing.
+N J needs a mark for "no value"; here it is 0. Test the second id against the width of the array, or a larger one reads the value of another pair.
+X rules-tried-in-order | if a pair leads to rules that must be tried one after the other
+
+== value-held-until-the-next-event
+P Hold a random value for a random number of samples, then draw the next one; write it, or multiply an input by it, in blocks of 64 samples.
+S same
+A slack | if the 7 places behind the end of the output, and of the input that is read, may not be touched
+0 for each sample a test whether the time is over, and a countdown
+3 the same without a branch: a condition chooses between the present and the next value
+1 `ffmpeg-025` `mesen2-047` the length of the run up to the next event or the end of the block is computed; one inner loop writes exactly this many samples
+2 {slack} `ppsspp-170` the same runs, but always 8 samples are written at once, also beyond the end of the run; the next run writes over them
+> rate: an event for every 1 to 40 samples | ^an event for every (1.3|6|40) samples
+> rate: an event for every 2,000 samples | ^an event for every 2000 samples
+N Behind the end of the block D leaves up to 7 wrong samples: the next block must write over them, or nobody may read them.
+N The lengths of the runs are random. Runs of a fixed length were not timed.
+
+== value-in-a-short-list-of-long-strings
+P Tell whether a value of 16 or 32 bytes is one of a few fixed ones.
+S same
+0 {varies-time} each entry is compared byte by byte as a whole; the search ends at the first equal one
+1 all first bytes are compared, then all second ones and so on, with a byte of differences for each entry
+2 {layout} the same, and the list is stored in this order: all first bytes, then all second ones
+3 `netty-088` each entry is compared in words of 8 bytes; all entries are read, and the answers are joined
+4 `datafusion-081` each entry is compared in a register of 16 bytes; all entries are read, and the answers are joined
+5 `datafusion-081` the answers for 16 entries are packed into one register and tested together; all entries are read
+6 {varies-time} `netty-167` the first 8 bytes of each entry are compared; only if they agree, the rest; the search ends at a hit
+> size: 7 strings | , 7 strings, 
+> size: 32 or 256 strings of 16 bytes | ^16 bytes, (32|256) strings
+> size: 32 or 256 strings of 32 bytes | ^32 bytes, (32|256) strings
+N A and G end early: their time shows which entry was hit, that of G also which one was nearly hit. Take them only for values that everybody may know. The others take the same steps for every value.
+N With 7 strings, G took about twice as long if the values differ from an entry only near its end.
+N B with the 7 entries known to the compiler was several times faster than without, but no better than D.
+N For much longer lists a hash table was not measured here.
+X equality-of-secret-bytes | if one secret value is compared with one other
+N If a secret value is compared with 7 strings, D and E take about the same time: D a little less with 16 bytes, E with 32 bytes.
+
+== size-of-reads-from-a-disk
+M uncached-read-pattern
+P Choose the size of a read for a file that is read from start to end from a solid-state disk, past the cache of the system.
+S same
+0 4 KB with each call
+1 `seastar-125` 16 KB with each call
+2 `seastar-125` 64 KB with each call
+4 `seastar-125` 256 KB with each call
+6 {memory} `seastar-125` 4 MB with each call
+> threads: one, which waits for each read | ^read size, in order, one read at a time | @GB/s
+> threads: 8, each with a read of its own under way | ^read size, in order, 8 at a time | @GB/s
+N Measured on Windows with one disk. With 8 reads at a time the disk gave about 7 GB/s from 256 KB on, and larger reads added nothing. Find this size for your own disk.
+N Larger reads need larger buffers, and the first bytes arrive later.
+X uncached-read-pattern | if only some pages of the file are wanted

@@ -25,6 +25,7 @@ Problem: Read one row of a small table so that neither the time nor the memory a
 ## Notes
 
 - See the path `equality-of-secret-bytes` if two secret strings are compared.
+- See the path `two-buffers-swapped-by-a-secret-bit` if two buffers change places or stay.
 - No version is safe by its source alone. A new compiler can bring a branch back, so look at the machine code of the program you ship.
 - A plain copy of the one row is much faster than G, but it shows the row through the cache. Take it if the row number is public.
 - The length of a row must be a multiple of 32 bytes for E, F and G, and of 16 bytes for D. D, E and G keep the masks of all rows in an array, here of 64 at most.

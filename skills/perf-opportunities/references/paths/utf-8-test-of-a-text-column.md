@@ -19,5 +19,6 @@ Problem: Test whether every text of a column, lying in one block of bytes with a
 
 - See the path `text-column-in-one-piece` if the letters are changed.
 - See the path `quoted-length-of-a-text-column` if quotes are counted.
+- See the path `validate-mostly-plain-text` if each text stands alone.
 - B and C also test bytes that belong to no text: a wrong byte in a gap between texts makes the answer wrong.
 - B and C do not tell which text is wrong.

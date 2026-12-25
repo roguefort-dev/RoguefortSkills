@@ -1,0 +1,7 @@
+{"versions":["clock before and after each","not measured","postgresql-215 counted, not timed","postgresql-215 cycle counter of the processor","one reading is end and start","1 piece in 64 timed","pcsx2-243 time of the thread, once for all","every use timed","varnish-119 tried first, only waits are counted","haproxy-177 tried first, only waits are timed"],"cases":{
+"pieces of ~5 ns, ns per piece":{"unit":"ns","base":{"0":43.82,"1":3.721,"2":3.721,"3":12.41,"4":23.23,"5":4.225,"6":3.829},"native":{"0":44.17,"1":3.738,"2":3.737,"3":12.47,"4":23.52,"5":4.237,"6":3.829}},
+"pieces of ~60 ns, ns per piece":{"unit":"ns","base":{"0":87.6,"1":53.36,"2":53.36,"3":53.6,"4":67.22,"5":53.76,"6":53.8},"native":{"0":88.12,"1":53.36,"2":53.36,"3":53.38,"4":66.34,"5":53.75,"6":53.8}},
+"pieces of ~1000 ns, ns per piece":{"unit":"ns","base":{"0":921,"1":886.8,"2":886.8,"3":887,"4":900.7,"5":887.3,"6":889},"native":{"0":921.5,"1":886.7,"2":886.7,"3":887,"4":899.8,"5":887.3,"6":888.8}},
+"a short lock, 1 threads, ns per use":{"unit":"ns","base":{"1":4.861,"7":49.91,"8":4.814,"9":4.812},"native":{"1":4.789,"7":50.27,"8":4.819,"9":4.831}},
+"a short lock, 4 threads, ns per use":{"unit":"ns","base":{"1":46.2,"7":112.6,"8":60.23,"9":63.09},"native":{"1":53.7,"7":77.08,"8":60.66,"9":62.16}}
+}}

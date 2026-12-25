@@ -1,0 +1,10 @@
+{"versions":["start: table of uses made anew each time","all operands read, no table (no card)","rocksdb-051, table changed along with the values","haproxy-014 adapted: chains with known ends","box2d-011, rocksdb-053 adapted: noted, rewritten once at the end"],"cases":{
+"1000 operands, even use, 10 values replaced":{"unit":"ns","base":{"0":941.2,"1":87,"2":343.3,"3":70.58,"4":86.07},"native":{"0":951.6,"1":44.42,"2":337.6,"3":76.35,"4":83.68}},
+"1000 operands, even use, 66 values replaced":{"unit":"ns","base":{"0":951.5,"1":84.74,"2":79.55,"3":16.01,"4":19.94},"native":{"0":953.3,"1":41.92,"2":77.19,"3":17.02,"4":19.53}},
+"1000 operands, some popular values, 10 values replaced":{"unit":"ns","base":{"0":1038,"1":88.14,"2":347.8,"3":75.13,"4":74.55},"native":{"0":1037,"1":44.38,"2":330.5,"3":78.4,"4":84.52}},
+"1000 operands, some popular values, 66 values replaced":{"unit":"ns","base":{"0":1037,"1":85.1,"2":78.85,"3":17.77,"4":19.52},"native":{"0":1035,"1":42.24,"2":76.64,"3":17.99,"4":19.12}},
+"200000 operands, even use, 10 values replaced":{"unit":"ns","base":{"0":273800,"1":17930,"2":162100,"3":51760,"4":16110},"native":{"0":276000,"1":8423,"2":137400,"3":54650,"4":16580}},
+"200000 operands, even use, 13333 values replaced":{"unit":"ns","base":{"2":156.9,"3":57.77,"4":31.55},"native":{"2":122.2,"3":60.33,"4":34.7}},
+"200000 operands, some popular values, 10 values replaced":{"unit":"ns","base":{"0":254000,"1":17950,"2":113000,"3":42190,"4":14210},"native":{"0":252300,"1":8435,"2":99520,"3":46030,"4":16510}},
+"200000 operands, some popular values, 13333 values replaced":{"unit":"ns","base":{"2":101.8,"3":54.17,"4":25.76},"native":{"2":83.65,"3":56.36,"4":29.36}}
+}}

@@ -34,6 +34,7 @@ Problem: Write down the positions of all true bytes in an array of flags.
 - See the path `positions-of-matching-slots` if the positions of used slots of a table are wanted.
 - See the path `one-record-for-each-set-bit` if the flags are already bits in a word.
 - See the path `changed-places-of-a-small-board` if the places are the squares of a small board.
+- See the path `true-bytes-counted` if only the number of true bytes is wanted.
 - If the number of true flags is known in front, as after a filter that counts, version B saves its first pass.
 - The flags must be 0 or 1: versions that add the flag to the place go wrong with any other value.
 - Room behind the list is needed: 1 place for the third version, up to 8 for the table, up to 16 for the pressed positions.

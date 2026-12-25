@@ -282,6 +282,7 @@ N Room behind the list is needed: 1 place for the third version, up to 8 for the
 X positions-of-matching-slots | if the positions of used slots of a table are wanted
 X one-record-for-each-set-bit | if the flags are already bits in a word
 X changed-places-of-a-small-board | if the places are the squares of a small board
+X true-bytes-counted | if only the number of true bytes is wanted
 == power-curve-on-floats
 P Raise every 32-bit float of a picture, between 1/16384 and 1, to the same power.
 S within a few millionths of the value, apart from the versions marked as approximate
@@ -448,7 +449,7 @@ N The loop leaves vectors to the compiler, which chooses other instructions in e
 X one-colour-through-a-mask | if one colour is blended through a mask
 X layer-over-a-picture | if the pixels are blended over others at once
 X dim-packed-pixels | if all pixels are multiplied by the same factor
-
+X undo-premultiplied-alpha | for the other direction, the division by alpha
 == presence-runs-of-a-column
 P Write which rows of a column have a value, as runs of present or missing rows.
 S same

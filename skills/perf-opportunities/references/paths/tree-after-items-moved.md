@@ -29,6 +29,7 @@ Problem: Some or all items of a tree of boxes moved a little, none was added or 
 - See the path `sum-for-each-tree-node` if each node needs a total of the nodes below it.
 - See the path `heights-of-a-tree-measured-again` if the nodes hold heights of a layout and not boxes.
 - See the path `one-large-tree-on-threads` if the work for a node uses the node and its parent, not its children.
+- See the path `tree-with-a-few-changed-parts` if whole parts of the scene got other contents.
 - Queries give the same items, but a tree that is kept gets worse: after many small moves queries take a little longer, after moves of several item widths several times as long. Build again (A) from time to time.
 - D and E need a link from each item to its leaf and from each node to its parent.
 - Not exactly the same result: within the shape of the tree: A makes a new one, the others keep the old one; all boxes are right, and a query finds the same items, perhaps in another order.

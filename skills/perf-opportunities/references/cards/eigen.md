@@ -214,7 +214,7 @@ Why it is faster: The full update touches all of the memory at every step. The r
 Applies elsewhere: Web / backend: Keep a log of changes and apply it to a record when it is read; merge the log in the background. • Native / systems: Use it for lazy propagation in segment trees and for copy-on-write structures. • Audio / DSP / graphics: Keep a list of pending layer changes and compose them only for visible tiles. • Embedded: Log changes in RAM and rewrite the flash page once.
 Watch out: Any read of the matrix must include the pending updates, also inside products. The list must stay short, because each refresh costs its length.
 Seen in Eigen: 62ac66afa2 2026-04-26 Reduces symmetric matrices to tridiagonal form in panels. The comments describe the update of one column, the corrected product with the old matrix, and the deferred rank-2k update.
-Where it doesn't help: for small matrices, such as 32 updates of 64 rows: applying each update at once ran 1.85-2.22x faster; gains start near 400 rows • for only 16 rows: applying each update at once ran 1.11-1.25x faster
+Where it doesn't help: if there are half as many updates as rows: applying each update at once ran 1.14-1.39x faster for 8 updates of 16 rows and 0.99-1.16x for 32 updates of 64 rows; 8 updates of 64 rows already gained 1.12-1.26x
 
 ### eigen-030 — Decide by cost whether to store an operand or compute it again
 Lens: laziness · Source: Eigen

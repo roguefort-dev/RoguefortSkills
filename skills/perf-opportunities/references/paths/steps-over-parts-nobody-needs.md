@@ -16,5 +16,6 @@ Problem: Send the functions of a program through several costly steps; only thos
 
 ## Notes
 
+- See the path `unused-items-in-chains` for ways to find the unused parts when one that goes leaves others unused.
 - The list of roots must be complete: entry points, exported functions, and everything whose address is taken or whose name is put together at run time.
 - B keeps two unneeded functions that call each other, and everything they name.

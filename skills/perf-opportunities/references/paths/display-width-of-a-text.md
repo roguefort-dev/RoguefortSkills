@@ -26,5 +26,6 @@ Problem: Compute how many columns each text of a list takes on a terminal.
 - See the path `clusters-of-a-text` if the characters that a user sees are wanted, not columns.
 - See the path `column-in-16-bit-units` if a place in the line is wanted as a number of 16-bit units.
 - See the path `place-of-the-nth-character` if a position in the text is wanted, not a width.
+- See the path `validate-mostly-plain-text` if the text is only tested for valid UTF-8.
 - Plain means the bytes 32 to 126. Control characters have another width and must go to the table.
 - All versions add up the widths of single characters. A picture joined from several characters takes less room than this sum.

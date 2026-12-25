@@ -20,5 +20,6 @@ Problem: Collect whole numbers in a column with 1, 2, 4 or 8 bytes for each, as 
 ## Notes
 
 - See the path `column-built-value-by-value` for the bitmap of missing values.
+- See the path `utf-8-bytes-to-the-narrowest-text` if letters are decoded from UTF-8.
 - The numbers had no sign. With a sign, join x xor (x shifted right by 63) and leave one bit for the sign.
 - With B and C the last group must be stored before anybody reads the column.

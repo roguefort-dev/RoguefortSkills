@@ -16,5 +16,6 @@ Problem: Read 2,048 blocks of 16 KB from scattered places of a file on a solid-s
 
 - See the path `cached-file-read-by-a-map` if the pages of the file are mostly in memory.
 - See the path `how-many-reads-at-a-time` if the question is how many reads may run at once.
+- See the path `uncached-read-pattern` if pages are read in the order of their keys and could lie side by side.
 - The lead of C over B is small, and in one of four runs there was hardly any. B needs a thread with its own stack for each read under way.
 - A buffer belongs to the read until it has finished. Blocks that lie in the cache of the system were not timed.

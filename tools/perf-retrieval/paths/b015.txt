@@ -204,7 +204,7 @@ S same
 N The loops were built ahead by the compiler for all 64 combinations, as in `dolphin-250`. With more flags, make them at run time when a combination first appears, as in `pcsx2-001`; the time for that is not in the timings.
 N E is right only if the flags of a stored span do not change after its pointer was chosen.
 N In a build with wide vectors, B is faster than D only while the texture index does not wrap around inside the span. If it wraps, B takes much longer than D, also in short spans.
-
+X units-called-for-small-blocks | if many small units with a mode each are called one after the other
 == inner-program-that-gets-parameters
 P Run a small program again and again on blocks of samples, when a caller gives it inputs and takes its result.
 S same
@@ -571,6 +571,8 @@ S same
 > size: thousands of bytes or more; shape: nearly all texts are plain | ^(4096|a million) bytes, (all plain|one text in ten)
 > size: about 130 bytes or more; shape: most texts have another byte near the start | ^(129|4096) bytes, other byte
 N B, C and D read the whole text even if the first byte already decides.
+X utf-8-bytes-to-the-narrowest-text | if the text is decoded from UTF-8 as well
+X validate-mostly-plain-text | if other characters are allowed, but must be valid UTF-8
 == is-this-message-wanted
 P Decide whether a message of some level is wanted, when each logger takes its level from the nearest parent that has one.
 S same

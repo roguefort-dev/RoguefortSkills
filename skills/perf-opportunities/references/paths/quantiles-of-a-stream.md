@@ -24,6 +24,7 @@ Problem: Find the 50%, 99% and 99.9% quantile of a stream of numbers.
 ## Notes
 
 - See the path `several-quantiles-of-one-list` if the whole list is in memory.
+- See the path `value-at-sorted-position` if the whole list is in memory and one quantile is wanted.
 - A, B and C keep all numbers, C keeps many of them twice. D to H need between six and about ninety KB, however long the stream is.
 - The ranks of D to H were off by at most one to two in a thousand. With few different values, H was off by one in a hundred at 99%, because it gives a value inside the range and not one that occurs.
 - If numbers can be negative and cannot all be kept, take D or E instead of H; E is faster and keeps about four times as much.

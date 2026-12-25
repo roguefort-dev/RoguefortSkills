@@ -108,7 +108,7 @@ Seen in Flycast: `FPCA(x)` in `dyna/blockmanager.cpp` is `sh4rcb.fpcb[(x>>1)&FPC
 
 ### flycast-025 — Bring up a new JIT with per-op interpreter fallback, then widen native coverage
 Lens: jit-interpreters · Source: Flycast · Also: ares
-Principle: Start a new backend by emitting calls to the interpreter for every instruction, plus a native dispatch loop. That alone removes decode overhead. Then emit native code for the most common ops (moves, memory, block exits) one at a time, turning off fallback once coverage is complete. Every step stays runnable.
+Principle: Start a new backend by emitting calls to the interpreter for every instruction, plus a native dispatch loop. That alone removes decode overhead. Then emit native code for the most common ops (moves, memory, block exits) one at a time, turning off fallback once coverage is complete. Every step stays runnable. Measured for this catalogue on a Ryzen 9 7900X: a row of calls to the handlers of the interpreter ran at 0.76-1.40x of an interpreter with ready decoded instructions; it was ahead in all runs (1.26-1.30x) only with 400 blocks, and with short blocks behind in all. The gain comes with the native code.
 Why it is faster: —
 Applies elsewhere: porting a VM to a new CPU architecture, and incrementally rewriting hot paths of a Python service in a native extension.
 Watch out: —
@@ -279,7 +279,7 @@ Lens: jit-interpreters · Source: Flycast
 Principle: To turn a condition into 0 or 1, `setcc al; movzx reg, al` is shorter and needs no constant register, while `mov reg,0; mov tmp,1; cmovcc reg,tmp` needs three instructions and a temporary. For float equality, a single `ucomiss` plus flag tests replaces a compare-to-mask, a move to a GPR and an AND.
 Why it is faster: —
 Applies elsewhere: branchless boolean code in compilers, and comparator functions in sort kernels.
-Watch out: Measured in generated x86-64 code with half of the instructions comparisons: setcc followed by widening the same register ran at 0.69 to 0.71x of two constants and a conditional move, because it depends on the old value of the register. Clearing the register before the compare and then using setcc was fastest, 1.05 to 1.08x over the constants and 1.5 to 1.55x over the version in the card. Not tested: the variant for comparing floating-point numbers.
+Watch out: Measured in generated x86-64 code with half of the instructions comparisons: setcc followed by widening the same register ran at 0.69 to 0.71x of two constants and a conditional move, because it depends on the old value of the register. Clearing the register before the compare and then using setcc was fastest, 1.06 to 1.07x over the constants and 1.53 to 1.56x over the version in the card. Not tested: the variant for comparing floating-point numbers.
 Seen in Flycast: In `rec_x64.cpp`, `shop_adc`, `shop_sbc` and the `shop_set*` family now use `setc`, `sete`, `setge` and so on, followed by `movzx`. `shop_fseteq` and `shop_fsetgt` use `ucomiss` with `seta` or `lahf; test ah,0x44; setnp`, replacing `cmpeqss`, `movd` and `and`. 31163b8d7 2019-01 “x64 dynarec: various fixes and optimizations”
 
 ### flycast-063 — Compile small fixed programs into straight-line native code

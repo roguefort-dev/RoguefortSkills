@@ -1,0 +1,7 @@
+{"versions":["one lock","64 parts with a lock each (sqlite-176, varnish-103)","1,024 parts with a lock each","owners, a message each (seastar-105)","owners, 32 updates in a message"],"cases":{
+"1 threads, random keys, time for an update of any thread":{"unit":"ns","base":{"0":9.611,"1":10.27,"2":10.36,"3":5.736,"4":5.725},"native":{"0":9.142,"1":10.54,"2":10.4,"3":5.642,"4":5.664}},
+"4 threads, random keys, time for an update of any thread":{"unit":"ns","base":{"0":72.62,"1":6.403,"2":4.745,"3":4.139,"4":2.768},"native":{"0":73.61,"1":6.464,"2":4.72,"3":4.069,"4":2.729}},
+"4 threads, 90% own keys, time for an update of any thread":{"unit":"ns","base":{"0":67.36,"1":4.62,"2":4.8,"3":2.006,"4":1.622},"native":{"0":65.67,"1":4.736,"2":4.841,"3":1.946,"4":1.6}},
+"12 threads, random keys, time for an update of any thread":{"unit":"ns","base":{"0":178.8,"1":10.18,"2":5.81,"3":4.396,"4":1.232},"native":{"0":179.2,"1":10.23,"2":5.85,"3":4.378,"4":1.276}},
+"12 threads, 90% own keys, time for an update of any thread":{"unit":"ns","base":{"0":181.2,"1":8.276,"2":5.906,"3":1.213,"4":0.5843},"native":{"0":182.2,"1":8.378,"2":5.894,"3":1.104,"4":0.5685}}
+}}

@@ -646,6 +646,7 @@ X parents-made-from-children | if you look for an order in which every parent co
 X sum-for-each-tree-node | if each node needs a total of the nodes below it
 X heights-of-a-tree-measured-again | if the nodes hold heights of a layout and not boxes
 X one-large-tree-on-threads | if the work for a node uses the node and its parent, not its children
+X tree-with-a-few-changed-parts | if whole parts of the scene got other contents
 == two-columns-that-step-alike
 P Two rising columns of a table are stored in few bytes and are read in order or searched.
 S same

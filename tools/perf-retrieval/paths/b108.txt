@@ -317,6 +317,7 @@ X column-in-16-bit-units | if a place in UTF-8 text is wanted as a number of 16-
 N CR must not count as simple: it is joined with LF.
 N The rule here was a short form with a small table. The one of a library costs more, so the tests in front of it gain more.
 N Make the bit map from the same version of Unicode as the rule.
+X validate-mostly-plain-text | if the text is only tested for valid UTF-8
 == code-checked-and-then-translated
 P Check the functions of a module by rules, and translate them into another form.
 S within the output after a mistake: C has already translated some functions, which must be thrown away
@@ -602,6 +603,7 @@ U values, missing | about missing values, see the other page
 X column-built-value-by-value | for the bitmap of missing values
 N The numbers had no sign. With a sign, join x xor (x shifted right by 63) and leave one bit for the sign.
 N With B and C the last group must be stored before anybody reads the column.
+X utf-8-bytes-to-the-narrowest-text | if letters are decoded from UTF-8
 == column-in-16-bit-units
 P Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-bit units.
 S same
@@ -621,6 +623,7 @@ X place-of-the-nth-character | if the other way is wanted: from a count of chara
 X clusters-of-a-text | if the characters that a user sees are counted
 N The table of A takes four bytes for every byte of the text; B and D take next to nothing for plain text, but in lines with other characters the tables of B and C are as large.
 N The place must be the start of a character.
+X validate-mostly-plain-text | if the text is only tested for valid UTF-8
 == columns-encoded-by-threads
 P Encode the columns of a block, each on its own, with scratch buffers that every column needs.
 S same

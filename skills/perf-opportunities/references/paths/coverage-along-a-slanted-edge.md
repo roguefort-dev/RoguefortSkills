@@ -22,5 +22,6 @@ Problem: Find how much of each pixel of a row lies to the right of a slanted bor
 
 ## Notes
 
+- See the path `upright-edges-of-a-clip` if all edges are upright.
 - A border that is nearly upright makes the divisor of the formula nearly 0: treat it as upright, as D to F do. Just above that limit F loses digits in long rows, since it subtracts large numbers for every pixel.
 - Not exactly the same result: within the error of the method: A and B are off by up to about a ninth of the full value with flat borders, C much less, G by up to about half, D to F are exact up to rounding.

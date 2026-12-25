@@ -1,0 +1,14 @@
+{"versions":["direct","by bytes","realign","by bytes, left to the compiler"],"cases":{
+"4,096 bytes, a record every 32 bytes":{"unit":"ns per record","base":{"0":0.5096,"1":0.9074,"2":0.6024,"3":0.5226},"native":{"0":0.5212,"1":0.9235,"2":0.5839,"3":0.549}},
+"4,096 bytes, a record every 32 bytes, high byte first (mgba-224)":{"unit":"ns per record","base":{"0":0.5208,"1":0.9084,"3":0.5403},"native":{"0":0.5325,"1":0.8838,"3":0.6104}},
+"4,096 bytes, a record every 33 bytes":{"unit":"ns per record","base":{"0":0.5267,"1":0.942,"2":0.6934,"3":0.5351},"native":{"0":0.5271,"1":0.9205,"2":0.6421,"3":0.5501}},
+"4,096 bytes, a record every 33 bytes, high byte first (mgba-224)":{"unit":"ns per record","base":{"0":0.5313,"1":0.9312,"3":0.5486},"native":{"0":0.5456,"1":0.891,"3":0.617}},
+"262,144 bytes, a record every 32 bytes":{"unit":"ns per record","base":{"0":0.3651,"1":0.7626,"2":0.4482,"3":0.3651},"native":{"0":0.3651,"1":0.7439,"2":0.4464,"3":0.3806}},
+"262,144 bytes, a record every 32 bytes, high byte first (mgba-224)":{"unit":"ns per record","base":{"0":0.3687,"1":0.754,"3":0.3849},"native":{"0":0.3698,"1":0.7107,"3":0.4323}},
+"262,144 bytes, a record every 33 bytes":{"unit":"ns per record","base":{"0":0.3701,"1":0.7724,"2":0.5424,"3":0.3714},"native":{"0":0.3707,"1":0.7532,"2":0.5272,"3":0.3888}},
+"262,144 bytes, a record every 33 bytes, high byte first (mgba-224)":{"unit":"ns per record","base":{"0":0.3807,"1":0.7539,"3":0.3938},"native":{"0":0.3718,"1":0.7197,"3":0.4454}},
+"33,554,432 bytes, a record every 32 bytes":{"unit":"ns per record","base":{"0":0.4217,"1":0.7743,"2":0.4647,"3":0.4225},"native":{"0":0.4232,"1":0.7518,"2":0.4622,"3":0.4298}},
+"33,554,432 bytes, a record every 32 bytes, high byte first (mgba-224)":{"unit":"ns per record","base":{"0":0.4273,"1":0.7605,"3":0.4333},"native":{"0":0.4254,"1":0.7252,"3":0.463}},
+"33,554,432 bytes, a record every 33 bytes":{"unit":"ns per record","base":{"0":0.4327,"1":0.7772,"2":0.5583,"3":0.4342},"native":{"0":0.4303,"1":0.749,"2":0.5449,"3":0.4395}},
+"33,554,432 bytes, a record every 33 bytes, high byte first (mgba-224)":{"unit":"ns per record","base":{"0":0.4382,"1":0.7574,"3":0.4436},"native":{"0":0.4322,"1":0.723,"3":0.4677}}
+}}

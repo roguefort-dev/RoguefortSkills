@@ -1,0 +1,14 @@
+{"versions":["start: absolute values, sign mended","xxhash-019","fmt-039 product of 64 bits"],"cases":{
+"1000 pairs, any numbers, one after the other":{"unit":"ns","base":{"0":2.117,"1":1.438,"2":0.368},"native":{"0":2.377,"1":1.631,"2":0.3699}},
+"1000 pairs, any numbers, each needs the last":{"unit":"ns","base":{"0":2.867,"1":2.329,"2":1.073},"native":{"0":3.118,"1":2.151,"2":1.073}},
+"1000 pairs, any numbers, vectors allowed":{"unit":"ns","base":{"0":0.72,"1":0.4149,"2":0.1792},"native":{"0":0.174,"1":0.0974,"2":0.0503}},
+"1000 pairs, small numbers, one after the other":{"unit":"ns","base":{"0":1.469,"1":1.444,"2":0.3688},"native":{"0":1.579,"1":1.639,"2":0.3716}},
+"1000 pairs, small numbers, each needs the last":{"unit":"ns","base":{"0":2.418,"1":2.329,"2":1.073},"native":{"0":2.79,"1":2.15,"2":1.073}},
+"1000 pairs, small numbers, vectors allowed":{"unit":"ns","base":{"0":0.72,"1":0.4112,"2":0.1809},"native":{"0":0.1741,"1":0.0992,"2":0.0504}},
+"1000000 pairs, any numbers, one after the other":{"unit":"ns","base":{"0":2.681,"1":1.44,"2":0.3602},"native":{"0":3.081,"1":1.617,"2":0.3624}},
+"1000000 pairs, any numbers, each needs the last":{"unit":"ns","base":{"0":3.285,"1":2.328,"2":1.071},"native":{"0":3.458,"1":2.154,"2":1.075}},
+"1000000 pairs, any numbers, vectors allowed":{"unit":"ns","base":{"0":0.7138,"1":0.4069,"2":0.1775},"native":{"0":0.1753,"1":0.105,"2":0.0924}},
+"1000000 pairs, small numbers, one after the other":{"unit":"ns","base":{"0":1.652,"1":1.447,"2":0.3636},"native":{"0":1.754,"1":1.614,"2":0.3623}},
+"1000000 pairs, small numbers, each needs the last":{"unit":"ns","base":{"0":2.632,"1":2.329,"2":1.069},"native":{"0":2.942,"1":2.146,"2":1.07}},
+"1000000 pairs, small numbers, vectors allowed":{"unit":"ns","base":{"0":0.7135,"1":0.4071,"2":0.1772},"native":{"0":0.1749,"1":0.1044,"2":0.1018}}
+}}

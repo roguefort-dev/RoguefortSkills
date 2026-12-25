@@ -1,0 +1,10 @@
+{"versions":["start: all set up","flycast-032 area not positive","mesa-158","duckstation-174, ares-142 cut by the clip rectangle","all three tests","all three tests, eight at once, then a list"],"cases":{
+"about 0.4 pixels wide: set up in 1000":{"unit":"triangles","base":{"0":1000,"1":659.6,"2":35.25,"3":899.9,"4":23.7},"native":{"0":1000,"1":659.6,"2":35.25,"3":899.9,"4":23.7}},
+"about 0.4 pixels wide: ns per triangle":{"unit":"ns","base":{"0":20.15,"1":15.39,"2":3.371,"3":19.16,"4":4.849,"5":0.9161},"native":{"0":20.68,"1":15.62,"2":3.481,"3":19.1,"4":4.759,"5":0.9443}},
+"about 1.5 pixels wide: set up in 1000":{"unit":"triangles","base":{"0":1000,"1":665.4,"2":524.5,"3":901,"4":311.9},"native":{"0":1000,"1":665.4,"2":524.5,"3":901,"4":311.9}},
+"about 1.5 pixels wide: ns per triangle":{"unit":"ns","base":{"0":26.05,"1":20.13,"2":13.01,"3":25.48,"4":10.75,"5":7.997},"native":{"0":27.28,"1":21.03,"2":13.29,"3":25.79,"4":10.93,"5":7.928}},
+"about 6 pixels wide: set up in 1000":{"unit":"triangles","base":{"0":1000,"1":661.9,"2":954.8,"3":901,"4":566.8},"native":{"0":1000,"1":661.9,"2":954.8,"3":901,"4":566.8}},
+"about 6 pixels wide: ns per triangle":{"unit":"ns","base":{"0":65.82,"1":49.32,"2":48.9,"3":63.44,"4":36.69,"5":34.53},"native":{"0":73.39,"1":55.65,"2":54.11,"3":70.44,"4":41.44,"5":38.27}},
+"about 40 pixels wide: set up in 1000":{"unit":"triangles","base":{"0":1000,"1":667,"2":999,"3":898.5,"4":599.5},"native":{"0":1000,"1":667,"2":999,"3":898.5,"4":599.5}},
+"about 40 pixels wide: ns per triangle":{"unit":"ns","base":{"0":661.2,"1":506.8,"2":613.3,"3":651.1,"4":454.9,"5":455.3},"native":{"0":692.5,"1":540,"2":644,"3":657.5,"4":468.1,"5":465.7}}
+}}

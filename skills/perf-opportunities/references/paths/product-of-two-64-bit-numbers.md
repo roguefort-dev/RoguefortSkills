@@ -14,4 +14,5 @@ Problem: Multiply two 64-bit numbers and keep all 128 bits of the product.
 
 ## Notes
 
+- See the path `upper-half-of-a-signed-product` if the factors have 32 bits and only the upper half is wanted.
 - Keep B for machines and compilers that have no 128-bit product.

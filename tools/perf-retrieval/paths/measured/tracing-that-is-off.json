@@ -1,0 +1,6 @@
+{"versions":["text made, then thrown away","duckdb-154 text only when on","switch behind a lock","seastar-155 load, test, numbers","haproxy-174 one bit per point","abseil-029 a level at each point","call through a pointer","tokio-117/tigerbeetle-160 not built in"],"cases":{
+"1 point per request, tracing off, ns per request":{"unit":"ns","base":{"0":133.4,"1":0.4722,"2":3.28,"3":0.3711,"4":0.3742,"5":0.375,"6":1.093,"7":0.2549},"native":{"0":133.6,"1":0.4493,"2":3.2,"3":0.3717,"4":0.3718,"5":0.3701,"6":1.097,"7":0.2372}},
+"8 points per request, tracing off, ns per request":{"unit":"ns","base":{"0":1040,"1":10.4,"2":25.91,"3":10.32,"4":10.37,"5":10.42,"6":10.63,"7":10.41},"native":{"0":1036,"1":10.33,"2":25.83,"3":10.33,"4":10.42,"5":10.46,"6":10.54,"7":10.41}},
+"1 point per request, tracing on, ns per request":{"unit":"ns","base":{"0":133.5,"1":132.4,"2":3.602,"3":1.463,"4":1.623,"5":1.455,"6":1.803,"7":0.2521},"native":{"0":132.9,"1":132.8,"2":3.509,"3":1.278,"4":1.63,"5":1.645,"6":1.993,"7":0.2334}},
+"8 points per request, tracing on, ns per request":{"unit":"ns","base":{"0":1078,"1":1083,"2":26.64,"3":11.2,"4":11.19,"5":11.29,"6":11.31,"7":10.65},"native":{"0":1073,"1":1070,"2":26.67,"3":11.08,"4":11.08,"5":11.41,"6":13.43,"7":10.65}}
+}}

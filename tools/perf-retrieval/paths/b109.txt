@@ -372,6 +372,7 @@ S within the error of the method: A and B are off by up to about a ninth of the 
 > shape: borders of any slope; use: the time counts | ns per row
 > shape: borders of any slope; use: the smallest error counts | largest error of 255 | @steps
 N A border that is nearly upright makes the divisor of the formula nearly 0: treat it as upright, as D to F do. Just above that limit F loses digits in long rows, since it subtracts large numbers for every pixel.
+X upright-edges-of-a-clip | if all edges are upright
 == coverage-of-a-filled-outline
 P Fill an outline with smooth edges: find for each pixel of a row how much of it the outline covers.
 S same
@@ -498,6 +499,7 @@ N Coefficients made in advance take about three times the memory of the points a
 N The table of even steps gets slow where many points crowd into one step. A place outside of the curve must be clamped first in every version; I steps past the end of the points even at the last point itself.
 N In I, the number of even steps is a power of two and the places run from 0 to 1. With another scale, rounding can lead one segment too far: then also test one step to the left.
 X repeated-key-lookup | if you look up entries of a sorted table and no curve is read
+X value-and-slope-of-a-curve | if the slope of a curve with control points is wanted too
 == curves-cut-by-a-window
 P Turn curves into points under a matrix and keep the points that lie in the visible window.
 S same

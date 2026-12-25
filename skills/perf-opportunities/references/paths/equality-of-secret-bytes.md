@@ -24,6 +24,8 @@ Problem: Test whether two byte strings are equal, such as a token and the expect
 
 - See the path `equal-texts-in-an-arena` if neither text is a secret.
 - See the path `row-of-a-table-read-in-secret` if a row of a table is picked by a secret number.
+- See the path `value-in-a-short-list-of-long-strings` if the value is compared with several.
+- See the path `two-buffers-swapped-by-a-secret-bit` if two buffers are swapped or left as a secret bit says.
 - G is for public data only: its time tells how many bytes are right.
 - The time of F depends on the input only if the compiler adds an early exit, which it may do. Look at the machine code of A to E too, for each compiler.
 - Compare the lengths first: A to F look only at as many bytes as the first string has.

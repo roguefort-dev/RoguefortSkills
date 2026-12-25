@@ -25,4 +25,6 @@ Problem: Tell whether a text holds only bytes below 128.
 
 ## Notes
 
+- See the path `utf-8-bytes-to-the-narrowest-text` if the text is decoded from UTF-8 as well.
+- See the path `validate-mostly-plain-text` if other characters are allowed, but must be valid UTF-8.
 - B, C and D read the whole text even if the first byte already decides.

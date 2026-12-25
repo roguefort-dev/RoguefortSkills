@@ -619,6 +619,7 @@ S same
 7 `simdjson-084` the wide multiplication of the machine (a 128-bit type or an intrinsic)
 > size: any | ^product of 64 by 64 bits
 N Keep B for machines and compilers that have no 128-bit product.
+X upper-half-of-a-signed-product | if the factors have 32 bits and only the upper half is wanted
 == recursive-filter-in-fixed-point
 M number-kernels-without-the-right-instruction
 P Run a recursive filter with 32-bit fixed-point numbers, in which each output needs the one before.

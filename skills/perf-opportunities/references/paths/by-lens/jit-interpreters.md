@@ -1,4 +1,4 @@
-# Problems: jit-interpreters (40)
+# Problems: jit-interpreters (46)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -7,8 +7,11 @@ Format: `page | problem`. The page is ../<page>.md.
 - arguments-for-a-helper | Generated code hands a few arguments to a helper function.
 - bit-reversal-in-generated-code | Machine code that a program writes reverses the order of the 32 bits of a register.
 - bit-test-and-branch-in-generated-code | Machine code that a program writes tests one bit of a register and branches by it.
+- call-from-translated-code | Carry out an instruction in translated code that needs a helper function, while registers of the program are kept in registers of the processor.
 - calls-counted-until-hot | Every call of a function adds to a counter until the function is found hot.
+- choice-by-data-in-translated-code | Carry out an instruction in translated code that takes one of two values, depending on data.
 - code-changes-told-to-the-system | Generated code was changed in several places; the system must be told so that no processor runs old instructions.
+- comparison-result-in-translated-code | Put the result of a comparison into a register as 0 or 1 in translated x86-64 code.
 - constants-in-generated-code | Generated code adds, masks and combines a register with constants.
 - copies-in-straight-code | Remove needless copies from a piece of code without branches that was translated one for one from a stack machine.
 - distance-of-a-helper-from-generated-code | Generated code calls a helper function.
@@ -25,6 +28,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - leave-a-generated-block | A block of generated code ends and goes on in the dispatcher or in the next block, and never comes back.
 - links-between-blocks-of-generated-code | Generated code consists of small blocks, and a block often leads to the one that stands right behind it.
 - long-jump-out-of-generated-code | Enter generated code, and leave it from any depth straight back to the place of entry.
+- memory-access-in-translated-code | Carry out the loads and stores of a program for another processor in translated code; most addresses are plain memory, a few belong to a device.
 - more-values-than-kept-registers | Generated code works on more values than there are registers that a call leaves alone; calls are rare.
 - neighbouring-constants-stored-by-generated-code | Generated code stores several small constants side by side in memory.
 - one-lane-changed-in-generated-code | Generated code writes one lane of a vector that lies in memory, and the next operation needs the whole vector.
@@ -41,6 +45,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - spectrum-steps-that-need-two-forms | Apply a chain of steps to a spectrum. Some change only the size of each value and leave its angle, others multiply by a complex number.
 - sums-of-several-buffers | Work out sums of 2 to 8 buffers, some with a gain, that come from a description at run time.
 - target-that-is-seldom-replaced | Many places in a program use the same routine, whose code is now and then replaced by another one.
+- trace-hook-in-translated-code | Keep a hook for tracing in translated code, although tracing is switched off nearly all the time.
+- translated-loop-in-machine-code | Run a program that was made for another processor by translating its blocks into machine code of this one, with loops that run often.
 - values-in-registers-during-calls | Generated code keeps values in registers that a called helper may overwrite, and has to bring them through several calls.
 
 Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, expressions-simplified-while-built, failures-in-a-column-of-texts, field-read-where-shapes-vary, global-names-of-a-running-program, inner-loop-with-modes, jumps-to-the-next-block, neighbours-of-listed-cells, operations-on-values-of-mixed-types, order-of-steps-with-few-registers, records-written-by-their-type, repeated-operations-in-straight-code, rules-with-optional-parts, running-state-behind-a-pointer, shader-graph-on-a-small-interpreter, sparse-table-of-states

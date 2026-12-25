@@ -270,7 +270,7 @@ N The five ways to cut a block lie within a tenth of each other. A change from o
 N Blocks of 64 KB were kept for the next round. A node must be smaller than a block; larger ones need a way of their own.
 N Things that must be closed or freed by code of their own do not belong into such a block.
 X small-objects-from-threads | if several threads take the objects
-
+X unreachable-objects-of-a-compiler | if unreachable objects are to be removed before the end
 == small-objects-from-threads
 P Several threads take many small objects at the same time, and all are given up together.
 S same
@@ -579,6 +579,7 @@ N When a new round began every 20,000 hits, the times of B and C with 8 threads 
 X small-records-shared-by-threads | if the largest number has to be kept
 X count-from-many-threads | if hits are counted
 X stores-of-young-objects-into-old-ones | if a store of a reference decides whether a mark is needed
+X uses-noted-by-many-readers | if the mark tells which entries of a cache were used
 == count-from-many-threads
 M small-records-shared-by-threads
 P Several threads count their steps, and the total is read now and then.

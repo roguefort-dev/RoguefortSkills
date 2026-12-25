@@ -516,7 +516,7 @@ S within the order of the hits
 N A changed item of a small part changes the upper tree, and the search must know both kinds of entries.
 X ready-trees-joined-into-one | if the trees of the parts are ready and large
 N A part without items gets no entry in the upper tree.
-
+X tree-with-a-few-changed-parts | if the parts are larger and some of them change
 == ready-trees-joined-into-one
 M parts-with-few-items
 P Join ready trees of boxes under one upper tree, so that queries over all of them are fast.
@@ -596,3 +596,4 @@ N The table must not lack an entry, or work is left undone. In a test build, run
 N Ending at the last change is right only if a second run of the same pass would find nothing. The table needs the same, or an entry from the pass to itself.
 X answers-spread-until-nothing-changes | if values and not passes wait for a change
 N Two passes that undo each other run for ever in every version: set a limit to the rounds.
+X unused-items-in-chains | if the only pass is the removal of unused items

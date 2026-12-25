@@ -394,6 +394,7 @@ X text-column-in-one-piece | if the letters are changed
 X quoted-length-of-a-text-column | if quotes are counted
 N B and C also test bytes that belong to no text: a wrong byte in a gap between texts makes the answer wrong.
 N B and C do not tell which text is wrong.
+X validate-mostly-plain-text | if each text stands alone
 == totals-by-a-short-key
 P Add up values by a key of 2 or 4 bytes.
 S within the order in which the keys come out

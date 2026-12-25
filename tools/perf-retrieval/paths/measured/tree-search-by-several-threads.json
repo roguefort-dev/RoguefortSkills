@@ -1,0 +1,20 @@
+{"versions":["start: root moves in fixed parts, own tables, own best value","one thread","the same from a queue, best value shared, own tables","rayon-014: from a queue, best value shared, one table for all","stockfish-122: whole search in all threads, one table","rayon-014: root moves in fixed parts, own tables, best value shared"],"cases":{
+"cheap last states, 2 threads":{"unit":"ms","base":{"0":10.05,"1":10.51,"2":9.588,"3":6.7,"4":8.052,"5":9.88},"native":{"0":8.797,"1":9.223,"2":8.362,"3":5.946,"4":7.122,"5":8.648}},
+"states computed, cheap last states, 2 threads":{"unit":"states","base":{"0":191800,"1":105700,"2":186400,"3":125000,"4":152300,"5":188800},"native":{"0":191800,"1":105700,"2":186500,"3":125000,"4":151500,"5":188800}},
+"cheap last states, 4 threads":{"unit":"ms","base":{"0":9.662,"1":10.57,"2":8.39,"3":4.869,"4":5.779,"5":9.504},"native":{"0":8.52,"1":9.287,"2":7.415,"3":4.317,"4":5.159,"5":8.36}},
+"states computed, cheap last states, 4 threads":{"unit":"states","base":{"0":306800,"1":105700,"2":288200,"3":147700,"4":217100,"5":302100},"native":{"0":306800,"1":105700,"2":287500,"3":146600,"4":217400,"5":300600}},
+"cheap last states, 8 threads":{"unit":"ms","base":{"0":8.561,"1":10.65,"2":7.699,"3":4.005,"4":4.061,"5":8.417},"native":{"0":7.546,"1":9.335,"2":6.821,"3":3.652,"4":3.894,"5":7.426}},
+"states computed, cheap last states, 8 threads":{"unit":"states","base":{"0":448600,"1":105700,"2":433600,"3":183000,"4":263900,"5":434500},"native":{"0":448600,"1":105700,"2":430000,"3":182300,"4":272800,"5":434500}},
+"costly last states, 2 threads":{"unit":"ms","base":{"0":10.02,"1":10.66,"2":9.756,"3":6.334,"4":7.841,"5":9.717},"native":{"0":9.537,"1":10.13,"2":9.391,"3":6.076,"4":7.503,"5":9.236}},
+"states computed, costly last states, 2 threads":{"unit":"states","base":{"0":60200,"1":33940,"2":59710,"3":39420,"4":49220,"5":57930},"native":{"0":60200,"1":33940,"2":59960,"3":39220,"4":49030,"5":57930}},
+"costly last states, 4 threads":{"unit":"ms","base":{"0":8.872,"1":10.68,"2":7.896,"3":4.305,"4":5.182,"5":8.468},"native":{"0":8.412,"1":10.36,"2":7.306,"3":4.149,"4":4.947,"5":8.141}},
+"states computed, costly last states, 4 threads":{"unit":"states","base":{"0":92800,"1":33940,"2":92740,"3":48260,"4":63920,"5":90550},"native":{"0":92800,"1":33940,"2":91580,"3":48210,"4":63830,"5":90550}},
+"costly last states, 8 threads":{"unit":"ms","base":{"0":6.931,"1":10.82,"2":6.028,"3":2.953,"4":3.082,"5":6.948},"native":{"0":6.567,"1":10.25,"2":5.716,"3":2.81,"4":2.933,"5":6.571}},
+"states computed, costly last states, 8 threads":{"unit":"states","base":{"0":128900,"1":33940,"2":128100,"3":58690,"4":72920,"5":126700},"native":{"0":128900,"1":33940,"2":128100,"3":58660,"4":73050,"5":126700}},
+"3 moves at the root, costly last states, 2 threads":{"unit":"ms","base":{"0":5.615,"1":7.042,"2":5.523,"3":4.784,"4":5.04,"5":5.62},"native":{"0":5.313,"1":6.668,"2":5.252,"3":4.532,"4":4.777,"5":5.319}},
+"states computed, 3 moves at the root, costly last states, 2 threads":{"unit":"states","base":{"0":31020,"1":22290,"2":31050,"3":27240,"4":31410,"5":31020},"native":{"0":31020,"1":22290,"2":31050,"3":27240,"4":31430,"5":31020}},
+"3 moves at the root, costly last states, 4 threads":{"unit":"ms","base":{"0":4.979,"1":7.091,"2":4.96,"3":3.866,"4":3.383,"5":4.677},"native":{"0":4.824,"1":6.724,"2":4.689,"3":3.678,"4":3.237,"5":4.444}},
+"states computed, 3 moves at the root, costly last states, 4 threads":{"unit":"states","base":{"0":36580,"1":22290,"2":36580,"3":31000,"4":41180,"5":36580},"native":{"0":36580,"1":22290,"2":36580,"3":30990,"4":41280,"5":36580}},
+"3 moves at the root, costly last states, 8 threads":{"unit":"ms","base":{"0":4.923,"1":7.109,"2":4.982,"3":3.897,"4":2.041,"5":4.697},"native":{"0":4.713,"1":6.724,"2":4.705,"3":3.699,"4":1.944,"5":4.457}},
+"states computed, 3 moves at the root, costly last states, 8 threads":{"unit":"states","base":{"0":36580,"1":22290,"2":36580,"3":31000,"4":47780,"5":36580},"native":{"0":36580,"1":22290,"2":36580,"3":31000,"4":47860,"5":36580}}
+}}

@@ -1,0 +1,13 @@
+{"versions":["plain, each step stored","x264-066 two lanes in one number","8 lanes, difference stored first","ffmpeg-108 take the difference inside the first step","x264-053 replace the last butterfly by a maximum / x264-053, difference stored","both","each prediction filled, then compared","svtav1-028 compared with a register, nothing filled","x264-099 / faiss-017 prepare the side that stays the same","block filled, then compared","two transforms","x264-024 the large one continues from the small ones"],"cases":{
+"one block against another: ns per block":{"unit":"ns","base":{"0":32.94,"1":23.28,"2":16.27,"3":15.06,"4":14.3,"5":12.83},"native":{"0":22.67,"1":17.66,"2":12.88,"3":11.69,"4":11.93,"5":10.81}},
+"one source against 1 simple predictions: ns per prediction":{"unit":"ns","base":{"6":16.25,"7":12.17,"8":17.21},"native":{"6":10.43,"7":9.083,"8":13.47}},
+"one source against 3 simple predictions: ns per prediction":{"unit":"ns","base":{"6":14.74,"7":9.144,"8":7.567},"native":{"6":8.878,"7":8.302,"8":5.784}},
+"one source against 16 simple predictions: ns per prediction":{"unit":"ns","base":{"6":14.06,"7":7.265,"8":3.706},"native":{"6":8.027,"7":6.608,"8":2.839}},
+"flat guess, 16 x 16, absolute differences: ns per block":{"unit":"ns","base":{"7":9.54,"9":14.09},"native":{"7":9.613,"9":14.99}},
+"flat guess, 16 x 16, squared differences: ns per block":{"unit":"ns","base":{"7":13.95,"9":16.83},"native":{"7":17.08,"9":27.33}},
+"flat guess, 32 x 32, absolute differences: ns per block":{"unit":"ns","base":{"7":26.25,"9":31.92},"native":{"7":27.09,"9":32.2}},
+"flat guess, 32 x 32, squared differences: ns per block":{"unit":"ns","base":{"7":42.4,"9":50.13},"native":{"7":76.9,"9":95.7}},
+"flat guess, 64 x 64, absolute differences: ns per block":{"unit":"ns","base":{"7":70.6,"9":112.7},"native":{"7":67.4,"9":102.8}},
+"flat guess, 64 x 64, squared differences: ns per block":{"unit":"ns","base":{"7":151.7,"9":179.5},"native":{"7":352.4,"9":390.7}},
+"sums for 4 x 4 and for 8 x 8: ns per block":{"unit":"ns","base":{"10":24.2,"11":21},"native":{"10":19.59,"11":16.31}}
+}}

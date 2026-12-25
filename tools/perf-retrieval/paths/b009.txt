@@ -285,6 +285,7 @@ N G: a new deadline that is earlier than the old one must always be set, else th
 N The wheels must be called for every tick; if ticks were missed, go through them one by one.
 N C: entries pile up if deadlines move much more often than they run out.
 X take-expired-fields | if every item must be taken in exactly its millisecond
+X timeouts-by-coarse-ticks | if a coarse tick is enough and the timeouts fit into one byte
 == connections-lent-to-many-requests
 P Lend a few connections to many requests; a request that finds none waits until one comes back.
 S within the order in which waiting requests get a connection

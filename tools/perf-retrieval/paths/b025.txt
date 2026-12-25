@@ -280,7 +280,7 @@ N With two rules the versions with a target differ by little.
 N The words and the ends of the runs were made before the clock started.
 X rules-that-ask-for-sets-of-ids | if a rule names a set and not one id
 X rules-for-a-tree-node | if the rules look at a tree
-
+X value-for-two-adjacent-ids | if the pair leads to one value
 == rules-that-ask-for-sets-of-ids
 M rules-tried-in-order
 P Try rules in order, where the first id that a rule wants is given as a set of ranges, so that each test is a search.

@@ -1,4 +1,4 @@
-# Problems: storage-engine (7)
+# Problems: storage-engine (8)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -9,5 +9,6 @@ Format: `page | problem`. The page is ../<page>.md.
 - level-for-the-result-of-a-merge | A store with levels of growing size has merged all its files; choose the level for the result.
 - newest-range-covering-key | Find for a key the range with the highest number among all ranges that contain it.
 - room-found-by-cleaning-pages | No free block of memory is large enough; decide which pages to clean of dead objects before the program goes on.
+- tiny-new-parts-in-a-view | Every second all threads hand over the rows they have collected, and a new view must show them to the queries.
 
 Pages in other lists that use a technique of this lens: allocate-block-number, changes-to-keys-in-steps, facts-that-hold-along-branches, group-of-threads-told-to-stop, many-small-files-put-into-a-tree, one-key-against-many-filters, one-name-in-stacked-tables, one-range-over-many-rows, parts-of-a-flight-that-get-lost, pass-file-on, replies-that-wait-for-the-log, small-files-that-live-briefly, snapshot-while-writes-go-on, space-while-large-files-are-merged, stored-reply-that-is-checked-again, use-counts-in-little-memory, waiting-requests-that-are-cancelled

@@ -23,6 +23,8 @@ Problem: Give every pixel inside a triangle a number; the edges are whole number
 ## Notes
 
 - See the path `pixels-of-a-square-inside-all-planes` if the question is a 4 x 4 square and the answer a mask.
+- See the path `triangles-smaller-than-a-pixel` if many triangles cover no pixel or cannot be seen.
+- See the path `triangles-with-a-depth-test` if each pixel also has a depth and its colour takes work.
 - C writes whole groups of 8 pixels, so the row needs room up to the next multiple of 8, and no other thread may write there.
 - Edge values must fit into 32 bits for the largest box.
 - A test that sends boxes up to 4 pixels to A did not pay: A was slower than D there as well, and above that it is the same code.
