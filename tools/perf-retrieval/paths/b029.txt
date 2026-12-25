@@ -401,6 +401,7 @@ U . | other calls, each with a page of its own
 N A and C take the same time within the difference between two runs, and which one is ahead changes: there is no reason to replace this condition variable. Other libraries have other condition variables, which were not timed.
 X signal-for-a-waiting-reader | if messages go through a ring and the reader sleeps only when it is empty
 X wait-for-other-thread | if the thread may also look in a loop before it sleeps
+X wait-for-own-condition | if several threads wait, each for a condition of its own
 == state-kept-for-a-moment
 M system-calls-with-a-cheaper-sibling
 P A program saves its state of 8 MB in 2,000 pieces through one stream, to take it back later in the same run.

@@ -21,6 +21,7 @@ Problem: Choose how a transform of 2^n items is cut into steps of 1 to 6 levels,
 
 ## Notes
 
+- See the path `order-of-the-steps-of-a-transform` if the size of the steps is given and only their order is open.
 - Nothing was timed: this is a counted model. Assumed: the time of a step depends on its size, on the levels done before it (0.8 to 1.3 times) and on the step before it (up to 20% more); a timing is off by up to 3%, or up to 6% on a few rows.
 - The few rows were 16 of 1,024. The table of times for D must come from the same mix of threads and memory as the real run.
 - D came within 0.8 to 2.2% of the best plan, F within 0.04 to 0.2%.

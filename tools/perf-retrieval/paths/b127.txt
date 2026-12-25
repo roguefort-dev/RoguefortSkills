@@ -180,7 +180,7 @@ N If the order is not known, D and F lose next to nothing on random keys and win
 N One row out of order at the end makes the whole test of D or F useless. It then costs a pass over the keys.
 N The limit in H is needed: without it an unfavourable order takes quadratic time.
 X rows-slightly-out-of-order | if rows arrive in batches and must stay sorted
-X events-listed-nearly-in-time-order | if the items are a linked list
+X linked-list-in-order | if the items are a linked list
 X runs-of-uneven-length-merged | if the runs are known and only the order of the merges is open
 X quicksort-with-the-first-item-as-pivot | if the sort is a quicksort of your own that gets slow on sorted input
 
@@ -199,6 +199,7 @@ S same
 N The stored form of B and C pays elsewhere: a file or tree can then compare keys of any fields as bytes. It is no gain for the sort itself.
 N F and G need an array for the keys, and at the end the records are copied into their order.
 X sort-by-several-columns | if there are more than two fields, or a text among them
+X smaller-and-larger-of-two-wide-keys | if only one pair of keys is put in order, as in a step of a merge
 == sort-values-of-any-type
 P Sort a list of references to values whose type is only known at run time: whole numbers, floats, texts or pairs. Equal values keep their order.
 S same

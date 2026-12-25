@@ -29,6 +29,7 @@ Problem: Give one page of a list in sorted order, such as rows 20 to 40, the las
 - See the path `best-n-of-many-values` if the page always begins at the first row.
 - See the path `sorted-items-above-a-limit` if a limit of the value and not a number of rows ends the list.
 - See the path `numbers-whose-equals-look-the-same` if the whole list is wanted.
+- See the path `scored-lists-joined-in-order` if the scores must first be added up from several lists.
 - Every version but the stable sort needs the row number as the last key, or equal rows change places from page to page.
 - The heap and the sorted list hold all rows up to the end of the page: they lose as the page moves to the middle.
 - The quicksort that goes on only in some parts has no guard here: a bad order can make it take quadratic time. Change to another way after too many cuts.

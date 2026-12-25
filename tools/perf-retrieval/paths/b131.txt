@@ -147,6 +147,7 @@ N For each lock the waiters come out in the order in which they came.
 N Only the bookkeeping was measured, on one thread. The lock around the lists, the sleeping and the waking come on top.
 N D and E have a fixed number of lists. With 20,000 locks each list holds about 80 of them: more lists, or a table that grows, are needed there.
 N Which case applies is seldom known beforehand: D is the quickest with many locks, but one lock that stays held slowed it down by up to 600 times; E stayed within 2 times of the best up to 2,000 waiters.
+X wait-for-own-condition | if the threads wait for conditions on one shared state
 == waiting-versions-by-date
 P Take the newest of many waiting versions again and again, and put its parent in at the place of its date.
 S same
@@ -355,6 +356,7 @@ N Largest error against a sine, of the full scale: A 0.001 to 0.003, B 1e-6, C t
 N After 10 minutes the place of A was off by 0.14 of a cycle, that of C by 0.003, that of B by nothing that counts. The step of C is rounded to 32 bits.
 N Bytes for a cycle of 2,048 entries: A to C 8 KB, D and E 16 KB, F 262 KB. With 64 waves F was slower than D.
 N Without the fitted fraction, with the fraction made from the bits but plain samples in the table, the time was that of C.
+X signal-moved-to-another-frequency | if the wave is a cosine and sine that a signal is multiplied by
 == way-to-handle-a-type
 P At a place in the program, find out how to handle an object of a type that is known only at run time.
 S same
@@ -667,5 +669,5 @@ N The search for a byte depends on the text: up to 130 times as slow as F if the
 N Searches for a byte have to skip a hit that lies across two letters.
 N In texts of 20 letters in which every 40th letter is a hit B was the fastest; F took 1.03 to 1.14 times as long.
 X copy-text-with-rare-escapes | if a text of bytes is copied up to a quote
-X next-of-a-few-special-bytes | if several signs are looked for in a text of bytes
+X first-byte-of-a-class | if several signs are looked for in a text of bytes
 X replace-one-character | if one byte is replaced by another

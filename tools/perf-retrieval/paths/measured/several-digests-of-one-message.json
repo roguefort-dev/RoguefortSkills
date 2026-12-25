@@ -1,0 +1,11 @@
+{"versions":["the message hashed for each output block","boringssl-018 the hasher copied for each output block","blake3-007 the inputs of the last step kept"],"cases":{
+"message of 32 bytes, 1 block of output":{"unit":"ns","base":{"0":146.2,"1":138.1,"2":145.2},"native":{"0":134.4,"1":140.1,"2":137.9}},
+"message of 32 bytes, 2 blocks of output":{"unit":"ns","base":{"0":144.7,"1":135.8,"2":139.8},"native":{"0":132.6,"1":134.6,"2":128.9}},
+"message of 32 bytes, 32 blocks of output":{"unit":"ns","base":{"0":139.2,"1":133.6,"2":130.9},"native":{"0":131.3,"1":128.9,"2":117.9}},
+"message of 1,000 bytes, 1 block of output":{"unit":"ns","base":{"0":2131,"1":2138,"2":2133},"native":{"0":2041,"1":1958,"2":1986}},
+"message of 1,000 bytes, 2 blocks of output":{"unit":"ns","base":{"0":2106,"1":1134,"2":1117},"native":{"0":2040,"1":1046,"2":1051}},
+"message of 1,000 bytes, 32 blocks of output":{"unit":"ns","base":{"0":2057,"1":187.4,"2":185.9},"native":{"0":2038,"1":187.5,"2":176}},
+"message of 100,000 bytes, 1 block of output":{"unit":"ns","base":{"0":198200,"1":199800,"2":194100},"native":{"0":199600,"1":190200,"2":192300}},
+"message of 100,000 bytes, 2 blocks of output":{"unit":"ns","base":{"0":201200,"1":101100,"2":101200},"native":{"0":202200,"1":96450,"2":97850}},
+"message of 100,000 bytes, 32 blocks of output":{"unit":"ns","base":{"0":202200,"1":6441,"2":6388},"native":{"0":203200,"1":6147,"2":6230}}
+}}

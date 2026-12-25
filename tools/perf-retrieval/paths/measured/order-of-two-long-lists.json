@@ -1,0 +1,17 @@
+{"versions":["start: one loop","one thread, blocks of 32 (not in a card)","8 threads compare all pairs and combine (rival in the card)","rayon-003: 8 threads search the first unequal pair"],"cases":{
+"1000 pairs, first pairs differ":{"unit":"ns","base":{"0":3.057,"1":13.77,"2":747.2,"3":640.8},"native":{"0":3.567,"1":10.03,"2":678.4,"3":636.2}},
+"1000 pairs, a pair in the first hundredth differs":{"unit":"ns","base":{"0":5.643,"1":15.06,"2":732.6,"3":648.5},"native":{"0":5.437,"1":12,"2":671.3,"3":631.2}},
+"1000 pairs, a pair near the middle differs":{"unit":"ns","base":{"0":206.9,"1":97.93,"2":768.9,"3":634.7},"native":{"0":290.8,"1":80.37,"2":687.7,"3":633.6}},
+"1000 pairs, a pair near the end differs":{"unit":"ns","base":{"0":382,"1":163.5,"2":810.8,"3":724.3},"native":{"0":555.4,"1":137.7,"2":712.8,"3":759.3}},
+"1000 pairs, equal":{"unit":"ns","base":{"0":385.4,"1":158.1,"2":842.3,"3":612.6},"native":{"0":379.2,"1":135.1,"2":766.2,"3":585.8}},
+"100000 pairs, first pairs differ":{"unit":"ns","base":{"0":0.0277,"1":0.1046,"2":132.3,"3":6.331},"native":{"0":0.0346,"1":0.0726,"2":108.4,"3":6.254}},
+"100000 pairs, a pair in the first hundredth differs":{"unit":"ns","base":{"0":1.985,"1":0.801,"2":124.7,"3":6.296},"native":{"0":2.005,"1":0.6363,"2":100.4,"3":6.238}},
+"100000 pairs, a pair near the middle differs":{"unit":"ns","base":{"0":188.5,"1":65.98,"2":121.8,"3":20.32},"native":{"0":224,"1":58.02,"2":62.23,"3":17.07}},
+"100000 pairs, a pair near the end differs":{"unit":"ns","base":{"0":371.8,"1":129.8,"2":141.9,"3":35.77},"native":{"0":453.5,"1":113.9,"2":97.27,"3":23.59}},
+"100000 pairs, equal":{"unit":"ns","base":{"0":375.5,"1":130.3,"2":89.17,"3":23.14},"native":{"0":373.8,"1":114.9,"2":97.45,"3":23.31}},
+"4000000 pairs, first pairs differ":{"unit":"ns","base":{"0":0.0006,"1":0.0025,"2":148.4,"3":0.1618},"native":{"0":0.0008,"1":0.0019,"2":103.1,"3":0.1628}},
+"4000000 pairs, a pair in the first hundredth differs":{"unit":"ns","base":{"0":1.861,"1":0.6544,"2":148.3,"3":0.786},"native":{"0":1.817,"1":0.5168,"2":144,"3":0.6378}},
+"4000000 pairs, a pair near the middle differs":{"unit":"ns","base":{"0":190.1,"1":92.15,"2":156.7,"3":70.33},"native":{"0":285.3,"1":96.3,"2":160.2,"3":76.42}},
+"4000000 pairs, a pair near the end differs":{"unit":"ns","base":{"0":377,"1":221.4,"2":154.8,"3":137.7},"native":{"0":382.1,"1":213.3,"2":164.2,"3":138.7}},
+"4000000 pairs, equal":{"unit":"ns","base":{"0":377.4,"1":220.8,"2":145.1,"3":130.6},"native":{"0":376.9,"1":213.7,"2":158.4,"3":144.2}}
+}}

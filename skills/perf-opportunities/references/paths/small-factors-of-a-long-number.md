@@ -20,6 +20,7 @@ Problem: Find the first small odd prime that divides a long random number, or te
 
 ## Notes
 
+- See the path `zeros-at-the-end-of-a-number` if only the zeros at the end of a decimal number are taken off.
 - The remainders by a product are taken with a stored reciprocal in C to G, so that no division instruction is left.
 - G needs a stored remainder for each word of the longest number and each product. Making the tables was not timed.
 - The inverse exists only for odd primes; test the lowest bit for 2.

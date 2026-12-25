@@ -23,6 +23,7 @@ Problem: Read one stored cycle of a wave at a place that moves by a constant ste
 
 ## Notes
 
+- See the path `signal-moved-to-another-frequency` if the wave is a cosine and sine that a signal is multiplied by.
 - Largest error against a sine, of the full scale: A 0.001 to 0.003, B 1e-6, C to E 2e-5 to 3e-5, F 6e-5 to 8e-5.
 - After 10 minutes the place of A was off by 0.14 of a cycle, that of C by 0.003, that of B by nothing that counts. The step of C is rounded to 32 bits.
 - Bytes for a cycle of 2,048 entries: A to C 8 KB, D and E 16 KB, F 262 KB. With 64 waves F was slower than D.

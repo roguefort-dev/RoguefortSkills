@@ -18,7 +18,7 @@ Problem: Find a letter in a text with 16 bits for each letter.
 ## Notes
 
 - See the path `copy-text-with-rare-escapes` if a text of bytes is copied up to a quote.
-- See the path `next-of-a-few-special-bytes` if several signs are looked for in a text of bytes.
+- See the path `first-byte-of-a-class` if several signs are looked for in a text of bytes.
 - See the path `replace-one-character` if one byte is replaced by another.
 - The search for a byte depends on the text: up to 130 times as slow as F if the byte stands in most letters. F takes the same steps for every text.
 - Searches for a byte have to skip a hit that lies across two letters.

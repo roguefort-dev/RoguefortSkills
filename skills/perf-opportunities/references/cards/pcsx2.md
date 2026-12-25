@@ -191,7 +191,7 @@ Lens: lookup-tables · Source: PCSX2
 Principle: Dispatching through a small table means bounds-checking the index first. Extend the table to cover every possible index, filling unused slots with a default handler, and the check becomes an unconditional indexed call.
 Why it is faster: —
 Applies elsewhere: 256-entry byte-dispatch tables in interpreters and tokenizers, syscall tables padded with `ENOSYS` stubs, HTTP method lookup by first byte.
-Watch out: Measured: no gain (0.83-1.00x), and 0.28-0.77x with 25% invalid indexes, which then took an indirect call.
+Watch out: Measured: no gain (0.83-1.00x), and 0.28-0.77x with 25% invalid indexes, which then took an indirect call. In a second test, with every access called and half of the numbers valid, it ran at 0.99-1.31x of a range test.
 Seen in PCSX2: The GIF path's `Handlers[3]` for registers 0x60–0x62, guarded by `handler >= 0x60 && handler < 0x63`, became `Handlers[0x100-0x60]` filled with `RegHandlerUNMAPPED` through macros, guarded only by `handler >= 0x60`. The handlers became `__fastcall`, and the path-1 check in `incTag` was dropped. 32550ef6a 2009-09 “Removed two redundant/unneeded conditional checks from GIFpath processing”
 
 ### pcsx2-044 — Skip a whole run of no-op iterations arithmetically

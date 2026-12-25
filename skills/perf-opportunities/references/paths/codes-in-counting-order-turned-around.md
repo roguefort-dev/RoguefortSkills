@@ -18,4 +18,5 @@ Problem: Make the codes of a prefix code from a list of lengths, with each code 
 ## Notes
 
 - See the path `short-codes-turned-around` if the codes exist already.
+- See the path `table-of-a-prefix-code-made-for-each-block` if the look-up table is filled with the codes.
 - A list of lengths from outside must be checked first: too many short codes let a counter run over its length.

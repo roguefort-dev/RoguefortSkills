@@ -213,7 +213,7 @@ Why it is faster: The library function handles all special cases with full preci
 Applies elsewhere: Web / backend: Use it for swipe directions or map headings, where a degree is enough. • Native / systems: Use it for bucketing vectors by direction. • Audio / DSP / graphics: Use it for gradient orientation, stereo position or phase displays. • Embedded: Use it for a compass or motor angle on a processor without fast trigonometry.
 Watch out: Both components zero gives zero divided by zero; exclude or guard it. The squares can overflow or vanish for extreme inputs. Measure the effect on the final result, not only the error of the angle.
 Seen in astc-encoder: 240bec3f0f 2020-01-12 Replaces the library atan2 by an approximation with the term z / (1 + 0.28 * z * z). • 19ef6ffce8 2026-11-24 Adds a version for a known input range that uses the minimum and maximum of the two sizes and selects, with one division and no special cases.
-Where it doesn't help: when an error of 5 thousandths of a radian is too large: see the path `angle-of-two-floats`; a polynomial in 8 lanes was up to 2,400 times more exact at 15.5-64.4x, against 22.2-94.7x here
+Where it doesn't help: when an error of 5 thousandths of a radian is too large: see the path `angle-of-two-floats`; a polynomial in 8 lanes was up to 2,400 times more exact at 15.5-64.4x, against 22.2-94.7x here • in a loop where each angle turns the next reference: it took as long as atan2 of the library (0.95-1.07x); where the angle is small, the imaginary part (`liquiddsp-042`) was 2.0-2.2x faster there
 
 ### astcenc-050 — Multiply probabilities and take one logarithm
 Lens: cpu-microopt · Source: astc-encoder · Also: Cycles

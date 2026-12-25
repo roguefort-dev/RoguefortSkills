@@ -1,0 +1,12 @@
+{"versions":["start: byte by byte from the back","yyjson-014 table for the last pair","haproxy-086 eight bytes as a word","16 bytes with a vector compare","written only, zeros kept"],"cases":{
+"2,048 numbers, no zeros":{"unit":"ns","base":{"0":6.982,"1":5.172,"2":6.829,"3":5.029},"native":{"0":6.461,"1":5.098,"2":7.576,"3":4.171}},
+"2,048 numbers, no zeros, for comparison":{"unit":"ns","base":{"4":4.557},"native":{"4":4.119}},
+"2,048 numbers, mostly none, as in measured values":{"unit":"ns","base":{"0":7.766,"1":5.747,"2":6.803,"3":5.017},"native":{"0":7.236,"1":5.566,"2":7.544,"3":4.159}},
+"2,048 numbers, mostly none, as in measured values, for comparison":{"unit":"ns","base":{"4":4.54},"native":{"4":4.079}},
+"2,048 numbers, 1 to 4 zeros":{"unit":"ns","base":{"0":11.49,"1":9.592,"2":6.769,"3":5},"native":{"0":11.23,"1":9.174,"2":7.632,"3":4.229}},
+"2,048 numbers, 1 to 4 zeros, for comparison":{"unit":"ns","base":{"4":4.528},"native":{"4":4.042}},
+"2,048 numbers, 0 to 15 zeros":{"unit":"ns","base":{"0":12.94,"1":10.75,"2":10.46,"3":4.966},"native":{"0":12.8,"1":10.51,"2":10.85,"3":4.213}},
+"2,048 numbers, 0 to 15 zeros, for comparison":{"unit":"ns","base":{"4":4.55},"native":{"4":4.079}},
+"2,048 numbers, always 12 zeros":{"unit":"ns","base":{"0":8.99,"1":5.286,"2":7.603,"3":5.028},"native":{"0":8.847,"1":5.018,"2":7.588,"3":4.167}},
+"2,048 numbers, always 12 zeros, for comparison":{"unit":"ns","base":{"4":4.577},"native":{"4":4.117}}
+}}

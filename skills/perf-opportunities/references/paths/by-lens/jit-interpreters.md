@@ -1,4 +1,4 @@
-# Problems: jit-interpreters (48)
+# Problems: jit-interpreters (50)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -34,6 +34,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - one-lane-changed-in-generated-code | Generated code writes one lane of a vector that lies in memory, and the next operation needs the whole vector.
 - patch-in-protected-code | Change a few bytes in a large area of generated code that is kept without the right to write.
 - place-of-a-short-side-path | Generated code has a few instructions that run only if a condition holds.
+- programs-that-take-turns-in-one-place | Small programs are loaded into the same memory one after the other; keep their translated code.
 - rare-checks-in-generated-code | Generated code: each block begins with three checks that nearly never fail.
 - register-machine-that-checks-memory | An interpreter runs a program in which each access to memory adds an offset to an address and tests it against the size of the memory.
 - round-down-in-generated-code | Generated code rounds four floats down to whole numbers.
@@ -46,9 +47,10 @@ Format: `page | problem`. The page is ../<page>.md.
 - sums-of-several-buffers | Work out sums of 2 to 8 buffers, some with a gain, that come from a description at run time.
 - target-that-is-seldom-replaced | Many places in a program use the same routine, whose code is now and then replaced by another one.
 - trace-hook-in-translated-code | Keep a hook for tracing in translated code, although tracing is switched off nearly all the time.
+- translated-code-for-an-address | Find the translated code for an address of a simulated machine, or that there is none.
 - translated-loop-in-machine-code | Run a program that was made for another processor by translating its blocks into machine code of this one, with loops that run often.
 - values-in-few-registers | Turn straight code into code for few registers: when none is free, choose the value that leaves its register.
 - values-in-registers-during-calls | Generated code keeps values in registers that a called helper may overwrite, and has to bring them through several calls.
 - write-to-translated-code | When a program writes into memory that also holds its code, throw away the translated blocks that are wrong now.
 
-Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, expressions-simplified-while-built, failures-in-a-column-of-texts, field-read-where-shapes-vary, global-names-of-a-running-program, inner-loop-with-modes, jumps-to-the-next-block, neighbours-of-listed-cells, operations-on-values-of-mixed-types, order-of-steps-with-few-registers, records-written-by-their-type, repeated-operations-in-straight-code, rules-with-optional-parts, running-state-behind-a-pointer, shader-graph-on-a-small-interpreter, sparse-table-of-states
+Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, expressions-simplified-while-built, failures-in-a-column-of-texts, field-read-where-shapes-vary, global-names-of-a-running-program, inner-loop-with-modes, jumps-to-the-next-block, neighbours-of-listed-cells, operations-on-values-of-mixed-types, order-of-steps-with-few-registers, records-written-by-their-type, repeated-operations-in-straight-code, rules-with-optional-parts, running-state-behind-a-pointer, shader-graph-on-a-small-interpreter, sparse-table-of-states, status-bits-that-are-soon-overwritten

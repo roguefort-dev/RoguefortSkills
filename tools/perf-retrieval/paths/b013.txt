@@ -183,16 +183,17 @@ S same
 2 `liquiddsp-037` two places move on, are compared with the end and set back to 0
 3 `liquiddsp-002` a ring of exactly d places with one index: read, then written
 4 `kfr-043` the block is cut into runs up to the end of the ring; the loop inside a run has no wrap test
-5 the same, but no run is longer than the delay, so that the part read and the part written never overlap
+5 `kfr-043` the same, but no run is longer than the delay, so that the part read and the part written never overlap
 6 {memory} `skia-123` each output is stored twice, one ring length apart, so that the read never wraps
+7 `kfr-043` `liquiddsp-002` a ring of exactly d places, cut into runs up to its end; in a run each place is read and then written
 > size: delays of a few samples | ^5 samples
 > size: delays about as long as a block of 64 or longer | ^(57|1000) samples late|^40000 samples late, 1 lines
 > size: long delays of many lines, together far larger than the caches | ^40000 samples late, 100 lines
 U ^plain lag | without feedback it is another job: see delay-of-a-few-or-many-samples
 X delay-of-a-few-or-many-samples | if there is no feedback
-N The ring must have at least d places, in F more than d. D cannot change its delay without a new ring.
+N The ring must have at least d places, in F more than d. D and H cannot change their delay without a new ring.
 N In E a run longer than the delay reads values that the same run wrote: do not tell the compiler that the two parts are separate.
-N E can also run in the ring of D, with exactly d places: each place is read and then written, so a long delay touches half the memory. For long delays of many lines this was faster than D in a plain build and slower than D with AVX-512.
+N The ring of exactly d places touches the least memory, which counts for long delays of many lines.
 
 == fixed-set-of-code-points
 P Test whether a code point belongs to a fixed set of about 30 scattered values.
@@ -320,6 +321,7 @@ X small-floats-rounded-to-bytes | if the float has to be rounded and not cut
 N B needs a conversion that gives 0 for NaN; in some languages the result is not defined.
 N C depends on the order of the operands: the maximum with 0 comes first and must give 0 for NaN.
 N The compiler may turn the compares of A, B, D and F into branches. Then they are much slower when values lie outside in no order; C has nothing that can become a branch.
+X sums-limited-to-a-byte | if whole numbers are limited to the range of a byte
 == small-floats-rounded-to-bytes
 M float-to-table-index
 P Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes.

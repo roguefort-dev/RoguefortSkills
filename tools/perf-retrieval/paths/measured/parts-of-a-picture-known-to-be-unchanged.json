@@ -1,0 +1,17 @@
+{"versions":["every tile worked on","x264-018 the caller names the tiles it touched","snes9x-157 each tile compared with a copy of the last frame","melonds-168 nothing done if the whole frame is unchanged"],"cases":{
+"1,200 tiles, cheap work, nothing changes":{"unit":"ns","base":{"0":223.9,"1":0.284,"2":3.435,"3":0.007},"native":{"0":405.5,"1":0.3656,"2":3.292,"3":0.006}},
+"1,200 tiles, cheap work, 1% of the tiles change":{"unit":"ns","base":{"0":223.9,"1":2.51,"2":5.882,"3":224.9},"native":{"0":407.3,"1":4.408,"2":7.315,"3":407.2}},
+"1,200 tiles, cheap work, 1% of the tiles change, 4% are named":{"unit":"ns","base":{"0":222.9,"1":9.333,"2":5.845,"3":226.9},"native":{"0":407.3,"1":16.36,"2":7.319,"3":408.1}},
+"1,200 tiles, cheap work, 10% change in one frame of 10":{"unit":"ns","base":{"0":227.1,"1":2.381,"2":5.787,"3":22.77},"native":{"0":408.4,"1":4.227,"2":6.931,"3":40.86}},
+"1,200 tiles, cheap work, all tiles change":{"unit":"ns","base":{"0":223.8,"1":223.6,"2":231.8,"3":223.5},"native":{"0":404.7,"1":404.7,"2":378,"3":406.1}},
+"1,200 tiles, costly work, nothing changes":{"unit":"ns","base":{"0":1694,"1":0.2835,"2":3.362,"3":0.0071},"native":{"0":2779,"1":0.3673,"2":3.268,"3":0.006}},
+"1,200 tiles, costly work, 1% of the tiles change":{"unit":"ns","base":{"0":1701,"1":16.9,"2":20.75,"3":1698},"native":{"0":2758,"1":27.36,"2":29.81,"3":2756}},
+"1,200 tiles, costly work, 1% of the tiles change, 4% are named":{"unit":"ns","base":{"0":1701,"1":65.39,"2":20.78,"3":1701},"native":{"0":2762,"1":106.5,"2":30.32,"3":2754}},
+"1,200 tiles, costly work, 10% change in one frame of 10":{"unit":"ns","base":{"0":1702,"1":16.14,"2":19.94,"3":170.3},"native":{"0":2773,"1":26.6,"2":28.89,"3":277.2}},
+"1,200 tiles, costly work, all tiles change":{"unit":"ns","base":{"0":1699,"1":1698,"2":1740,"3":1699},"native":{"0":2760,"1":2762,"2":2692,"3":2765}},
+"32,400 tiles, cheap work, nothing changes":{"unit":"ns","base":{"0":228.4,"1":0.262,"2":3.571,"3":0.0003},"native":{"0":410,"1":0.3582,"2":3.412,"3":0.0002}},
+"32,400 tiles, cheap work, 1% of the tiles change":{"unit":"ns","base":{"0":228.7,"1":2.606,"2":7.731,"3":228.7},"native":{"0":409.1,"1":4.574,"2":9.623,"3":408.9}},
+"32,400 tiles, cheap work, 1% of the tiles change, 4% are named":{"unit":"ns","base":{"0":228.4,"1":9.883,"2":7.491,"3":228.6},"native":{"0":409.6,"1":16.93,"2":9.556,"3":408.9}},
+"32,400 tiles, cheap work, 10% change in one frame of 10":{"unit":"ns","base":{"0":228.6,"1":2.496,"2":6.265,"3":22.89},"native":{"0":419.8,"1":5.354,"2":8.23,"3":42}},
+"32,400 tiles, cheap work, all tiles change":{"unit":"ns","base":{"0":225.7,"1":226.1,"2":234.2,"3":226.2},"native":{"0":410.6,"1":410.3,"2":382.6,"3":409.6}}
+}}

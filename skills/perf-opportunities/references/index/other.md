@@ -4,7 +4,7 @@ Techniques that fit no other lens.
 
 Format: `id | title | principle (first sentence)`. `[path: x]` names the page of `../paths/` where the technique was measured against others for the same problem; a line without it was not compared. The id prefix names the cards file: `../cards/<prefix>.md`.
 
-- ares-083 | Move the loop inside the callee | When a dispatcher calls a component repeatedly until the component is "caught up", put that loop inside the component. (also: speexdsp)
+- ares-083 | Move the loop inside the callee | When a dispatcher calls a component repeatedly until the component is "caught up", put that loop inside the component. (also: speexdsp) [path: parts-that-are-stepped-until-they-catch-up]
 - ares-097 | Store a counter in the unit its hottest consumer uses | If a counter is converted on every read in a hot loop, for example multiplied by a clock ratio, store it already scaled. [path: counter-read-in-another-unit]
 - cmsisdsp-048 | Encode long generated call sequences as a table-driven dispatch loop | When generated code would emit a long straight-line sequence of calls in a fixed order, such as a static schedule, emit an array of indices into a table of polymorphic objects and run it with a small loop.
 - dolphin-037 | Hoist expensive lookups out of hot paths | Singleton accessors, plugin registries, symbol-table lookups and OS time calls look cheap at the call site but can involve locks, maps or syscalls. (also: fmt)

@@ -24,5 +24,6 @@ Problem: Find the child of a search tree node: the first separator text that is 
 ## Notes
 
 - See the path `keys-that-begin-alike` if the block has more than 64 texts.
+- See the path `small-sorted-node-search` if the keys of the node are whole numbers.
 - The columns were made for at most 64 separators, one bit for each. The stored bytes must be made again whenever the node changes.
 - Texts shorter than the stored bytes are filled up with zeros, so equal stored bytes always need a look at the texts.

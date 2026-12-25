@@ -27,6 +27,7 @@ X buffer-cut-into-files | for the size of the first files
 N This is a count in a model with 20,000 arrivals (4,000 for A), no time is measured.
 N A has the fewest files only because it writes everything again for each new file, and because all rows of its shorter run still fit into one file.
 N Few files on average (C) cost many rows written again: weigh how often the data is read against how often it is written.
+X sorted-files-under-many-writes | for the choice between levels, files of like size and a log of values
 == buffer-cut-into-files
 M choice-of-files-to-merge
 P Rows come in calls of 1 to 100 and are written as files of about 100 rows.

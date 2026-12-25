@@ -1,0 +1,11 @@
+{"versions":["start: add up every window again","kfr-005: one sum for each hop, windows from the sums","brotli-017: running sums of the hops, one subtraction","add the new hop, take the oldest away (not in a card)"],"cases":{
+"hops of 4800 samples, windows of 4, 30 and 300 hops":{"unit":"ns","base":{"0":30.13,"1":0.0976,"2":0.091,"3":0.3641},"native":{"0":25.04,"1":0.0805,"2":0.0751,"3":0.2999}},
+"hops of 4800 samples, one window of 4 hops":{"unit":"ns","base":{"0":0.3633,"1":0.0919,"2":0.0915,"3":0.1828},"native":{"0":0.2988,"1":0.0752,"2":0.0752,"3":0.149}},
+"hops of 4800 samples, 8 windows of 1 to 128 hops":{"unit":"ns","base":{"0":23.16,"1":0.0981,"2":0.0929,"3":0.825},"native":{"0":19.12,"1":0.0824,"2":0.0764,"3":0.679}},
+"hops of 256 samples, windows of 4, 30 and 300 hops":{"unit":"ns","base":{"0":30.21,"1":0.2163,"2":0.1142,"3":0.4057},"native":{"0":24.88,"1":0.1477,"2":0.0754,"3":0.2689}},
+"hops of 256 samples, one window of 4 hops":{"unit":"ns","base":{"0":0.373,"1":0.1122,"2":0.1055,"3":0.1993},"native":{"0":0.2659,"1":0.0727,"2":0.0689,"3":0.1322}},
+"hops of 256 samples, 8 windows of 1 to 128 hops":{"unit":"ns","base":{"0":23.15,"1":0.2199,"2":0.1334,"3":0.9286},"native":{"0":18.87,"1":0.1834,"2":0.0932,"3":0.6087}},
+"hops of 32 samples, windows of 4, 30 and 300 hops":{"unit":"ns","base":{"0":30.64,"1":1.072,"2":0.2364,"3":0.6408},"native":{"0":23.95,"1":0.8888,"2":0.2057,"3":0.4756}},
+"hops of 32 samples, one window of 4 hops":{"unit":"ns","base":{"0":0.4573,"1":0.2403,"2":0.1781,"3":0.3101},"native":{"0":0.2678,"1":0.2143,"2":0.1526,"3":0.2315}},
+"hops of 32 samples, 8 windows of 1 to 128 hops":{"unit":"ns","base":{"0":23.74,"1":1.163,"2":0.4214,"3":1.482},"native":{"0":17.96,"1":0.9659,"2":0.3441,"3":1.108}}
+}}

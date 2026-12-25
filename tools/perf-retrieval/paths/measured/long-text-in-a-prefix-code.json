@@ -1,0 +1,20 @@
+{"versions":["start: one stream","zstd-113: four streams and their sizes","start: refill and lookup for each symbol","ffmpeg-259: a refill for five symbols","ffmpeg-267: the most frequent symbol first","ffmpeg-268: up to four symbols per lookup","zstd-113: four streams in turn"],"cases":{
+"like a text, texts of 100 bytes":{"unit":"bytes per symbol","base":{"0":0.7149,"1":0.8517},"native":{"0":0.7149,"1":0.8517}},
+"like a text, texts of 100 bytes (ns)":{"unit":"ns","base":{"2":2.246,"3":1.403,"4":2.108,"5":1.212,"6":0.4796},"native":{"2":2.237,"3":1.397,"4":2.205,"5":1.204,"6":0.486}},
+"like a text, 20 KB":{"unit":"bytes per symbol","base":{"0":0.7094,"1":0.71},"native":{"0":0.7094,"1":0.71}},
+"like a text, 20 KB (ns)":{"unit":"ns","base":{"2":2.34,"3":1.468,"4":2.087,"5":1.026,"6":0.3986},"native":{"2":2.336,"3":1.467,"4":2.003,"5":1.062,"6":0.4033}},
+"like a text, 4 MB":{"unit":"bytes per symbol","base":{"0":0.7094,"1":0.7094},"native":{"0":0.7094,"1":0.7094}},
+"like a text, 4 MB (ns)":{"unit":"ns","base":{"2":2.356,"3":1.482,"4":2.151,"5":1.041,"6":0.3996},"native":{"2":2.366,"3":1.471,"4":2.164,"5":1.073,"6":0.4069}},
+"one symbol nine times of ten, texts of 100 bytes":{"unit":"bytes per symbol","base":{"0":0.2295,"1":0.3795},"native":{"0":0.2295,"1":0.3795}},
+"one symbol nine times of ten, texts of 100 bytes (ns)":{"unit":"ns","base":{"2":2.243,"3":1.404,"4":1.026,"5":0.5996,"6":0.4694},"native":{"2":2.246,"3":1.4,"4":1.007,"5":0.6074,"6":0.481}},
+"one symbol nine times of ten, 20 KB":{"unit":"bytes per symbol","base":{"0":0.2253,"1":0.226},"native":{"0":0.2253,"1":0.226}},
+"one symbol nine times of ten, 20 KB (ns)":{"unit":"ns","base":{"2":2.337,"3":1.469,"4":0.9016,"5":0.4494,"6":0.397},"native":{"2":2.336,"3":1.472,"4":0.9137,"5":0.4622,"6":0.4038}},
+"one symbol nine times of ten, 4 MB":{"unit":"bytes per symbol","base":{"0":0.225,"1":0.225},"native":{"0":0.225,"1":0.225}},
+"one symbol nine times of ten, 4 MB (ns)":{"unit":"ns","base":{"2":2.371,"3":1.476,"4":0.9588,"5":0.454,"6":0.3982},"native":{"2":2.349,"3":1.468,"4":0.9787,"5":0.4744,"6":0.4081}},
+"all symbols alike, texts of 100 bytes":{"unit":"bytes per symbol","base":{"0":1.01,"1":1.16},"native":{"0":1.01,"1":1.16}},
+"all symbols alike, texts of 100 bytes (ns)":{"unit":"ns","base":{"2":2.24,"3":1.397,"4":1.695,"5":1.6,"6":0.4714},"native":{"2":2.228,"3":1.386,"4":1.674,"5":1.934,"6":0.4739}},
+"all symbols alike, 20 KB":{"unit":"bytes per symbol","base":{"0":1,"1":1.001},"native":{"0":1,"1":1.001}},
+"all symbols alike, 20 KB (ns)":{"unit":"ns","base":{"2":2.338,"3":1.466,"4":1.733,"5":1.556,"6":0.3949},"native":{"2":2.337,"3":1.466,"4":1.705,"5":1.608,"6":0.4051}},
+"all symbols alike, 4 MB":{"unit":"bytes per symbol","base":{"0":1,"1":1},"native":{"0":1,"1":1}},
+"all symbols alike, 4 MB (ns)":{"unit":"ns","base":{"2":2.352,"3":1.479,"4":1.74,"5":1.571,"6":0.4062},"native":{"2":2.334,"3":1.469,"4":1.712,"5":1.618,"6":0.4109}}
+}}

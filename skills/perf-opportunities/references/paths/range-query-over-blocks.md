@@ -28,4 +28,5 @@ Problem: Count and add up the values of a column that lie between two bounds.
 
 ## Notes
 
+- See the path `same-filter-over-unchanged-blocks` if the same filters come back again and again.
 - The two searches are right only if the column is sorted. The smallest and largest values must be made anew, or only widened, when values change.

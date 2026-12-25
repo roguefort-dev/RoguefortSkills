@@ -21,7 +21,7 @@ Problem: Replace one byte value by another in a column of texts that lies in one
 
 - See the path `text-column-in-one-piece` if letters change case.
 - See the path `copy-text-with-rare-escapes` if two bytes become one, so that the length changes.
-- See the path `next-of-a-few-special-bytes` if the places of several bytes are wanted and nothing is replaced.
+- See the path `first-byte-of-a-class` if the places of several bytes are wanted and nothing is replaced.
 - See the path `wide-letter-found-by-one-byte` if one letter is looked for in a text with 16 bits for each.
 - The compiler makes vectors out of the loop only if the target has room for all bytes before the loop, so nothing in it can grow.
 - In UTF-8 this is right only for characters below 128. Longer ones need the length to stay the same, too.

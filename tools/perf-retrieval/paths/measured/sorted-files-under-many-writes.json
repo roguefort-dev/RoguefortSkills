@@ -1,0 +1,20 @@
+{"versions":["start: levels","rocksdb-017: four files of a size merged","rocksdb-034: values in a log, references in levels"],"cases":{
+"values of 50 bytes, random keys, written":{"unit":"bytes per byte of the caller","base":{"0":4.622,"1":2.999,"2":3.968},"native":{"0":4.622,"1":2.999,"2":3.968}},
+"values of 50 bytes, random keys, stored":{"unit":"bytes per valid byte","base":{"0":1.241,"1":2.319,"2":2.608},"native":{"0":1.241,"1":2.319,"2":2.608}},
+"values of 50 bytes, random keys, places to look":{"unit":"sorted files or levels, and the log","base":{"0":6,"1":11,"2":7},"native":{"0":6,"1":11,"2":7}},
+"values of 1000 bytes, random keys, written":{"unit":"bytes per byte of the caller","base":{"0":4.622,"1":2.999,"2":1.335},"native":{"0":4.622,"1":2.999,"2":1.335}},
+"values of 1000 bytes, random keys, stored":{"unit":"bytes per valid byte","base":{"0":1.241,"1":2.319,"2":2.061},"native":{"0":1.241,"1":2.319,"2":2.061}},
+"values of 1000 bytes, random keys, places to look":{"unit":"sorted files or levels, and the log","base":{"0":6,"1":11,"2":7},"native":{"0":6,"1":11,"2":7}},
+"values of 20000 bytes, random keys, written":{"unit":"bytes per byte of the caller","base":{"0":4.622,"1":2.999,"2":1.151},"native":{"0":4.622,"1":2.999,"2":1.151}},
+"values of 20000 bytes, random keys, stored":{"unit":"bytes per valid byte","base":{"0":1.241,"1":2.319,"2":2.023},"native":{"0":1.241,"1":2.319,"2":2.023}},
+"values of 20000 bytes, random keys, places to look":{"unit":"sorted files or levels, and the log","base":{"0":6,"1":11,"2":7},"native":{"0":6,"1":11,"2":7}},
+"values of 50 bytes, nine of ten writes to 5 percent of the keys, written":{"unit":"bytes per byte of the caller","base":{"0":1.54,"1":1.248,"2":3.185},"native":{"0":1.54,"1":1.248,"2":3.185}},
+"values of 50 bytes, nine of ten writes to 5 percent of the keys, stored":{"unit":"bytes per valid byte","base":{"0":1.297,"1":1.712,"2":2.753},"native":{"0":1.297,"1":1.712,"2":2.753}},
+"values of 50 bytes, nine of ten writes to 5 percent of the keys, places to look":{"unit":"sorted files or levels, and the log","base":{"0":6,"1":10,"2":7},"native":{"0":6,"1":10,"2":7}},
+"values of 1000 bytes, nine of ten writes to 5 percent of the keys, written":{"unit":"bytes per byte of the caller","base":{"0":1.54,"1":1.248,"2":1.573},"native":{"0":1.54,"1":1.248,"2":1.573}},
+"values of 1000 bytes, nine of ten writes to 5 percent of the keys, stored":{"unit":"bytes per valid byte","base":{"0":1.297,"1":1.712,"2":2.097},"native":{"0":1.297,"1":1.712,"2":2.097}},
+"values of 1000 bytes, nine of ten writes to 5 percent of the keys, places to look":{"unit":"sorted files or levels, and the log","base":{"0":6,"1":10,"2":7},"native":{"0":6,"1":10,"2":7}},
+"values of 20000 bytes, nine of ten writes to 5 percent of the keys, written":{"unit":"bytes per byte of the caller","base":{"0":1.54,"1":1.248,"2":1.46},"native":{"0":1.54,"1":1.248,"2":1.46}},
+"values of 20000 bytes, nine of ten writes to 5 percent of the keys, stored":{"unit":"bytes per valid byte","base":{"0":1.297,"1":1.712,"2":2.051},"native":{"0":1.297,"1":1.712,"2":2.051}},
+"values of 20000 bytes, nine of ten writes to 5 percent of the keys, places to look":{"unit":"sorted files or levels, and the log","base":{"0":6,"1":10,"2":7},"native":{"0":6,"1":10,"2":7}}
+}}

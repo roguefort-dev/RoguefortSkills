@@ -45,7 +45,7 @@ N B and C change the array in place, so nobody may read it meanwhile.
 N Where one batch in 50 had rows from anywhere, the other rows were late by up to 50 places.
 X rows-rewritten-by-late-rows | if the rows are kept in files and each rewritten row counts
 X add-a-batch-to-a-sorted-list | if equal entries are kept once
-X events-listed-nearly-in-time-order | to sort one list that is nearly in order
+X linked-list-in-order | to sort one linked list that is nearly in order
 X sort-partly-ordered | if one whole column is to be sorted once
 == rows-rewritten-by-late-rows
 M rows-slightly-out-of-order
@@ -333,6 +333,7 @@ N Measured with runs of 1 to 440 units.
 X longest-stretch-in-a-bit-mask | to find the longest run in one word or a small mask
 X free-place-for-several-registers | if the map is a few words
 X allocate-block-number | if single units are taken
+X run-of-pages-in-a-free-list | if the free units are kept as sorted lists of numbers
 == run-small-instruction-set
 P Run programs of a small processor with 32-bit instructions and 16 registers, without making machine code.
 S same
@@ -440,7 +441,7 @@ N A merges the whole front again for each stretch: with thousands of short stret
 N A to D merge two neighbours by copying only the shorter one aside, so they need room for half of the list. G can need room for as much as a second list.
 N A large list without any order, or in thousands of short stretches, was not measured. With a thousand items and no order the library sort was the fastest.
 X merge-runs-of-plain-numbers | if the borders of the sorted runs are known
-X events-listed-nearly-in-time-order | if the items hang in a linked list
+X linked-list-in-order | if the items hang in a linked list
 
 == same-name-in-a-short-list
 P Find a name in a list of a few to 200 names; the texts lie somewhere else in memory.

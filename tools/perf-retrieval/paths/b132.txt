@@ -55,6 +55,7 @@ N For the reversal D and G are the same steps.
 N The deposit instruction is slow on AMD processors before Zen 3.
 X bits-under-a-mask-from-outside | if the mask is known only at run time
 X reach-along-the-lines-of-a-board | if the bits are the squares of a board and a line is searched for the first piece
+X pixels-in-interleaved-order-to-rows | if the words are the places of pixels, taken row by row
 == blocks-given-back-to-their-owner
 P Threads give memory blocks or messages back to the one thread that owns them.
 S within the order of the blocks
@@ -248,6 +249,7 @@ N Measured with addresses of 24 bits: the table of C and D covers 32 MB of addre
 N On Windows a page of D that is only read becomes real memory too, so the table can grow to its full size.
 N All pages of the large tables were touched before the timing. The first read or write of a page costs more; that is not in the times.
 N With handlers all over the addresses and reads at mostly rising addresses, B and F were nearly equal; the better one changed between the runs.
+X translated-code-for-an-address | if nearly every address asked for has an entry, such as translated code
 == few-filled-cells-of-a-grid
 P Keep records for the cells of a grid of which only some hold anything.
 S same

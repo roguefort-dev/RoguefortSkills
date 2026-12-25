@@ -1367,7 +1367,7 @@ Lens: lookup-tables · Source: DuckStation
 Principle: When each case of a switch just reads or writes a different variable, and maybe applies a mask, put that variable's address and its mask in a constexpr table indexed by the selector. One indexed load replaces a multi-way branch, and a null pointer marks the rare invalid entries.
 Why it is faster: —
 Applies elsewhere: memory-mapped register files in device drivers, CSR access in RISC-V simulators, and generic property get/set by numeric ID in game engines.
-Watch out: Measured: inlined in a loop over unchanged registers, the table ran at 0.17-0.94x of the switch; 1.0-5.5x when called per access.
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: with an access that is called, the table was 1.27-6.3x as fast as the switch; built into a loop over numbers in random order, 3.4-12x.
 Seen in DuckStation: The interpreter's `mfc0` handling was a long `switch (Cop0Reg)`. It now uses `s_cop0_table`, a `std::array<std::pair<u32*, u32>, 32>` of register pointer and write mask: `if (const u32* value = GetCop0RegPtr(reg)) [[likely]] WriteRegDelayed(rt, *value);`. c660f8532 2026-06 “CPU: Use table lookup for mfc0”
 
 ### duckstation-279 — Put per-opcode metadata next to the handler pointer in a constexpr table

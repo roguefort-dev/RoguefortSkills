@@ -22,4 +22,5 @@ Problem: Give the digest of all messages so far, at one or more places of a conv
 
 ## Notes
 
+- See the path `several-digests-of-one-message` if several blocks of output come from one message.
 - End a copy of the state, not the state itself: it must go on with the next message.

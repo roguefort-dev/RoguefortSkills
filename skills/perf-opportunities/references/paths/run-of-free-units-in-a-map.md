@@ -23,6 +23,7 @@ Problem: Find the lowest place with n free units in a row in a bitmap, take it, 
 - See the path `longest-stretch-in-a-bit-mask` to find the longest run in one word or a small mask.
 - See the path `free-place-for-several-registers` if the map is a few words.
 - See the path `allocate-block-number` if single units are taken.
+- See the path `run-of-pages-in-a-free-list` if the free units are kept as sorted lists of numbers.
 - The numbers of E and F were brought up to date at each change, and that is part of the time.
 - The map had been in use for long: its front is full, and free runs lie far behind. In a fresh map every version finds a place at once.
 - The time also holds the taking and giving back. Several threads need a lock around all of it.

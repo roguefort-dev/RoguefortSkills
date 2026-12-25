@@ -22,7 +22,7 @@ Problem: Sort a list that consists of sorted stretches of different lengths.
 ## Notes
 
 - See the path `merge-runs-of-plain-numbers` if the borders of the sorted runs are known.
-- See the path `events-listed-nearly-in-time-order` if the items hang in a linked list.
+- See the path `linked-list-in-order` if the items hang in a linked list.
 - Measured with whole numbers of 8 bytes and a cheap comparison. If a comparison is dear, the number of moves decides more.
 - G is worth a test first: with a library sort that does not look for sorted stretches the result is another one.
 - A merges the whole front again for each stretch: with thousands of short stretches its time grows with the square of the length.

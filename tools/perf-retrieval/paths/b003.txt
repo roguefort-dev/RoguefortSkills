@@ -877,6 +877,8 @@ A handed | if the state cannot be handed down to the code that draws
 > threads: 2 or more; rate: one number after the other | ^[248] (threads, one|short)
 > threads: 2 or more; rate: about 100 ns of other work between two numbers | ^[248] threads, own work
 X random-entry-of-a-table | if the numbers choose entries of a table
+N Each thread had a core of its own and all ran at the same time; eight threads were spread over two dies.
+N Give each generator and each lock a cache line of its own.
 == readers-while-an-entry-is-rewritten
 P One thread builds a new value from the old one and stores it, while several threads read that value.
 S within the age of the value: a reader sees the old or the new one, never a mixture

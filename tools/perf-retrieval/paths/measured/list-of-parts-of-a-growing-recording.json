@@ -1,0 +1,6 @@
+{"versions":["start: whole list after each part","ffmpeg-237: once at the end","dolphin-269: after each group of 50","one line appended for each part"],"cases":{
+"20 parts":{"unit":"bytes written per part","base":{"0":483,"1":46,"2":46,"3":46},"native":{"0":483,"1":46,"2":46,"3":46}},
+"20 parts (ns)":{"unit":"ns","base":{"0":478000,"1":25810,"2":25870,"3":74000},"native":{"0":521000,"1":28380,"2":29670,"3":16370}},
+"1000 parts":{"unit":"bytes written per part","base":{"0":23020,"1":46,"2":483,"3":46},"native":{"0":23020,"1":46,"2":483,"3":46}},
+"1000 parts (ns)":{"unit":"ns","base":{"0":703900,"1":985.3,"2":11130,"3":8886},"native":{"0":690100,"1":950.2,"2":13840,"3":9123}}
+}}

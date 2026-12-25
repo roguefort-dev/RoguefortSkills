@@ -24,6 +24,7 @@ Problem: Ask at every read whether its address has a handler (a patch, a watch, 
 ## Notes
 
 - See the path `handler-for-address` if every address belongs to some memory or device.
+- See the path `translated-code-for-an-address` if nearly every address asked for has an entry, such as translated code.
 - Measured with addresses of 24 bits: the table of C and D covers 32 MB of addresses, the bits of F take 2 MB, the byte table of B 4 KB.
 - On Windows a page of D that is only read becomes real memory too, so the table can grow to its full size.
 - All pages of the large tables were touched before the timing. The first read or write of a page costs more; that is not in the times.

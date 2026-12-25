@@ -21,5 +21,6 @@ Problem: Sort records of 16 bytes by a 4-byte group and then an 8-byte number, b
 ## Notes
 
 - See the path `sort-by-several-columns` if there are more than two fields, or a text among them.
+- See the path `smaller-and-larger-of-two-wide-keys` if only one pair of keys is put in order, as in a step of a merge.
 - The stored form of B and C pays elsewhere: a file or tree can then compare keys of any fields as bytes. It is no gain for the sort itself.
 - F and G need an array for the keys, and at the end the records are copied into their order.

@@ -22,6 +22,7 @@ Problem: Decode short texts in a fixed prefix code (as in the headers of HTTP/2)
 ## Notes
 
 - See the path `next-symbol-of-a-prefix-code` for codes of up to 11 bits that change from block to block.
+- See the path `long-text-in-a-prefix-code` if the texts are long.
 - H needs a few hundred kilobytes of tables. What they push out of the cache in a larger program was not timed; if the rest of the program needs the cache, take F.
 - All versions must refuse a wrong end: more than 7 bits left over, or left-over bits that are not all ones.
 - Versions that write two characters at once need room for them before each step.

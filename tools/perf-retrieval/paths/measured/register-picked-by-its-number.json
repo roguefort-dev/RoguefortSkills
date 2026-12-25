@@ -1,0 +1,8 @@
+{"versions":["start: a switch, called","duckstation-278 table of places and masks, called","a table of functions behind a test of the range, called","pcsx2-043 a table of functions for all numbers, called","a switch inside the loop","duckstation-278 table inside the loop"],"cases":{
+"reads, one register nine times of ten":{"unit":"ns","base":{"0":1.895,"1":0.9008,"2":2,"3":1.837,"4":1.475,"5":0.4447},"native":{"0":1.709,"1":1.08,"2":2.167,"3":1.661,"4":1.384,"5":0.4176}},
+"writes, one register nine times of ten":{"unit":"ns","base":{"0":2.05,"1":1.619},"native":{"0":1.88,"1":1.335}},
+"reads, all registers, any order":{"unit":"ns","base":{"0":5.664,"1":0.9014,"2":5.181,"3":5.21,"4":5.112,"5":0.4495},"native":{"0":5.805,"1":1.08,"2":5.434,"3":5.169,"4":5.009,"5":0.4161}},
+"writes, all registers, any order":{"unit":"ns","base":{"0":5.389,"1":0.9118},"native":{"0":5.577,"1":1.319}},
+"reads, a quarter without a register":{"unit":"ns","base":{"0":5.495,"1":2.046,"2":4.972,"3":5.028,"4":4.943,"5":1.416},"native":{"0":5.771,"1":2.244,"2":5.46,"3":5.188,"4":5.045,"5":1.465}},
+"writes, a quarter without a register":{"unit":"ns","base":{"0":5.205,"1":1.887},"native":{"0":5.375,"1":2.238}}
+}}

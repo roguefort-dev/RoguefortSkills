@@ -358,7 +358,7 @@ N The compiler makes vectors out of the loop only if the target has room for all
 N In UTF-8 this is right only for characters below 128. Longer ones need the length to stay the same, too.
 X text-column-in-one-piece | if letters change case
 X copy-text-with-rare-escapes | if two bytes become one, so that the length changes
-X next-of-a-few-special-bytes | if the places of several bytes are wanted and nothing is replaced
+X first-byte-of-a-class | if the places of several bytes are wanted and nothing is replaced
 N Test first whether the old and the new value are the same: then a plain copy is enough. Only C and D have this test here, and it can stand before each of the others.
 X wide-letter-found-by-one-byte | if one letter is looked for in a text with 16 bits for each
 == replies-built-whole-or-in-pieces

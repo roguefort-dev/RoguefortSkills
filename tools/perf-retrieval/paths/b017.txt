@@ -377,21 +377,7 @@ N Put the answers back into the order of the questions.
 N All keys asked for are in the store here. If a key can be missing, the walk of G must also stop at the end of the block, and each version must compare the key that it finds.
 N H clears a counter for each block of the store in each batch: with far more blocks than keys, sort instead.
 
-== lookups-of-uneven-depth
-P Look up a batch of keys in a chained table in which some chains are long.
-S same
-0 one key after the other
-1 `rocksdb-133` one loop fetches all buckets, the next all first nodes, the next their names; then each chain is walked to its end
-2 `redis-135` a small state for each key; every turn moves one key on by one step and fetches the next node
-3 `redis-135` rounds over a list of the keys that are still busy, one step for each
-> size: table fits the caches | ^2000 names, (?!buckets)
-> size: table far larger than the caches; use: batches of about 4 | ^1000000 names, (?!buckets).*batches of 4$
-> size: table far larger than the caches; use: batches of 16 or more | ^1000000 names, (?!buckets).*batches of (16|64)$
-X batch-of-lookups-in-chains | if nearly all chains hold one node, or much work is done with each value
-X batch-of-known-lookups | if the table is flat
-U names, buckets | about a table without chains
-N The table must not change while a batch is under way.
-
+#SKIP lookups-of-uneven-depth the page batch-of-lookups-in-chains shows the program lookups-of-uneven-depth
 == loop-with-one-recursive-statement
 P Process a block of samples with a statement that needs its last result and with work that does not.
 S same

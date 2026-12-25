@@ -1,0 +1,11 @@
+{"versions":["start: numbered by first use","mold-098: numbered by falling use","filament-136: falling use, further bytes in a second stream"],"cases":{
+"100 entries, a few used very often":{"unit":"bytes per reference","base":{"0":1,"1":1,"2":1},"native":{"0":1,"1":1,"2":1}},
+"100 entries, a few used very often, read":{"unit":"ns","base":{"0":0.3724,"1":0.3703,"2":0.4141},"native":{"0":0.3724,"1":0.372,"2":0.2948}},
+"100 entries, a few used very often, number and write":{"unit":"ns","base":{"0":1.004,"1":1.008,"2":0.9938},"native":{"0":1.003,"1":1.018,"2":1.004}},
+"5000 entries, a few used very often":{"unit":"bytes per reference","base":{"0":1.584,"1":1.428,"2":1.428},"native":{"0":1.584,"1":1.428,"2":1.428}},
+"5000 entries, a few used very often, read":{"unit":"ns","base":{"0":2.255,"1":2.272,"2":2.635},"native":{"0":2.24,"1":2.314,"2":2.629}},
+"5000 entries, a few used very often, number and write":{"unit":"ns","base":{"0":3.803,"1":3.945,"2":3.904},"native":{"0":3.793,"1":3.967,"2":3.978}},
+"5000 entries, all used alike":{"unit":"bytes per reference","base":{"0":1.973,"1":1.96,"2":1.96},"native":{"0":1.973,"1":1.96,"2":1.96}},
+"5000 entries, all used alike, read":{"unit":"ns","base":{"0":0.8375,"1":0.8878,"2":1.114},"native":{"0":0.8433,"1":0.8985,"2":0.8798}},
+"5000 entries, all used alike, number and write":{"unit":"ns","base":{"0":1.825,"1":2.022,"2":1.907},"native":{"0":1.816,"1":2.05,"2":2.064}}
+}}

@@ -18,6 +18,7 @@ Problem: Give a client the next page of a sorted result that is merged from seve
 
 ## Notes
 
+- See the path `readers-open-while-a-list-changes` if the readers are part of the program and stay open.
 - B and C are right only while the files stay as they are. Hold the files, or keep a generation number and search again if it has changed.
 - B needs a time limit, or clients that never come back keep their readers.
 - A is right only if no key comes twice. With equal keys it repeats or loses rows where a page ends; then the key needs a second part that makes it unique.

@@ -14,6 +14,7 @@ S same
 X group-ends-in-sorted-rows | if the place where each group ends is needed, and not a mark for each row
 N E needs the columns to be stored one by one. All times are for columns stored in this way.
 N Real numbers need care: compare them in the way that the sort did (NaN, 0 and -0).
+X smaller-and-larger-of-two-wide-keys | if the smaller of two keys is wanted
 == neighbouring-runs-merged-in-place
 P Merge two sorted runs that lie next to each other in one array, so that the whole array is sorted and equal items keep their order.
 S same
@@ -84,12 +85,12 @@ S same
 3 an ordered tree with the same order; only the two neighbours are looked at
 4 a hash table that holds all paths and all their folders; one question for the path and one for each folder above it
 5 `dolphin-211` `nats-008` a tree with one level for each part of a path; the new path is followed part by part
-> size: about 100 paths | ^100 names, one question$
-> size: 10,000 paths or more | ^(10000|300000) names, one question$
+> size: 100 to 300,000 paths | names, one question$
 X new-names-checked-in-a-batch | if thousands of new paths come at once
 N B, C and D look only at the neighbours in the list, so the slash must come before all other characters in the order. C and D also need a set in which no path excludes another one.
 N E must count how many paths use a folder, or a path that is taken out leaves its folders behind.
 N For B, C and D the new path was brought into the form for this order before the times start.
+N E and F were measured with a cheap hash. If strangers choose the names, take a hash that resists chosen keys. It costs more, and then C can be faster for about 100 paths.
 
 == new-names-checked-in-a-batch
 M new-name-among-nested-names
@@ -102,6 +103,7 @@ S same
 X new-name-among-nested-names | if the new paths come one at a time
 N If two new paths exclude each other, the first one in the order of the input must win in every version.
 N The times of A and B include taking the new paths out again, C makes its new list each time and leaves the old one as it is.
+N A and B were measured with a cheap hash. If strangers choose the names, take a hash that resists chosen keys; it costs more.
 
 == newest-earlier-row-of-a-key
 P For each row of one table find the newest row of a second table that has the same key and is not later.
@@ -227,25 +229,7 @@ S same
 > shape: almost only copies, or literals and copies in a fixed turn | ^(long runs|short periods|copies only, two sizes at random), ns per item$
 > hits: the rare kind is 1 item in 4 | , 1 in 4 rare, ns per item$
 N F, H, I and J read bytes behind the current item, up to 64 of them. Stop a little before the end of the input and finish with A or B.
-== next-of-a-few-special-bytes
-P Walk through a text from one special byte (comma, equals sign, space, line break and a few more) to the next one.
-S same
-0 one byte at a time, with a chain of comparisons
-1 `sqlite-100` one byte at a time, with a table that says for each of the 256 bytes whether it is special
-2 `haproxy-086` `abseil-083` 8 bytes at a time in an ordinary register, with arithmetic that marks equal bytes; only the lowest mark is used
-3 `duckdb-115` 16 bytes at a time, one vector comparison for each special byte; the search starts again behind each hit
-4 {ssse3} `simdjson-037` 16 bytes at a time, classified by two tables of 16 entries that are looked up with a shuffle
-5 `duckdb-115` 64 bytes are marked at once in a 64-bit number, which is kept, so that the next hits come out of it without reading the text again
-> size: any distance from one special byte to the next | runs of (3|10|40|300) bytes$
-X end-of-a-name-in-source-text | if the search is for the first byte that is not part of a name
-A ssse3 | if the processor has no byte shuffle (SSSE3)
-N F keeps the marks and their place between two calls. They are wrong as soon as the text changes.
-X first-byte-of-a-class | if the bytes are digits, letters or another large class, or if AVX2 can be used
-N E has one bit for each special byte, so its tables hold eight of them, or eight groups.
-N In the AVX-512 build the compiler puts the answers of the comparisons of D and F into mask registers, and both took up to 2.1x as long. The times are for answers that stay in vector registers, which an assembly instruction makes sure of.
-X replace-one-character | if one byte value is replaced by another in the whole text
-X skip-characters-of-a-set | if the caller names the characters at run time
-X wide-letter-found-by-one-byte | if one letter is looked for in a text with 16 bits for each
+#SKIP next-of-a-few-special-bytes its versions and its set of bytes are measured again in first-byte-of-a-class, together with other classes and with vectors of 32 bytes
 == next-page-of-a-result
 P Give a client the next page of a sorted result that is merged from several files.
 S same
@@ -258,6 +242,7 @@ S same
 N B and C are right only while the files stay as they are. Hold the files, or keep a generation number and search again if it has changed.
 N B needs a time limit, or clients that never come back keep their readers.
 N A is right only if no key comes twice. With equal keys it repeats or loses rows where a page ends; then the key needs a second part that makes it unique.
+X readers-open-while-a-list-changes | if the readers are part of the program and stay open
 == next-ready-instruction
 P Put the instructions of a block into an order in which each one comes after its inputs, and the most expensive one that is ready comes next.
 S within the order of ready instructions of equal cost
@@ -600,6 +585,8 @@ S same
 2 `netty-164` the same table, and a 64-bit buffer that is filled with one load of 8 bytes
 > size: any | ^symbols of a prefix code
 N B reads up to two bytes behind the end of the input and C up to 8, so there must be readable bytes there.
+X table-of-a-prefix-code-made-for-each-block | for the making of the table
+X long-text-in-a-prefix-code | if a long text is decoded in one go
 == hash-of-bytes-on-a-64-bit-machine
 M number-kernels-without-the-right-instruction
 P Compute a fast hash of a block of bytes on a processor with 64-bit registers.

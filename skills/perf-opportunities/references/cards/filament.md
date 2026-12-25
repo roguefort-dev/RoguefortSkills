@@ -767,7 +767,7 @@ Lens: compression · Source: Filament
 Principle: Sort symbols by frequency so that common ones get one byte. Write the first byte of each code in one stream, and the extra bytes in another.
 Why it is faster: Common ids shrink to one byte, and each stream has more uniform statistics, so a general compressor behind it finds more matches.
 Applies elsewhere: Web / backend: Columnar encodings for JSON payloads. • Native / systems: Integer codecs with control and data streams. • Audio / DSP / graphics: Side information in audio and texture codecs. • Embedded: Compact firmware tables.
-Watch out: Two streams need two cursors and a stored length. For very small inputs the header can cost more than the gain.
+Watch out: Two streams need two cursors and a stored length. For very small inputs the header can cost more than the gain. Measured for this catalogue on a Ryzen 9 7900X: with 5,000 entries reading ran at 0.75-0.96x of one stream; with 100 entries, all in one byte, at 0.90x in a plain build and 1.26x with AVX-512 allowed.
 Seen in Filament: 167a91efa 2026-03-26 Stores dictionary line ids as 1, 2 or 3 bytes with separate base and extension streams, after sorting by frequency; keeping the bytes apart avoided about 2 KB.
 
 ### filament-137 — Cut text at generated names so that the rest deduplicates
@@ -775,5 +775,5 @@ Lens: compression · Source: Filament
 Principle: Dictionary compression fails when almost equal lines differ in an auto-generated identifier. Split lines around such tokens, so the stable parts become shared entries.
 Why it is faster: One changed character makes a whole line unique. After splitting, only the short changing part is unique.
 Applies elsewhere: Web / backend: Log storage that separates templates from variables. • Native / systems: Content-defined chunking for backup. • Audio / DSP / graphics: Shader and preset archives. • Embedded: Smaller over-the-air updates.
-Watch out: More parts mean more ids: split only at tokens that really vary, and keep the line breaks so that decoding is exact.
+Watch out: More parts mean more ids: split only at tokens that really vary, and keep the line breaks so that decoding is exact. Measured for this catalogue on a Ryzen 9 7900X: where the generated names are the same in all variants the store was 1.9x as large as with whole lines (filament-134), and getting a text back took about 3x as long.
 Seen in Filament: f5c0fabb1 2025-08-12 Splits shader lines around unstable generated names; the ratio for one material goes from 2.8x to 15x.

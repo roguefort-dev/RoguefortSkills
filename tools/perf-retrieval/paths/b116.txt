@@ -211,6 +211,7 @@ S within one step of a byte; only A gives the nearest byte almost always
 X display-bytes-to-light | if bytes must be turned into light
 N Even steps in D and G are the most exact of the tables, then the parabolas; straight pieces miss the nearest byte for a few values in a hundred. H can be wrong by more than one step.
 X power-curve-on-floats | if the result stays a float
+X steep-function-from-a-small-table | if the result is a real number from a costly function
 == display-bytes-to-light
 M light-to-display-bytes
 P Turn bytes with the curve of a display (sRGB) into linear light as 32-bit numbers.
@@ -314,21 +315,34 @@ S same
 > threads: 4 or more that change the same records in turn; size: more records than the caches hold | ^[48] threads, 2000000 nodes
 X table-slot-known-before-the-work | if one slot is read after some work and its number is known before
 == linked-list-in-order
-P Sort a linked list of records by a number or a name, and leave the records where they are.
+P Sort a linked list of records by a number, a time or a name, and leave the records where they are; records with equal keys keep their order.
 S same
 0 rounds of a merge sort; each walks over the whole list to cut off runs of twice the length
 1 `git-050` one record after the other is merged into a small stack of runs, like a carry in a binary counter
+5 `git-050` one walk asks whether the list is in order already; if not, the stack of runs
+4 `cpython-011` `git-050` parts of the list that are already in order (or reversed) are found first and then merged from a stack
+3 `csound-008` smoothsort over an array of the addresses
 2 `rocksdb-004` the addresses are collected in an array, sorted with the stable sort of the library, and linked again
-3 `highway-006` number and place are packed in one 64-bit integer; the integers are sorted, then the records linked again
-4 `highway-006` the first 8 bytes of the name and the place in one 128-bit integer; equal beginnings are sorted again by the whole name
-> size: about 30 records | ^30 items
-> size: thousands of records or more; order: almost sorted | ^300+ items, almost in order
-> size: thousands of records or more; shape: sorted by a number of 32 bits | ^300+ items, (random keys|20 different keys).*by number$
-> size: thousands of records or more; shape: sorted by a name | ^300+ items, random keys.*by name$
-X events-listed-nearly-in-time-order | if the list is nearly sorted or made of sorted parts, or the keys are times: versions that look for sorted parts are only measured there
-N C to E need an array for the time of the sort. D works if number and place fit together in one integer.
-N All versions keep the order of records with equal keys. E gains little if most names begin with the same 8 bytes.
-
+6 the same, with the number or time copied beside each address
+7 `highway-006` key and place in the list are packed in one integer (64 bits for a number of 32 bits, 128 bits for a time); the integers are sorted, then the records linked again
+8 `highway-006` the first 8 bytes of the name and the place in one 128-bit integer; equal beginnings are sorted again by the whole name
+> order: random; shape: sorted by a whole number of 32 bits | , random keys, .*by number$|^30 items, 20 different keys
+> order: random; shape: sorted by a time; size: about 30 records | ^30 items, random keys, .*by time$
+> order: random; shape: sorted by a time; size: thousands of records or more | ^300+ items, random keys, .*by time$
+> order: random; shape: sorted by a name | , random keys, .*by name$
+> order: random; shape: only about 20 different whole numbers as keys; size: thousands of records or more | ^300+ items, 20 different keys
+> order: sorted, or two sorted lists one after the other | , (sorted|two lists), 
+> order: single records or blocks out of place, or reversed; size: up to thousands of records, or nodes that lie in memory in the order of the list | ^(30|3000) items, (1% late|sections|reversed), |^300000 items, (1% late|sections|reversed), in memory order
+> order: single records a few places late; size: hundreds of thousands of nodes scattered in memory | ^300000 items, 1% late, scattered
+> order: blocks out of place, or reversed; shape: sorted by a number or a time; size: hundreds of thousands of nodes scattered in memory | ^300000 items, (sections|reversed), scattered, by (number|time)$
+> order: blocks out of place, or reversed; shape: sorted by a name; size: hundreds of thousands of nodes scattered in memory | ^300000 items, (sections|reversed), scattered, by name$
+N E to I need arrays for the time of the sort.
+N Smoothsort does not keep the order of equal keys by itself: compare the place in the list as well.
+N H works if key and place fit together in one integer. Times must not be negative there, and no version can sort a time that is not a number.
+N I gains little if most names begin with the same 8 bytes. In the measured names about 200 beginnings were shared by all.
+X runs-of-uneven-length-merged | if the items stand in an array
+X sort-partly-ordered | if the keys stand in an array
+X rows-slightly-out-of-order | if new rows arrive in batches and an array must stay sorted
 == linked-list-insert-remove
 P Insert and take out nodes of a doubly linked list.
 S same
@@ -362,7 +376,8 @@ A read-twice | if the input can be read only once
 > use: the memory of the arena counts | items take (no )?memory$|half of the items take memory$ | @words per item
 N If the items can hold lists themselves, the list of E must be used like a stack.
 
-== list-that-keeps-its-addresses
+== list-filled-by-appending
+M list-that-keeps-its-addresses
 P Fill a list by appending elements one at a time.
 S same
 A may-move | if the elements must keep their addresses
@@ -394,7 +409,8 @@ S same
 4 `entt-051` single elements from pages of 1,024 elements
 > order: from the first to the last | read in order$
 > order: at random | read at random$
-U filled$ | another job: list-that-keeps-its-addresses
+U filled$ | another job: list-filled-by-appending
+X list-filled-by-appending | if the time to fill the list counts more, or the elements must keep their addresses
 N If elements must keep their addresses while the list grows, one block is only possible with a known largest length.
 N Where only one word of each 64-byte element is read, a compiler can make an AVX-512 loop for one block that takes twice as long as one element after the other; look at the machine code.
 

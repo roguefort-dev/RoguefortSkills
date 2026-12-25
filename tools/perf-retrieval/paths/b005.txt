@@ -606,6 +606,7 @@ X window-with-the-lowest-sum | if only the smallest of all sums is wanted
 X noise-from-rows-at-halving-rates | if each step replaces one of a few numbers, and not the oldest one
 X sliding-sum-with-bad-values | if some values are NaN or infinite
 X spectrum-after-each-new-sample | if the frequencies of the window are wanted
+X levels-over-several-window-lengths | if several window lengths are asked for and the windows move by whole steps
 == transform-modulo-a-small-prime
 P A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences.
 S same
@@ -993,6 +994,7 @@ S same
 N E to J give the key; if its place in the sorted order is needed, store it beside the key.
 N Free places in the last nodes hold the greatest number: treat it apart if it can be a key.
 X search-in-append-only-index | if the array grows at its end, or lookups come near its end or in rising order
+X small-sorted-node-search | if the width is given and only the search inside a node is open
 == window-over-ring-buffer
 P A weighted sum over the latest samples in a ring buffer.
 S within rounding for floats, because F adds two parts and a straight loop may be turned into vectors; the same for whole numbers

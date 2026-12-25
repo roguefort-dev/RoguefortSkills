@@ -1,0 +1,14 @@
+{"versions":["search the last key for each step","tigerbeetle-014 search only after a change","lmdb-018 each change corrects the open readers"],"cases":{
+"1000 keys, 1 readers, 1 step after each change, per step":{"unit":"ns","base":{"0":92.7,"1":94.47,"2":86.33},"native":{"0":90.3,"1":90.53,"2":83.1}},
+"1000 keys, 3 readers, 30 steps after each change, per step":{"unit":"ns","base":{"0":15.67,"1":5.798,"2":4.596},"native":{"0":15.24,"1":5.529,"2":4.399}},
+"1000 keys, 3 readers, 3,000 steps after each change, per step":{"unit":"ns","base":{"0":12.99,"1":1.774,"2":1.634},"native":{"0":12.73,"1":1.665,"2":1.565}},
+"1000 keys, 100 readers, 100 steps after each change, per step":{"unit":"ns","base":{"0":13.98,"1":14.21,"2":3.88},"native":{"0":13.46,"1":13.65,"2":3.575}},
+"1000 keys, 100 readers, 1 step after each change, per step":{"unit":"ns","base":{"0":93.6,"1":94.4,"2":180.9},"native":{"0":89.03,"1":89.4,"2":165.7}},
+"1000 keys, 5000 readers, 100 steps after each change, per step":{"unit":"ns","base":{"0":13.96,"1":14.1,"2":92.35},"native":{"0":13.25,"1":13.47,"2":89.94}},
+"1000000 keys, 1 readers, 1 step after each change, per step":{"unit":"ns","base":{"0":472.3,"1":378,"2":321.5},"native":{"0":357.3,"1":316.8,"2":307}},
+"1000000 keys, 3 readers, 30 steps after each change, per step":{"unit":"ns","base":{"0":44.7,"1":20.92,"2":14.33},"native":{"0":37.1,"1":14.71,"2":10.97}},
+"1000000 keys, 3 readers, 3,000 steps after each change, per step":{"unit":"ns","base":{"0":25.31,"1":1.874,"2":1.682},"native":{"0":25.25,"1":1.795,"2":1.659}},
+"1000000 keys, 100 readers, 100 steps after each change, per step":{"unit":"ns","base":{"0":36.32,"1":36.73,"2":5.768},"native":{"0":36.27,"1":36.45,"2":5.818}},
+"1000000 keys, 100 readers, 1 step after each change, per step":{"unit":"ns","base":{"0":401.2,"1":347.6,"2":360.7},"native":{"0":363.4,"1":344.9,"2":381.1}},
+"1000000 keys, 5000 readers, 100 steps after each change, per step":{"unit":"ns","base":{"0":35.46,"1":37.34,"2":25.39},"native":{"0":36.5,"1":36.89,"2":26.11}}
+}}

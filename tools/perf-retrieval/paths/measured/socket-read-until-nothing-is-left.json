@@ -1,0 +1,14 @@
+{"versions":["start: read until nothing is left","haproxy-145: stop after a short read","haproxy-143: read first, wait only if empty","nginx-117: ask how much is waiting"],"cases":{
+"messages of 100 bytes, they are there already":{"unit":"calls per message","base":{"0":3,"1":2,"2":1,"3":3},"native":{"0":3,"1":2,"2":1,"3":3}},
+"messages of 100 bytes, they are there already (ns)":{"unit":"ns","base":{"0":7102,"1":6769,"2":5794,"3":7147},"native":{"0":7205,"1":6818,"2":5804,"3":7224}},
+"messages of 100 bytes, they come after the server has looked":{"unit":"calls per message","base":{"0":3,"1":2,"2":3,"3":3},"native":{"0":3,"1":2,"2":3,"3":3}},
+"messages of 100 bytes, they come after the server has looked (ns)":{"unit":"ns","base":{"0":7190,"1":6898,"2":7248,"3":7214},"native":{"0":7200,"1":6823,"2":7210,"3":7224}},
+"messages of 16 KB, as large as the buffer, they are there already":{"unit":"calls per message","base":{"0":3,"1":3,"2":2,"3":3},"native":{"0":3,"1":3,"2":2,"3":3}},
+"messages of 16 KB, as large as the buffer, they are there already (ns)":{"unit":"ns","base":{"0":8876,"1":8918,"2":7921,"3":8847},"native":{"0":8859,"1":8876,"2":7863,"3":8847}},
+"messages of 16 KB, as large as the buffer, they come after the server has looked":{"unit":"calls per message","base":{"0":3,"1":3,"2":4,"3":3},"native":{"0":3,"1":3,"2":4,"3":3}},
+"messages of 16 KB, as large as the buffer, they come after the server has looked (ns)":{"unit":"ns","base":{"0":8837,"1":8862,"2":9206,"3":8814},"native":{"0":8891,"1":8863,"2":9253,"3":8859}},
+"messages of 40,000 bytes, they are there already":{"unit":"calls per message","base":{"0":5,"1":4,"2":3,"3":5},"native":{"0":5,"1":4,"2":3,"3":5}},
+"messages of 40,000 bytes, they are there already (ns)":{"unit":"ns","base":{"0":11190,"1":10780,"2":9816,"3":11190},"native":{"0":11290,"1":10860,"2":9903,"3":11260}},
+"messages of 40,000 bytes, they come after the server has looked":{"unit":"calls per message","base":{"0":5,"1":4,"2":5,"3":5},"native":{"0":5,"1":4,"2":5,"3":5}},
+"messages of 40,000 bytes, they come after the server has looked (ns)":{"unit":"ns","base":{"0":11230,"1":10860,"2":11240,"3":11200},"native":{"0":11290,"1":10870,"2":11310,"3":11280}}
+}}

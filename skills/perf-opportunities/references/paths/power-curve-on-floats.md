@@ -34,6 +34,7 @@ Problem: Raise every 32-bit float of a picture, between 1/16384 and 1, to the sa
 - See the path `power-with-a-half-exponent` if the power is 1.5 or 1/4.
 - See the path `light-to-display-bytes` if the result is a byte on the curve of a display.
 - See the path `cube-root-of-array` for the cube root.
+- See the path `steep-function-from-a-small-table` if the function is costly, rises without limit towards zero and is no plain power.
 - Largest errors: the scaled bits about 6% of the value, the shifted bits 5%, the logarithm and exponential from the bits 3 to 5%, the table with even steps 1%, or 14% for the power 2.2, and for values below its first step up to several times the value. The table by float bits is off by about one unit in the last place.
 - The time to make a table for the power is not measured.
 - Zero, negative numbers and numbers above 1 need a test of their own: the tables cut them to their range, and the versions on the bits give nonsense.

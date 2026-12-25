@@ -1,22 +1,4 @@
-== events-listed-nearly-in-time-order
-P Sort a linked list of events by time; events of the same time keep their order.
-S same
-0 passes over the list that merge runs of 1, 2, 4 ... events
-1 `csound-008` smoothsort over an array of pointers to the events
-2 `git-050` the list is walked once; events go on a stack of runs, and two runs of equal size become one
-3 `cpython-011` parts of the list that are already sorted (or reversed) are found first and then merged from a stack
-4 `git-050` one walk asks whether the list is sorted already; if not, the stack of runs
-5 the times are copied beside the pointers, then the stable sort of the library
-6 `highway-006` time and place in the list are packed into one wide integer, these are sorted, then the events are linked again
-> order: random | , random$
-> order: nearly sorted, reversed, or a few sorted lists one after another; size: up to thousands of events, or nodes that lie in memory in the order of the list | ^(100|5000|200000) events, (sorted|1% late|sections|two lists|reversed)$|^5000 events, nodes anywhere, (sorted|1% late|sections|two lists|reversed)$
-> order: sorted, or two sorted lists one after the other; size: hundreds of thousands of nodes scattered in memory | ^200000 events, nodes anywhere, (sorted|two lists)$
-> order: single events or blocks out of place, or reversed; size: hundreds of thousands of nodes scattered in memory | ^200000 events, nodes anywhere, (1% late|sections|reversed)$
-N Smoothsort does not keep the order of equal times by itself: compare the place in the list as well.
-N G needs times that are not negative, and no version can sort a time that is not a number.
-X linked-list-in-order | if the records are sorted by a name or a whole number and are not nearly in order
-X runs-of-uneven-length-merged | if the items stand in an array
-X sort-partly-ordered | if the keys stand in an array
+#SKIP events-listed-nearly-in-time-order its versions and orders are measured again in linked-list-in-order, together with names and whole numbers as keys
 == factor-positive-definite-matrix
 P Compute the Cholesky factor of a symmetric matrix that is stored by rows.
 S within rounding: the subtractions happen in another order

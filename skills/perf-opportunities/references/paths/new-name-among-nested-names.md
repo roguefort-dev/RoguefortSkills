@@ -13,9 +13,7 @@ Problem: Say whether a new path may be added to a set of paths, when no path may
 
 ## Go straight to
 
-- size: about 100 paths: **C** (`rocksdb-001`). Gain over A 2.1-2.2x, B 2.9x, D 1.71-1.74x, E 1.28-1.29x, F 1.01-1.03x.
-- size: 10,000 paths or more: **E**. Gain over A 363-11865x, B 5.9-48x, C 1.88-3.5x, D 3.0-10x, F 1.05-1.43x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- size: 100 to 300,000 paths: **E**. Gain over A 3.4-6470x, B 4.5-14x, C 1.56-3.4x, D 2.7-5.5x, F 0.96-1.62x.
 
 ## Notes
 
@@ -23,3 +21,4 @@ Problem: Say whether a new path may be added to a set of paths, when no path may
 - B, C and D look only at the neighbours in the list, so the slash must come before all other characters in the order. C and D also need a set in which no path excludes another one.
 - E must count how many paths use a folder, or a path that is taken out leaves its folders behind.
 - For B, C and D the new path was brought into the form for this order before the times start.
+- E and F were measured with a cheap hash. If strangers choose the names, take a hash that resists chosen keys. It costs more, and then C can be faster for about 100 paths.

@@ -1,0 +1,22 @@
+{"versions":["start: remainder and quotient by 10","fmt-054 product with the inverse, two zeros a step","fmt-054 eight zeros first, then two a step","mimalloc-029 test by one product, then divide","start: n / 10 and n % 10 == 0","fmt-055 both from one product","fmt-054 test by the inverse, and n / 10"],"cases":{
+"64-bit numbers, 16, no zeros":{"unit":"ns","base":{"0":0.5101,"1":1.088,"2":1.549},"native":{"0":0.5594,"1":0.9822,"2":1.583}},
+"32-bit numbers, 16, no zeros":{"unit":"ns","base":{"0":0.5678,"1":1.085,"3":0.4509},"native":{"0":0.5371,"1":1.033,"3":0.4649}},
+"64-bit numbers, 16, one of ten numbers has zeros":{"unit":"ns","base":{"0":1.462,"1":1.368,"2":1.823},"native":{"0":1.405,"1":1.237,"2":1.917}},
+"32-bit numbers, 16, one of ten numbers has zeros":{"unit":"ns","base":{"0":1.579,"1":1.309,"3":1.465},"native":{"0":1.438,"1":1.285,"3":1.351}},
+"64-bit numbers, 16, 0 to 3 zeros":{"unit":"ns","base":{"0":5.563,"1":3.629,"2":4.412},"native":{"0":5.502,"1":3.392,"2":4.29}},
+"32-bit numbers, 16, 0 to 3 zeros":{"unit":"ns","base":{"0":5.44,"1":3.54,"3":5.235},"native":{"0":5.35,"1":3.385,"3":5.2}},
+"64-bit numbers, 16, 0 to 8 zeros":{"unit":"ns","base":{"0":9.046,"1":5.654,"2":6.269},"native":{"0":8.719,"1":5.537,"2":6.225}},
+"32-bit numbers, 16, 0 to 8 zeros":{"unit":"ns","base":{"0":8.602,"1":5.631,"3":8.34},"native":{"0":8.227,"1":5.644,"3":8.158}},
+"64-bit numbers, 16, 8 or more zeros":{"unit":"ns","base":{"0":13.06,"1":5.61,"2":4.346},"native":{"0":12.96,"1":5.371,"2":4.196}},
+"64-bit numbers, 4096, no zeros":{"unit":"ns","base":{"0":0.3401,"1":0.9103,"2":1.282},"native":{"0":0.3992,"1":0.7629,"2":1.323}},
+"32-bit numbers, 4096, no zeros":{"unit":"ns","base":{"0":0.3757,"1":0.8328,"3":0.3156},"native":{"0":0.3714,"1":0.7903,"3":0.2464}},
+"64-bit numbers, 4096, one of ten numbers has zeros":{"unit":"ns","base":{"0":1.107,"1":1.155,"2":1.539},"native":{"0":1.089,"1":0.997,"2":1.653}},
+"32-bit numbers, 4096, one of ten numbers has zeros":{"unit":"ns","base":{"0":1.167,"1":1.026,"3":1.077},"native":{"0":1.126,"1":1.02,"3":1.015}},
+"64-bit numbers, 4096, 0 to 3 zeros":{"unit":"ns","base":{"0":4.99,"1":3.106,"2":3.855},"native":{"0":4.967,"1":2.866,"2":3.788}},
+"32-bit numbers, 4096, 0 to 3 zeros":{"unit":"ns","base":{"0":4.925,"1":3.055,"3":4.753},"native":{"0":4.81,"1":2.891,"3":4.627}},
+"64-bit numbers, 4096, 0 to 8 zeros":{"unit":"ns","base":{"0":8.466,"1":5.125,"2":5.756},"native":{"0":8.2,"1":5.01,"2":5.675}},
+"32-bit numbers, 4096, 0 to 8 zeros":{"unit":"ns","base":{"0":8.076,"1":5.06,"3":7.82},"native":{"0":7.629,"1":5.078,"3":7.566}},
+"64-bit numbers, 4096, 8 or more zeros":{"unit":"ns","base":{"0":12.39,"1":5.046,"2":3.834},"native":{"0":12.32,"1":4.881,"2":3.774}},
+"numbers below 640, quotient and test, a list":{"unit":"ns","base":{"4":0.246,"5":0.1424,"6":0.2423},"native":{"4":0.0823,"5":0.0387,"6":0.0691}},
+"numbers below 640, quotient and test, a chain":{"unit":"ns","base":{"4":1.805,"5":1.444,"6":1.667},"native":{"4":1.615,"5":1.434,"6":1.615}}
+}}

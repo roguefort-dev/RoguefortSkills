@@ -87,7 +87,7 @@ Lens: algorithms · Source: mold
 Principle: Writing a tree in pre-order looks sequential. If each node knows the number of nodes or bytes in its subtree, the position of every child follows from its parent and its earlier siblings. Two passes, sizes upward and positions downward, both parallelise.
 Why it is faster: Subtrees write to disjoint ranges of one preallocated array, so nothing is appended or copied. The index of a node equals its slot, so no separate numbering pass is needed.
 Applies elsewhere: Web / backend: Render large nested documents in parallel by precomputing sizes. • Native / systems: Use it for syntax trees, serialised trees and directory snapshots. • Audio / DSP / graphics: Flatten acceleration structures for the GPU. • Embedded: Size nested messages first to encode them without copying.
-Watch out: Spawn tasks only at nodes with several children or large subtrees. If an encoded size depends on offsets, as with variable-length integers, a fixpoint is needed before writing.
+Watch out: Spawn tasks only at nodes with several children or large subtrees. If an encoded size depends on offsets, as with variable-length integers, a fixpoint is needed before writing. Measured for this catalogue on a Ryzen 9 7900X: below 4,096 nodes it was not split among threads, and in one long chain there was nothing to split: a walk with a stack on one thread was 1.1-2.3x faster there in nearly all runs.
 Seen in mold: d9893a93a8 2026-09-03 Flattened a trie of 373,000 nodes with two parallel passes; the serial walk had cost about 8 ms, and one link got about 5 ms faster. • febb3b5e7f 2026-09-02 Wrote each encoded node into its own precomputed range; emission went from about 13.5 ms to about 3 ms.
 
 ### mold-019 — Reuse an object you already have as the identity of a second one
@@ -295,7 +295,7 @@ Lens: io · Source: mold
 Principle: If the previous output still exists, open it, set the new size and write into it. Its pages are already in the page cache and its blocks are allocated. Work under a temporary name and rename at the end, so an interrupted run leaves no broken file under the final name.
 Why it is faster: A new file makes the file system allocate and account for each page on first write. Those costs are largely serial inside the kernel and do not shrink with more threads.
 Applies elsewhere: Web / backend: Rewrite cache files in place under a lock if readers can tolerate it. • Native / systems: Good for build artefacts and database rebuilds. • Audio / DSP / graphics: Reuse capture and bake files of the same size. • Embedded: Overwrite preallocated files on flash file systems with costly allocation.
-Watch out: Hard links to the old file see the new contents, and a crash destroys the old version. Stale bytes survive in every gap that is not written.
+Watch out: Hard links to the old file see the new contents, and a crash destroys the old version. Stale bytes survive in every gap that is not written. Measured for this catalogue on a Ryzen 9 7900X: on Windows with NTFS it gained 1.08-1.11x for 32 MB of unchanged size; with another size each time it ran at 0.90-0.93x, and up to 4 MB at 0.10-0.80x; there create the file anew.
 Seen in mold: 94b582eb91 2020-11-09 Switched to reusing an existing file after an experiment with preallocation. • 8a41551562 2020-12-24 Renamed the old file to a temporary name, wrote into it and renamed it back. • fe209f3f4c 2022-01-18 Added the fallback to a fresh file and noted that writing to a file in the buffer cache is much faster. • 5e72d88940 2024-08-24 The design notes give the gain as 300 ms for a 2 GiB output. • 1a012dda4d 2024-12-24 Checked the kernel version, because newer kernels allow writing to a running executable.
 
 ### mold-091 — Move the deletion of a large old file off the critical path
@@ -303,7 +303,7 @@ Lens: io · Source: mold
 Principle: Unlinking a big file makes the file system free all its blocks and cached pages. Open the file first and then unlink it: the name disappears at once, and the space is released only when the descriptor is closed, in the background or at process exit.
 Why it is faster: The time to free is proportional to file size and is spent inside the system call. Holding a descriptor postpones it to a moment nobody waits for.
 Applies elsewhere: Web / backend: Rotate logs and drop old snapshots this way. • Native / systems: Useful for build outputs, database segments and temporary files. • Audio / DSP / graphics: Replace large captures without a pause. • Embedded: Truncate old files in small steps from an idle task.
-Watch out: The space stays in use until the close, so a nearly full disk may not fit both files. The descriptor must not leak into long-lived children.
+Watch out: The space stays in use until the close, so a nearly full disk may not fit both files. The descriptor must not leak into long-lived children. Measured for this catalogue on a Ryzen 9 7900X: on Windows with NTFS it never gained up to 32 MB: 0.09-0.36x up to 4 MB, 0.86-0.94x at 32 MB of creating the file anew.
 Seen in mold: e75d206cb9 2020-10-24 Unlinked the old output and closed its descriptor on a background thread. • 262bf67b20 2022-12-17 Kept the old file open across the unlink, so that its blocks are not released synchronously.
 
 ### mold-094 — Compare one final parallel write with writing ranges in the background

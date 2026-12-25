@@ -1,0 +1,9 @@
+{"versions":["start: the series for each number","speexdsp-019 21 entries of the smooth part, divided by the root","libvips-033 1,024 even steps of the function itself","libvips-034 adapted: lines picked by the bits of the float"],"cases":{
+"64 numbers, many powers of two, 0.0005 to 1,000":{"unit":"ns","base":{"0":82.3,"1":4.05,"2":4.05,"3":2.854},"native":{"0":84.15,"1":1.243,"2":1.409,"3":0.6651}},
+"4096 numbers, many powers of two, 0.0005 to 1,000":{"unit":"ns","base":{"0":84.62,"1":3.947,"2":3.856,"3":2.7},"native":{"0":82.1,"1":1.149,"2":1.325,"3":0.5838}},
+"1048576 numbers, many powers of two, 0.0005 to 1,000":{"unit":"ns","base":{"1":4.067,"2":3.917,"3":2.94},"native":{"1":1.164,"2":1.348,"3":0.5828}},
+"64 numbers, even between 0 and 20":{"unit":"ns","base":{"0":45.73,"1":4.958,"2":4.912,"3":3.809},"native":{"0":44.43,"1":1.282,"2":1.451,"3":0.6865}},
+"4096 numbers, even between 0 and 20":{"unit":"ns","base":{"0":45.69,"1":4.916,"2":4.837,"3":3.588},"native":{"0":44.85,"1":1.182,"2":1.357,"3":0.598}},
+"64 numbers, all above 10":{"unit":"ns","base":{"0":112.4,"1":0.5552,"2":0.5594,"3":0.5474},"native":{"0":111.7,"1":1.278,"2":1.411,"3":0.6646}},
+"4096 numbers, all above 10":{"unit":"ns","base":{"0":112.7,"1":0.5449,"2":0.5435,"3":0.5389},"native":{"0":113.1,"1":1.177,"2":1.346,"3":0.5936}}
+}}

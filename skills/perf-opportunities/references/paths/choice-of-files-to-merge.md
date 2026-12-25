@@ -19,6 +19,7 @@ Problem: Choose which sorted files to merge next while small ones keep arriving.
 ## Notes
 
 - See the path `buffer-cut-into-files` for the size of the first files.
+- See the path `sorted-files-under-many-writes` for the choice between levels, files of like size and a log of values.
 - This is a count in a model with 20,000 arrivals (4,000 for A), no time is measured.
 - A has the fewest files only because it writes everything again for each new file, and because all rows of its shorter run still fit into one file.
 - Few files on average (C) cost many rows written again: weigh how often the data is read against how often it is written.

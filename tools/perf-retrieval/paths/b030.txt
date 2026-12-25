@@ -309,6 +309,7 @@ N Nothing was timed: this is a counted model. Assumed: the time of a step depend
 N The few rows were 16 of 1,024. The table of times for D must come from the same mix of threads and memory as the real run.
 N D came within 0.8 to 2.2% of the best plan, F within 0.04 to 0.2%.
 N Store the chosen plan with the name of the processor, and choose anew on another one.
+X order-of-the-steps-of-a-transform | if the size of the steps is given and only their order is open
 == transformed-difference-of-blocks
 P Add up the absolute values of the transformed difference (sums and differences in both directions) of one 8 x 8 block of bytes and another.
 S same

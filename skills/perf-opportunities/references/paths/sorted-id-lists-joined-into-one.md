@@ -10,7 +10,7 @@ Problem: Join many sorted lists of ids of very different length into one sorted 
 
 ## Go straight to
 
-- size: 5 to 400 lists: **C** (`dragonfly-013`). Gain over A 1.56-4.8x, B 1.10-1.48x.
+- size: 5 to 400 lists: **C** (`dragonfly-013`). Gain over A 1.51-3.7x, B 1.05-1.41x.
 
 ## Notes
 

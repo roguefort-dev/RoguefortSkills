@@ -497,6 +497,7 @@ A data-not-needed | if somebody needs the messages again later
 > use: the digest is asked for at several places | digest (at three places|after every message)
 > use: bytes held in memory count | held at the end | @bytes
 N End a copy of the state, not the state itself: it must go on with the next message.
+X several-digests-of-one-message | if several blocks of output come from one message
 == digest-over-many-values
 P Keep a digest of a row of values, to see whether two copies of the row are equal.
 S within the number itself: each version has its own digest, so all copies must use the same version

@@ -32,7 +32,7 @@ Problem: Give the row numbers that sort a column of 32-bit keys which may alread
 ## Notes
 
 - See the path `rows-slightly-out-of-order` if rows arrive in batches and must stay sorted.
-- See the path `events-listed-nearly-in-time-order` if the items are a linked list.
+- See the path `linked-list-in-order` if the items are a linked list.
 - See the path `runs-of-uneven-length-merged` if the runs are known and only the order of the merges is open.
 - See the path `quicksort-with-the-first-item-as-pivot` if the sort is a quicksort of your own that gets slow on sorted input.
 - If the order is not known, D and F lose next to nothing on random keys and win most on sorted ones.

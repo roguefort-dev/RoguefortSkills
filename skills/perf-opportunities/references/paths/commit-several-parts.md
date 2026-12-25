@@ -18,6 +18,7 @@ Problem: Write a commit that has several parts (record, summary, mark) so that a
 
 - See the path `many-inserts-in-one-commit` if there are many small commits one after the other.
 - See the path `large-value-in-a-commit` if a commit carries a value of many kilobytes.
+- See the path `small-commit-record-behind-its-data` if the data go to free places of a file and a small record names the new state.
 - C: on start, the reader must check the checksum of the last commit and drop it if it is wrong.
 - D keeps the data if only the program dies. After a crash of the machine even an older commit may be damaged while a newer one is there, so it needs the checksum as well.
 - Not exactly the same result: within what a crash of the machine leaves: D can lose or damage the last commits, the others lose none that was reported as done.

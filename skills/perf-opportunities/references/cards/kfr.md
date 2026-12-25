@@ -263,7 +263,7 @@ Lens: signal-processing · Source: KFR
 Principle: Some in-place algorithms leave the result scrambled and need a final reordering. An out-of-place version can move elements toward their final position in every pass, ending in natural order at the price of a second buffer.
 Why it is faster: The scrambled access of the last reordering disappears, and each pass reads and writes in regular strides. The doubled footprint reverses the advantage once both buffers no longer fit in the fast cache levels, so it suits small and medium sizes.
 Applies elsewhere: Web / backend: Merge sort between two buffers rather than in-place sorting with random swaps. • Native / systems: Radix sort with alternating source and destination arrays. • Audio / DSP / graphics: Stockham FFT in compute shaders, where scattered in-place writes are awkward. • Embedded: Only if RAM allows two buffers; otherwise keep the in-place form.
-Watch out: Find the crossover per element size and CPU. The same project disables the variant on ARM.
+Watch out: Find the crossover per element size and CPU. The same project disables the variant on ARM. Measured for this catalogue on a Ryzen 9 7900X: at a million numbers it was 1.70-1.91x and at 16,384 1.10-1.12x as fast as passes in place with a reordering at the end; up to 1,024 it ran at 0.80-0.87x of them.
 Seen in KFR: a525182 2023-11-10 Added autosort radix-4 and radix-8 passes and used them for selected fixed sizes. The 5.2.0 changelog, dated later that month, reports DFT up to 40% faster than KFR 5 on x86. • 6ffc5b6 2023-11-15 Enabled the variant for single precision up to 2^14 points, while double precision keeps the in-place one.
 
 ### kfr-053 — Pack real data into a half-size complex transform
@@ -301,9 +301,9 @@ Seen in KFR: 7866df0 2016-06-29 First import (include/kfr/dsp/resample.hpp) redu
 ### kfr-057 — Compute only the wanted frequency bins with a two-term recurrence
 Lens: signal-processing · Source: KFR
 Principle: If just a few spectral bins are needed, run a second-order recurrence per bin instead of a full transform. Several bins can share vector lanes since each has its own coefficient and state.
-Why it is faster: One bin costs one multiplication and two additions per sample, with two state values and no input buffer. The sine and cosine are needed only for the final correction. For one or a few bins of a long block this beats a transform; at 256 samples our test found no reliable gain.
+Why it is faster: One bin costs one multiplication and two additions per sample, with two state values and no input buffer. The sine and cosine are needed only for the final correction. For up to eight bins side by side it beat a complex transform of the whole block, but never a transform of half the length for real data (`kfr-053`). Measured for this catalogue on a Ryzen 9 7900X: 1.02-1.91x over the first with one bin or 8, 0.54-0.93x of the second. If the samples are stored anyway, products with a stored cosine and sine were 1.3-24x as fast as the recurrence there.
 Applies elsewhere: Web / backend: Check a time series for a daily or weekly cycle without a full spectrum. • Native / systems: Tone or vibration detection at known frequencies. • Audio / DSP / graphics: Dial-tone decoding, tuner, pilot-tone tracking. • Embedded: Processes samples as they arrive with a few bytes of state.
-Watch out: Rounding errors grow for very low frequencies and long blocks. With many bins, the transform wins.
+Watch out: Rounding errors grow for very low frequencies and long blocks. With many bins, the transform wins. With 32-bit numbers all digits were lost for low frequencies in long blocks; use 64 bits.
 Seen in KFR: 7866df0 2016-06-29 First import (include/kfr/dsp/goertzel.hpp) contains the single-frequency form and one that evaluates a vector of frequencies in parallel lanes.
 
 ### kfr-060 — Make generic fallbacks report themselves in a diagnostic build

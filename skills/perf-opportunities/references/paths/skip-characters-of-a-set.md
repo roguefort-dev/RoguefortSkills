@@ -18,7 +18,7 @@ Problem: Split a text into fields: skip characters of one set, then find the nex
 ## Notes
 
 - See the path `end-of-a-name-in-source-text` if the search is for the end of a name, with ranges known beforehand.
-- See the path `next-of-a-few-special-bytes` if the special bytes are known when the program is compiled.
+- See the path `first-byte-of-a-class` if the characters are known when the program is compiled.
 - The tables are made in each call, for 8,000 characters or more. For much shorter texts make them once and keep them.
 - E needs SSSE3, which all processors with AVX have. The last 15 characters are done one by one.
 - Eight patterns are always enough for a set of up to eight characters.

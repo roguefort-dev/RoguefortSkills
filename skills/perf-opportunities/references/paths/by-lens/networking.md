@@ -1,4 +1,4 @@
-# Problems: networking (20)
+# Problems: networking (22)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -8,6 +8,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - chunks-that-end-inside-a-character | Decode a stream of UTF-8 to 16-bit units, when the chunks can end inside a character.
 - key-to-server-mapping | Send each key to one of n servers so that few keys move when a server is added.
 - line-of-texts-and-numbers | Append a line made of a few texts and numbers to an output buffer.
+- next-stream-that-may-send | Choose which of many weighted streams on one connection may send the next piece.
 - next-symbol-of-a-prefix-code | Decode the symbols of a prefix code (Huffman code) with codes of up to 11 bits.
 - one-question-to-several-sources | Ask three distant services the same question.
 - one-way-stream-of-small-writes | Send a stream of small writes over a connection without waiting for answers.
@@ -15,6 +16,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - parts-of-a-flight-that-get-lost | Send a group of packets and repeat what gets lost until the answer comes.
 - reads-for-a-server-with-an-empty-cache | Spread reads over servers that hold the same data, when one of them has just started and its cache is empty.
 - refused-connection-on-this-machine | Find out that nobody listens on a port of the same machine.
+- reply-to-a-batch-of-requests | Tell a client which requests of a batch have failed: write the reply and read it.
 - requests-allowed-by-several-copies | Several copies of the data each decide alone whether a request over the limit is accepted; work is wasted if only some of them accept it.
 - requests-allowed-per-key | Allow each key a given number of requests per second and reject the rest.
 - requests-over-kept-connections | Send many small requests to a service on the same machine and read the answers.

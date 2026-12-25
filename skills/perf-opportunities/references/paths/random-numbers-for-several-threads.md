@@ -13,12 +13,14 @@ Problem: Several threads take random numbers that need not be secret.
 
 ## Go straight to
 
-- threads: 1: **E** (`haproxy-132`). Gain over A 1.00-5.3x, B 1.00-2.6x, C 1.00-3.1x, D 0.98-2.7x, F 0.98-1.08x.
-- threads: 2 or more; rate: one number after the other: **E** (`haproxy-132`). Gain over A 13-215x, B 15-452x, C 2.5-54x, D 1.49-2.6x, F 0.54-1.77x. Slower than F in "4 threads, one number after the other" (compiled for plain x86-64).
-- threads: 2 or more; rate: about 100 ns of other work between two numbers: **D** (`folly-132`). Gain over A 1.89-17x, B 0.98-11x, C 1.02-1.70x, E 0.98-1.11x, F 0.97-1.02x.
+- threads: 1: **E** (`haproxy-132`). Gain over A 1.00-5.3x, B 1.00-2.6x, C 1.00-3.1x, D 1.00-2.7x, F 1.00-1.08x.
+- threads: 2 or more; rate: one number after the other: **E** (`haproxy-132`). Gain over A 63-967x, B 38-1664x, C 13-137x, D 2.1-2.7x, F 0.91-1.09x.
+- threads: 2 or more; rate: about 100 ns of other work between two numbers: **D** (`folly-132`). Gain over A 2.1-18x, B 1.02-12x, C 1.07-2.7x, E 1.00-1.01x, F 1.00-1.03x.
 - Anything else: **E** (`haproxy-132`), the best over all measured cases without special needs.
 
 ## Notes
 
 - See the path `random-entry-of-a-table` if the numbers choose entries of a table.
+- Each thread had a core of its own and all ran at the same time; eight threads were spread over two dies.
+- Give each generator and each lock a cache line of its own.
 - Not exactly the same result: within the numbers themselves: each version gives another sequence of the same quality.

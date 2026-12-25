@@ -29,6 +29,7 @@ Problem: Send the bits of a 32-bit word to other places by a plan that is known 
 - See the path `bits-under-a-fixed-mask` if the bits under a mask are packed together.
 - See the path `bits-under-a-mask-from-outside` if the mask is known only at run time.
 - See the path `reach-along-the-lines-of-a-board` if the bits are the squares of a board and a line is searched for the first piece.
+- See the path `pixels-in-interleaved-order-to-rows` if the words are the places of pixels, taken row by row.
 - The tables take 4 KB (B) and 20 KB (C) of the first cache; the measured program used nothing else beside them.
 - For the reversal D and G are the same steps.
 - The deposit instruction is slow on AMD processors before Zen 3.

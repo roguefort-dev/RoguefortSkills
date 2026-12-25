@@ -18,15 +18,14 @@ Problem: Find in which of many immutable files an id stands; each file has a sor
 
 ## Go straight to
 
-- order: many questions in a row are for the same file: **C** (`varnish-018`). Gain over A 2.5-67x, B 1.00-1.06x, D 1.01-1.10x, E 1.13-7.6x, F 1.15-2.0x, G 1.14-1.98x, H 1.15-2.0x, I 1.16-1.96x, J 1.13-1.96x, K 1.16-2.1x.
-- order: questions go to all files: **G** (`dragonfly-013` + `nginx-009`). Gain over A 2.2-33x, B 1.74-34x, C 1.54-27x, D 1.81-33x, E 0.84-3.8x, F 1.01-1.17x, H 0.82-1.03x, I 0.85-1.04x, J 0.81-1.01x, K 0.88-1.06x. Slower than E in "5 files, questions from all files" (compiled for plain x86-64), H in "5 files, questions from all files" (compiled for plain x86-64), I in "5 files, questions from all files" (compiled for plain x86-64), J in "5 files, questions from all files" (compiled for plain x86-64), K in "5 files, questions from all files" (compiled for plain x86-64).
-  - If files come and go too often to join their lists each time: **F** (`sqlite-048`). Gain over A 1.86-32x, B 1.49-32x, C 1.32-26x, D 1.55-32x, E 0.72-3.6x. Slower than E in "5 files, questions from all files" (compiled for plain x86-64).
+- order: many questions in a row are for the same file: **C** (`varnish-018`). Gain over A 2.6-66x, B 0.98-1.07x, D 1.01-1.09x, E 1.12-7.6x, F 1.14-2.0x, G 1.12-1.98x, H 1.14-2.0x, I 1.16-1.96x, J 1.14-2.0x, K 1.16-2.1x.
+- order: questions go to all files: **F** (`sqlite-048`). Gain over A 2.2-32x, B 2.1-34x, C 1.92-26x, D 2.1-34x, E 1.09-3.8x, G 0.97-0.98x, H 0.99-1.02x, I 1.00-1.03x, J 0.97-1.00x, K 0.99-1.07x.
 - hits: more than half of the ids do not exist; size: about five files:
-  - Compiled for plain x86-64: **E** (`tigerbeetle-067`). Gain over A 5.9x, B 5.4x, C 5.0x, D 2.7x, F 2.5x, G 1.90x, H 1.21x, I 1.33x, J 1.83x, K 1.01x.
-  - Compiled with AVX-512 allowed: **K** (`dragonfly-013` + `nginx-009` + `tigerbeetle-067`). Gain over A 5.6x, B 5.8x, C 5.6x, D 2.9x, E 1.21x, F 2.6x, G 2.0x, H 1.28x, I 1.51x, J 1.98x.
-    - If files come and go too often to join their lists each time: **E** (`tigerbeetle-067`). Gain over A 4.6x, B 4.8x, C 4.6x, D 2.4x, F 2.1x.
-- hits: more than half of the ids do not exist; size: 50 files and more: **K** (`dragonfly-013` + `nginx-009` + `tigerbeetle-067`). Gain over A 24-99x, B 25-108x, C 23-110x, D 11-48x, E 2.2-14x, F 1.92-3.0x, G 1.89-2.9x, H 1.20-1.33x, I 1.42-1.52x, J 1.83-2.0x.
-  - If files come and go too often to join their lists each time: **F** (`sqlite-048`). Gain over A 12-49x, B 13-52x, C 12-51x, D 5.7-23x, E 1.07-5.3x.
+  - Compiled for plain x86-64: **E** (`tigerbeetle-067`). Gain over A 4.8x, B 5.1x, C 5.0x, D 2.6x, F 1.98x, G 1.79x, H 1.15x, I 1.35x, J 1.77x, K 0.95x.
+  - Compiled with AVX-512 allowed: **K** (`dragonfly-013` + `nginx-009` + `tigerbeetle-067`). Gain over A 5.5x, B 5.8x, C 5.6x, D 2.9x, E 1.12x, F 2.3x, G 2.0x, H 1.29x, I 1.51x, J 1.99x.
+    - If files come and go too often to join their lists each time: **E** (`tigerbeetle-067`). Gain over A 4.9x, B 5.2x, C 5.0x, D 2.6x, F 2.1x.
+- hits: more than half of the ids do not exist; size: 50 files and more: **K** (`dragonfly-013` + `nginx-009` + `tigerbeetle-067`). Gain over A 24-101x, B 24-105x, C 23-104x, D 11-46x, E 2.1-10x, F 1.87-2.1x, G 1.84-2.0x, H 1.16-1.30x, I 1.36-1.50x, J 1.83-2.0x.
+  - If files come and go too often to join their lists each time: **F** (`sqlite-048`). Gain over A 12-49x, B 13-52x, C 12-51x, D 5.8-23x, E 1.05-5.2x.
 - Anything else: **F** (`sqlite-048`), the best over all measured cases without special needs.
 
 ## Notes

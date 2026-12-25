@@ -54,7 +54,7 @@ Why it is faster: A classic binary search takes an unpredictable jump at every s
 Applies elsewhere: Web / backend: Range partitioning of keys, sorted price or tariff tables. • Native / systems: B-tree and skip-list nodes; time-zone or Unicode range lookup. • Audio / DSP / graphics: Finding the segment of an envelope or a gradient with few stops. • Embedded: Calibration curves with 7 or 15 breakpoints, with constant execution time.
 Watch out: `wanted` must not exceed the filler value. When the comparison itself is expensive, such as for strings, doing a fixed number of them can cost more. Check the generated code: compilers sometimes turn the selects back into jumps.
 Seen in Cap'n Proto: 8707e73193 2018-04-29 The B-tree index uses 64-byte nodes with 7 keys or 14 rows, and finds the fill level of a node by a fixed sequence of "is this slot used" tests multiplied by 4, 2 and 1.
-Where it doesn't help: for nodes of up to 64 keys in a build with wide vectors: use `highway-077` (Find a slot in a sorted node by counting smaller keys instead of binary searching); counting the smaller keys was 1.6-2.4x faster • when the keys are looked up in order, so that jumps are predicted: a linear or a branching search was often faster
+Where it doesn't help: for nodes of up to 64 keys in a build with wide vectors: see the path `small-sorted-node-search`; counting the smaller keys was 1.3-2.9x faster with AVX-512, in the better of two ways to write it (a plain loop or vector instructions) • when the keys are looked up in order, so that jumps are predicted: a linear or a branching search was often faster
 
 ### capnp-022 — Mark list positions with permanent dummy nodes instead of nullable pointers
 Lens: branching-fast-paths · Source: Cap'n Proto
@@ -117,7 +117,7 @@ Why it is faster: With a plain condition variable every state change wakes all w
 Applies elsewhere: Web / backend: Waiting for "queue has at least N items" or "all workers idle" with many different conditions. • Native / systems: Bounded queues, barriers, resource pools. • Audio / DSP / graphics: Non-real-time worker threads waiting for particular frames to finish. • Embedded: RTOS event groups, where the kernel tests the masks before waking a task.
 Watch out: Predicates run on foreign threads under the lock, so they must be short, must not throw and must read only the guarded state. Each release costs time in proportion to the number of waiters.
 Seen in Cap'n Proto: d3f4e7ba2c 2017-07-20 `MutexGuarded::when()`: on releasing an exclusive lock, the thread checks each waiter's predicate and transfers ownership of the lock directly to the first one that is satisfied.
-Where it doesn't help: when four threads pass a turn round and rarely fall asleep: waking all of them was 16-22x faster • when the changing thread knows which condition has become true: use `rocksdb-174` (Wake only the waiters who can proceed, and skip signalling when nothing changed); a queue for each condition tied or was up to 2.4x faster
+Where it doesn't help: when a few threads pass a turn round with no other work between: waking all of them was 16-18x faster with four threads and 1.5-1.9x with two; with eight it was as fast or up to 1.5x faster • when the changing thread knows which condition has become true: see the path `wait-for-own-condition`; a queue for each condition tied or was up to 1.6x faster
 
 ### capnp-053 — Keep a spare object or two per core and take it with one atomic exchange
 Lens: concurrency · Source: Cap'n Proto · Also: ClickHouse, Go

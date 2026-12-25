@@ -1,4 +1,4 @@
-# List that keeps its addresses
+# List filled by appending
 
 Problem: Fill a list by appending elements one at a time.
 

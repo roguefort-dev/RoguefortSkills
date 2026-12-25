@@ -1,0 +1,4 @@
+{"versions":["start: record in a new file, renamed","lmdb-051: two places in turn, a flush for each step","lmdb-052: record through a write-through handle","lmdb-052: record not forced (last commit may be lost)","lmdb-053: two places, flushes without metadata"],"cases":{
+"4 blocks per commit":{"unit":"ns","base":{"0":4225000,"1":3781000,"2":1938000,"3":1666000,"4":3776000},"native":{"0":4546000,"1":4054000,"2":2002000,"3":1990000,"4":3596000}},
+"64 blocks per commit":{"unit":"ns","base":{"0":5638000,"1":4955000,"2":3102000,"3":2996000,"4":5192000},"native":{"0":5735000,"1":5560000,"2":3818000,"3":3788000,"4":5401000}}
+}}

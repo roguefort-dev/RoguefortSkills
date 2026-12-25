@@ -63,7 +63,7 @@ Lens: lookup-tables · Source: yyjson
 Principle: When digits are produced in pairs, a 100-entry table gives the number of trailing zeros of each pair. Move the end of the text back by that amount, instead of testing characters one by one.
 Why it is faster: A loop over trailing zeros has a data-dependent exit that mispredicts. One lookup and one subtraction give the answer for a pair, and a zero low group is skipped as a whole.
 Applies elsewhere: Web / backend: Shorten decimals in exported reports. • Native / systems: Decimal and rational printing; normalising scaled integers. • Audio / DSP / graphics: Compact display of gain or frequency values. • Embedded: 100 bytes of flash replace a loop with divisions.
-Watch out: Handle the case where all digits are zero before. The table is useful only if the pairs are already in registers. Measured for this catalogue on a Ryzen 9 7900X: without trailing zeros it ran at 0.70x to 0.80x of the byte loop; with them, a 16-byte vector compare was 1.2x to 10x faster than the table.
+Watch out: Handle the case where all digits are zero before. The table is useful only if the pairs are already in registers. Measured for this catalogue on a Ryzen 9 7900X: with the writing of 16 digits in the time it was 1.2-1.8x as fast as the byte loop, but a 16-byte vector compare was up to 2.5x faster than the table and never slower.
 Seen in yyjson: be676e01c7 2020-12-13 dec_trailing_zero_table has 100 entries. The significand writer tests whole 4-digit and 8-digit groups for zero and applies the table to the last non-zero group. • e6d49912d4 2024-08-10 The new 16 to 17 digit writer keeps the trimmed fixed-length layout.
 
 ### yyjson-016 — Turn options into a choice of table made once, before the loop

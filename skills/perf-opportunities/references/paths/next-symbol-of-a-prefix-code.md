@@ -14,4 +14,6 @@ Problem: Decode the symbols of a prefix code (Huffman code) with codes of up to 
 
 ## Notes
 
+- See the path `table-of-a-prefix-code-made-for-each-block` for the making of the table.
+- See the path `long-text-in-a-prefix-code` if a long text is decoded in one go.
 - B reads up to two bytes behind the end of the input and C up to 8, so there must be readable bytes there.

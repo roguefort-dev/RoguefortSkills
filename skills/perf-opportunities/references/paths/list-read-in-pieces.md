@@ -20,5 +20,6 @@ Problem: Read the elements of a long list that may lie in one block or in severa
 
 ## Notes
 
+- See the path `list-filled-by-appending` if the time to fill the list counts more, or the elements must keep their addresses.
 - If elements must keep their addresses while the list grows, one block is only possible with a known largest length.
 - Where only one word of each 64-byte element is read, a compiler can make an AVX-512 loop for one block that takes twice as long as one element after the other; look at the machine code.

@@ -218,6 +218,7 @@ S same
 > size: any | ^codes for 
 N A list of lengths from outside must be checked first: too many short codes let a counter run over its length.
 X short-codes-turned-around | if the codes exist already
+X table-of-a-prefix-code-made-for-each-block | if the look-up table is filled with the codes
 == short-critical-section-lock
 P Several threads change a small record, one thread at a time, for a few nanoseconds each.
 S same
@@ -510,6 +511,7 @@ N H needs a few hundred kilobytes of tables. What they push out of the cache in 
 N All versions must refuse a wrong end: more than 7 bits left over, or left-over bits that are not all ones.
 N Versions that write two characters at once need room for them before each step.
 X next-symbol-of-a-prefix-code | for codes of up to 11 bits that change from block to block
+X long-text-in-a-prefix-code | if the texts are long
 == short-texts-into-fixed-slots
 P Copy each text of a column into a slot of 16 bytes: its length, then up to 12 bytes of text with zeros behind them; longer texts keep their first 4 bytes and their place.
 S same

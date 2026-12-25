@@ -1,4 +1,4 @@
-# Problems: concurrency (146)
+# Problems: concurrency (147)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -145,6 +145,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - voices-mixed-by-threads-into-one-bus | Several threads make 64 notes for each block and add them to one output.
 - wait-for-next-item | A thread waits for items that another thread puts into a list.
 - wait-for-other-thread | Two threads take turns; each waits until the other one has finished its part.
+- wait-for-own-condition | Threads wait until a shared state fulfils a condition of their own; another thread changes the state.
 - waits-for-a-lock-measured | Find out how much the threads wait for a lock.
 - work-after-overlapping-requests | Fetch 32 blocks from a slow source and decode each of them.
 - workers-for-a-changing-load | Choose how many of 32 cores work on a job whose load changes.

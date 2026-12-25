@@ -1,0 +1,14 @@
+{"versions":["wake all","hand over","own queue"],"cases":{
+"0 waiters, conditions rarely true":{"unit":"ns per change","base":{"0":7.787,"1":10.14},"native":{"0":8.761,"1":8.93}},
+"1 waiters, conditions rarely true":{"unit":"ns per change","base":{"0":482.6,"1":15.39},"native":{"0":472.3,"1":20.65}},
+"3 waiters, conditions rarely true":{"unit":"ns per change","base":{"0":1433,"1":19.9},"native":{"0":1427,"1":17.15}},
+"7 waiters, conditions rarely true":{"unit":"ns per change","base":{"0":5338,"1":25.68},"native":{"0":5214,"1":25.37}},
+"1 threads take turns":{"unit":"ns per change","base":{"0":5.958,"1":6.517,"2":5.95},"native":{"0":5.983,"1":6.542,"2":5.983}},
+"1 threads take turns, wake-ups":{"unit":"wake-ups per change","base":{"0":0,"2":0},"native":{"0":0,"2":0}},
+"2 threads take turns":{"unit":"ns per change","base":{"0":316.7,"1":608.9,"2":384.4},"native":{"0":355,"1":585,"2":492.2}},
+"2 threads take turns, wake-ups":{"unit":"wake-ups per change","base":{"0":0.9996,"2":0.9997},"native":{"0":0.9997,"2":0.9996}},
+"4 threads take turns":{"unit":"ns per change","base":{"0":228.4,"1":4158,"2":2944},"native":{"0":231.7,"1":4238,"2":2941}},
+"4 threads take turns, wake-ups":{"unit":"wake-ups per change","base":{"0":1.864,"2":0.9998},"native":{"0":1.855,"2":0.9998}},
+"8 threads take turns":{"unit":"ns per change","base":{"0":4269,"1":4257,"2":4237},"native":{"0":3937,"1":4127,"2":4121}},
+"8 threads take turns, wake-ups":{"unit":"wake-ups per change","base":{"0":3.956,"2":0.9999},"native":{"0":3.974,"2":0.9998}}
+}}

@@ -1,0 +1,23 @@
+{"versions":["running sum in double precision (not in a card)","start: total time in 128 bits","snes9x-115: carry the remainder","running sum in double precision, drifts (not in a card)","subtract until it fits (not in a card)","dolphin-227: from the total time in 128 bits"],"cases":{
+"error after 16 million steps":{"unit":"ticks","base":{"0":7.54e-9},"native":{"0":7.54e-9}},
+"steps of 2 to 12 cycles, seldom a tick, ratio not known while compiling":{"unit":"ns","base":{"1":1.683,"2":2.049,"3":5.535,"4":0.4605},"native":{"1":1.603,"2":2.094,"3":3.432,"4":0.4963}},
+"steps of 2 to 12 cycles, seldom a tick, ratio not known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3872,"5":0.3562},"native":{"2":0.1314,"5":0.1536}},
+"steps of 2 to 12 cycles, seldom a tick, ratio known while compiling":{"unit":"ns","base":{"1":1.501,"2":1.779,"3":5.572,"4":0.6091},"native":{"1":1.409,"2":1.716,"3":3.402,"4":0.4735}},
+"steps of 2 to 12 cycles, seldom a tick, ratio known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3187,"5":0.345},"native":{"2":0.1286,"5":0.1661}},
+"steps of 2 to 12 cycles, about a tick for each cycle, ratio not known while compiling":{"unit":"ns","base":{"1":1.702,"2":2.07,"3":5.58,"4":5.574},"native":{"1":1.613,"2":2.082,"3":3.455,"4":5.303}},
+"steps of 2 to 12 cycles, about a tick for each cycle, ratio not known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3788,"5":0.3577},"native":{"2":0.1308,"5":0.1557}},
+"steps of 2 to 12 cycles, about a tick for each cycle, ratio known while compiling":{"unit":"ns","base":{"1":1.51,"2":1.792,"3":5.603,"4":2.262},"native":{"1":1.401,"2":1.7,"3":3.408,"4":2.266}},
+"steps of 2 to 12 cycles, about a tick for each cycle, ratio known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3888,"5":0.3876},"native":{"2":0.1283,"5":0.1663}},
+"steps of 2 to 12 cycles, about a tick for each cycle, after a day, ratio not known while compiling":{"unit":"ns","base":{"1":1.702,"2":2.079,"3":5.589,"4":5.572},"native":{"1":1.689,"2":2.083,"3":3.42,"4":5.478}},
+"steps of 2 to 12 cycles, about a tick for each cycle, after a day, ratio not known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3881,"5":0.3573},"native":{"2":0.1302,"5":0.1544}},
+"steps of 2 to 12 cycles, about a tick for each cycle, after a day, ratio known while compiling":{"unit":"ns","base":{"1":1.508,"2":1.787,"3":5.598,"4":2.258},"native":{"1":1.408,"2":1.708,"3":3.408,"4":2.266}},
+"steps of 2 to 12 cycles, about a tick for each cycle, after a day, ratio known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3869,"5":0.383},"native":{"2":0.1274,"5":0.1648}},
+"steps of 1 to 5,000 cycles, seldom a tick, ratio not known while compiling":{"unit":"ns","base":{"1":1.698,"2":2.07,"3":5.615,"4":4.831},"native":{"1":1.597,"2":2.082,"3":3.409,"4":4.792}},
+"steps of 1 to 5,000 cycles, seldom a tick, ratio not known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.433,"5":0.3589},"native":{"2":0.1323,"5":0.1567}},
+"steps of 1 to 5,000 cycles, seldom a tick, ratio known while compiling":{"unit":"ns","base":{"1":1.514,"2":1.794,"3":5.605,"4":2.406},"native":{"1":1.414,"2":1.716,"3":3.408,"4":2.195}},
+"steps of 1 to 5,000 cycles, seldom a tick, ratio known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3209,"5":0.3468},"native":{"2":0.1292,"5":0.1669}},
+"steps of 1 to 5,000 cycles, about a tick for each cycle, ratio not known while compiling":{"unit":"ns","base":{"1":1.691,"2":2.321,"3":5.598},"native":{"1":1.625,"2":2.318,"3":3.456}},
+"steps of 1 to 5,000 cycles, about a tick for each cycle, ratio not known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.438,"5":0.3539},"native":{"2":0.1329,"5":0.1575}},
+"steps of 1 to 5,000 cycles, about a tick for each cycle, ratio known while compiling":{"unit":"ns","base":{"1":1.504,"2":1.786,"3":5.587},"native":{"1":1.414,"2":1.716,"3":3.401}},
+"steps of 1 to 5,000 cycles, about a tick for each cycle, ratio known while compiling, asked at every 64th step":{"unit":"ns","base":{"2":0.3869,"5":0.3845},"native":{"2":0.1329,"5":0.1697}}
+}}

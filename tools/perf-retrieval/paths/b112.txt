@@ -477,28 +477,47 @@ N The starts in E and F are 32-bit numbers here: enough for about four billion e
 N Whole entries were compared. If only a part of an entry is the key, the tree keeps the first of equal ones: then use a stable sort and keep the first.
 X sorted-index-from-entries-in-any-order | if there is one large index, not many small groups
 == first-byte-of-a-class
-P Go through a text from one byte of a class (digits, some signs) to the next.
+P Go through a text of bytes from one byte of a class (a comma, some signs, digits, letters) to the next.
 S same
-A simple | if the class has more than two values, or two that differ in more than one bit
+A every-hit | if only the next hit is wanted, or the reader skips ahead after a hit, or the text changes meanwhile
 A rows | if the class does not fit into two small tables (more than eight kinds of rows in the 16 x 16 square of its values)
 A ssse3 | if the processor has no instruction for small tables in a register (SSSE3)
-0 a table with 256 entries, one look-up for each byte
-1 {simple} `haproxy-086` 8 bytes as one word; subtract and mask show a byte that is equal
+8 a chain of comparisons for each byte
+0 `sqlite-100` a table with 256 entries, one look-up for each byte
+1 `haproxy-086` for one value, or two that differ in one bit: 8 bytes as one word; subtract and mask show a byte that is equal
+9 `haproxy-086` `abseil-083` for up to eight values: the same with a test for each value of the class
+10 `duckdb-115` for up to eight values: 16 bytes at a time, one comparison for each value; the search starts again behind each hit
 2 {ssse3 rows} `simdjson-037` two tables with 16 entries, for the lower and the upper half of each byte; 16 bytes at a time
 3 {avx2 rows} `vectorscan-089` the same for 16 bytes, but both look-ups in one wide register
 4 {avx2 rows} `simdjson-037` the two tables for 32 bytes at a time
 5 {ssse3} `vectorscan-065` two tables with 16 entries hold a bit for each of the 256 values, a third gives the bit; 16 bytes at a time
 6 {avx2} `vectorscan-065` the same for 32 bytes at a time
-7 {avx2} `vectorscan-012` `simdjson-037` `vectorscan-065` the class is looked at once: a compare with a mask for one or two values, else as in E, else as in G
-> shape: one value, or two that differ in one bit (e and E) | ^(one value|e and E), 
-> shape: a class with structure (digits, letters, a few signs) | ^(digits|seven signs|letters and digits|all but blanks), 
+7 {avx2} `vectorscan-012` `simdjson-037` `vectorscan-065` the class is looked at once: a compare with a mask for one or two values, else as in H, else as in J
+11 {every-hit} `duckdb-115` for up to eight values: 64 bytes are marked in one 64-bit number, with one comparison for each value; all hits are taken out of it before the text is read again
+12 {every-hit ssse3 rows} `duckdb-115` `simdjson-037` marks of 64 bytes, made with the two tables of F
+13 {every-hit avx2 rows} `duckdb-115` `simdjson-037` the same, 32 bytes at a time
+14 {every-hit ssse3} `duckdb-115` `vectorscan-065` marks of 64 bytes, made with the three look-ups of I
+15 {every-hit avx2} `duckdb-115` `vectorscan-065` the same, 32 bytes at a time
+16 {every-hit} `duckdb-115` `vectorscan-012` for one value, or two that differ in one bit: marks of 64 bytes, made with one compare with a mask
+17 {every-hit avx2} `duckdb-115` `vectorscan-012` the same, 32 bytes at a time
+> shape: one value, or two that differ in one bit (e and E); rate: a hit every 60 bytes or more often | ^(one value|e and E), (a hit every 6 bytes|every 60)$
+> shape: one value, or two that differ in one bit (e and E); rate: a hit every few thousand bytes | ^(one value|e and E), every 3000$
+> shape: up to eight signs, or a few signs and all bytes above 127; rate: a hit every 60 bytes or more often | ^(seven signs|five signs and all above 127), (a hit every 6 bytes|every 60)$
+> shape: up to eight signs, or a few signs and all bytes above 127; rate: a hit every few thousand bytes | ^(seven signs|five signs and all above 127), every 3000$
+> shape: a larger class with structure (digits, letters, all but blanks) | ^(digits|letters and digits|all but blanks), 
 > shape: many values without any order | ^90 values anywhere, 
-X characters-of-a-set-in-16-bit-text | if the text has 16-bit units
-X end-of-a-name-in-source-text | for the end of a name, which mostly comes after a few bytes
-N Each search started anew behind the last hit. If hits are frequent, keep the mask of all hits in the block instead.
+N Marks of 64 bytes are wrong as soon as the text changes. If you keep them between two calls, keep their place as well.
 N The last bytes of the text are done one by one.
-X next-of-a-few-special-bytes | if the class is a few fixed bytes and every one of them in the text is visited
+N In C and D only the lowest mark is sure; marks above it can be wrong.
+N The two small tables hold eight groups of values. All bytes above 127 need one test together, the top bit.
+N Measured on random bytes.
+N In a build for AVX-512 the compiler can put the answers of the comparisons in E and L into mask registers, which took up to 2.1x as long in an earlier test. The times are for answers that stay in vector registers, which an assembly instruction makes sure of.
+X characters-of-a-set-in-16-bit-text | if the text has 16-bit units
 X rare-16-bit-characters-of-any-script | if the text has 16-bit characters
+X wide-letter-found-by-one-byte | if one letter is looked for in a text with 16 bits for each
+X end-of-a-name-in-source-text | for the end of a name, which mostly comes after a few bytes
+X replace-one-character | if one byte value is replaced by another in the whole text
+X skip-characters-of-a-set | if the caller names the characters at run time
 == first-day-of-a-month
 P Replace each day number of a column by that of the first day of its month.
 S same

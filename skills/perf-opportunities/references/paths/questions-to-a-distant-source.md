@@ -25,6 +25,7 @@ Problem: Go through a ranked list and take the first item that passes a test, wh
 - See the path `reports-for-a-list-of-ids` if the ids are known and all are needed.
 - See the path `one-question-to-several-sources` if several services can answer the same question.
 - See the path `details-behind-a-list` if the second question depends on the answer to the first.
+- See the path `trips-to-a-shared-store` if threads fetch units for a private stock from a store in the same program.
 - Nothing was timed: a clock is computed. Assumed: 30 ms from question to answer, a line of 20 MB/s, 20 KB for each answer, 0.05 ms for a test. E and F have at most 50 questions under way; G asks for the whole list whatever its length.
 - B wastes one answer, C seven, D forty-nine. E and F waste few if the item comes early, and at most about as many as were used.
 - E asks nothing in vain while the first five items decide, which is common in a good ranking.

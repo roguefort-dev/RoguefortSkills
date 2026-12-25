@@ -306,6 +306,7 @@ N Zero, negative numbers and numbers above 1 need a test of their own: the table
 X power-with-a-half-exponent | if the power is 1.5 or 1/4
 X light-to-display-bytes | if the result is a byte on the curve of a display
 X cube-root-of-array | for the cube root
+X steep-function-from-a-small-table | if the function is costly, rises without limit towards zero and is no plain power
 == power-modulo-a-long-number
 P Multiply or raise numbers of 2 to 64 words of 64 bits modulo a long number.
 S same

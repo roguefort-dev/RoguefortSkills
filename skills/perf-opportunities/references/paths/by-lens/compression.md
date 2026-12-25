@@ -1,4 +1,4 @@
-# Problems: compression (84)
+# Problems: compression (87)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -34,6 +34,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - gap-marked-from-both-ends | Fill a gap with a number that can be read from either end: six bits in each byte, a mark on the first and on the last byte.
 - hexadecimal-text-to-bytes | Turn text of hexadecimal digits into bytes, and say no if a character is no digit.
 - letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back.
+- long-text-in-a-prefix-code | Decode a text in a prefix code (Huffman code) with codes of up to 11 bits.
 - map-of-a-sparse-block | Make a map of clamped absolute values with a border from a block in which only the first diagonals hold anything.
 - mask-over-selected-items | Combine two masks, when the second has one bit for each item that passed the first.
 - mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
@@ -76,6 +77,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - sorted-ids-in-few-bytes | Keep a sorted list of different 32-bit ids and read all of them in order.
 - stream-behind-a-partial-byte | Append a row of bytes to a bit stream whose last byte is only partly used, lowest bit first.
 - sum-under-a-mask-word | Add up the values of a column whose bit is set; the bits stand in words of 32 or 64.
+- table-numbers-with-uneven-use | Write references to the entries of a table as numbers with seven bits in each byte.
 - tests-on-half-floats | Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
 - text-column-that-holds-numbers | Store a column of texts in blocks of 1,024 values, where the texts are often numbers, addresses or a few words, so that every text comes back exactly.
 - times-of-a-periodic-job | Store the times of the runs of a job that repeats at a fixed interval but comes a little early or late.
@@ -83,6 +85,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
 - unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 - unpack-text-from-seven-bits | Turn a text that is stored with 7 bits for each character back into bytes.
+- variants-of-a-generated-text | Keep hundreds of variants of a generated text that share most of their lines.
 - wide-decimal-text-to-a-number | Turn a text of up to 38 decimal digits into a number of 128 bits.
 - wide-floats-in-order | Bring floating-point numbers of 128 bits, which the processor cannot compare itself, into order: in pairs, in a sort or in a binary search.
 - width-of-packed-numbers | Choose the form in which blocks of 32-bit numbers are packed with one width for each block, pack them and unpack them.

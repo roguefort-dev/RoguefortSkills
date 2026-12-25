@@ -117,6 +117,7 @@ N G needs a stored remainder for each word of the longest number and each produc
 N The inverse exists only for odd primes; test the lowest bit for 2.
 N All versions stop at the first factor, so the time tells something about the number. That is harmless for a secret candidate only if it is thrown away then.
 N Numbers of 3 to 15 words were not measured.
+X zeros-at-the-end-of-a-number | if only the zeros at the end of a decimal number are taken off
 == small-files-that-live-briefly
 P Each flush of a store writes a small file, ten files of one size are merged into a larger one and deleted, and now and then all files must be safe on disk.
 S same

@@ -1,0 +1,7 @@
+{"versions":["record with code and text","pointer, null for ok","abseil-101 code or address in one word","tokio-047 fixed records for bare codes"],"cases":{
+"always ok":{"unit":"ns","base":{"0":5.251,"1":4.9,"2":4.99,"3":4.945},"native":{"0":5.307,"1":5.037,"2":4.963,"3":5.02}},
+"1% bare codes":{"unit":"ns","base":{"0":5.231,"1":5.038,"2":4.908,"3":4.908},"native":{"0":5.383,"1":5.152,"2":4.921,"3":4.979}},
+"1% errors with a text":{"unit":"ns","base":{"0":5.513,"1":5.253,"2":5.282,"3":5.305},"native":{"0":5.596,"1":5.364,"2":5.302,"3":5.329}},
+"half bare codes, at random":{"unit":"ns","base":{"0":7.838,"1":16.79,"2":6.39,"3":6.178},"native":{"0":8.003,"1":16.7,"2":6.46,"3":6.367}},
+"half errors with a text, at random":{"unit":"ns","base":{"0":20.73,"1":27.11,"2":27.18,"3":27.14},"native":{"0":20.91,"1":27.34,"2":27.25,"3":27.31}}
+}}

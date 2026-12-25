@@ -1487,7 +1487,7 @@ Lens: memory-layout · Source: PPSSPP
 Principle: Mirror the guest address space with a parallel array of block handles, one slot per instruction. Finding the compiled block for a PC is then a mask and a load, with no hashing, and unmapped ranges are simply never committed.
 Why it is faster: —
 Applies elsewhere: page tables, shadow memory in sanitizers, per-address metadata in garbage collectors (card tables).
-Watch out: —
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: with 20,000 blocks jumped to at random and nearly every address translated, the time of the array changed by up to 1.6x between runs, and a hash map with a cheap hash was 1.1-1.5x faster in five of six; with 500 blocks, or a few dozen in use at a time, the array was 1.7-4.1x faster than that map.
 Seen in PPSSPP: `GetBlockShadowEntry(address)` returns `(u32 *)(blockShadow + (address & BLOCK_SHADOW_ENTRY_MASK))`. The mask folds kernel and uncached mirrors together. The ARM64 dispatcher does `ANDI2R`, `LDR`, `CBZ`, then `ADD JITBASEREG` and `BR`. An entry of zero means not compiled. current code: Core/MemMap.h, Core/MIPS/ARM64/Arm64IRAsm.cpp
 
 ### ppsspp-286 — A final pass that rewrites code into interpreter-friendly variants

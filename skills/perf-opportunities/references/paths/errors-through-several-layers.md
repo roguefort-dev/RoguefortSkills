@@ -26,6 +26,7 @@ Problem: An expected error, such as a timeout, goes up through several layers th
 
 ## Notes
 
+- See the path `results-that-are-mostly-ok` if the question is what a returned result looks like.
 - If no call fails, A to D and F are equal; small differences come from the place of the code.
 - B stores only the addresses of the calls; turning them into text costs about 13 microseconds.
 - Not exactly the same result: within what the error can tell: F cannot name the request that failed.

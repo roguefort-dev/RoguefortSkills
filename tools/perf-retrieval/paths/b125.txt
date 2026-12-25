@@ -372,6 +372,7 @@ S same
 X keys-that-begin-alike | if the block has more than 64 texts
 N The columns were made for at most 64 separators, one bit for each. The stored bytes must be made again whenever the node changes.
 N Texts shorter than the stored bytes are filled up with zeros, so equal stored bytes always need a look at the texts.
+X small-sorted-node-search | if the keys of the node are whole numbers
 == separators-outside-quotes
 P Find the places of all separators in a text that do not lie inside quotes.
 S same

@@ -30,6 +30,7 @@ Problem: Make a sound out of many sine waves with their own frequency and streng
 - See the path `sine-and-cosine-of-angles` if the angles have no fixed step.
 - See the path `voices-that-fade-after-their-release` if whole voices become silent for good.
 - See the path `tone-of-many-equal-harmonics` if all waves are equally strong and lie at whole multiples of one frequency.
+- See the path `signal-moved-to-another-frequency` if a signal is multiplied by one wave.
 - C, D and E need a frequency that stays the same within a block.
 - With E a wave that becomes loud is heard up to 8 blocks late.
 - The phase of a wave that is left out must still move on.

@@ -23,6 +23,7 @@ Problem: Keep the threads that wait for many locks, and find the next waiter of 
 
 ## Notes
 
+- See the path `wait-for-own-condition` if the threads wait for conditions on one shared state.
 - For each lock the waiters come out in the order in which they came.
 - Only the bookkeeping was measured, on one thread. The lock around the lists, the sleeping and the waking come on top.
 - D and E have a fixed number of lists. With 20,000 locks each list holds about 80 of them: more lists, or a table that grows, are needed there.

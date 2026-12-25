@@ -22,6 +22,7 @@ Problem: In a loop choose between two cheap numbers by a comparison, such as a v
 ## Notes
 
 - See the path `values-under-one-of-two-rules` if the two sides are computations and not just two numbers.
+- See the path `sums-limited-to-a-byte` if a sum is limited at both ends to the range of a byte.
 - The program kept the branch by force. A compiler often makes a conditional move or a vector loop of the plain line by itself, and then nothing is left to gain. Look at the machine code of the loop before you compare.
 - The numbers above the limit stood at random places.
 - The version with vectors compared as signed numbers: values of 2^31 or more need another comparison.

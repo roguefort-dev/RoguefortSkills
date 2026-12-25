@@ -540,3 +540,4 @@ N If tiles change by single pixels or in small places, B misses many of them.
 N C reads the stored tile, so it saves the write but not the way to main memory.
 > hits: all tiles change | ^100% of the tiles change: ns per tile
 N The stored picture was pushed out of the caches before each new picture, so it lay in main memory.
+X parts-of-a-picture-known-to-be-unchanged | if the work on a tile is dear and could be saved, too

@@ -64,6 +64,7 @@ A coarse | if an error of 0.08 radian is too large
 > size: any | ns per vector
 N For the vector (0, 0) the library gives 0, but B to F give NaN and G some angle: test for it if it can occur.
 X direction-of-gradient-vectors | if x and y are whole numbers and 256 steps are enough
+X small-angle-between-two-signals | if the angle is a small error between a sample and its reference
 == append-to-rows-of-a-packed-table
 P Items arrive for rows in any order; collect them by row, then read the table row by row.
 S same

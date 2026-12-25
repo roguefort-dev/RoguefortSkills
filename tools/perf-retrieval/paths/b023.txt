@@ -168,6 +168,7 @@ A sums | if there is no sum stored for each block
 > order: close values together in runs of a few thousand; hits: about 1 in 10,000 | values clustered, 0.01%
 > order: random | values random,
 N The two searches are right only if the column is sorted. The smallest and largest values must be made anew, or only widened, when values change.
+X same-filter-over-unchanged-blocks | if the same filters come back again and again
 == range-test-on-stored-steps
 P Tell for every row of a packed column whether its value lies in a range, and write the answers as bits.
 S same

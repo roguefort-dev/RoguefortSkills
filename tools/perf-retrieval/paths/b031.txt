@@ -42,6 +42,7 @@ N The program kept the branch by force. A compiler often makes a conditional mov
 N The numbers above the limit stood at random places.
 X values-under-one-of-two-rules | if the two sides are computations and not just two numbers
 N The version with vectors compared as signed numbers: values of 2^31 or more need another comparison.
+X sums-limited-to-a-byte | if a sum is limited at both ends to the range of a byte
 == value-missing-in-a-shared-cache
 P Look values up in a cache that several threads share, and compute a value that is missing.
 S same

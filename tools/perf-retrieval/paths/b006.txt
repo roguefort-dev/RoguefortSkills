@@ -763,22 +763,25 @@ S same
 U ^chains | about a table with chains, see the other page
 X batch-of-lookups-in-chains | if an entry is found through pointers
 == batch-of-lookups-in-chains
-M batch-of-known-lookups
-P Look up a whole list of keys in a hash table with chains, whose nodes, keys and values lie in different places.
-S within the order in which the values are used: D and E finish short chains first
-0 one key after another
-4 `rocksdb-133` groups of 8: the buckets of all are fetched, then the lookups run
-5 `rocksdb-133` groups of 16
-6 `redis-135` 8 lookups take turns; each goes one step (bucket, node, key, value) and fetches what the next step reads
-7 `redis-135` the same with 16 lookups
-> size: about 1,000 entries, or some 10,000 with little work for each value | ^chains.*, (1000 entries|50000 entries, short)
-> size: some 10,000 entries; use: much work for each value | ^chains.*, 50000 entries, long
-> size: millions of entries | ^chains.*, 4000000 entries
-U ^flat table | about a flat table, see the other page
+M lookups-of-uneven-depth
+P Look up a whole batch of keys in a hash table with chains, whose buckets, nodes and keys lie in different places.
+S same
+0 one key after the other
+4 `rocksdb-133` one loop fetches the buckets of the whole batch, then the lookups run
+1 `rocksdb-133` one loop fetches all buckets, the next all first nodes, the next their keys; then each chain is walked to its end
+2 `redis-135` a small state for each key; every turn moves one key on by one step and fetches what the next step reads
+3 `redis-135` rounds over a list of the keys that are still busy; each round compares one node for every key and fetches the next nodes
+> size: about 2,000 entries, a table that fits into the near caches | ^2000 names, (?!buckets)
+> size: 50,000 entries or more; shape: most chains hold one node; use: batches of about 4 keys and little work for each value | ^(50000|1000000) names, (short chains|1 node per chain.*), batches of 4$
+> size: some 50,000 entries; shape: most chains hold one node; use: batches of 16 or more keys, or much work for each value | ^50000 names, (short chains|1 node per chain.*), batches of (16|64|4, much.*|16, much.*|64, much.*)$
+> size: about a million entries; shape: most chains hold one node; use: batches of 16 or more keys, or much work for each value | ^1000000 names, (short chains|1 node per chain.*), batches of (16|64|4, much.*|16, much.*|64, much.*)$
+> size: 50,000 entries or more; shape: about 4 nodes in each chain | ^(50000|1000000) names, 4 nodes
+U names, buckets | about a table without chains
+N The table must not change while a batch is under way.
+N Write each answer to the place of its key: D and E finish short chains first.
+N B to E work with the values after the whole batch is looked up. A does it behind each lookup, so the processor cannot look ahead to the next key.
+N "Much work" was about 200 instructions that wait for each other.
 X batch-of-known-lookups | if the table is flat
-N The table must not change while the lookups are under way.
-N If the order of the answers counts, write each one to the place of its key.
-X lookups-of-uneven-depth | if many chains hold several nodes, or a batch holds only about 4 keys
 == batch-that-falls-apart
 P Find the nearest hit of each ray in a tree of boxes, with groups of eight rays that may take different ways.
 S within which of two hits at the same distance is taken

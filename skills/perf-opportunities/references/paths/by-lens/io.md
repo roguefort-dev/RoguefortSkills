@@ -1,4 +1,4 @@
-# Problems: io (55)
+# Problems: io (59)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -18,11 +18,13 @@ Format: `page | problem`. The page is ../<page>.md.
 - large-file-made-before-use | Make a file of a known large size that will be filled later.
 - large-value-in-a-commit | Commit one large value: it must be safe, and in the end stand in its place in the data file.
 - lines-of-a-log-in-a-buffer | Write a short line to a log file for each event.
+- list-of-parts-of-a-growing-recording | Keep a file with the list of all parts of a recording that is written part by part.
 - log-records-beside-the-main-write | Write a small record about each main write to a slower place, without holding up the main write.
 - many-buffers-in-mapped-files | A program opens 24 buffers of 64 KB as mapped files, touches them and closes them again.
 - many-inserts-in-one-commit | Make many small inserts durable, each of which also changes a running total.
 - merge-width-under-a-memory-budget | Merge many sorted files whose batches have different sizes, with a budget of memory for the batches that are held.
 - one-of-a-few-files-in-a-folder | Find which of a few possible file names exists in a folder, for example a file with settings.
+- output-file-that-is-there-already | A tool writes its result to a file that is still there from its last run.
 - pages-missing-in-a-cache | Read a range of pages through a cache, where some pages are there and the others must come from the disk.
 - pages-of-a-mapped-file | List the records of a mapped file and send each one with a number that is worked out on the way.
 - parts-of-a-remote-file-with-an-index | Open a file in a slow remote store whose index stands at its end, and read some or all of its parts.
@@ -45,8 +47,10 @@ Format: `page | problem`. The page is ../<page>.md.
 - short-messages-between-two-processes | Send messages of 64 bytes from one side to another one on the same machine.
 - size-of-reads-from-a-disk | Choose the size of a read for a file that is read from start to end from a solid-state disk, past the cache of the system.
 - slots-cleaned-before-the-next-use | The slots of a pool are used by one user after the other; the pages of a slot must be empty again before the next user gets it.
+- small-commit-record-behind-its-data | Make a group of blocks and a small record that names them safe on the disk, so that a crash leaves either the old or the new state.
 - small-files-read-whole | Read a whole file, already in the cache of the system, into memory of exactly its size.
 - small-files-that-live-briefly | Each flush of a store writes a small file, ten files of one size are merged into a larger one and deleted, and now and then all files must be safe on disk.
+- socket-read-until-nothing-is-left | Read a whole message from a connection that does not block.
 - space-while-large-files-are-merged | Merge several large sorted files into one sorted result without running out of space on the disk.
 - start-of-a-file-asked-again | Answer questions about the first 16 bytes of a file, again and again.
 - state-kept-for-a-moment | A program saves its state of 8 MB in 2,000 pieces through one stream, to take it back later in the same run.

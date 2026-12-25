@@ -1,4 +1,4 @@
-# Problems: allocation (158)
+# Problems: allocation (159)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -117,6 +117,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - reply-with-its-length-in-front | Write a reply of many numbers and short texts whose total length stands in front of it.
 - rest-of-a-private-buffer | A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area?
 - results-remembered-for-several-arguments | Remember the results of a function with several arguments, and find the result again when the same arguments come.
+- results-that-are-mostly-ok | Give back the result of a function that nearly always says "ok", through several layers.
 - results-with-few-missing-values | Compute a column in which some results are missing, and a bitmap that says which ones are there.
 - rewrite-a-sequence-with-few-changes | Go through a sequence of records and replace those that pass a filter by none, one or several others.
 - rewrite-a-tree-of-expressions | Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again.

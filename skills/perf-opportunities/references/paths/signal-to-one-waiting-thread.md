@@ -16,4 +16,5 @@ Problem: On Windows, one thread gives a signal to a waiting thread, which gives 
 
 - See the path `signal-for-a-waiting-reader` if messages go through a ring and the reader sleeps only when it is empty.
 - See the path `wait-for-other-thread` if the thread may also look in a loop before it sleeps.
+- See the path `wait-for-own-condition` if several threads wait, each for a condition of its own.
 - A and C take the same time within the difference between two runs, and which one is ahead changes: there is no reason to replace this condition variable. Other libraries have other condition variables, which were not timed.

@@ -1,0 +1,14 @@
+{"versions":["start: one pass over all symbols for each length, stride","ffmpeg-026 codes handed out by counts, stride","libdeflate-022 doubling","libdeflate-022 doubling, reversed code counted up"],"cases":{
+"like a text, table of 9 bits":{"unit":"ns","base":{"0":1665,"1":1318,"2":870.7,"3":1028},"native":{"0":1442,"1":1277,"2":820,"3":931.1}},
+"all symbols alike, table of 9 bits":{"unit":"ns","base":{"0":798.4,"1":636.4,"2":656,"3":812.8},"native":{"0":514.7,"1":455.7,"2":549.4,"3":683.7}},
+"6 symbols, table of 9 bits":{"unit":"ns","base":{"0":693.7,"1":499.2,"2":408.3,"3":448.4},"native":{"0":532.6,"1":461.1,"2":437.7,"3":433.9}},
+"long tails, table of 9 bits":{"unit":"ns","base":{"0":1459,"1":1645,"2":1034,"3":1068},"native":{"0":1495,"1":1640,"2":966.3,"3":1027}},
+"like a text, table of 11 bits":{"unit":"ns","base":{"0":2045,"1":1637,"2":842,"3":1067},"native":{"0":2012,"1":1549,"2":845.2,"3":965.6}},
+"all symbols alike, table of 11 bits":{"unit":"ns","base":{"0":1170,"1":832.9,"2":686.2,"3":841.3},"native":{"0":966.1,"1":678.7,"2":563.2,"3":706.4}},
+"6 symbols, table of 11 bits":{"unit":"ns","base":{"0":1094,"1":779.5,"2":436.9,"3":477.2},"native":{"0":1038,"1":765.3,"2":466.7,"3":463}},
+"long tails, table of 11 bits":{"unit":"ns","base":{"0":1930,"1":1962,"2":1072,"3":1108},"native":{"0":2028,"1":1958,"2":1007,"3":1047}},
+"like a text, table of 15 bits":{"unit":"ns","base":{"0":25660,"1":22500,"2":2052,"3":2358},"native":{"0":25540,"1":27400,"2":2102,"3":2221}},
+"all symbols alike, table of 15 bits":{"unit":"ns","base":{"0":30700,"1":31810,"2":1975,"3":2143},"native":{"0":29250,"1":29690,"2":1859,"3":2000}},
+"6 symbols, table of 15 bits":{"unit":"ns","base":{"0":7395,"1":6876,"2":1733,"3":1770},"native":{"0":7144,"1":6821,"2":1755,"3":1747}},
+"long tails, table of 15 bits":{"unit":"ns","base":{"0":17920,"1":17310,"2":2234,"3":2374},"native":{"0":17630,"1":17540,"2":2263,"3":2318}}
+}}

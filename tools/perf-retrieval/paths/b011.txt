@@ -144,7 +144,6 @@ X characters-of-a-set-in-16-bit-text | if the text has 16-bit units and the sear
 N Here every byte above 127 ends the name.
 N G needs a shuffle of bytes by an index (SSSE3).
 X first-byte-of-a-class | if you go through a whole byte text from hit to hit
-X next-of-a-few-special-bytes | if you walk through a whole text from one special byte to the next
 X skip-characters-of-a-set | if the caller names the characters at run time
 X text-without-forbidden-bytes | if nearly all characters are allowed and a bad one is rare
 == end-of-header-value

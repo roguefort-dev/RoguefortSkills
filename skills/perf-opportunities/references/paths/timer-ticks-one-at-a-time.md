@@ -17,3 +17,4 @@ Problem: Advance a timer by several ticks, where switches tell what each tick ha
 ## Notes
 
 - See the path `mode-known-by-the-caller` if there is one test and no loop.
+- See the path `parts-that-are-stepped-until-they-catch-up` if the number of steps is known only when the part is asked.

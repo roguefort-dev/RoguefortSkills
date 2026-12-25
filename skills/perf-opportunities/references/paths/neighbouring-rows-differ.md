@@ -25,5 +25,6 @@ Problem: Mark every row of a sorted table that differs from the row before it in
 ## Notes
 
 - See the path `group-ends-in-sorted-rows` if the place where each group ends is needed, and not a mark for each row.
+- See the path `smaller-and-larger-of-two-wide-keys` if the smaller of two keys is wanted.
 - E needs the columns to be stored one by one. All times are for columns stored in this way.
 - Real numbers need care: compare them in the way that the sort did (NaN, 0 and -0).

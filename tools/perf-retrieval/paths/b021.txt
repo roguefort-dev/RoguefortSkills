@@ -129,6 +129,7 @@ X sorted-items-above-a-limit | if a limit of the value and not a number of rows 
 X numbers-whose-equals-look-the-same | if the whole list is wanted
 N The quicksort that goes on only in some parts has no guard here: a bad order can make it take quadratic time. Change to another way after too many cuts.
 N Cut the page to the length of the list first; an empty list has no first row. Keys that can be "not a number" need a fixed order, or the versions differ.
+X scored-lists-joined-in-order | if the scores must first be added up from several lists
 == numbers-whose-equals-look-the-same
 M page-out-of-a-sorted-list
 P Sort a list of plain numbers, where nobody can tell two equal ones apart.

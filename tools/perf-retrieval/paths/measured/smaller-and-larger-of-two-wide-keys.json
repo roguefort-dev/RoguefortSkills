@@ -1,0 +1,10 @@
+{"versions":["start: first words, then second words","jemalloc-081 one number of 128 bits","jemalloc-081 2 x first + second","highway-085 all words at once, result moved","all words at once, inputs moved"],"cases":{
+"first words different, in the cache":{"unit":"ns","base":{"0":2.736,"1":0.7632,"2":1.44,"3":0.4628,"4":0.5757},"native":{"0":2.774,"1":0.7685,"2":1.385,"3":0.4616,"4":0.5005}},
+"first words different, 1 million pairs":{"unit":"ns","base":{"0":3.025,"1":0.8333,"2":1.45,"3":0.6752,"4":0.7179},"native":{"0":2.973,"1":0.7889,"2":1.36,"3":0.6594,"4":0.7019}},
+"first words equal, in the cache":{"unit":"ns","base":{"0":2.733,"1":0.7703,"2":1.442,"3":0.4672,"4":0.582},"native":{"0":2.7,"1":0.7719,"2":1.388,"3":0.4607,"4":0.5035}},
+"first words equal, 1 million pairs":{"unit":"ns","base":{"0":2.904,"1":0.857,"2":1.455,"3":0.6643,"4":0.6813},"native":{"0":2.914,"1":0.799,"2":1.362,"3":0.6315,"4":0.6659}},
+"equal in half of the pairs, in the cache":{"unit":"ns","base":{"0":4.443,"1":0.7581,"2":1.438,"3":0.4625,"4":0.5775},"native":{"0":4.555,"1":0.7681,"2":1.388,"3":0.465,"4":0.5028}},
+"equal in half of the pairs, 1 million pairs":{"unit":"ns","base":{"0":4.816,"1":0.8394,"2":1.448,"3":0.6653,"4":0.6992},"native":{"0":4.879,"1":0.7927,"2":1.376,"3":0.6607,"4":0.7025}},
+"smaller key nearly always left, in the cache":{"unit":"ns","base":{"0":0.66,"1":0.7711,"2":1.447,"3":0.4672,"4":0.5791},"native":{"0":0.6598,"1":0.769,"2":1.377,"3":0.4665,"4":0.5039}},
+"smaller key nearly always left, 1 million pairs":{"unit":"ns","base":{"0":0.7442,"1":0.843,"2":1.446,"3":0.6504,"4":0.7072},"native":{"0":0.7057,"1":0.7866,"2":1.351,"3":0.5816,"4":0.6313}}
+}}

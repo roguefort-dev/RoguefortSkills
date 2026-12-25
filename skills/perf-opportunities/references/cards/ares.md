@@ -167,7 +167,7 @@ Lens: jit-interpreters · Source: ares
 Principle: If a small code region is repeatedly overwritten with a handful of recurring programs, a cache keyed by address keeps throwing away compiled code. Key compiled artifacts by a hash of the source bytes instead. When a previously seen program is loaded again, the lookup hits and recompilation is skipped. Store only a small {hash, pointer} record in the index, not the payload.
 Why it is faster: —
 Applies elsewhere: shader caches keyed by source hash, ccache and Bazel action caches, content-addressed storage in git or Docker layers, memoising WebAssembly module compilation by module hash.
-Watch out: —
+Watch out: A store by hash grows with every new program, so give it a limit. Measured for this catalogue on a Ryzen 9 7900X: where every program was new it ran at 0.58-0.69x of throwing the code away; with programs that came back it gained 8.8-10x.
 Seen in ares: `RSP::Recompiler::pool()` hashes IMEM and looks the hash up in a `set`. A refactor split `Pool` (only `Block* blocks[1024]`) from a small `PoolHashPair{pool, hashcode}`. That removed a heap copy of a mostly zeroed pool and some wasted code-cache space. A collision found by a test led to replacing the ad-hoc `h*33+b` hash with CRC32. f9e4070b1 2021-12 “n64: improve rsp recompiler pool allocation” · c2735c5c1 2022-05 “n64: use a stronger hash in RSP recompiler to avoid collisions”
 
 ### ares-049 — Make cache entries smaller so partial overwrites don't evict everything

@@ -24,6 +24,7 @@ Problem: Turn a float into the index of a table, limited to the ends of the tabl
 ## Notes
 
 - See the path `small-floats-rounded-to-bytes` if the float has to be rounded and not cut.
+- See the path `sums-limited-to-a-byte` if whole numbers are limited to the range of a byte.
 - B needs a conversion that gives 0 for NaN; in some languages the result is not defined.
 - C depends on the order of the operands: the maximum with 0 comes first and must give 0 for NaN.
 - The compiler may turn the compares of A, B, D and F into branches. Then they are much slower when values lie outside in no order; C has nothing that can become a branch.

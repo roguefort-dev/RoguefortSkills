@@ -26,6 +26,7 @@ Problem: Multiply lists of unsigned 64-bit numbers in pairs; a product that does
 
 ## Notes
 
+- See the path `size-times-count-below-a-limit` if one factor and the limit stay the same for many questions.
 - Signed numbers need other limits for each sign.
 - G falls back to D for each block with one large factor. If half of the products are too large, D costs a wrong guess for many pairs, so take F in its place there.
 - A to F take one pair after the other; the compiler was kept from turning them into vectors. A build that may do so can bring some of them closer to H.

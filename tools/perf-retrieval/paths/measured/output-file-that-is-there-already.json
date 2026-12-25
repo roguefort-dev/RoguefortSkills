@@ -1,0 +1,8 @@
+{"versions":["start: create anew and write","new name, then take the place","mold-090: write over the old file","mold-091: delete, close in another thread"],"cases":{
+"64 KB, same size as before":{"unit":"ns","base":{"0":190000,"1":570400,"2":646800,"3":2037000},"native":{"0":173500,"1":513300,"2":573500,"3":1959000}},
+"64 KB, size changes by a tenth each time":{"unit":"ns","base":{"0":173900,"1":514100,"2":1820000,"3":1930000},"native":{"0":169300,"1":500700,"2":1747000,"3":1860000}},
+"4 MB, same size as before":{"unit":"ns","base":{"0":798100,"1":1241000,"2":1036000,"3":2456000},"native":{"0":789300,"1":1239000,"2":1021000,"3":2491000}},
+"4 MB, size changes by a tenth each time":{"unit":"ns","base":{"0":768900,"1":1180000,"2":2161000,"3":2362000},"native":{"0":758900,"1":1188000,"2":2196000,"3":2379000}},
+"32 MB, same size as before":{"unit":"ns","base":{"0":10840000,"1":11900000,"2":9867000,"3":12100000},"native":{"0":10680000,"1":11810000,"2":9849000,"3":12380000}},
+"32 MB, size changes by a tenth each time":{"unit":"ns","base":{"0":10080000,"1":11000000,"2":11140000,"3":11360000},"native":{"0":10050000,"1":11130000,"2":10990000,"3":11220000}}
+}}

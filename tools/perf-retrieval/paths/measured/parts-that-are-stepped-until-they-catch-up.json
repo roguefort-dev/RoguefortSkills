@@ -1,0 +1,5 @@
+{"versions":["start: a call for every step","ares-083 the loop inside the part","ares-094 switches tested once, a loop for each kind"],"cases":{
+"asked after 1 to 4 ticks":{"unit":"ns","base":{"0":9.436,"1":8.43,"2":8.047},"native":{"0":9.665,"1":9.613,"2":8.948}},
+"asked after 64 ticks":{"unit":"ns","base":{"0":4.218,"1":1.066,"2":0.8763},"native":{"0":4.396,"1":1.673,"2":1.485}},
+"asked after 1,024 ticks":{"unit":"ns","base":{"0":4.023,"1":0.9644,"2":0.8083},"native":{"0":4.214,"1":1.412,"2":1.191}}
+}}

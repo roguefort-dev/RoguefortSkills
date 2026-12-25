@@ -1,0 +1,5 @@
+{"versions":["start: cosine and sine of the library for each sample","opus-072 one pair turned step by step","volk-030 eight pairs in lanes","kfr-027 eight pairs in lanes, exact start every 512","pffft-005 table of 1,024 places","pffft-005 table of 16,384 places","fftw-013 two tables of 256 places","snes9x-148 table of 512 places, 16-bit"],"cases":{
+"blocks of 64 samples":{"unit":"ns","base":{"0":5.628,"1":1.624,"2":1.593,"3":1.726,"4":0.5589,"5":0.5943,"6":0.9625,"7":0.9219},"native":{"0":5.427,"1":1.929,"2":1.785,"3":1.741,"4":0.5891,"5":0.6305,"6":1.033,"7":0.5245}},
+"blocks of 1024 samples":{"unit":"ns","base":{"0":5.984,"1":1.465,"2":0.6875,"3":0.7333,"4":0.474,"5":0.4965,"6":0.8722,"7":0.8619},"native":{"0":5.83,"1":1.653,"2":0.5978,"3":0.6258,"4":0.4875,"5":0.5256,"6":0.9264,"7":0.4691}},
+"blocks of 1048576 samples":{"unit":"ns","base":{"0":5.611,"1":1.461,"2":0.6384,"3":0.6591,"4":0.4714,"5":0.5363,"6":0.8677,"7":0.8622},"native":{"0":5.294,"1":1.632,"2":0.5218,"3":0.5321,"4":0.4812,"5":0.5552,"6":0.9192,"7":0.4691}}
+}}

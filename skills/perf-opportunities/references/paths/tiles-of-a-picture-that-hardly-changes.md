@@ -22,6 +22,7 @@ Problem: Finished tiles of a picture lie in a small fast buffer; bring them into
 
 ## Notes
 
+- See the path `parts-of-a-picture-known-to-be-unchanged` if the work on a tile is dear and could be saved, too.
 - A checksum made of 64-bit multiplications took longer than writing the tile, whatever the share of changed tiles.
 - Two different tiles can have the same checksum. With D this is very rare by accident, but it can be done on purpose.
 - If tiles change by single pixels or in small places, B misses many of them.
