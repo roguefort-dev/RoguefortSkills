@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "opencv-023",
+  "winner": "dav1d-004",
+  "start": "sort a short list again that changed only a little",
+  "result": "insertion sort 0.98-317x over passes up to the last exchange with a pair exchanged, a tenth moved or one small item at the end (8 to 1,000 items); library sort 1.03-1.74x faster on a list still in order"
+ },
+ {
+  "drop": "opencv-059",
+  "winner": "cmsisdsp-031",
+  "start": "count floats in equal bins, leaving out values outside of the range",
+  "result": "limiting with minimum and maximum instructions before the plain conversion 0.98-1.04x with all values inside, 1.11-4.86x with 1 to 95% outside; in blocks 1.47-8.59x"
+ }
+]

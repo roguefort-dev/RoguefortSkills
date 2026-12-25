@@ -17,6 +17,9 @@
 //
 //            winner may be "original": the technique was slower than the plain code
 //
+// The cards are the source of truth: texts in them are corrected after a merge. So limits and snippets of earlier projects only fill
+// cards that have none yet; those of the project named in prepare-dedupe.mjs (NEW_PROJECTS), the one being merged, are always written.
+//
 // Safe to re-run: verdicts whose card is already gone are skipped. Run `library.mjs build` afterwards.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
@@ -31,6 +34,13 @@ const load = (sub) => {
   const dir = join(HERE, 'verdicts', sub);
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
+};
+const merging = new Set([...(/NEW_PROJECTS = \[([\s\S]*?)\n\];/.exec(readFileSync(join(HERE, 'prepare-dedupe.mjs'), 'utf8'))?.[1] ?? '').matchAll(/prefix: '([^']+)'/g)].map((m) => m[1]));
+/** [id, value, whether it comes from the project being merged] of each entry of a kind of verdict. */
+const entriesOf = (sub) => {
+  const dir = join(HERE, 'verdicts', sub);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().flatMap((f) => Object.entries(JSON.parse(readFileSync(join(dir, f), 'utf8'))).map(([id, v]) => [id, v, merging.has(f.slice(0, -5))]));
 };
 const prefixOf = (id) => id.slice(0, id.lastIndexOf('-'));
 
@@ -105,12 +115,13 @@ for (const v of load('prune').flat()) {
 
 // 3. Generic snippets.
 let snippets = 0;
-for (const [id, s] of load('snippets').flatMap((o) => Object.entries(o))) {
+for (const [id, s, now] of entriesOf('snippets')) {
   const c = byId.get(id);
   if (!c || removed.has(id) || !s.before || !s.after) continue;
   const f = exFile(c.prefix);
   if (!f.sections.has(id)) f.sections.set(id, { title: c.title, blocks: [] });
   const sec = f.sections.get(id);
+  if (!now && sec.blocks.some((b) => b.startsWith('### Generic form'))) continue;
   const block = ['### Generic form', 'Before:', '```text', s.before.trimEnd(), '```', 'After:', '```text', s.after.trimEnd(), '```'].join('\n');
   const rest = sec.blocks.filter((b) => !b.startsWith('### Generic form'));
   if (sec.blocks.length === rest.length + 1 && sec.blocks[0] === block) continue;
@@ -135,9 +146,9 @@ const limitText = (id, entries) => entries.map(({ when, use, result }) => {
   if (use && !to) console.log(`limits: ${id} links to ${use}, which has no card; link left out`);
   return `${when}: ${to && to !== id ? `use \`${to}\` (${byId.get(to).title}); ` : ''}${result}`;
 }).join(' • ');
-for (const [id, entries] of load('limits').flatMap((o) => Object.entries(o))) {
+for (const [id, entries, now] of entriesOf('limits')) {
   const c = byId.get(id);
-  if (!c || removed.has(id) || !entries.length) continue;
+  if (!c || removed.has(id) || !entries.length || (!now && c.limits)) continue;
   // The first measured sentence is the old form of the limit; sentences after it are advice and stay.
   const [plain, measured = ''] = c.pitfall.split(/\s*Measured for this catalogue[^:]*: /);
   const advice = measured.split(/(?<=[.)]) (?=[A-Z])/).slice(1).join(' ');

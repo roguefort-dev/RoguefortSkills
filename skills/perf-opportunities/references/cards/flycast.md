@@ -147,12 +147,12 @@ Watch out: —
 Seen in Flycast: `Rendtriangle` now saves `area`. If `CullMode != 0`, it returns when `fabsf(area) < FPU_CULL_VAL`. For modes 2 and 3 it also returns based on the sign of `area`, XORed with the strip parity `vertex_offset`. fcf273dd1 2015-08 “softrend: Add support for culling”
 
 ### flycast-033 — Split the output into bands, one per thread, with all mutable state per thread
-Lens: concurrency · Source: Flycast
+Lens: concurrency · Source: Flycast · Also: OpenCV
 Principle: Divide the frame into horizontal bands and let each thread rasterize every primitive clipped to its own band. No pixel is shared, so the only lock is around the shared lookup cache. Per-call scratch state must move from globals onto each thread's stack. Leave a core for the rest of the program and cap the thread count, since gains flatten after 2–3 threads.
 Why it is faster: —
 Applies elsewhere: tiled parallel image processing, sharded counters, and parallel map-reduce over disjoint key ranges.
 Watch out: Measured: about 1.1x over one thread with 4 threads when 90% of the triangles lie in the top fifth; interleaved bands gave 1.9-2.7x.
-Seen in Flycast: `softrend::Render` runs `#pragma omp parallel num_threads(tcount)` with `tcount = min(num_procs-1, pvr.MaxThreads)`, where MaxThreads defaults to 3. Each thread renders all lists clipped to `RECT{0,y_start,640,y_end}`. The interpolator state `IPs ip` and the `_mm_load_ps_r` temporary moved from statics to locals. `raw_GetTexture` is wrapped in `#pragma omp critical`. The commit before this one had made the scissor area a parameter. dfc341a5f 2015-08 “softrend: OpenMP support, fix present overflow during untiling” · 19fa2f167 2015-08 “softrend: Limits on #defines, scissor area as rect”
+Seen in Flycast: `softrend::Render` runs `#pragma omp parallel num_threads(tcount)` with `tcount = min(num_procs-1, pvr.MaxThreads)`, where MaxThreads defaults to 3. Each thread renders all lists clipped to `RECT{0,y_start,640,y_end}`. The interpolator state `IPs ip` and the `_mm_load_ps_r` temporary moved from statics to locals. `raw_GetTexture` is wrapped in `#pragma omp critical`. The commit before this one had made the scissor area a parameter. dfc341a5f 2015-08 “softrend: OpenMP support, fix present overflow during untiling” · 19fa2f167 2015-08 “softrend: Limits on #defines, scissor area as rect” • Also seen in OpenCV (opencv-113): cadcb7e4e0 2026-06-12 Changed the Hough line vote table: edge points are first collected into a list, then the loop over angles runs in parallel, because each angle owns one row of the table. In the table of the CPU line test the message reports mean times that are 62.6% to 88.7% lower with an angle step of 0.01 and 37.5% and 45.1% lower with a step of 0.1 (Core i9-14900HX). The cases that run through the OpenCL wrapper became 16.7% to 63.3% slower. The merged version keeps the serial loop below 100 angles, which includes the tests with a step of 0.1, so their gain does not describe the merged parallel loop.
 
 ### flycast-034 — Compare and range-check floats as integers
 Lens: branching-fast-paths · Source: Flycast
@@ -315,12 +315,12 @@ Watch out: —
 Seen in Flycast: `tryfit()` in `gles.cpp` did a least-squares fit of the 128-entry fog table to `B*log2(x)+A` with up to 10000 repeated samples per point, and the shader evaluated `sp_LOG_FOG_COEFS`. `UpdateFogTexture()` now uploads the table to `GL_TEXTURE1` with `GL_LINEAR` filtering, and the fragment shader indexes it by exponent and mantissa of `w`. 828990b92 2018-06 “Texture based fog table” • Also seen in FidelityFX (ffx-014): c8fc17d 2022-06-20 ffx_fsr2.cpp fills a 128-entry signed 16-bit table with Lanczos weights, selected by a build option, and a second table holds an upsampling bias limit.
 
 ### flycast-077 — Split data-parallel image work statically across cores
-Lens: concurrency · Source: Flycast
+Lens: concurrency · Source: Flycast · Also: OpenCV
 Principle: Per-pixel filters on large images parallelize trivially by rows. Giving each thread one contiguous slice through a fork-join construct costs less than queuing many small tasks through a general thread pool with futures. Leave one core free for the main thread.
 Why it is faster: —
 Applies elsewhere: thumbnail generation, image resizing in web backends, and parallel loops in scientific code.
 Watch out: —
-Seen in Flycast: xBRZ texture upscaling and deposterization (`core/rend/TexCache.cpp`) first ran through `parallelize()` on a `ctpl::thread_pool` with 8-row chunks and one `std::future` per chunk. It was then switched to `#pragma omp parallel num_threads(min(procs-1, MaxThreads))`, with one equal slice per thread. 31d8c1f09 2018-08 “Backport texture upscaling with xBRZ” · 85781e96e 2018-08 “Use OpenMP instead of ctpl for multithreading”
+Seen in Flycast: xBRZ texture upscaling and deposterization (`core/rend/TexCache.cpp`) first ran through `parallelize()` on a `ctpl::thread_pool` with 8-row chunks and one `std::future` per chunk. It was then switched to `#pragma omp parallel num_threads(min(procs-1, MaxThreads))`, with one equal slice per thread. 31d8c1f09 2018-08 “Backport texture upscaling with xBRZ” · 85781e96e 2018-08 “Use OpenMP instead of ctpl for multithreading” • Also seen in OpenCV (opencv-126): 3082686acc 2026-11-24 Passed the number of threads as the stripe count of the tiled image filter. The added comment says that tiles must reach a thread in contiguous runs, not scattered across the image.
 
 ### flycast-078 — Tile vertical passes by column blocks
 Lens: memory-layout · Source: Flycast

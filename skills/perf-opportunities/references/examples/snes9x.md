@@ -1,4 +1,4 @@
-# Before/after examples for snes9x cards (96 cards)
+# Before/after examples for snes9x cards (97 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## snes9x-NNN /{p=1;print;next} /^## /{p=0} p' snes9x.md
@@ -349,6 +349,33 @@ for c in 0..65536:
 // computed at s = 3: a ninth of the pixels to convert and to send
 // measured for the table: 5.9-13x over arithmetic for single colours. Against arithmetic in vectors 2.2-4.0x with
 // 128 bits, but 0.57-0.88x with 256 bits: there compute; one table for each part is slower, 0.82-2.0x and 0.20-0.53x
+```
+
+## snes9x-026 — Precompute a function over the full input range of a quantized difference
+
+### Generic form
+Before:
+```text
+fn classify(center, values, cost) {       // values and center: 0 to 255
+    let out = []
+    for v in values {
+        out.push(cost(v - center))        // the costly function runs for each value
+    }
+    return out
+}
+```
+After:
+```text
+fn classify(center, values, cost) {       // cost depends on nothing but the difference
+    let table = []                        // build it once and keep it for all calls
+    for d in -255..=255 { table.push(cost(d)) }
+    let out = []
+    let base = 255 - center               // moves the smallest difference to place 0
+    for v in values {
+        out.push(table[base + v])
+    }
+    return out                            // only for a small table: a large one misses the cache
+}
 ```
 
 ## snes9x-027 — Store snapshots as XOR deltas in a power-of-two ring buffer

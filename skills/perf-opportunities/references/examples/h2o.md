@@ -1,4 +1,4 @@
-# Before/after examples for h2o cards (75 cards)
+# Before/after examples for h2o cards (76 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## h2o-NNN /{p=1;print;next} /^## /{p=0} p' h2o.md
@@ -958,6 +958,28 @@ function dot_mod(a, b, p):
     return ((hi << 32) + lo) mod p   // one reduction, in 128 bits
 // lo and hi each hold 2^32 terms before they can overflow
 // 5-20x; one 128-bit accumulator gave 6-14x
+```
+
+## h2o-076 — Use non-temporal stores for output the CPU will not read again, and pick the copy strategy by cache state
+
+### Generic form
+Before:
+```text
+// mem.store reads the 64-byte line first; mem.stream writes a full line of 16 values
+for i in 0..len(v): mem.store(i, v[i] * 2)
+```
+After:
+```text
+i = 0
+if len(v) >= LIMIT:                      // e.g. larger than the last cache level
+    while i + 16 <= len(v):              // the target must be aligned to 64 bytes
+        line = v.slice(i, i + 16).map(x => x * 2)
+        mem.stream(i, line)
+        i += 16
+    mem.fence()                          // before other threads may see the data
+while i < len(v):
+    mem.store(i, v[i] * 2)
+    i += 1
 ```
 
 ## h2o-077 — Over-read vector tails safely by checking the page boundary

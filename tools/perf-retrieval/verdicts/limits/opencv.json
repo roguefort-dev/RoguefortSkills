@@ -1,0 +1,130 @@
+{
+ "kfr-004": [
+  {
+   "when": "for windows of 3 x 3 or 5 x 5 bytes",
+   "use": "libvips-059",
+   "result": "sums of the columns made anew for each line, then sums along it, ran 2.74-10.4x faster than sliding both ways"
+  }
+ ],
+ "opencv-001": [
+  {
+   "when": "for a smallest enclosing circle, or another answer that a few farthest items decide",
+   "result": "adding the farthest item again and again, without a shuffle, ran 1.33-6.21x faster"
+  },
+  {
+   "when": "for items that are in no special order already, or only about ten items",
+   "result": "leaving the given order alone ran 1.08-2.47x faster"
+  }
+ ],
+ "opencv-004": [
+  {
+   "when": "if few points are kept, about 70 spread over the whole area",
+   "result": "comparing with 16 kept points at a time in vector lanes ran 2.90-3.15x faster than the grid"
+  },
+  {
+   "when": "for about 30 points in all",
+   "result": "comparing with every kept point ran 1.08-1.16x faster"
+  }
+ ],
+ "opencv-009": [
+  {
+   "when": "if a tenth or more of the cells are sources",
+   "result": "a search outwards from each cell that stops when it cannot win any more ran 1.38-2.22x faster"
+  }
+ ],
+ "opencv-013": [
+  {
+   "when": "for round spots and thin strokes, where the set cells of a row lie in long runs",
+   "use": "libvips-010",
+   "result": "labels for whole runs ran 1.16-1.77x faster"
+  }
+ ],
+ "opencv-015": [
+  {
+   "when": "for long runs of one byte",
+   "use": "haproxy-097",
+   "result": "a table from byte to bin with four tables of counters ran 1.17-1.40x faster than one table of raw counts"
+  }
+ ],
+ "opencv-018": [
+  {
+   "when": "for sums of 3 x 3 bytes, or of floats in pictures larger than the cache",
+   "use": "libvips-059",
+   "result": "sums of all columns, made anew for each row, and then sums along the row ran 1.33-4.64x faster for bytes and 1.14-1.66x for floats"
+  }
+ ],
+ "opencv-039": [
+  {
+   "when": "if the blocks themselves are made of smaller cells on the same grid",
+   "result": "computing the cells first and joining four for each block ran 1.20-3.17x faster"
+  },
+  {
+   "when": "if the windows are so far apart that they share no block",
+   "result": "the ring gained nothing, 1.00-1.01x"
+  }
+ ],
+ "opencv-050": [
+  {
+   "when": "without adding equal inputs from both ends first",
+   "use": "kfr-057",
+   "result": "two terms for each output, with as little memory, ran 1.49-3.55x faster"
+  },
+  {
+   "when": "if the full table of n x n entries can be kept, up to 8 MB in the test",
+   "result": "with both ends of the input added first, the full table ran 1.13-3.23x faster than one row"
+  }
+ ],
+ "opencv-063": [
+  {
+   "when": "if whole blocks of candidates fail a cheap test, as in flat or drawn pictures",
+   "use": "ffmpeg-086",
+   "result": "a quick test of the block in bytes before the scores ran 1.59-14.0x faster"
+  }
+ ],
+ "opencv-075": [
+  {
+   "when": "compiled with AVX-512 allowed",
+   "result": "an exact product with a reciprocal in 64 bits was as fast, 0.98-1.03x, and has no error"
+  }
+ ],
+ "opencv-076": [
+  {
+   "when": "compiled with AVX-512 allowed",
+   "result": "one sum for each row in 64 bits ran 1.71-3.40x faster than tiles or pieces in 32 bits"
+  },
+  {
+   "when": "for rows of about 100 items or fewer",
+   "result": "the row sums in 64 bits ran 1.03-1.53x faster in a plain x86-64 build"
+  }
+ ],
+ "opencv-079": [
+  {
+   "when": "for sums over all pixels of a picture, where y stays the same along a row",
+   "result": "four sums for each row in 64 bits, multiplied by the powers of y afterwards, ran 2.54-12.9x faster"
+  }
+ ],
+ "opencv-091": [
+  {
+   "when": "for windows of 5 x 5",
+   "use": "libvips-059",
+   "result": "sums of the columns first, then sums along the row, ran 2.47-3.80x faster"
+  },
+  {
+   "when": "for windows of 3 x 3 bytes in a plain x86-64 build",
+   "use": "libvips-059",
+   "result": "sums of the columns first, then sums along the row, ran 1.40-1.54x faster"
+  }
+ ],
+ "opencv-121": [
+  {
+   "when": "for about 4,000 numbers on 4 or 6 threads",
+   "result": "a part for each thread was as fast or up to 1.18x faster, but its last bits change with the number of threads"
+  }
+ ],
+ "opencv-137": [
+  {
+   "when": "in a plain x86-64 build without the count instruction",
+   "result": "cells as bytes in 16 lanes ran 1.27x faster with 50 entries and as fast with 1,000"
+  }
+ ]
+}

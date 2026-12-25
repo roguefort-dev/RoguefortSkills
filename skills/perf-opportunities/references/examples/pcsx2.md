@@ -1,4 +1,4 @@
-# Before/after examples for pcsx2 cards (173 cards)
+# Before/after examples for pcsx2 cards (174 cards)
 
 Each `## <card id>` section holds one or more examples. A "Generic form" example is language-neutral pseudocode of the technique; the others are real changes, cut down to the lines that show the technique and distilled from the cited commits, not verbatim. Fetch one card's examples with:
 awk '/^## pcsx2-NNN /{p=1;print;next} /^## /{p=0} p' pcsx2.md
@@ -548,6 +548,24 @@ function pad_left(out, text, width):
     append_all(out, text)
 // 6x for 54 spaces
 // loses for 2 spaces: 0.6x, where the loop is cheaper than the call
+```
+
+## pcsx2-043 — Pad a handler table to the full index range to drop the range check
+
+### Generic form
+Before:
+```text
+out = []
+for d in dist:                           // d in 0..=MAXD
+    k = d >> S
+    out.push(k < len(short) ? short[k] : 0)      // test for every element
+```
+After:
+```text
+full = zeros((MAXD >> S) + 1)            // zeros behind the useful part
+for k in 0..min(len(short), len(full)): full[k] = short[k]
+out = []
+for d in dist: out.push(full[d >> S])    // every index is valid
 ```
 
 ## pcsx2-044 — Skip a whole run of no-op iterations arithmetically

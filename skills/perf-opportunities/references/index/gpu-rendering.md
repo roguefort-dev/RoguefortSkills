@@ -9,7 +9,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - bevy-144 | Draw what was visible last time first, then test the rest against it | Test all objects against the depth pyramid of the last frame and draw the survivors.
 - bevy-145 | Count the work groups while filling the queue | If a later stage works in groups of 64, raise its group count whenever a claimed queue position is a multiple of 64.
 - bevy-147 | Compute a prefix sum in blocks: local scan, block scan, fan out | Scan each block on its own, scan the block totals, and add the total of all earlier blocks to every element. (also: Cycles) [path: running-sum-on-threads]
-- bevy-149 | Resolve depth and identity with a single atomic maximum | Put the depth in the upper 32 bits and the id in the lower 32 bits of a word. [path: nearest-surface-for-each-pixel]
+- bevy-149 | Resolve depth and identity with a single atomic maximum | Put the depth in the upper 32 bits and the id in the lower 32 bits of a word. (also: OpenCV) [path: nearest-surface-for-each-pixel]
 - bevy-153 | Draw random samples once into tiles and let neighbours share a tile | Before the main pass, choose for example 128 tiles of 1,024 random lights and store all their data packed. [path: random-picks-from-a-long-list]
 - csound-092 | Let GPU threads add straight into the output instead of storing every part | When thousands of threads each compute one contribution to a shared output, they can add it with an atomic operation.
 - cycles-091 | Sort by program only inside chunks so that neighbours stay close in memory as well | A full sort by program places items next to each other whose data lie far apart. [path: programs-in-groups-of-lanes]
@@ -78,7 +78,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ffmpeg-248 | Keep the pool of in-flight GPU work small and reclaim finished slots promptly | More concurrent command contexts and frames in flight is not faster past a point.
 - ffmpeg-249 | Use pooled, correctly-typed staging buffers for CPU-GPU transfers and let the device copy | Uploads and downloads should draw temporary buffers from a pool, request host-cached memory when the CPU will read the result, import host memory directly when the driver supports it with a fallback when it…
 - ffmpeg-250 | Give each GPU decode thread a small local window of the bitstream | Serial parsing code on a GPU reads the input a few bits at a time from a large buffer; each read is a slow global memory access.
-- ffmpeg-251 | Avoid per-item reads of device memory; gather on the device and read back once | Reading device-local or write-combined memory from the CPU is an uncached bus access per load. (also: Mesa)
+- ffmpeg-251 | Avoid per-item reads of device memory; gather on the device and read back once | Reading device-local or write-combined memory from the CPU is an uncached bus access per load. (also: Mesa, OpenCV)
 - ffmpeg-252 | Pass a separable 2-D table as two 1-D factors so constants can fold | If a table is an outer product t[y][x] = s[y] * s[x], supply the 1-D factors instead of the 2-D table.
 - ffmpeg-253 | Put shader tables and per-slice state in the storage class the driver handles best | Where a shader reads its data from matters more than the arithmetic.
 - ffmpeg-254 | Run a serial coder across one SIMD group in lockstep instead of one lane plus barriers | When a workgroup implements a serial algorithm with one active invocation and shared memory guarded by barriers, restructure it so the whole subgroup executes the serial steps on uniform values and each lane…
@@ -209,8 +209,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pcsx2-223 | Issue barriers only when a shader reads what it writes | GPU texture barriers serialise work and can split one draw into one draw per primitive.
 - pcsx2-224 | Use hardware modes when the emulated one is equivalent | If a general mode that needs shader emulation reduces, for the current parameters, to a mode the hardware supports natively, switch to the native mode.
 - pcsx2-225 | Pack scalar uniforms into vec4 padding | Uniform buffers are laid out in 16-byte slots, so a lone float in its own vec4 wastes 12 bytes and costs extra upload and comparison. (also: SPIRV-Tools)
-- pcsx2-226 | Persist compiled shader binaries keyed by source hash | Compiling and linking shaders at runtime causes stutter and slows startup. (also: Dolphin, Filament)
-- pcsx2-227 | Pick memory types by access direction | CPU-to-GPU upload buffers should be write-combined and coherent, so no flushes are needed. (also: Flycast, Mesa)
+- pcsx2-226 | Persist compiled shader binaries keyed by source hash | Compiling and linking shaders at runtime causes stutter and slows startup. (also: Dolphin, Filament, OpenCV)
+- pcsx2-227 | Pick memory types by access direction | CPU-to-GPU upload buffers should be write-combined and coherent, so no flushes are needed. (also: Flycast, Mesa, OpenCV)
 - pcsx2-269 | Keep several batches open and resume the one that matches | A guest that switches back and forth between a few render states forces a flush at every switch, which produces many tiny draws. (also: Mesa) [path: drawing-that-switches-between-pictures]
 - pcsx2-271 | Push descriptors inline instead of allocating sets per frame | Allocating and updating descriptor sets from per-frame pools for every draw costs CPU time and pool management.
 - pcsx2-273 | Merge dirty rectangles into fewer uploads | Each texture upload has fixed driver and synchronization overhead. [path: uploads-of-changed-blocks]

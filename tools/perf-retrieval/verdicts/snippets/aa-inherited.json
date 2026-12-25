@@ -1926,5 +1926,17 @@
  "netty-062": {
   "before": "function withList(work) {\n  const list = new List(); // grows from nothing each time\n  return work(list);\n}",
   "after": "// pool: one per thread. The result must not refer to the list.\nfunction withList(work) {\n  const list = pool.pop() ?? new List();\n  list.n = 0; // empty, but the memory stays\n  try {\n    return work(list);\n  } finally {\n    const keep = pool.length < 4 && list.cap <= 65536;\n    if (keep) pool.push(list); // otherwise it is freed\n  }\n}"
+ },
+ "snes9x-026": {
+  "before": "// a, b: bytes; 1: much darker, 2: much brighter, 0: similar\nout = zeros(len(a))\nfor i in 0..len(a):\n    d = a[i] - b[i]\n    if d < -t: out[i] = 1                // two unpredictable branches\n    else if d > t: out[i] = 2",
+  "after": "table = zeros(511)                       // built once for each threshold\nfor d in -255..=255:\n    if d < -t: table[d + 255] = 1\n    else if d > t: table[d + 255] = 2\nout = zeros(len(a))\nfor i in 0..len(a):\n    out[i] = table[a[i] - b[i] + 255]    // index 0..=510"
+ },
+ "pcsx2-043": {
+  "before": "out = []\nfor d in dist:                           // d in 0..=MAXD\n    k = d >> S\n    out.push(k < len(short) ? short[k] : 0)      // test for every element",
+  "after": "full = zeros((MAXD >> S) + 1)            // zeros behind the useful part\nfor k in 0..min(len(short), len(full)): full[k] = short[k]\nout = []\nfor d in dist: out.push(full[d >> S])    // every index is valid"
+ },
+ "h2o-076": {
+  "before": "// mem.store reads the 64-byte line first; mem.stream writes a full line of 16 values\nfor i in 0..len(v): mem.store(i, v[i] * 2)",
+  "after": "i = 0\nif len(v) >= LIMIT:                      // e.g. larger than the last cache level\n    while i + 16 <= len(v):              // the target must be aligned to 64 bytes\n        line = v.slice(i, i + 16).map(x => x * 2)\n        mem.stream(i, line)\n        i += 16\n    mem.fence()                          // before other threads may see the data\nwhile i < len(v):\n    mem.store(i, v[i] * 2)\n    i += 1"
  }
 }

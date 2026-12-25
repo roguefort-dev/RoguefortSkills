@@ -123,12 +123,12 @@ Watch out: Switch smooth scaling off, or do not offer it, on a path where the pr
 Seen in Snes9x: GTK's software driver removed about 390 lines of hand-written `internal_convert_scale` loops and lets cairo do the scaling. The unix X11 port gained `-xvideo`. Frames go out as YUY2 `XvImage`s, and hardware does the scaling. The RGB→YUV step uses `y_table`/`u_table`/`v_table[1 << 15]` built once in `SetupXvideo`. 6880eacd 2010-11 “Use cairo for scaling in software driver.” · 73967665 2015-12 “Add Xv acceleration support to unix port.” • Also seen in melonDS (melonds-132): `ScreenPanelNative::paintEvent` set `QPainter::SmoothPixmapTransform` whenever screen filtering was configured, which "can bring everything to a crawl". The hint was removed, and `actScreenFiltering` is now enabled only when the OpenGL display is active. 758db2b9 2023-05 “disable screen filtering when drawing with QT ...”
 
 ### snes9x-026 — Precompute a function over the full input range of a quantized difference
-Lens: lookup-tables · Source: Snes9x
+Lens: lookup-tables · Source: Snes9x · Also: OpenCV
 Principle: When a costly function (sqrt of a weighted sum) depends only on a few small integer inputs, tabulate it for every input once at startup. A 16 M-entry float table indexed by the packed per-channel difference replaces the maths with one load. The xBRZ authors measured 30% faster.
 Why it is faster: —
 Applies elsewhere: gamma and tone-curve LUTs in image pipelines, precomputed CRC tables, sine tables on microcontrollers, colour-distance tables in palette quantizers.
-Watch out: Measured: the 64 MB table ran at 0.15-0.64x of computing the square root in a vectorised loop. Measured: the 16-million-entry table lost to computing the square root in lanes everywhere (2.6 to 15x slower); comparing squared distances without a root was fastest. The table is exact only for even channel differences, because its index drops the lowest bit.
-Seen in Snes9x: The vendored xBRZ filter (updated to 1.2) added `struct DistYCbCrBuffer`. It is filled with `sqrt(y² + cb² + cr²)` for all 256³ channel-difference combinations, and the comment notes “30% perf boost compared to distYCbCr()”. It also notes that an early `pix1 == pix2` test was 8% slower. 1d140638 2015-01 “Win32: update xbrz to 1.2”
+Watch out: Measured: the 64 MB table ran at 0.15-0.64x of computing the square root in a vectorised loop. Measured: the 16-million-entry table lost to computing the square root in lanes everywhere (2.6 to 15x slower); comparing squared distances without a root was fastest. The table is exact only for even channel differences, because its index drops the lowest bit. For a plain comparison with a limit vector instructions are faster, because table reads do not fit into lanes.
+Seen in Snes9x: The vendored xBRZ filter (updated to 1.2) added `struct DistYCbCrBuffer`. It is filled with `sqrt(y² + cb² + cr²)` for all 256³ channel-difference combinations, and the comment notes “30% perf boost compared to distYCbCr()”. It also notes that an early `pix1 == pix2` test was 8% slower. 1d140638 2015-01 “Win32: update xbrz to 1.2” • Also seen in OpenCV (opencv-047): f947c2eb96 2011-10-09 Replaced a very long generated decision tree in the FAST corner detector by a table with 512 entries that classifies the difference to the center as darker, similar or brighter. The codes of opposite circle points are combined with OR and AND, so most candidates are rejected early. This form is still in current code. • 127d6649a1 2010-05-11 The adaptive threshold of the first import (modules/imgproc/src/thresh.cpp) looks up the difference between a value and its local mean, plus 255, in a table with 768 entries. Current code does most of the row with vector instructions and uses the table for the rest.
 
 ### snes9x-027 — Store snapshots as XOR deltas in a power-of-two ring buffer
 Lens: memory-layout · Source: Snes9x
@@ -803,12 +803,12 @@ Watch out: —
 Seen in Snes9x: `snes_ntsc_t` holds `table[snes_ntsc_palette_size][snes_ntsc_entry_size]`. `SNES_NTSC_RGB_OUT_14_` sums six rows (`kernel0[x] + kernel1[(x+12)%7+14] + ...`) of values packed as `(r) << 21 | (g) << 11 | (b) << 1`. `SNES_NTSC_CLAMP_` saturates all three fields with masks (`io |= clamp; clamp -= sub; io &= clamp;`). current code: filter/snes_ntsc.h, filter/snes_ntsc_impl.h, filter/snes_ntsc.c
 
 ### snes9x-163 — Fixed scale factor → constant weights, separable passes
-Lens: algorithms · Source: Snes9x
+Lens: algorithms · Source: Snes9x · Also: OpenCV
 Principle: With an integer scale factor, the interpolation weights repeat, so precompute them as fixed-point constants. Do the horizontal blend once per output column and reuse it across all output rows. Mark pointers `restrict` so the compiler can keep values in registers.
 Why it is faster: —
 Applies elsewhere: 2×/4× thumbnail generators; mipmap generation; integer-ratio audio upsampling with fixed polyphase coefficients.
-Watch out: —
-Seen in Snes9x: `ApplySharpBilinear4x` uses `static constexpr uint16_t W[4] = { 0, 40, 128, 216 }` (smoothstep in 8.8). It computes `rtop[dx]`/`rbot[dx]` once per 4×4 block, then blends vertically for each `dy`. Gamma conversions go through `gamma_r_encode[32]`/`gamma_decode[256]` tables, and parameters are declared `uint8_t* __restrict`. current code: filter/sharpbilinear_flexible.cpp
+Watch out: Use the special loop only if the ratio matches exactly, and test the first and last item and odd sizes against the general one.
+Seen in Snes9x: `ApplySharpBilinear4x` uses `static constexpr uint16_t W[4] = { 0, 40, 128, 216 }` (smoothstep in 8.8). It computes `rtop[dx]`/`rbot[dx]` once per 4×4 block, then blends vertically for each `dy`. Gamma conversions go through `gamma_r_encode[32]`/`gamma_decode[256]` tables, and parameters are declared `uint8_t* __restrict`. current code: filter/sharpbilinear_flexible.cpp • Also seen in OpenCV (opencv-080): ff4db1e9be 2026-12-08 Added a kernel for linear enlargement of 8-bit images by exactly 2 in both directions, where the fixed-point weights are 1/4 and 3/4. Each output row is computed straight from its two source rows. The output is identical to the general kernel. On x86 the version for 3 channels is only used with AVX2.
 
 ### snes9x-164 — Data-parallel post-processing by horizontal bands
 Lens: concurrency · Source: Snes9x · Also: ares

@@ -269,12 +269,12 @@ Seen in Bevy: 6121e5f933 2021-03-19 Replaces change flags by 32-bit ticks that e
 Where it doesn't help: when all elements changed, in a small table of about 4,096: it gained nothing, 0.92x at worst
 
 ### bevy-066 — Offer a version without the transform for identity callers
-Lens: cpu-microopt · Source: Bevy
+Lens: cpu-microopt · Source: Bevy · Also: OpenCV
 Principle: If many callers pass the identity transform, add a function that leaves the transform out. What remains of the formula is often much shorter.
 Why it is faster: Multiplying by ones and zeros costs as much as any other product, and a compiler cannot drop it when the matrix is a run-time value.
 Applies elsewhere: Web / backend: Skip the locale layer for plain ASCII input. • Native / systems: Use memcpy if source and target format are equal. • Audio / DSP / graphics: Provide a unity-gain mix loop. • Embedded: Skip calibration when offset is 0 and gain is 1.
-Watch out: Do not select the version by comparing the matrix in every call; the caller must know. Two versions have to be tested against each other when one of them changes.
-Seen in Bevy: 80e17cce42 2025-12-08 Adds identity versions of the half-space and frustum tests. The message reports 16 to 20% for containment and 38 to 39% for intersection.
+Watch out: Do not select the version by comparing the matrix in every call; the caller must know. Two versions have to be tested against each other when one of them changes. Keep the side effects of the step that is left out, such as rounding, clamping or a change of type.
+Seen in Bevy: 80e17cce42 2025-12-08 Adds identity versions of the half-space and frustum tests. The message reports 16 to 20% for containment and 38 to 39% for intersection. • Also seen in OpenCV (opencv-032): 8a24d41b54 2025-03-03 Removing the lens distortion of points multiplied each point with an identity matrix and divided by the third coordinate, even if the caller gave neither a rotation nor a new camera matrix. Both lens models now skip this in that case. No times are given.
 
 ### bevy-067 — Transform one corner and add edge vectors for the other seven
 Lens: cpu-microopt · Source: Bevy
@@ -574,12 +574,12 @@ Seen in Bevy: e50bf096d9 2026-07-06 Allocates output ranges for all meshes with 
 Where it doesn't help: for short lists, about 4,096 counts: one loop on one thread ran 1.04-4.17x faster • for very long lists, about 16 million counts, where memory limits: see the path `running-sum-on-threads`; it tied at 0.78-1.01x; an extra pass only for parts that ran early gave 1.03-1.45x
 
 ### bevy-149 — Resolve depth and identity with a single atomic maximum
-Lens: gpu-rendering · Source: Bevy
+Lens: gpu-rendering · Source: Bevy · Also: OpenCV
 Principle: Put the depth in the upper 32 bits and the id in the lower 32 bits of a word. An atomic maximum per pixel then keeps the nearest surface together with its id.
 Why it is faster: Two separate values would need a lock or a retry loop to stay consistent. One atomic operation does the comparison and the write.
 Applies elsewhere: Web / backend: Keep the newest value with a time stamp in the high bits. • Native / systems: Track the maximum and its row id in one word. • Audio / DSP / graphics: Store peak level and channel in one atomic. • Embedded: Keep the highest priority and task id in one register.
 Watch out: It needs 64-bit atomics on the device, or fewer bits for both parts. Negative floats do not sort by their bits. Equal depths are decided by the id.
-Seen in Bevy: 6cc96f4c1f 2024-08-26 Uses a 64-bit buffer with depth in the high half and cluster and triangle id in the low half for the compute rasteriser of meshlets.
+Seen in Bevy: 6cc96f4c1f 2024-08-26 Uses a 64-bit buffer with depth in the high half and cluster and triangle id in the low half for the compute rasteriser of meshlets. • Also seen in OpenCV (opencv-131): ab0def4854 2026-04-18 Added a kernel that does a nearest neighbor search with cross-check in one pass, with a 64-bit atomic minimum over distance bits and query index. On an RTX 5060 Ti the message gives 1.65 to 1.97 times the speed of the two-pass GPU version and 3.49 to 7.33 times that of the CPU. Devices without 64-bit atomics use the two passes.
 Where it doesn't help: when many points hit each pixel, about 200: see the path `nearest-surface-for-each-pixel`; reading the pixel before the atomic maximum gave 4.4-110x over a lock, the maximum alone 1.80-11.6x • with few points a pixel, about 8: in some cases a lock for each 16 pixels ran 1.33x faster
 
 ### bevy-153 — Draw random samples once into tiles and let neighbours share a tile
