@@ -29,4 +29,6 @@ Search words: spsc, ring buffer, lock-free, cached index
 - See the path `queue-with-threads-on-both-sides` if several threads send or receive.
 - See the path `one-ring-for-several-senders` if several threads send and one receives.
 - See the path `small-messages-through-a-ring` if the items are larger than a word and the question is where they lie.
+- See the path `groups-of-slots-with-a-flag-each` if the sender writes groups and the question is how the reader learns of them.
+- See the path `buffers-released-after-work-in-order` if finished buffers are reported back.
 - If items are published in groups (`seastar-106`), publish the rest when the sender has nothing more to send, or the last items stay unseen.

@@ -1,0 +1,476 @@
+== removed-items-readers-may-still-use
+P A writer replaces items that readers use without a lock, and must know when no reader uses the old item any more, so that its memory can be used again.
+K epoch, reclamation, grace period, quiescent state, rcu
+S within the moment at which an old item is free again: A frees it at once, the others let some wait
+A spare | if there is no memory for old items that wait
+0 the writer waits after each replacement until every reader has reported that it holds nothing
+1 {spare} `filament-067` old items go into a queue, each with a number that rises; for each item at the front the reports of all readers are read
+2 {spare} `filament-067` `aeron-066` the same queue, but the oldest report is remembered, and the readers are asked again only when it is too old for the item at the front
+3 {spare} `filament-067` the same queue; the reports are read once for a whole run of items
+4 {spare} `filament-067` the same, but the queue is worked off only when no free item is left
+5 {spare} `crossbeam-012` `filament-067` old items are gathered in a bag of 32, which gets one number and goes into the queue as a whole
+> rate: readers report after a few dozen reads and do nothing else | ^\d readers, short batches$
+> rate: readers do microseconds of other work between two reports | ^\d readers, batches with other work$
+X elements-read-from-a-shared-list | if the question is how readers and a writer share data at all
+N Right only if a reader keeps no address from before its report. A reader that stops reporting stops all freeing: take a thread that sleeps out of the list first.
+N The old item must be out of reach before its number is taken, and a reader must report with release order what the writer reads with acquire order. Only x86-64 was tested.
+N The queue needs a limit. If the writer runs out of free items, B to F wait as A does.
+N In F up to 31 items stay in the bag if the writer stops. Close the bag then, or when free items run out.
+N The writer of the test replaced items without a pause. If it seldom does, only its own wait after a replacement is saved.
+N In short batches the readers took somewhat longer with B to F than with A, because the writer replaced far more items in the same time.
+
+== requests-of-several-parts-in-a-queue
+P Requests that consist of several parts (header, data) go through a ring of fixed length, and a request that finds too few free places is dropped.
+K descriptor ring, scatter gather, indirect descriptor, nic
+S within which requests are dropped: those that arrive come out the same
+A longer | if the length of the ring is given, for instance by the device
+A follow | if the receiver cannot follow an address to a table of parts
+0 each part takes a place of its own in the ring
+1 {longer memory} the same with a ring of twice the length
+2 {longer memory} the same with a ring of four times the length
+3 {follow memory} `dpdk-145` every request takes one place, which holds the address of a small table beside the ring with its parts
+4 {follow memory} `dpdk-145` the table only for requests of more than one part; a single part stands in the ring itself
+> shape: one part for each request; use: drops in a model in which the receiver stops now and then | ^1 part, receiver stops.*dropped$ | @of a million
+> shape: two or more parts; use: drops in a model in which the receiver stops now and then | ^(2|4|1 to 4) parts, receiver stops.*dropped$ | @of a million
+> shape: one part for each request; use: time of a request, nothing is dropped | ^1 part, (from one thread|written)
+> shape: two or more parts; use: time of a request, nothing is dropped | ^(2|4|1 to 4) parts, (from one thread|written)
+N The drops were counted in a model, not on a device: random arrivals, 50 ns of work for each request (one more for a table), and a receiver that stops for 5 to 20 us now and then. Only the times of a request were measured, between two threads (the sender waits when the ring is full) and in one.
+N A table belongs to its place in the ring and may be written again only when the receiver has given that place back.
+N Memory was counted with room for four parts in each table: the ring of four times the length still takes less than ring and tables together.
+N If the receiver is too slow on average, no ring is long enough.
+
+== requests-whose-answer-is-known-before
+P Send changes of a table to a device or server, where only a full table can make a change fail; costs are those of a model.
+K round trip, quota, credit, reservation, async
+S within the moment at which the caller learns the answer; the answers are the same
+A share | if no places of the table are reserved for the caller
+A undo | if the caller cannot take back what it built on a change that is refused later
+0 the caller waits for the answer to each change
+1 {share} `dpdk-024` the caller counts its own entries: a delete, and an insert within its reserved share, count as done at once; it waits only for the rest
+2 {undo} 32 changes are sent, then one wait for all their answers
+3 {undo} the caller goes on with up to 32 answers open
+4 {share undo} `dpdk-024` as B, but the changes that can fail are sent 32 to a wait
+> hits: the caller stays within its share; use: how often it stands still | ^always inside the share: caller stands still$ | @for 1,000 requests
+> hits: the caller is above its share half of the time or more; use: how often it stands still | ^(half of the time inside|mostly above the share): caller stands still$ | @for 1,000 requests
+> use: how soon the answer is known | until the answer is known$ | @model us
+N A counted model, no time was measured: 8 us for an answer, 0.1 us to write a request and 0.05 us to count are assumed. How often the caller stands still depends on them only for D.
+N Full must be the only way to fail. Read a counter of other faults (a broken device, a bad request) now and then.
+N The changes must reach the table in the order in which they were sent.
+N In E the number of own entries is not known while answers are open. Count each open insert as a place taken and no open delete as a place freed; the model knew the answers at once.
+
+== results-reported-over-a-bus
+P A device writes small results into the memory of the host, four of which fill a cache line; costs are those of a model.
+K interrupt moderation, completion queue, pcie, dma
+S within the moment at which a result arrives
+A delay | if no result may be held back on purpose
+0 each result goes at once, in a transfer of its own
+1 `aeron-028` when the bus is free, all results that are there go together, up to a full line
+2 {delay} `nginx-018` a line goes when it is full or its first result is 2 us old
+3 {delay} `nginx-018` a line goes when it is full or its first result is 16 us old
+> use: how soon results arrive | (delay on average|delay, slowest 1%)$ | @model ns
+> use: how long the bus is taken; rate: up to about a million results a second | ^(0\.1|1) million a second.*bus for a result$ | @model ns
+> use: how long the bus is taken; rate: ten million results a second | ^10 million a second.*bus for a result$ | @model ns
+X when-to-flush-messages | if a program sends messages over a stream: there the ways were timed
+N A counted model, no time was measured. Assumed are 40 ns of the bus for a full line and 80 ns for a part of one.
+N B saves bus time only when results come faster than the bus takes them, or in bursts.
+N If the timer of C or D is never set, a line goes only when it is full: at a low rate results then lie there for a very long time, and the last ones for ever.
+
+== rule-changed-in-a-table-of-prefixes
+P A flat table holds the answer for every key, written out from prefixes that nest (the longest one counts); set, change or remove one of these prefixes.
+K routing table, longest prefix, lpm, route update
+S same
+0 each entry also stores how long the prefix is that wrote it; a change tests every entry of its range
+1 the same entries, and a tree of the prefixes finds the surrounding one when a prefix is removed
+2 `dpdk-005` a tree beside the table lists the longer prefixes inside the range in order; only the gaps between them are filled, without a look at the entries
+3 a tree beside the table; the whole range is filled, then the prefixes inside it are written again
+> shape: the changed prefix covers one to a few hundred entries, mostly 16 or fewer | ^routes$
+> shape: the changed prefix covers hundreds to thousands of entries, with many longer prefixes in the table | ^wide rules
+> shape: the changed prefix covers tens of thousands of entries, with thousands of longer prefixes in the table | ^very wide rules over 10,000
+> shape: the changed prefix covers tens of thousands of entries, with about a hundred longer prefixes in the table | ^very wide rules over 100 
+X value-of-the-longest-matching-prefix | if the question is how the table itself should look
+N C and D need no length in the entries. That gives 8 bits of each entry back, which can count more than the time of a change.
+N D shows for a moment a wrong answer in the places of the inner prefixes: not for a table that is read while it changes. A to C write each entry at most once, but a reader can still see the range half changed.
+N A and B test entry by entry and write only those that fit. In the plain build they lost where a range is large, with AVX-512 they mostly won: measure your own build.
+N C also skips the table if the surrounding prefix has the same value. Remove the prefix from the tree as well, or the tree grows.
+
+== rule-sets-split-for-a-size-limit
+P Turn many rules over a few bytes (each byte in a range) into tables that are walked byte by byte, where one table for all rules may become too large.
+K packet filter, acl, classification, multibit trie, dfa
+S same
+0 a table for every 8 rules; each key walks through all tables
+1 a table for every 32 rules
+2 {memory} `dpdk-007` a limit of 8 KB for each rule is given; all rules go into one table, and while the limit is passed the number of rules for a table is halved and all is built again
+3 {memory} `dpdk-007` the same with a limit of 64 KB for each rule
+4 {memory} `dpdk-007` limit of 64 KB; after the halving three more sizes between the last two are tried
+5 {memory} `dpdk-007` limit of 64 KB; the rules are sorted by their first byte before they are divided
+6 no tables: each key is compared with rule after rule
+> size: about 32 rules | ^32 .*lookup$
+> size: hundreds of rules or more; shape: most rules want one value in two bytes or more | ^(256|1024) narrow rules: lookup$
+> size: hundreds of rules or more; shape: many rules want one value in a single byte only | ^(256|1024) broad rules: lookup$
+X rules-that-need-one-name | if nearly every rule asks for one exact name
+N The limit is what you tune: a larger one gives fewer tables and faster lookups. The tables of C took about twice the memory of those of B, those of D to F up to about seven times.
+N An attempt can stop as soon as it passes the limit, so failed attempts cost at most the limit each.
+N If the rules are sorted (F), each needs its old place as a number, so that the right one still wins when several fit.
+N Only look-ups were timed, not the building of the tables, which C to F do several times.
+N One rule alone needs a table for each byte: a limit below that cannot be met.
+
+== rule-taken-out-of-a-trie
+P Remove one key from a trie in which many keys share nodes.
+K radix tree, delete, reference count, prune
+S within the empty nodes that stay behind in E; every lookup gives the same answer
+A growing | if new keys keep coming, so that empty nodes would pile up
+1 all nodes are cleared and the remaining keys are entered again
+0 `dpdk-006` each node counts the keys below it; the way down lowers the counts and cuts the branch off at the first node that falls to zero, and all nodes of the branch are given back
+2 each node counts its filled places; from the bottom up, a node that falls to zero is given back
+3 no counts: from the bottom up, each node is read as a whole to see whether it is empty
+4 {growing memory} only the value of the key is cleared, the nodes stay
+> size: up to about 10,000 keys | ^(100|10000) rules, nodes of \d+ places$
+> size: about 100,000 keys | ^100000 rules, nodes of \d+ places$
+N Each time holds one key removed and one entered. The counts of B and C are kept up when a key enters, too.
+N C raises or lowers one count for most keys, B one in each node on the way. B needs no list of the way, C walks it back.
+N Look a key up before the change. B to E, as timed, damage the trie if a key is removed that is not there; in B and C a key that is entered twice also makes the counts wrong.
+N The keys of the test came from a fixed set, twice as many as the trie holds, so E stopped growing. With ever new keys it does not.
+N None of these is safe while other threads walk through the trie: a node may be given back only when no reader can hold it.
+X removed-items-readers-may-still-use | if readers walk through the trie without a lock
+
+== running-average-of-whole-numbers
+P Keep a running average of whole numbers, in which each new value has a small fixed weight, and compare it with a limit.
+K ewma, exponential smoothing, fixed point, queue length
+S within less than one unit of the average for values up to about 1,000, so the comparison can differ close to the limit
+A power | if the weight is not one divided by a power of two
+0 a 64-bit float: the old average times (1 - w), plus the value times w
+3 the same with a 32-bit float
+1 a 32-bit float: the difference between value and average times w is added
+2 {power} `dpdk-065` a whole number that holds the average times 2^n: minus itself shifted right by n, plus the new value; the limit is shifted once
+> use: one average takes in every value, so each step waits for the last | , one average$
+> use: hundreds of averages lie side by side and each takes in one value in turn | , 256 averages in turn$
+> use: a different one of tens of thousands of averages each time, in random order | , one of 65,536 averages$
+N Only D errs by up to nearly one unit, because the shift drops the rest. That is much if the values themselves are only a few units large. The two forms with 32-bit floats stay very near to A for such values, but their error grows with the values and with a smaller weight: with a weight of 1/512 it can pass one unit from some tens of thousands on.
+N In D the largest value, and the limit, times 2^n must fit into the whole number: with 32 bits and n = 9 that is about eight million.
+N A value that comes for an average in random order mostly waits for memory: there the arithmetic hardly counts.
+
+== small-copies-found-in-a-list-of-jobs
+P A loop goes through a list of copy jobs, checks and translates the address of each, writes a status for it and copies its bytes.
+K memcpy, prefetch, dma, scatter gather, burst
+S same
+A later | if a source may change, or a target must be ready, before the end of the burst
+0 each piece is copied as soon as its job is read
+1 {later} `croaring-045` pieces of up to 256 bytes are only noted, and copied in a loop of their own after the burst of 32 jobs; larger ones are copied at once
+2 `seastar-082` the source of the job four places ahead is prefetched; each piece is copied at once
+3 {later} `croaring-045` `seastar-082` the pieces are noted and their sources prefetched at the same moment; copied after the burst
+> size: sources in up to about 8 MB, which the caches hold | sources in (256 KB|8 MB)
+> size: sources in memory far larger than the caches, pieces of up to 64 bytes; use: little other work for each job | ^up to 64 bytes, sources in 256 MB, little
+> size: sources in memory far larger than the caches, pieces of up to 64 bytes; use: more other work for each job, such as dozens of steps in a chain | ^up to 64 bytes, sources in 256 MB, more
+U ^(65 to|80%|1,000 to).*sources in 256 MB | the runs differed by more than the versions
+N In B and D another thread may be told that a job is done only after its bytes are copied, so publish the burst behind the second loop.
+N C works out an address before the turn of its job: check it before it is used, and keep it, so that it is worked out only once.
+N The sources of the test began on cache lines. A piece that crosses into another line needs a prefetch for that line, too.
+N For pieces above 64 bytes from a large memory the runs disagreed; measure your own case.
+
+#SKIP small-fields-stored-then-loaded-as-one the same problem as pairs-copied-right-after-writing, which times the same three ways and also how long after the stores the load comes
+
+== small-items-of-a-flow-before-a-costly-stage
+P Small items (network packets) of several flows arrive in bursts and go through a stage that costs the same for a small item as for a large one, and that takes joined items.
+K gro, lro, receive offload, batching
+S within the order between flows and the number of items the stage sees; bytes and order within a flow are the same
+0 every item goes through the stage alone
+1 `h2o-027` an item is joined to the one right before it if it belongs to the same flow and follows without a gap
+2 `dpdk-142` the open groups of the burst stand in a list, which is searched for the flow of each item
+3 `dpdk-142` the open groups are found by a small hash table that is made for each burst
+> shape: the whole burst belongs to one flow | ^one flow, 
+> shape: a few flows, each in short runs | ^4 flows in runs, 
+> shape: dozens of flows, mixed item by item | ^(32 flows mixed|burst of 128, 64 flows mixed), 
+> shape: every item belongs to another flow | ^every item of another flow, 
+X owner-of-each-item-in-a-batch | if each item needs a value of its owner and items are not joined
+N Items are not copied: a group is a chain of links to them.
+N Join only items that follow without a gap, and limit the size of a group. After a gap shut the old group and open a new one for the flow; else its items can change their order.
+N C and D hold groups until the burst ends. They do not wait for more items after it.
+N If strangers choose the flows, limit the size of the burst, because the list of C is searched once for each item.
+
+== small-tree-nodes-in-a-pool
+P Nodes of 40 bytes of a search tree come from a pool; choose how far apart the pool places them.
+K allocator, slab, cache line, padding, alignment
+S same
+A header | if each piece must say in front of itself to which pool it belongs
+0 a header on a cache line of its own, the node rounded up to a line, and one more line to spread over memory channels: 192 bytes for a node
+1 header line and node line: 128 bytes
+2 {header} `haproxy-057` no header, each node at the start of a cache line: 64 bytes
+3 `dpdk-086` a header of 8 bytes and the node, one piece right behind the other: 48 bytes
+4 {header} `dpdk-086` `sqlite-079` nodes cut from large blocks without a header: 40 bytes
+> size: about 1,000 nodes, which the near caches hold | ^1,000 nodes, places
+> size: 40,000 nodes or more; order: neighbours in the tree were taken one after the other from a new pool | ^(40,000|a million) nodes, places in order
+> size: 40,000 nodes or more; order: the pool gives places in random order, as after a long run; use: look-ups, or nodes that come and go | ^(40,000|a million) nodes, places in random order: (lookup|one out)
+> size: 40,000 nodes or more; order: the pool gives places in random order, as after a long run; use: walks from neighbour to neighbour | ^(40,000|a million) nodes, places in random order: 1,000 neighbours
+> use: memory counts | size of the pool$ | @MB
+N One thread was measured. If several cores write nodes that share a cache line, D and E can lose; then C keeps them apart.
+N D and E place nodes at multiples of 8 bytes only. A type that needs more cannot use them.
+N Large buffers for a device, or objects that cores hand to each other, are another matter: there a line of their own is right.
+X small-objects-from-a-block | if all nodes are given up together
+X short-references-to-objects | if the links in the nodes could be shorter
+
+== stages-of-a-graph-fed-in-batches
+P Items flow in batches through a graph of processing stages whose branches meet again; choose which waiting stage runs next.
+K scheduler, topological order, dataflow, packet graph, bitmap
+S within the order in which the items pass a stage and leave the graph; it matters if a stage keeps a state that its items change
+A loop | if the graph has a loop
+0 waiting stages stand in a queue and run in the order in which they got their first item
+1 {loop} `dpdk-130` the stages are numbered so that each comes after its inputs; a bitmap marks the waiting ones, and the lowest one runs
+2 the stage with the most waiting items runs
+> size: a few items enter at once | ^4 items enter at once(, small stages)?$
+> size: about 32 items enter at once | ^32 items enter at once(, small stages)?$
+> size: hundreds of items enter at once | ^256 items enter at once(, small stages)?$
+> use: the number of visits counts, because a visit costs a lot | : visits$ | @per batch
+N The more a visit costs by itself (code and tables that must be loaded), the more B gains; with cheap stages it can tie.
+N The numbers of the stages are worked out once, when the graph is made. With more stages than bits in a word the bitmap needs several words.
+
+== start-state-of-recycled-objects
+P Objects of two cache lines come from a pool, and a few of their fields must hold start values when one is taken; one of the fields lies in the second line.
+K object pool, free list, mbuf, constructor, reset
+S same
+A pair | if the field in the second line can change while the number of parts still has its start value
+0 whoever takes an object sets the fields
+1 whoever gives an object back sets all of them, without a test
+2 `dpdk-100` free objects always hold the start values; the return tests each field and writes those that differ
+3 {pair} `dpdk-100` the same, but the return looks at the second line only if a field of the first line (the number of parts) says that something is there
+4 {layout} `haproxy-049` the fields are moved into the first line; whoever takes an object sets them
+> use: the time to take objects counts, as in a receiver that must keep up | ^taking alone, 
+> use: the time to take, use and return an object counts | ^taking, use and return, 
+N In B to D every way back into the pool must leave the start values, also for new objects and after errors. A test build can check them when an object is taken.
+N Two in a hundred objects got a changed field here. If most objects do, the tests save nothing.
+N D can be joined with the layout of E; that was not measured.
+
+== start-values-of-small-fields
+P Every record that is taken gets the same start values in four fields of 2 bytes that lie side by side.
+K store merging, initialization, wide store, bit field
+S same
+0 a store for each field, one right after the other
+1 a store for each field that the compiler cannot join, because they stand in different functions or other writes lie between them
+2 `luajit-056` the four values are put together into one word of 8 bytes for each record, and stored once
+3 `zlibng-027` the word is made once when the program sets up, and stored for each record
+> use: the fields are only written | ^start values written
+> use: the four fields are loaded as one word right behind | ^written and loaded as one word
+X pairs-copied-right-after-writing | if the load behind the stores is the problem and the values differ for each record
+N The order of the fields in the word depends on the byte order of the machine: build the word through the fields themselves or with a conversion.
+N The fields must lie together without a gap, or the gap must belong to nobody else.
+N Compilers join stores of constants, but here one value was known only at set-up, and then A stayed at more than one store.
+
+== timers-handed-to-one-thread
+P Several threads set timers, and a service thread reports those that are due.
+K timer heap, sharding, spsc ring, mpsc queue, per-thread
+S within how late a timer is reported
+A late | if timers may not come hundreds of microseconds late or more while several threads set many without a pause
+0 the threads send their timers through one shared ring to the service thread, which keeps the heap
+3 {late} `seastar-110` each thread has a ring of its own to the service thread, which keeps the heap
+1 {late} `tokio-071` each thread has a heap with a lock of its own and enters its timers itself; the service thread looks at the first time of each heap and takes the lock only if it has come
+2 one heap for all behind a lock; every thread enters its timers itself
+> threads: one that sets timers; use: time of this thread for a timer | ^1 threads, .*: setting one$
+> threads: three or more that set timers; rate: many timers without a pause; use: time of these threads for a timer | ^[35] threads, (one at a time|16 in one call)(, due after 5 to 10 ms)?: setting one$
+> threads: three or more that set timers; rate: about 200 ns of other work between two calls; use: time of these threads for a timer | ^[35] threads, (one at a time|16 in one call), other work between(, due after 5 to 10 ms)?: setting one$
+> use: time until all timers are set and reported | until all are taken$
+> rate: many timers without a pause, due within 0.1 ms; use: how late a timer is reported | ^[135] threads, (one at a time|16 in one call): late$ | @us
+U : late$ | how late timers are reported stands in a case of its own and in a note
+N C saves time for the callers by making timers late. If several threads set timers without a pause, C reports those that are due soon far later than A, by milliseconds; B lies between them. If timers must be on time under such a load, C is the wrong choice.
+N With other work between two timers and up to three threads, every version reported a timer within a microsecond. With timers due after 5 to 10 ms and five threads without a pause, A and B were later than C.
+N C wins time for the callers only while they set timers faster than a service thread can take them in. The heaps then hold the backlog instead of a full ring that makes the callers wait.
+N A timer that is cancelled was not measured. In C its owner can take it out itself.
+X timers-set-by-every-thread | if each thread can also watch its own timers, or most timers are cancelled
+X commands-of-several-threads-under-a-deadline | if the receiving thread must never wait
+
+== tiny-function-with-better-instructions
+P A function of a few instructions (count the bits of some words, copy some bytes) has a better version for newer processors and is used for each item of a loop.
+K runtime dispatch, cpuid, function pointer, inlining
+S same
+A own-loop | if the calls come one at a time from many places
+0 `dolphin-335` the version is chosen when the program starts; each item is a call through the pointer
+3 a flag is tested for each item, then the right version is called directly
+1 no choice: the plain version stands in the loop, for the processors that the program is built for
+2 {own-loop} `dolphin-099` the pointer leads to a function that contains the whole loop over 32 items, with the better version inside
+4 the plain version in place for up to 128 bytes, the pointer for longer copies
+> size: the bits of a single word are counted for each item | ^set bits in 1 word$
+> size: the bits of about 4 words are counted for each item | ^set bits in 4 words$
+> size: the bits of 16 to 64 words are counted for each item | ^set bits in (16|64) words$
+> size: up to 128 bytes are copied for each item | ^copies of (16 to 32|33 to 128) bytes$
+> size: more than 128 bytes are copied, or lengths are mixed | ^copies of (129 to 512|16 to 1,500|1,500) bytes
+X kernel-for-this-processor | if the question is how the choice is made and remembered
+N In the build with all instructions C already contains the better counting of bits, but its copies still move 16 bytes at a time.
+N D needs the loop inside the function that is compiled for the newer processor, so that the tiny function is built into it.
+N A copy moves its last bytes with a move that overlaps the one before: this is right only for 16 bytes or more, and if source and target do not overlap.
+
+== translated-address-of-each-object
+P A device needs the physical address of each of many objects, which only the system knows; calls to the system are counted in a model.
+K dma, page table, pagemap, iova, system call
+S same
+A whole | if the program does not know the whole range of its pages at the start
+A piece | if an object cannot tell the piece of memory in which it lies
+0 the file with the page table is opened, read and closed for each object
+1 the file stays open; one read for each object
+2 the answer for the last page is kept
+3 `postgresql-183` a table keeps the answer for each page that was asked for
+4 {whole} one read brings the answers for all pages of the memory into an array
+5 {piece} `dpdk-135` the system is asked once for each piece of memory without a gap; the piece keeps the difference between both addresses, and every object of it adds that
+> size: pages of 4 KB that lie anywhere | ^pages of 4 KB at any place, .*calls to the system$ | @for 1,000 objects
+> size: pages of 2 MB that lie anywhere | ^pages of 2 MB at any place, .*calls to the system$ | @for 1,000 objects
+> size: large memory that is known to be one piece without a gap | ^pages of 2 MB, one piece without a gap, .*calls to the system$ | @for 1,000 objects
+N Counted in a model, no time was measured: opening, seeking, reading and closing count as one call each.
+N All kept answers are right only while the system moves no page: lock the memory in place first, and drop the answers when memory is given back.
+N F keeps 8 bytes for a piece, D and E keep something for every page. For pages of 4 KB at any place a piece is one page.
+N Where a page or piece ends inside an object, the object has two addresses: place objects so that this does not happen.
+
+== used-buffers-that-are-mostly-simple
+P Give used buffers back to their pool in groups of 32, where a buffer that has a second owner, a next part or another pool needs more work.
+K mbuf, reference count, bulk free, free list, nic
+S same
+A fixed | if a buffer can get a second owner or a next part while it waits in the queue
+A promise | if any buffer can have a second owner, a next part or another pool
+0 the record of each buffer is read and tested
+1 the same, and the records of the next group are prefetched
+2 {fixed} `haproxy-034` a mark for each group, made when its buffers were put into the queue, says whether one of them needs the test; if not, the 32 addresses are copied
+3 {promise} `highway-031` the queue was told at set-up that such buffers never come; the 32 addresses are copied without a look
+> hits: all buffers are simple | , all simple$
+> hits: about 1 buffer in 50 has a second owner | , 1 in 50 has a second owner$
+N The times hold the whole round of a buffer: taken, filled, queued and given back.
+N In D a single buffer that breaks the promise goes back to the pool while somebody still uses it. Check the promise in a test build.
+N In one of ten processes C gained nothing; in the others it was clearly faster than A.
+N The more special buffers there are, the more groups contain one: with 1 in 50 it is already about every second group.
+
+== value-of-the-longest-matching-prefix
+P Rules give a value to a prefix of 1 to 32 bits of an address; find the value of the longest prefix that fits.
+K routing, lpm, ipv4, trie, longest prefix match
+S same
+A few | if the value and its flag do not fit into 16 bits, or more than 32,768 blocks for long prefixes are needed
+A batch | if addresses come one at a time
+0 a hash table for each length, asked from the longest length down
+1 halving over the lengths: hash tables that also hold marks for longer prefixes
+2 `nginx-009` a tree with one bit of the address for each step
+3 `nginx-009` the first 16 bits are an index; behind it a short sorted list of ranges, searched by halving
+6 {memory} a table by the first 16 bits, then blocks of 256 for the next 8 bits and for the last 8
+8 {memory batch} `haproxy-140` the same three steps; the first entries of 8 addresses are loaded before any is used
+10 {memory batch} `rocksdb-133` the same three steps; the first entries of 8 addresses are prefetched
+4 {memory} `dpdk-040` a table by the first 24 bits with entries of 4 bytes; an entry holds the value or names a block of 256 for the last 8 bits
+5 {memory few} `dpdk-040` `seastar-040` the same table with entries of 2 bytes
+7 {memory few batch} `haproxy-140` `dpdk-040` `seastar-040` entries of 2 bytes; those of 8 addresses are loaded before any is used
+9 {memory few batch} `rocksdb-133` `dpdk-040` `seastar-040` entries of 2 bytes; those of 8 addresses are prefetched
+> size: about 100 rules | ^100 rules, 
+> size: about 10,000 rules | ^10,000 rules, 
+> size: about 500,000 rules | ^500,000 rules, 
+X rule-changed-in-a-table-of-prefixes | if the question is how to change such a table
+X code-under-any-of-several-prefixes | if it is enough to know whether any prefix fits
+X prefixes-of-a-key | if the prefixes are texts and all that fit are wanted
+N The table by 24 bits takes 32 MB with entries of 2 bytes and 64 MB with 4, for any number of rules. The form with three steps takes about 0.3 MB for 100 rules, but about 66 MB for 500,000 in all parts of the address space. D takes a quarter of a megabyte at least.
+N If an entry of 2 bytes is too small and memory is not tight, take H, the same table with entries of 4 bytes.
+N As timed, a value of 0 means that no prefix fits, and the forms that take 8 addresses need a loop for the rest of a list.
+N Most rules had 16 to 24 bits, as in the internet. If many are longer than 24 bits, more blocks and second reads are needed.
+N The time to build or change the tables was not measured here. Addresses of 128 bits need more steps.
+
+== values-of-known-keys-without-the-keys
+P A small value (4 bits) belongs to each key of a set that seldom changes, and only keys of the set are asked for.
+K static function, retrieval, perfect hash, ribbon, xor filter
+S within keys outside of the set: A, with a test for an empty place, finds that they are missing; C to E give them any value; B can give any value, fail or search for ever
+A known | if keys that are not in the set may be asked for
+0 a hash table that keeps every whole key and compares it
+1 {known} a hash table with 16 bits of the hash instead of the key; the few keys that would be mixed up go to a second table with whole keys
+2 {known} `highway-007` groups of about 16 keys; a group has for each bit of the value a table of 16 bits and the number of the hash function that fills it without a conflict
+3 {known} `rocksdb-043` the value is the exclusive or of three cells of 4 bits, whose places come from the hash
+4 {known} `highway-007` a seed of one byte for every two keys sends them to free places; the place holds only the value
+> use: look-ups count | keys of \d+ bytes$
+> use: the tables are made anew again and again | : build, once$
+> use: memory counts | : memory$ | @bytes per key
+X fixed-set-of-numbers-asked-often | if the keys are short numbers, or keys outside of the set must be recognised
+X fixed-set-of-texts-asked-often | if keys outside of the set must be recognised
+N Only A can take in a new key at any time. In the others a new key may mean that all is built again.
+N A and B were timed without a test for an empty place, because every key was there: with a missing key their search may never end. If a key can be missing, take A and stop at an empty place.
+N The time to build was taken once for each size, so read it as rough.
+N For the build of C to E strangers must not choose the keys: two keys with the same hash make it fail or run for ever. The same key twice does so, too.
+N With keys of 64 bytes A also has to read and compare the long key, and the others only hash it.
+
+== vector-width-beside-other-work
+P A kernel that can use vectors of 512 bits runs between other work with single numbers; choose the width.
+K avx-512, frequency, license, downclocking, simd width
+S same
+0 {avx512} registers of 512 bits
+1 {avx512} `highway-114` the instructions of AVX-512 (rotation, more registers) on registers of 256 bits
+2 {avx2} AVX2 with registers of 256 bits
+3 single numbers one after the other; the compiler was kept from making vectors of them
+> use: timed on a processor that keeps its clock, nothing but the kernel runs | ^4 KB hashed, no other work$
+> use: timed on a processor that keeps its clock, other work of about half a microsecond or more follows each call | ^4 KB hashed, .* other steps after it$
+> use: model of a processor that lowers its clock for wide vectors, the kernel is up to a tenth of the work | ^model, .*kernel (1|10)% of the work$ | @us of processor time
+> use: model of a processor that lowers its clock for wide vectors, the kernel is half of the work, and the clock falls a lot or requests are rare | ^model, (85% clock, .*|97% clock, every 5 ms), kernel 50% of the work$ | @us of processor time
+> use: model of a processor that lowers its clock a little, the kernel is half of the work and never stops for long | ^model, 97% clock, every 50 us, kernel 50% of the work$ | @us of processor time
+N The processor of the timed cases (Zen 4) works on 512 bits in two halves of 256, so the width alone could gain little there. One with full units of 512 bits can gain more.
+N Only the first two cases were measured. The others come from a model with assumed costs: the clock falls to 85% or 97% while the kernel runs and for 670 us after it, each fall costs 10 us, and the kernel gains a factor of 4, 5 or 8 from the width.
+N So measure on the oldest processor that you care about, with the other work around the kernel, not the kernel alone.
+
+== wait-of-a-known-length
+P Let a known time pass before the program goes on, for instance after the reset of a device; processor time and delay are counted in a model.
+K sleep, busy wait, spin, usleep
+S within the moment at which the wait ends, which is never too early
+A late | if the program must go on at the exact moment
+0 a loop that looks at the clock until the time is over
+1 {late} `ares-104` a sleep from 50 us on, the loop for shorter waits
+2 {late} always a sleep
+3 `duckstation-117` a sleep that ends shortly before the time is over (70 us with fine timers, 1.1 ms with coarse ones), then the loop
+> size: waits of up to about 10 us; use: model of the processor time that other threads lose | , (1|10) us: processor time$ | @us
+> size: waits of 50 us or more; use: model of the processor time that other threads lose | , (50|200|1,000|10,000|1,000,000) us: processor time$ | @us
+> use: model of how late the program goes on | : too late$ | @us
+U . | these are counts of a model, given in the cases above
+X sleep-of-a-frame-limiter | if a wait stands in each frame of a program with a picture
+X sleep-of-one-millisecond | if the steps of the timer on Windows are the problem
+N No time was measured. Assumed are 5 us of processor time for a sleep, 0.03 us for a look at the clock, and a sleep that ends 5 to 60 us late (fine timers) or at the next step of 1 ms (coarse timers).
+N Look at the clock after each sleep: the model assumes that none ends too early, but some systems do that.
+N Set the limit of B and the margin of D from the lateness of your own system. With coarse timers D sleeps only in waits of several milliseconds.
+N Where a thread must not give up its processor (a polling loop, a held lock), only A is possible.
+
+== waiting-items-and-a-regular-flush
+P Items gather in a buffer that is sent when it holds 32; so that none waits for ever, a rest is sent after some time, too. Sends and waits are counted in a model.
+K timer, tx buffer, drain, batching
+S within the moment at which an item is sent; all items go in order
+A limit | if no item may wait longer than one step of the timer
+0 a timer sends what is there at every step, also right after a full buffer went out
+1 {limit} `mesa-140` every send clears a mark and every step of the timer sets it; the timer sends only if the mark is still set from the step before
+2 `mesa-140` the same mark with a timer that runs twice as often
+3 `mesa-140` a rest is sent one step after the last send, whoever caused that
+4 `pebble-027` a rest is sent when its oldest item has waited for one step
+> rate: fewer items arrive in a step than the buffer holds; use: number of sends | ^(0\.5|8) items between two calls: sends$ | @for 1,000 items
+> rate: more items arrive in a step than the buffer holds; use: number of sends | ^(40|300) items between two calls: sends$ | @for 1,000 items
+> rate: groups larger than the buffer, with long pauses; use: number of sends | ^40 at once, now and then: sends$ | @for 1,000 items
+> use: how long an item waits on average | : mean wait$ | @units
+X flush-at-least-every-few-steps | if the steps are counted by the program and others ask for a flush as well
+X when-to-flush-messages | if messages are sent over a stream: there the ways were timed
+X burst-flush-limit | if messages come in bursts and only their number decides
+N Counted in a model, no time was measured. The cost of reading the clock is not part of it: D and E need the time at each look, B and C only a mark.
+N The longest wait is about one step of the timer of A in A, C, D and E, and up to two in B.
+
+== which-of-many-rings-hold-items
+P A thread asks many rings in turn which of them hold items.
+K polling, ready set, bitmap, spsc queue, doorbell
+S same
+A senders | if the senders cannot be changed, or the set of rings is not known
+0 the number of items is worked out from both positions, the mask and the capacity, and compared with 0
+1 `croaring-026` only the two positions are compared
+2 `aeron-066` the receiver keeps the last seen position of the senders and looks at the real one only if its own position has reached that
+3 {senders} `haproxy-025` `tokio-004` one bit for each ring in shared words; a sender sets it after its item is visible, the receiver looks only at set bits
+> hits: about 2% of the rings hold items | , 2% hold items$
+> hits: about half of the rings hold items | , half hold items$
+> threads: another core adds items all the time | , a second core adds items$
+N In D the receiver clears the bit, then looks at the ring once more, and sets the bit again if an item has come meanwhile. Without this look an item can lie there unseen.
+N The cost of setting the bits is part of the times, but only one sender was at work. With many senders on many cores the shared words can become the busy place.
+N C pays when the receiver takes many items for each look; as a mere test for "empty" it reads one more field.
+
+== width-of-the-items-in-a-ring
+P Pass the addresses of objects from one step to the next through a ring.
+K spsc, pointer compression, index, fifo, handle
+S same
+A region | if the objects lie in several regions, or not at multiples of 64 bytes
+A few | if there are more than 65,536 objects, or they differ in size
+0 the ring holds addresses of 8 bytes
+1 {region} `seastar-040` it holds the distance to the start of the region, divided by 64, in 4 bytes
+2 {few region} `seastar-040` it holds the number of the object in 2 bytes
+> threads: two; size: a ring of tens of thousands of items, which the first cache cannot hold | ^two threads, ring of 65,536,
+> threads: two; size: a ring of about a thousand items; use: items are passed one by one | ^two threads, ring of 1,024, groups of 1$
+> threads: two; size: a ring of about a thousand items; use: items are passed in groups of 8 or more | ^two threads, ring of 1,024, groups of (8|64)$
+> threads: one, which puts and takes in turn; use: items are passed one by one | ^one thread, .*groups of 1$
+> threads: one, which puts and takes in turn; use: items are passed in groups of 8 or more | ^one thread, .*groups of (8|64)$
+X short-references-to-objects | if the addresses stand in the nodes of a tree
+N Both sides here want addresses, so each item is converted twice. If a side can work with the number itself, that part falls away.
+N The compiler can turn the conversion of a whole group into vector code. Items passed one by one gained only between two threads with a large ring.
+N The number needs a shift, so the size of an object must be a power of two; else it needs a multiplication, and a division on the way in.

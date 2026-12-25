@@ -21,5 +21,6 @@ Search words: false sharing, cache line, alignment, spsc
 - See the path `small-messages-through-a-ring` if the slots themselves and what they hold are open.
 - See the path `locks-side-by-side` if the entries of one array disturb each other.
 - See the path `read-fields-beside-a-written-one` if a few single fields of a structure are read, not the slots of a ring.
+- See the path `gap-between-the-two-ends-of-a-ring` if the positions of the ring disturb each other, not its slots.
 - The ring had 16 slots of 8 bytes. In a long ring only the few slots at its ends share a line with the other words, so the gain is smaller.
 - Both threads ran on cores that share their last cache.

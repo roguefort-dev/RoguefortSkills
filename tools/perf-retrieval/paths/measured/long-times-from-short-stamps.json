@@ -1,0 +1,7 @@
+{"versions":["start: the clock is read for each item","netty-020 one read for each burst, signed difference","dpdk-066","dpdk-066 adapted: last full time kept, signed difference"],"cases":{
+"200 stamps around a wrap, one in ten up to 1 us late: wrong":{"unit":"stamps per wrap","base":{"0":0,"1":0,"2":182.6,"3":0},"native":{"0":0,"1":0,"2":182.6,"3":0}},
+"bursts of 1: reads of the device clock":{"unit":"per 1,000 items, after the first","base":{"0":1000,"1":1000,"2":0,"3":0},"native":{"0":1000,"1":1000,"2":0,"3":0}},
+"bursts of 1":{"unit":"ns","base":{"0":1.677,"1":1.859,"2":2.047,"3":1.853},"native":{"0":1.847,"1":1.841,"2":2.216,"3":2.026}},
+"bursts of 32: reads of the device clock":{"unit":"per 1,000 items, after the first","base":{"0":1000,"1":31.25,"2":0,"3":0},"native":{"0":1000,"1":31.25,"2":0,"3":0}},
+"bursts of 32":{"unit":"ns","base":{"0":0.5035,"1":0.1771,"2":0.4157,"3":0.5565},"native":{"0":0.4622,"1":0.094,"2":0.3982,"3":0.5536}}
+}}

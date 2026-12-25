@@ -27,5 +27,6 @@ Search words: buffer pool, thread-local, free list, object pool
 - See the path `connections-lent-to-many-requests` if the number of items is fixed, so that a thread may have to wait for one.
 - See the path `freed-numbers-shared-by-threads` if the threads take numbers, all of one kind.
 - See the path `spare-object-pool` if there is one kind of object, and the making of it is dear.
+- See the path `buffers-that-return-at-the-end-of-a-pipeline` if all buffers have one size and the question is which one to use next.
 - A buffer from a pool still holds the bytes of its last borrower: clear it if they are secret or if code expects zeros.
 - Buffers in the lists of threads lie idle; a thread that ends must give its list back.

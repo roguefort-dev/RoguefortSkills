@@ -1,10 +1,11 @@
-# Problems: other (12)
+# Problems: other (13)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
 - commands-with-a-common-run | Carry out a list of commands in which the same run often comes back: twelve loads that fill a matrix, and the end of it. | display list, superinstruction, peephole, fusion, macro
 - counter-read-in-another-unit | A counter is read in every step in another unit than the one in which it is stored, and it changes rarely. | unit conversion, tick, clock
 - divide-then-at-least-zero | A signed number is divided by a power of two, and a negative result becomes 0. | clamp, relu
+- first-byte-of-scattered-records | A loop with vectors of 8 numbers needs the first byte of eight records that lie anywhere in memory. | gather, vpgatherdd, avx2, lanes
 - frames-at-an-even-pace | A program on Windows shows a frame every 4.167 ms and sleeps in between; the time between frames must be right on average. | frame pacing, spin, vsync, high resolution
 - inner-loop-that-stops-at-events | A loop works step by step; every now and then an event comes, which has to be handled before the next step. The steps are counted. | scheduler, countdown, interrupt, polling
 - key-without-its-text | A generator makes a text and the key of that text, and most callers need only the key. | cache key, macro

@@ -1,0 +1,14 @@
+{"versions":["start: wait after each removal","filament-067, all readers looked at for each item","filament-067 with aeron-066, oldest report remembered","filament-067, one look for each run","filament-067, only when none is free","crossbeam-012, one number for 32 items"],"cases":{
+"1 readers, short batches":{"unit":"ns","base":{"0":68.48,"1":15.86,"2":15.14,"3":14.92,"4":14.89,"5":9.269},"native":{"0":68.72,"1":16.29,"2":15.6,"3":15.27,"4":15.2,"5":9.265}},
+"1 readers, short batches: one batch of a reader":{"unit":"ns for a batch","base":{"0":62.36,"1":102.7,"2":105.2,"3":106.1,"4":104,"5":120.4},"native":{"0":64.33,"1":103.4,"2":106,"3":107.1,"4":104.8,"5":121.9}},
+"1 readers, short batches: most items that wait":{"unit":"items","base":{"0":0,"1":256,"2":256,"3":256,"4":256,"5":256},"native":{"0":0,"1":256,"2":256,"3":256,"4":256,"5":256}},
+"1 readers, batches with other work":{"unit":"ns","base":{"0":3761,"1":15.07,"2":15.06,"3":15.06,"4":15.06,"5":15.06},"native":{"0":3766,"1":15.07,"2":15.09,"3":15.09,"4":15.08,"5":15.07}},
+"1 readers, batches with other work: one batch of a reader":{"unit":"ns for a batch","base":{"0":3761,"1":3854,"2":3851,"3":3853,"4":3853,"5":3852},"native":{"0":3766,"1":3854,"2":3859,"3":3857,"4":3858,"5":3856}},
+"1 readers, batches with other work: most items that wait":{"unit":"items","base":{"0":0,"1":256,"2":256,"3":256,"4":256,"5":256},"native":{"0":0,"1":256,"2":256,"3":256,"4":256,"5":256}},
+"5 readers, short batches":{"unit":"ns","base":{"0":169.5,"1":111.5,"2":76.75,"3":77.84,"4":78.4,"5":22.54},"native":{"0":168.6,"1":112.6,"2":78.7,"3":78.36,"4":78.61,"5":22.88}},
+"5 readers, short batches: one batch of a reader":{"unit":"ns for a batch","base":{"0":68.73,"1":69.32,"2":92.76,"3":92.64,"4":91.9,"5":104.4},"native":{"0":70.49,"1":71.84,"2":93.39,"3":93.42,"4":92.83,"5":105.2}},
+"5 readers, short batches: most items that wait":{"unit":"items","base":{"0":0,"1":86,"2":90,"3":81,"4":256,"5":256},"native":{"0":0,"1":86,"2":85,"3":84,"4":256,"5":256}},
+"5 readers, batches with other work":{"unit":"ns","base":{"0":3892,"1":15.73,"2":15.71,"3":15.72,"4":15.67,"5":15.69},"native":{"0":3864,"1":15.68,"2":15.66,"3":15.64,"4":15.6,"5":15.61}},
+"5 readers, batches with other work: one batch of a reader":{"unit":"ns for a batch","base":{"0":3875,"1":3984,"2":3987,"3":3991,"4":3986,"5":3989},"native":{"0":3857,"1":3974,"2":3971,"3":3971,"4":3971,"5":3970}},
+"5 readers, batches with other work: most items that wait":{"unit":"items","base":{"0":0,"1":256,"2":256,"3":256,"4":256,"5":256},"native":{"0":0,"1":256,"2":256,"3":256,"4":256,"5":256}}
+}}

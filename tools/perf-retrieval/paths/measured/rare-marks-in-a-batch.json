@@ -1,0 +1,6 @@
+{"versions":["start: lock and clock for each batch","marks of all items joined by OR first (haproxy-118)","lock and clock at the first marked item"],"cases":{
+"no item marked":{"unit":"ns","base":{"0":15.76,"1":11.42,"2":12.71},"native":{"0":15.77,"1":11.75,"2":12.78}},
+"1 item in 1,000 marked":{"unit":"ns","base":{"0":16.21,"1":12.38,"2":13.24},"native":{"0":16.12,"1":12.77,"2":13.33}},
+"1 item in 32 marked":{"unit":"ns","base":{"0":25.58,"1":31.2,"2":24.77},"native":{"0":25.09,"1":30.79,"2":24.42}},
+"every item marked":{"unit":"ns","base":{"0":58.62,"1":71.6,"2":57.98},"native":{"0":58.29,"1":69.92,"2":58.49}}
+}}

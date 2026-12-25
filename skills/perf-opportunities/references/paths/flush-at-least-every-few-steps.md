@@ -21,5 +21,6 @@ Search words: coalesce, timer
 
 ## Notes
 
+- See the path `waiting-items-and-a-regular-flush` if a timer empties a buffer that also goes when it is full.
 - The costs come from a counted model in which a flush costs three steps.
 - Not exactly the same result: within the moment of the flushes: C has no limit of steps, D lets a request wait a few steps.

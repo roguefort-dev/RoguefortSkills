@@ -104,6 +104,8 @@ N A dot stands for any byte here. If the dot of your engine does not match a lin
 N The texts had 10 to 60 characters, and at most about 1 in 5 matched.
 X rules-that-need-one-name | if each rule asks for one exact name
 X repeated-letters-in-a-pattern | one long text is searched, and the pattern starts with a run of letters
+X rare-patterns-in-short-texts | if a text is tested against many fixed patterns at once, and nearly none occurs
+
 == permutation-driven-by-tables
 P Run the rounds of a permutation of 25 words, where each word goes to another place and is turned by its own number of bits.
 K keccak, sha3, in-place, lane

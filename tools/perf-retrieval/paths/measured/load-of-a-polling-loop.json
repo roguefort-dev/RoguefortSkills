@@ -1,0 +1,18 @@
+{"versions":["start: time of all calls added","two readings, only useful time added","dpdk-152","one reading for each call","one call in 16 measured","no figure"],"cases":{
+"time stamp counter, 0% of the calls find work":{"unit":"ns","base":{"0":12.47,"1":12.47,"2":6.263,"3":6.242,"4":3.188,"5":2.568},"native":{"0":12.52,"1":12.47,"2":6.233,"3":6.24,"4":3.294,"5":2.558}},
+"time stamp counter, 0% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":49.98,"1":0,"2":0,"3":0,"4":0},"native":{"0":49.97,"1":0,"2":0,"3":0,"4":0}},
+"time stamp counter, 2% of the calls find work":{"unit":"ns","base":{"0":14.28,"1":14.3,"2":8.313,"3":8.261,"4":5.456,"5":4.824},"native":{"0":14.35,"1":14.28,"2":8.262,"3":8.239,"4":5.435,"5":4.839}},
+"time stamp counter, 2% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":39.97,"1":2.388,"2":3.076,"3":2.636,"4":1.153},"native":{"0":40.12,"1":2.121,"2":3.074,"3":2.473,"4":0.9369}},
+"time stamp counter, 20% of the calls find work":{"unit":"ns","base":{"0":31.55,"1":31.98,"2":27.69,"3":27.49,"4":24.58,"5":24.24},"native":{"0":31.65,"1":32.15,"2":27.78,"3":27.26,"4":24.37,"5":24.28}},
+"time stamp counter, 20% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":9.128,"1":6.018,"2":4.249,"3":2.646,"4":1.21},"native":{"0":9.309,"1":5.889,"2":4.503,"3":2.882,"4":1.76}},
+"time stamp counter, 100% of the calls find work":{"unit":"ns","base":{"0":116,"1":116.9,"2":115.6,"3":112,"4":108.1,"5":108.2},"native":{"0":115.8,"1":115.8,"2":115.3,"3":112.2,"4":108.2,"5":108.3}},
+"time stamp counter, 100% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":2.531,"1":2.342,"2":2.334,"3":4.112,"4":4.166},"native":{"0":2.299,"1":2.212,"2":2.01,"3":4.022,"4":3.828}},
+"clock of the library, 0% of the calls find work":{"unit":"ns","base":{"0":46.85,"1":47.01,"2":23.87,"3":23.72,"4":4.209,"5":2.563},"native":{"0":46.85,"1":47.01,"2":23.87,"3":23.72,"4":4.248,"5":2.548}},
+"clock of the library, 0% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":50.75,"1":0,"2":0,"3":0,"4":0},"native":{"0":50.97,"1":0,"2":0,"3":0,"4":0}},
+"clock of the library, 2% of the calls find work":{"unit":"ns","base":{"0":49.07,"1":49.04,"2":26.37,"3":25.82,"4":6.449,"5":4.818},"native":{"0":49.02,"1":49.15,"2":26.33,"3":25.84,"4":6.571,"5":4.818}},
+"clock of the library, 2% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":48.14,"1":0.7428,"2":1.418,"3":1.487,"4":6.402},"native":{"0":48.36,"1":0.7704,"2":1.484,"3":1.516,"4":6.833}},
+"clock of the library, 20% of the calls find work":{"unit":"ns","base":{"0":68.75,"1":68.77,"2":51.25,"3":46.4,"4":26.56,"5":23.77},"native":{"0":69.1,"1":68.61,"2":50.9,"3":46.6,"4":26.55,"5":24.34}},
+"clock of the library, 20% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":33.57,"1":6.316,"2":8.716,"3":9.73,"4":16.28},"native":{"0":33.64,"1":6.304,"2":8.807,"3":9.715,"4":16.94}},
+"clock of the library, 100% of the calls find work":{"unit":"ns","base":{"0":160.5,"1":160.7,"2":159.4,"3":136.8,"4":112.3,"5":106.9},"native":{"0":161.1,"1":161.3,"2":159.4,"3":136.9,"4":112.5,"5":107.1}},
+"clock of the library, 100% of the calls find work: load shown wrong by":{"unit":"points of 100","base":{"0":16.92,"1":17.28,"2":17.17,"3":21.21,"4":25.61},"native":{"0":17.46,"1":17.56,"2":18.19,"3":22,"4":25.47}}
+}}

@@ -1,0 +1,10 @@
+{"versions":["start: every item through the buffer","dpdk-095 only the surplus through the buffer","straight only if a whole block has room (blake3-034)"],"cases":{
+"full blocks, requests for 4":{"unit":"ns","base":{"0":0.8654,"1":0.8215,"2":0.8105},"native":{"0":0.8663,"1":0.8206,"2":0.8327}},
+"full blocks, requests for 32":{"unit":"ns","base":{"0":0.3201,"1":0.255,"2":0.2551},"native":{"0":0.2611,"1":0.1688,"2":0.1672}},
+"full blocks, requests for 256":{"unit":"ns","base":{"0":0.2547,"1":0.1722,"2":0.1721},"native":{"0":0.1778,"1":0.1056,"2":0.1051}},
+"full blocks, requests for 1 to 64":{"unit":"ns","base":{"0":0.6668,"1":0.5473,"2":0.6365},"native":{"0":0.5868,"1":0.5336,"2":0.5539}},
+"blocks of 1 to 32, requests for 4":{"unit":"ns","base":{"0":1.448,"1":1.268,"2":1.398},"native":{"0":1.522,"1":1.294,"2":1.459}},
+"blocks of 1 to 32, requests for 32":{"unit":"ns","base":{"0":1.017,"1":0.7395,"2":1.014},"native":{"0":1.037,"1":0.6836,"2":1.013}},
+"blocks of 1 to 32, requests for 256":{"unit":"ns","base":{"0":0.5658,"1":0.314,"2":0.3705},"native":{"0":0.6384,"1":0.3167,"2":0.312}},
+"blocks of 1 to 32, requests for 1 to 64":{"unit":"ns","base":{"0":1.135,"1":1.025,"2":1.114},"native":{"0":1.151,"1":0.9769,"2":1.094}}
+}}

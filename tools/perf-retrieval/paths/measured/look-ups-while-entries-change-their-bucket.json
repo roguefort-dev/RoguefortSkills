@@ -1,0 +1,12 @@
+{"versions":["start: one read-write lock","crossbeam-066, a lock for each reader","postgresql-153, a sequence number tested by every reader","dpdk-115, all ordered","dpdk-115 with dpdk-114","dpdk-115 with dpdk-114, 1,024 counters","start: all ordered","dpdk-114"],"cases":{
+"40000 keys, the writer rests":{"unit":"ns","base":{"0":36.33,"1":10.46,"2":10.61,"3":12.84,"4":10.47,"5":10.43},"native":{"0":40.77,"1":10.09,"2":10.25,"3":12.69,"4":10.15,"5":10.08}},
+"40000 keys, a move every 10 us":{"unit":"ns","base":{"0":37.19,"1":10.71,"2":10.78,"3":14.31,"4":10.46,"5":10.37},"native":{"0":41.76,"1":10.54,"2":10.48,"3":14.13,"4":10.22,"5":10.23}},
+"40000 keys, a move every 1 us":{"unit":"ns","base":{"0":41.56,"1":12.72,"2":11.76,"3":18.51,"4":10.74,"5":10.55},"native":{"0":46.26,"1":12.6,"2":11.52,"3":18.96,"4":10.58,"5":10.58}},
+"ordered loads for a look-up, 40000 keys, present":{"unit":"loads","base":{"6":7.595,"7":1},"native":{"6":7.606,"7":1}},
+"ordered loads for a look-up, 40000 keys, absent":{"unit":"loads","base":{"6":16,"7":0.0003},"native":{"6":16,"7":0.0003}},
+"1300000 keys, the writer rests":{"unit":"ns","base":{"0":36.67,"1":13.74,"2":13.68,"3":16.85,"4":13.62,"5":13.89},"native":{"0":41.16,"1":13.77,"2":13.65,"3":17.08,"4":13.71,"5":13.84}},
+"1300000 keys, a move every 10 us":{"unit":"ns","base":{"0":37.76,"1":14.3,"2":14.05,"3":17.19,"4":13.76,"5":13.99},"native":{"0":42.36,"1":14.34,"2":13.8,"3":17.28,"4":13.55,"5":13.85}},
+"1300000 keys, a move every 1 us":{"unit":"ns","base":{"0":44.03,"1":17.46,"2":15.59,"3":18.39,"4":14.41,"5":14.09},"native":{"0":50.2,"1":20.52,"2":16.65,"3":19.45,"4":15.3,"5":15.01}},
+"ordered loads for a look-up, 1300000 keys, present":{"unit":"loads","base":{"6":5.812,"7":1},"native":{"6":5.848,"7":1}},
+"ordered loads for a look-up, 1300000 keys, absent":{"unit":"loads","base":{"6":16,"7":0.0003},"native":{"6":16,"7":0.0003}}
+}}

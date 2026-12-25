@@ -34,6 +34,7 @@ Search words: perfect hash, frozen, phf
 ## Notes
 
 - See the path `fixed-set-of-texts-asked-often` if the keys are texts.
+- See the path `values-of-known-keys-without-the-keys` if only keys of the set are asked for and the values are small.
 - C, E and F must be made anew when a key is added. Each found place still has to be compared with the key.
 - E and F were only tried with 32 keys: a factor without any collision gets hard to find for larger sets.
 - The questions were asked in a plain loop. The card of C also describes hand-written vectors for many questions at once; that was not measured.

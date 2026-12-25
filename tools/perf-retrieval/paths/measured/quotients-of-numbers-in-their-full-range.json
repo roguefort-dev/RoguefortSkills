@@ -1,0 +1,12 @@
+{"versions":["divide","mimalloc-028 high half, addition, two shifts","mimalloc-028 64-bit factor","liquiddsp-036 reciprocal in 64-bit floats","highway-048 division of 64-bit floats","32-bit division if both numbers fit"],"cases":{
+"32-bit numbers by 1000, side by side":{"unit":"ns","base":{"0":1.074,"1":0.1343,"2":0.323,"3":0.3487,"4":0.5012},"native":{"0":1.07,"1":0.0534,"2":0.2829,"3":0.0731,"4":0.2012}},
+"32-bit numbers by 1000, each waits for the last":{"unit":"ns","base":{"0":2.163,"1":1.774,"2":1.064,"3":3.006,"4":4.777},"native":{"0":2.162,"1":1.773,"2":1.063,"3":3.007,"4":4.9}},
+"32-bit numbers by 1000003, side by side":{"unit":"ns","base":{"0":1.065,"1":0.1346,"2":0.3221,"3":0.3535,"4":0.4997},"native":{"0":1.069,"1":0.0537,"2":0.2812,"3":0.0729,"4":0.2012}},
+"32-bit numbers by 1000003, each waits for the last":{"unit":"ns","base":{"0":1.98,"1":1.774,"2":1.064,"3":3.007,"4":4.778},"native":{"0":1.98,"1":1.773,"2":1.063,"3":3.007,"4":4.895}},
+"64-bit numbers up to 2^32, by 1000, side by side":{"unit":"ns","base":{"0":1.065,"1":0.5411,"5":1.065},"native":{"0":1.07,"1":0.3597,"5":1.106}},
+"64-bit numbers up to 2^32, by 1000, each waits for the last":{"unit":"ns","base":{"0":2.162,"1":1.773,"5":2.332},"native":{"0":2.162,"1":1.773,"5":2.252}},
+"64-bit numbers up to 2^64, by 1000, side by side":{"unit":"ns","base":{"0":1.367,"1":0.5379,"5":1.367},"native":{"0":1.367,"1":0.3906,"5":1.479}},
+"64-bit numbers up to 2^64, by 1000, each waits for the last":{"unit":"ns","base":{"0":2.771,"1":1.773,"5":2.817},"native":{"0":2.771,"1":1.773,"5":2.779}},
+"64-bit numbers up to 2^64, by 10000000019, side by side":{"unit":"ns","base":{"0":1.248,"1":0.537,"5":1.248},"native":{"0":1.242,"1":0.3573,"5":1.242}},
+"64-bit numbers up to 2^64, by 10000000019, each waits for the last":{"unit":"ns","base":{"0":2.338,"1":1.773,"5":2.334},"native":{"0":2.334,"1":1.773,"5":2.333}}
+}}

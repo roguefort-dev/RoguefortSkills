@@ -14,6 +14,7 @@ N The whole block reads and writes 16 or 64 bytes for every length. Behind the t
 N Load everything before the first store: a load after a store would read bytes that were already moved.
 N Pieces of more than 64 bytes need another way.
 N The byte loop is timed as a loop of single bytes. If the compiler may turn it into vector steps, it gets several times faster for pieces of a fixed length; with mixed lengths nothing changes.
+X copies-of-1-to-1500-bytes | if source and target never overlap
 
 == move-ids-to-buckets-by-a-far-key
 P One pass of a distribution sort over ids: count the buckets, then move the ids; the bucket comes from data that lies elsewhere.

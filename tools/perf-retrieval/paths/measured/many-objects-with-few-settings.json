@@ -1,0 +1,8 @@
+{"versions":["start: settings in each object, 56 bytes","envoy-042 settings from the caller, 24 bytes","envoy-042 pointer in the object, 32 bytes","number of the settings in the object, 24 bytes"],"cases":{
+"1,000 meters, 8 different settings":{"unit":"ns","base":{"0":2.265,"1":2.019,"2":2.01,"3":2.159},"native":{"0":2.257,"1":2.092,"2":2.047,"3":2.185}},
+"1,000 meters, each with settings of its own":{"unit":"ns","base":{"0":2.234,"1":2.217,"2":2.448,"3":2.525},"native":{"0":2.221,"1":2.277,"2":2.457,"3":2.564}},
+"30,000 meters, 8 different settings":{"unit":"ns","base":{"0":3.681,"1":2.464,"2":2.698,"3":2.696},"native":{"0":3.807,"1":2.515,"2":2.7,"3":2.764}},
+"30,000 meters, each with settings of its own":{"unit":"ns","base":{"0":3.711,"1":4.027,"2":4.895,"3":5.099},"native":{"0":3.719,"1":4.004,"2":4.831,"3":5.103}},
+"a million meters, 8 different settings":{"unit":"ns","base":{"0":19.95,"1":15.61,"2":16.95,"3":17.87},"native":{"0":18.52,"1":15.35,"2":17.59,"3":19.84}},
+"a million meters, each with settings of its own":{"unit":"ns","base":{"0":19.98,"1":18.93,"2":30.52,"3":32.37},"native":{"0":18.02,"1":18.19,"2":31.16,"3":33.47}}
+}}

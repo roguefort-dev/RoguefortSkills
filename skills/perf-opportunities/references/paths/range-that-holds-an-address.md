@@ -30,5 +30,6 @@ Search words: memory map, interval, page table
 
 - See the path `last-entry-not-behind-an-address` if the entries have only a start and are searched in rising order.
 - See the path `ranges-added-first-then-asked` if the ranges are collected anew for a few questions.
+- See the path `region-of-each-buffer-in-a-batch` if there are at most some dozens of ranges with gaps between them.
 - Test before that the address does not lie behind the last range. The tables must be made anew when ranges change.
 - One byte in the second step is enough for at most 255 ranges in 4 KB. The ranges here have 16 bytes or more: with smaller ones the walk behind the table gets long, so take the binary search between two entries. The small caches belong to one thread and must be emptied when ranges change.

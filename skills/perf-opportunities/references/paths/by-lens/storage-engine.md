@@ -13,4 +13,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - sorted-files-under-many-writes | Keep sorted files of keys and values on disk while values are written again and again. | lsm, compaction, leveled, tiered, write amplification
 - tiny-new-parts-in-a-view | Every second all threads hand over the rows they have collected, and a new view must show them to the queries. | lsm, memtable, materialized view, compaction
 
-Pages in other lists that use a technique of this lens: 20. The lines of ../../index/storage-engine.md name them.
+Pages in other lists that use a technique of this lens: 21. The lines of ../../index/storage-engine.md name them.

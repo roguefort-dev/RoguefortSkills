@@ -26,6 +26,7 @@ Search words: like, prefilter, regex, literal, substring search
 
 - See the path `rules-that-need-one-name` if each rule asks for one exact name.
 - See the path `repeated-letters-in-a-pattern` if one long text is searched, and the pattern starts with a run of letters.
+- See the path `rare-patterns-in-short-texts` if a text is tested against many fixed patterns at once, and nearly none occurs.
 - The time to build the table is not measured; a pattern can also need far more states in the table than it has parts, so set a limit.
 - The map must be emptied or limited, or it grows with every new text.
 - A dot stands for any byte here. If the dot of your engine does not match a line end, the plain comparisons of C must look for one, or the results differ.

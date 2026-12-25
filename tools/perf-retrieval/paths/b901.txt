@@ -29,6 +29,8 @@ N Without a spare block (G) a length that moves over the border of a block alloc
 N Blocks of 64 (G, H, J) take far more memory than the others only if the queues are short; so does a fixed ring (L) that is much larger than its usual content.
 X take-from-front-of-buffer | if bytes wait and each write takes some of them
 X queue-with-holes-at-its-end | if items also leave from the middle
+X many-queues-that-are-mostly-empty | if there are many queues that share one stock of blocks
+
 == constant-operand-in-a-batch
 P Add or multiply two columns of a batch, either of which may be a constant (one value for all rows).
 K broadcast, scalar, constant vector, vectorized execution

@@ -1,4 +1,4 @@
-# Problems: observability (20)
+# Problems: observability (21)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -10,6 +10,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - export-of-metrics | Write all metrics of a store as lines of text, again and again. | prometheus, exposition
 - four-small-numbers-through-the-same-steps | Carry the four small entries of a matrix through 30 steps of a common divisor, each of which may exchange, add and double them. | gcd, modular inverse
 - hooks-in-an-interpreter | Tell a watcher about chosen operations of an interpreter, and cost little as long as nobody watches. | instrumentation, tracing, breakpoint, debugger
+- load-of-a-polling-loop | A thread calls its services again and again; show which share of its time was useful work. | busy poll, utilization, tsc, pmd, cpu usage
 - log-lines-from-hot-path | Write a line to the access log for each request. | buffered write, group commit
 - logger-or-counter-looked-up-by-name | Use a logger or a counter again and again that a registry knows by its name. | handle, metrics
 - memory-of-shared-buffers | Add up the memory of many slices, where several slices share a buffer that counts once. | memory accounting, last seen

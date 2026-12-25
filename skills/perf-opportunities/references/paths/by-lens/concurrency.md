@@ -1,10 +1,11 @@
-# Problems: concurrency (148)
+# Problems: concurrency (156)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
 - a-set-that-grows-while-threads-look | Threads test ids against one shared set and add those that it lacks. | concurrent set, read-write lock, snapshot, visited set
 - add-to-several-locked-targets | Several threads each hold work for several targets, and each target has its own lock; every piece of work goes into its target once. | mutex, try lock, deadlock, contention
 - answers-in-a-small-shared-cache | Several threads ask a small cache for answers that can always be worked out again. | lock-free, seqlock, read-write lock, direct-mapped
+- attempts-that-abort-each-other | Several threads change shared data without a lock; when two attempts overlap one of them is thrown away and must be done again; when does it try again? | transactional memory, htm, backoff, optimistic, retry
 - bag-of-items-for-several-threads | Several threads put items into a common store and take any item out of it. | deque, concurrent bag, thread-local, work stealing
 - big-clear-beside-other-threads | Remove many entries that stand behind one lock while other threads need that lock for short requests. | eviction, purge, lock hold, mutex
 - bits-changed-in-a-shared-word | Several threads count in a shared word or change bits in it. | fetch-add, compare-and-swap, contention
@@ -40,9 +41,12 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - files-below-a-remote-folder | List the files below a folder of a remote store that answers in pages. | object store, s3, pagination, concurrency
 - files-of-uneven-cost-in-batches | Work on many files with eight workers, but keep the number of files that are in memory at one time limited. | semaphore, backpressure, memory limit
 - files-shared-out-among-workers | Divide a list of files among eight workers; some files turn out not to be needed. | work stealing, load balance, shared counter
+- filled-entries-at-the-front-of-a-ring | Take up to 32 filled entries from the front of a ring; a mark in each entry says whether it is filled, and the first unfilled one ends the group. | descriptor ring, rx burst, ctz, polling
+- flag-stored-before-another-is-read | A thread stores its own flag and must then see the flag of another thread; what stands between the two? | store-load, mfence, dekker, seq_cst, memory barrier
 - frames-prepared-and-then-drawn | The processor prepares frames and a device draws them in order. | frame pacing, limiter, queue depth, vsync
 - free-entry-claimed-by-several-workers | Several workers take tasks from a shared table; each task must be done exactly once. | fetch-add, cursor, compare-and-swap
 - group-of-threads-told-to-stop | Give an order such as "stop" to a group of waiting threads and go on when all of them have carried it out. | fork-join, barrier, safepoint
+- groups-of-slots-with-a-flag-each | A writer fills slots of a ring in groups, and one reader takes them in order; how does it learn that a slot is ready? | spsc, release store, sequence number
 - helpers-that-lock-what-the-caller-holds | Run an operation that locks a list and calls helpers which lock the same list again. | recursive mutex, reentrant, uncontended
 - idle-connection-to-take | Choose an idle connection for the next request from a pool that closes connections which were idle for some time. | lifo, keep-alive, connection pool
 - item-with-use-count-in-a-locked-table | Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done. | reference count, intern, compare-and-swap
@@ -64,6 +68,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - lock-asks-who-holds-it | Take a lock that its owner may take again: compare the owner with the running thread. | recursive mutex, reentrant, thread id, thread-local
 - lock-of-an-object-with-one-owner | Change an object under a lock, although most of the time nobody else holds the object. | biased locking, mutex, uncontended, compare-and-swap
 - locks-side-by-side | Threads use small locks or counters that stand in one array. | false sharing, cache line, striped, alignment
+- look-ups-while-entries-change-their-bucket | Threads look up keys in a hash table that gives each key two possible buckets, while one writer moves entries from one bucket to the other; no present key may be missed. | cuckoo, lock-free, seqlock, read-write lock, acquire
 - many-files-checked-for-changes | Find out which files of a tree have changed, when size and time of each file are known from before. | stat, readdir, mtime, git status, fsmonitor
 - mark-set-by-many-threads | Several threads write the number of the present round into an entry at each hit, and mostly it stands there already. | false sharing, test before set, epoch, contention
 - marks-of-a-group-made-visible | Make several marks visible to other threads, then look at something that another thread may have set. | memory barrier, fence, dekker, store-load
@@ -85,6 +90,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - packages-fetched-and-unpacked | Fetch many packages over a few connections, unpack them and install them; all must be there as early as possible. | download, concurrency, http/2, decompress
 - parallel-loop-hand-out | Cut a loop over an array into pieces and hand them to threads that run already. | fork-join, work sharing, dynamic scheduling
 - parts-and-slots-from-one-hash | Split keys into parts by a hash and build a hash table for each part. | radix partition, hash join, scatter
+- parts-of-a-ring-that-end-out-of-order | Several threads claim one or several places in a ring, fill them and announce them to a reader; some need longer than others. | mpsc, commit, reserve, tail, compare-and-swap
 - pieces-of-work-on-several-threads | Share out pieces of work among several threads, so that all of them are done as early as possible. | atomic counter, dynamic scheduling, mutex, work stealing
 - pool-for-a-short-command | A command hands its jobs to a pool of threads, but often has no job or only a few short ones. | thread pool, startup, spawn
 - present-time-for-many-threads | Many threads need the present time at every step and read a clock now and then. | clock_gettime, coarse clock, timestamp, cached time
@@ -93,6 +99,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - queue-place-of-a-running-task | One thread puts tasks into a ring of limited size, eight workers take them; all tasks should be done soon. | mpmc, wakeup, thread pool, condition variable, bounded
 - queue-with-threads-on-both-sides | Several threads put items into one ring, and several take them out. | mpmc, ring buffer, sequence, compare-and-swap, bounded queue
 - random-numbers-for-several-threads | Several threads take random numbers that need not be secret. | rng, thread-local, xorshift, seed, contention
+- rare-marks-in-a-batch | Some items of a batch of 32 carry a mark; for a marked one a lock must be held and the time be known. | lock avoidance, timestamp, latency sampling, or-reduce
 - read-fields-beside-a-written-one | Many threads read a few fields of a structure while one thread writes another field of it all the time. | false sharing, cache line, alignment, hot field
 - readers-of-rarely-replaced-data | Many threads read data that is replaced seldom. | rcu, snapshot, read-write lock, epoch, copy-on-write
 - readers-while-an-entry-is-rewritten | One thread builds a new value from the old one and stores it, while several threads read that value. | rcu, copy-on-write, snapshot, publish, single writer
@@ -111,7 +118,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - settings-read-by-all-threads | Let 8 threads look up settings that do not change any more after the start of the program. | read-only, frozen, lock-free, configuration
 - shared-map-read-write-mix | Several threads look up and change entries of one table. | concurrent map, sharding, read-write lock, striped
 - shared-set-up-of-late-workers | Several workers do a piece of work together that needs one set-up first, and they arrive at different times. | latch, arena
-- short-critical-section-lock | Several threads change a small record, one thread at a time, for a few nanoseconds each. | spin lock, mutex, backoff, critical section
+- short-critical-section-lock | Several threads change a small record, one thread at a time, for a few nanoseconds each. | spin lock, mutex, backoff, ticket lock, mcs lock
 - short-job-for-a-waiting-team | A program cuts a job of some microseconds into one share for each thread of a team, starts them and waits until all are done. | fork-join, spin, barrier, thread pool, wakeup
 - short-jobs-behind-long-ones | A few workers serve jobs of very different length, and short jobs should not wait behind long ones. | shortest job first, size-aware, scheduling, tail latency
 - signal-for-a-waiting-reader | One thread puts messages into a ring and another reads them; the reader sleeps when nothing is there. | spsc, wakeup, futex, store-load
@@ -138,6 +145,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - threads-for-a-small-job | Jobs of any size, from 64 to 8 million items, come to a pool of 8 waiting threads; decide how many of them share a job. | thread pool, granularity, wakeup, parallel for, grain size
 - threads-for-short-runs | Run a few blocking tasks at once on threads, again and again, with pauses in which the threads have nothing to do. | idle, keep-alive, timeout, spawn, thread creation
 - threads-on-a-wide-or-square-product | Share out a matrix product among 8 waiting threads. | gemm, matrix multiply, blas, load balance
+- timers-handed-to-one-thread | Several threads set timers, and a service thread reports those that are due. | timer heap, sharding, spsc ring, mpsc queue, per-thread
 - timers-set-by-every-thread | Let 8 threads set and cancel timers all the time. | timer wheel, sharded, per-cpu, mutex
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done. | dynamic scheduling, guided, atomic counter, chunk size
 - unrelated-data-under-one-lock | Guard a queue, a table of statistics and a list of free buffers that have nothing to do with each other. | lock splitting, fine-grained, mutex, false sharing
@@ -151,4 +159,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - work-after-overlapping-requests | Fetch 32 blocks from a slow source and decode each of them. | thread pool, async, concurrency
 - workers-for-a-changing-load | Choose how many of 32 cores work on a job whose load changes. | autoscaling, hill climbing, concurrency, utilization
 
-Pages in other lists that use a technique of this lens: 74. The lines of ../../index/concurrency.md name them.
+Pages in other lists that use a technique of this lens: 77. The lines of ../../index/concurrency.md name them.

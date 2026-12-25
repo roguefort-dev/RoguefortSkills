@@ -1,0 +1,17 @@
+{"versions":["start: widest, 512 bits","highway-114, AVX-512 on 256 bits","AVX2, 256 bits","no vectors by hand"],"cases":{
+"4 KB hashed, no other work":{"unit":"ns","base":{"0":51.78,"1":49.14,"2":57.05,"3":519.4},"native":{"0":52.55,"1":49.38,"2":49.38,"3":542.4}},
+"4 KB hashed, 400 other steps after it":{"unit":"ns","base":{"0":470.6,"1":472.8,"2":481.6,"3":939.7},"native":{"0":472.8,"1":472.7,"2":472.8,"3":962.2}},
+"4 KB hashed, 4,000 other steps after it":{"unit":"ns","base":{"0":4304,"1":4304,"2":4311,"3":4777},"native":{"0":4305,"1":4303,"2":4301,"3":4788}},
+"model, 85% clock, every 50 us, kernel 1% of the work":{"unit":"us of processor time for a request","base":{"0":23.32,"1":19.84,"2":19.85,"3":20},"native":{"0":23.32,"1":19.84,"2":19.85,"3":20}},
+"model, 85% clock, every 50 us, kernel 10% of the work":{"unit":"us of processor time for a request","base":{"0":21.47,"1":18.4,"2":18.5,"3":20},"native":{"0":21.47,"1":18.4,"2":18.5,"3":20}},
+"model, 85% clock, every 50 us, kernel 50% of the work":{"unit":"us of processor time for a request","base":{"0":13.24,"1":12,"2":12.5,"3":20},"native":{"0":13.24,"1":12,"2":12.5,"3":20}},
+"model, 85% clock, every 5 ms, kernel 1% of the work":{"unit":"us of processor time for a request","base":{"0":33.32,"1":19.84,"2":19.85,"3":20},"native":{"0":33.32,"1":19.84,"2":19.85,"3":20}},
+"model, 85% clock, every 5 ms, kernel 10% of the work":{"unit":"us of processor time for a request","base":{"0":31.47,"1":18.4,"2":18.5,"3":20},"native":{"0":31.47,"1":18.4,"2":18.5,"3":20}},
+"model, 85% clock, every 5 ms, kernel 50% of the work":{"unit":"us of processor time for a request","base":{"0":23.24,"1":12,"2":12.5,"3":20},"native":{"0":23.24,"1":12,"2":12.5,"3":20}},
+"model, 97% clock, every 50 us, kernel 1% of the work":{"unit":"us of processor time for a request","base":{"0":20.44,"1":19.84,"2":19.85,"3":20},"native":{"0":20.44,"1":19.84,"2":19.85,"3":20}},
+"model, 97% clock, every 50 us, kernel 10% of the work":{"unit":"us of processor time for a request","base":{"0":18.81,"1":18.4,"2":18.5,"3":20},"native":{"0":18.81,"1":18.4,"2":18.5,"3":20}},
+"model, 97% clock, every 50 us, kernel 50% of the work":{"unit":"us of processor time for a request","base":{"0":11.6,"1":12,"2":12.5,"3":20},"native":{"0":11.6,"1":12,"2":12.5,"3":20}},
+"model, 97% clock, every 5 ms, kernel 1% of the work":{"unit":"us of processor time for a request","base":{"0":30.44,"1":19.84,"2":19.85,"3":20},"native":{"0":30.44,"1":19.84,"2":19.85,"3":20}},
+"model, 97% clock, every 5 ms, kernel 10% of the work":{"unit":"us of processor time for a request","base":{"0":28.81,"1":18.4,"2":18.5,"3":20},"native":{"0":28.81,"1":18.4,"2":18.5,"3":20}},
+"model, 97% clock, every 5 ms, kernel 50% of the work":{"unit":"us of processor time for a request","base":{"0":21.6,"1":12,"2":12.5,"3":20},"native":{"0":21.6,"1":12,"2":12.5,"3":20}}
+}}

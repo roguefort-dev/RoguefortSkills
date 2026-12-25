@@ -1,0 +1,9 @@
+{"versions":["start: fence instruction (mfence)","aeron-089 locked add, 128 bytes below the top of the stack","aeron-089 locked add at the top of the stack","aeron-089 flag stored by an exchange","no fence (wrong here, lower bound)"],"cases":{
+"one thread, nothing before, 0 steps of work":{"unit":"ns","base":{"0":10.91,"1":1.102,"2":1.1,"3":1.433,"4":0.358},"native":{"0":10.89,"1":1.1,"2":1.102,"3":1.436,"4":0.358}},
+"one thread, nothing before, 50 steps of work":{"unit":"ns","base":{"0":20.38,"1":9.649,"2":9.656,"3":9.66,"4":9.664},"native":{"0":20.36,"1":9.646,"2":9.649,"3":9.659,"4":9.655}},
+"one thread, 8 stores to near lines before, 0 steps of work":{"unit":"ns","base":{"0":11.43,"1":1.961,"2":1.963,"3":1.79,"4":1.784},"native":{"0":11.43,"1":1.961,"2":1.961,"3":1.783,"4":1.785}},
+"one thread, 8 stores to near lines before, 50 steps of work":{"unit":"ns","base":{"0":20.75,"1":9.839,"2":9.846,"3":10.43,"4":10.59},"native":{"0":20.75,"1":9.836,"2":10.71,"3":10.14,"4":10.35}},
+"one thread, 4 stores to far lines before, 0 steps of work":{"unit":"ns","base":{"0":84.32,"1":11.36,"2":11.26,"3":11.77,"4":7.132},"native":{"0":88.81,"1":11.56,"2":11.45,"3":11.99,"4":7.12}},
+"one thread, 4 stores to far lines before, 50 steps of work":{"unit":"ns","base":{"0":98.65,"1":38.88,"2":38.98,"3":38.64,"4":27.73},"native":{"0":98.44,"1":38.02,"2":38.32,"3":38.46,"4":27.26}},
+"two threads that keep each other out":{"unit":"ns","base":{"0":46,"1":16.05,"2":15.07,"3":18.92},"native":{"0":45.89,"1":20.51,"2":15.63,"3":20.69}}
+}}

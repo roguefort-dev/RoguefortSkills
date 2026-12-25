@@ -274,6 +274,8 @@ X one-queue-for-all-workers | if one thread sends and several take the messages
 X queue-between-two-threads | if there is only one sender
 N Look whether the ring is full before you claim a place with an atomic step (`libuv-044`): threads that are refused again and again otherwise slow each other down, and an addition that is taken back can hand out a place twice.
 X small-messages-through-a-ring | if there is one sender and the question is where the messages lie
+X parts-of-a-ring-that-end-out-of-order | if a sender claims several places at once, or some need much longer than others
+
 == order-of-short-texts
 P Order texts that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 K string view, byte swap, german string
@@ -386,7 +388,7 @@ X pairs-held-by-several-rows | if the numbers have no signs and only the pairs i
 == owners-counted-by-their-own-thread
 P Take and drop references to objects that several threads may use.
 K biased reference counting, refcount, shared_ptr
-S within the moment an object is freed: with D it is known only at the end
+S within the moment an object is freed: with D it is known only at the end, with B perhaps only when the owner looks again
 A end | if an object must be freed as soon as its last reference is dropped
 A forever | if the shared objects do not live until the program ends
 A alone | if other threads take references as well
@@ -397,12 +399,17 @@ A alone | if other threads take references as well
 4 `abseil-112` the count is read before a drop; if it is one, the atomic subtraction is left out
 5 `netty-122` two counters: the owner takes with a plain store, every drop is atomic
 6 {alone} a plain number
-> threads: 1 | ^1 threads
-> threads: 4; use: each thread mostly uses objects of its own | ^4 threads, (own|1 in 10|made)
-> threads: 4; use: all threads use the same few objects | ^4 threads, 8 objects
+7 {alone} a plain number that is read before a drop; if it is one, nothing is written back
+> use: objects are made and dropped, and no second reference is taken | made and dropped, never lent$
+> threads: 1; use: further references are taken and dropped | ^1 threads, (own|8 objects|made, lent)[^:]*$
+> threads: 4; use: each thread mostly takes references to objects of its own | ^4 threads, (own|1 in 10|made, lent)[^:]*$
+> threads: 4; use: all threads use the same few objects | ^4 threads, 8 objects[^:]*$
 X counters-of-many-objects | if the counters are statistics and no object is freed by them
 X object-shared-by-all-calls | the object surely outlives all calls
 N The counter of the owner (`cpython-138`) needs a rule for the end: if another thread drops the last reference, nothing is freed until the owner has joined its part with the shared part.
+N E is wrong if a weak reference can bring the object back while its count is one. Its read needs acquire order, so that the writes of former owners are seen.
+N In E and H a dead object keeps the count one, since nothing is written back. For objects that are never lent this store is a good part of the work, so E can run faster than the plain number of G.
+
 == packed-parts-one-after-another
 P Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part.
 K gzip, concatenated, multi-member, streaming
@@ -448,12 +455,16 @@ K replay protection, sliding window, sequence number, ipsec
 S same
 0 a hash set of all numbers
 1 `boringssl-128` the highest number and one bit for each of the last ones; all bits are shifted when it rises
-2 `boringssl-090` a ring of bits indexed by the number; its words are cleared when the window moves on
+2 `dpdk-147` a ring of bits indexed by the number; its words are cleared when the window moves on
 3 {memory} `boringssl-090` a ring that holds the number itself in each place, so nothing is cleared
-> size: a window of up to 256 numbers; use: speed counts | ^window (64|256),
+> size: a window of about 64 numbers; use: speed counts | ^window 64,
+> size: a window of about 256 numbers; use: speed counts | ^window 256,
 > size: a window of thousands of numbers; use: speed counts | ^window 4096,
 > use: the memory for each session counts | ^state for | @bytes
 N Mark a number only after the packet has passed its check, or a forged packet can block a real one.
+N The ring of C needs at least one word more than the window, since it moves on in whole words. In C and D the length of the ring is a power of two, so that the place is found with a mask. An empty place in D holds a number that never comes, here the largest one.
+N The numbers must not wrap: make a short counter longer first. A keeps every number of the session, so its memory grows.
+
 == page-with-levels-and-codes
 P Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups.
 K parquet, rle, dictionary encoding, definition level
@@ -486,6 +497,9 @@ A writer | if the code that writes cannot be changed
 > order: copied at once or after up to about 8 other stores | , [08] stores between
 > order: copied after about 32 other stores or more | , (32|128) stores between
 > order: written long ago | written long ago
+X start-values-of-small-fields | if the fields get the same start values in every record
+N The same happens when four short stores lie under one load, or when a short store changes a part of a word that was just stored whole. For four stores of 4 bytes one joined store was clearly faster than loading the parts. Loading the whole only after some dozens of other stores also avoided the wait.
+
 == partly-filled-blocks
 P Add up what the ids of a block of 8 name, when a block often holds fewer than 8.
 K sentinel, embedding
@@ -862,6 +876,9 @@ X queue-with-threads-on-both-sides | if several threads send or receive
 X one-ring-for-several-senders | if several threads send and one receives
 N If items are published in groups (`seastar-106`), publish the rest when the sender has nothing more to send, or the last items stay unseen.
 X small-messages-through-a-ring | if the items are larger than a word and the question is where they lie
+X groups-of-slots-with-a-flag-each | if the sender writes groups and the question is how the reader learns of them
+X buffers-released-after-work-in-order | if finished buffers are reported back
+
 == queue-with-threads-on-both-sides
 M queue-between-two-threads
 P Several threads put items into one ring, and several take them out.
@@ -873,6 +890,8 @@ S within the order in which the threads get their turn
 X queue-between-two-threads | if one thread sends and one receives
 X one-queue-for-all-workers | if a single thread hands out the items
 X thread-that-fills-a-full-ring | a single thread puts tasks in and has to wait because the ring is full
+X gap-between-the-two-ends-of-a-ring | if the question is where the positions lie in memory
+
 == quotient-compared-with-listed-values
 P Test whether x / z modulo a large prime is one of a few listed values.
 K projective, modular inverse, ecdsa, cross-multiply, verify

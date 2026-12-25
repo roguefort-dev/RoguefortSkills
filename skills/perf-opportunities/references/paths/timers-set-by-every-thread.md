@@ -19,4 +19,6 @@ Search words: timer wheel, sharded, per-cpu, mutex
 
 ## Notes
 
+- See the path `timers-handed-to-one-thread` if one service thread reports the timers of all.
+- See the path `due-timer-behind-a-lock` if one thread owns the list and others rarely enter a timer.
 - A timer of another thread is cancelled by a message to its owner, who has to read such messages soon. That was not timed here.

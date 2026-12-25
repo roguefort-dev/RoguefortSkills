@@ -379,6 +379,8 @@ A own | if a timer is often cancelled by another thread than the one that set it
 > rate: the threads do nothing else between two timers | ^8 threads set and cancel timers, nothing
 > rate: about a microsecond of other work between two timers | ^8 threads set and cancel timers, about 1 us
 N A timer of another thread is cancelled by a message to its owner, who has to read such messages soon. That was not timed here.
+X timers-handed-to-one-thread | if one service thread reports the timers of all
+X due-timer-behind-a-lock | if one thread owns the list and others rarely enter a timer
 
 == one-log-written-by-many-sources
 M work-given-to-several-threads

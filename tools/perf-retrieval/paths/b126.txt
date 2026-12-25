@@ -521,6 +521,7 @@ X locks-side-by-side | the entries of one array disturb each other
 X read-fields-beside-a-written-one | a few single fields of a structure are read, not the slots of a ring
 N The ring had 16 slots of 8 bytes. In a long ring only the few slots at its ends share a line with the other words, so the gain is smaller.
 N Both threads ran on cores that share their last cache.
+X gap-between-the-two-ends-of-a-ring | if the positions of the ring disturb each other, not its slots
 
 == slot-of-a-size-known-late
 P The remainder of a signed whole number and a positive size that is known only at run time; the result has the sign of the number.

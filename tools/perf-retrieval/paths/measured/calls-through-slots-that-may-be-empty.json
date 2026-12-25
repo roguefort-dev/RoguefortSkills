@@ -1,0 +1,7 @@
+{"versions":["start: number and pointer tested","table for all numbers, pointer tested (curl-117)","table for all numbers, empty places hold a dummy (dolphin-304)","simple case inline by a flag (mesen2-123), number and pointer tested","simple case inline by a flag (mesen2-123), with the dummy (dolphin-304)"],"cases":{
+"one port, driver only adds":{"unit":"ns","base":{"0":1.106,"1":0.9205,"2":1.676,"3":0.4765,"4":0.5239},"native":{"0":1.116,"1":0.9257,"2":1.109,"3":0.4596,"4":0.4762}},
+"one port, driver with four steps":{"unit":"ns","base":{"0":1.815,"1":1.635,"2":1.981,"3":1.273,"4":1.975},"native":{"0":2.012,"1":1.65,"2":2.013,"3":1.466,"4":1.282}},
+"12 ports at random":{"unit":"ns","base":{"0":4.798,"1":6.819,"2":4.646,"3":4.466,"4":4.446},"native":{"0":5.089,"1":6.694,"2":4.728,"3":4.479,"4":4.472}},
+"12 ports at random, one in four without a driver":{"unit":"ns","base":{"0":4.842,"1":5.015,"2":4.729,"3":4.756,"4":4.678},"native":{"0":4.841,"1":5.028,"2":4.73,"3":4.766,"4":4.767}},
+"one port without a driver":{"unit":"ns","base":{"0":0.3745,"1":0.3758,"2":1.84,"3":0.5595,"4":1.107},"native":{"0":0.3737,"1":0.373,"2":1.828,"3":0.5558,"4":1.651}}
+}}

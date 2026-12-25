@@ -1,4 +1,4 @@
-# Problems: io (60)
+# Problems: io (63)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -12,6 +12,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - file-names-looked-up-beside-a-listing | A program lists a folder for its own use and also needs to know which of a few file names exists there. | directory, readdir, stat, probing, system call
 - files-merged-in-several-rounds | There are more sorted files than one merge can take; merge some of them first, so that a last merge can take the rest. | merge sort, fan-in, external sort, spill
 - files-of-a-package-and-their-marker | Write the files of a package; a marker file, which says that the package is complete, must not exist before the others. | fsync, rename, durability
+- finished-entries-of-a-full-queue | A sender puts groups of entries into the queue of a device, takes finished ones back, and drops what finds no place. | tx ring, completion, reclaim, packet loss
 - flags-set-back-in-each-round | Set a flag of every element back to its default before the real values are computed. | memset, epoch
 - folder-trees-put-into-a-target | Put many folder trees into one target folder. | reflink, copy-on-write, sendfile, hard link, copy file
 - instances-that-start-from-an-image | Give each new instance a memory that begins with the same start data, run it, and throw its changes away. | copy-on-write, snapshot, mmap, fork, wasm
@@ -59,8 +60,10 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - steps-of-a-transaction-that-may-fail | Store many items in a database when a step can fail for a reason that passes, such as a lock that is held by somebody else. | retry, savepoint, deadlock
 - surplus-blocks-after-a-phase | A program works in phases, each with its own need of memory in blocks of 1 MB; decide after each phase which free blocks go back to the system. | madvise, purge, hysteresis, high water, page fault
 - transfer-to-memory-or-a-register | Copy a block of 64 to 2,000 bytes to an address that is either plain memory or a register of a device. | mmio, memcpy, emulation
+- translated-address-of-each-object | A device needs the physical address of each of many objects, which only the system knows; calls to the system are counted in a model. | dma, page table, pagemap, iova, system call
 - uncached-read-pattern | Read 2,048 pages of 16 KB from a solid-state disk in the order of their keys, past the cache of the system. | io_uring, direct io, queue depth, nvme, async io
+- wait-of-a-known-length | Let a known time pass before the program goes on, for instance after the reset of a device; processor time and delay are counted in a model. | sleep, busy wait, spin, usleep
 - writers-and-a-flush-of-memory | Writers fill a limited memory whose contents are written to a slower disk in the background; decide when to write out and when to hold the writers back. | dirty page, throttle, checkpoint, backpressure, buffer pool
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already. | dirty flag, change detection, redundant, emulation
 
-Pages in other lists that use a technique of this lens: 61. The lines of ../../index/io.md name them.
+Pages in other lists that use a technique of this lens: 63. The lines of ../../index/io.md name them.

@@ -240,10 +240,11 @@ X table-of-a-prefix-code-made-for-each-block | if the look-up table is filled wi
 X codes-for-symbols-by-their-lengths | if the codes are wanted as they are, not turned around
 == short-critical-section-lock
 P Several threads change a small record, one thread at a time, for a few nanoseconds each.
-K spin lock, mutex, backoff, critical section
+K spin lock, mutex, backoff, ticket lock, mcs lock
 S same
 A turns | if every thread must get its turn, also when more threads want the lock than the machine has processors
 A spin | if waiting threads must leave the processor to others, or have different priorities
+A crowd | if more threads may want the lock than the machine has processors
 0 `memcached-093` the mutex of the standard library, which looks for a moment and then sleeps
 2 the critical section of Windows
 3 a mutex object of the kernel
@@ -251,12 +252,15 @@ A spin | if waiting threads must leave the processor to others, or have differen
 4 {spin turns} a flag that is swapped again and again until it was free
 5 {spin turns} `haproxy-130` a flag that is only read while it is taken, and swapped when it looks free
 6 {spin} `haproxy-130` the same with pauses that grow, and then the rest of the time slice given away
+7 {spin crowd} a ticket lock: each thread draws a number and waits until one common word shows it
+8 {spin crowd} `folly-123` a queue of waiting threads: each looks at a flag in a node of its own, and the one that leaves clears the flag of the next
 > threads: 1 | ^1 threads
 > threads: 4 to 24, not more than the machine runs at once | ^(4|24) threads
 > threads: 96 on 24 logical processors | ^96 threads
-U ^size of one lock$ | A is the smallest, C by far the largest; it matters with many locks
-N With 96 threads some threads of E and F got next to no turns in a whole second. The slowest thread of D had about half of the mean, those of A, B, C and G at least two thirds.
-N With 24 threads the slowest thread of F did a quarter to a third of the mean, that of G often less than half.
+U ^size of one lock$ | A is the smallest, B by far the largest; it matters with many locks
+N H and I give the lock away in the order in which the threads came, so all make about the same number of steps. If the next thread in the line does not run, all behind it wait; therefore they were not measured with 96 threads. With 24 threads their times differed much from run to run.
+N With 96 threads some threads of E and F got next to no turns in a whole second in most runs. The slowest thread of D mostly had about half of the mean, that of G a little more than half or better, those of A, B and C at least seven tenths.
+N With 24 threads the slowest thread of F did about a third of the mean or less.
 N Measured on Windows. The library of another system has another mutex.
 X lock-of-an-object-with-one-owner | if nearly always the same thread takes the lock
 X stored-entry-decoded-under-a-lock | the lock is held while data is decoded or other work is done that needs no lock
@@ -402,6 +406,8 @@ N B holds 4,096 segments at most, and its nodes stand at multiples of 8 bytes. C
 N Nodes with references of 32 bits have 16 bytes here instead of 24. In large trees this saves more misses than the extra step costs.
 N Each lookup waited for the one before.
 X short-references-in-a-list | for a list of references that is walked or written
+X small-tree-nodes-in-a-pool | if the question is how far apart the nodes lie
+X width-of-the-items-in-a-ring | if the addresses go through a ring
 
 == short-references-in-a-list
 M short-references-to-objects

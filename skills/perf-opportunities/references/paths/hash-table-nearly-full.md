@@ -42,6 +42,7 @@ Search words: load factor, robin hood, cuckoo, swiss table, linear probing
 - See the path `keys-of-a-table-that-is-filled-once` if the table is filled once and then only read.
 - See the path `hash-table-churn-deletions` if what fills the table is the marks of deleted entries.
 - See the path `buckets-of-a-table-that-grows-in-steps` if you choose where an entry may go in a table that grows group by group.
+- See the path `inserts-into-a-table-of-two-buckets` if each key has two buckets and inserts are slow.
 - Filling F, with its splits, takes several times as long as filling the plain tables.
 - E: an insert can fail although slots are free; then the table must grow.
 - B needs at least one empty slot, or the search for an absent key never ends.

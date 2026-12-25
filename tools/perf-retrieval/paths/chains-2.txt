@@ -60,6 +60,8 @@ N Filling F, with its splits, takes several times as long as filling the plain t
 N E: an insert can fail although slots are free; then the table must grow.
 N B needs at least one empty slot, or the search for an absent key never ends.
 N One value marks a free slot: a real key with that value needs a place of its own.
+X inserts-into-a-table-of-two-buckets | if each key has two buckets and inserts are slow
+
 == buckets-of-a-table-that-grows-in-steps
 M hash-table-nearly-full
 P A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow.

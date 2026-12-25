@@ -1,0 +1,12 @@
+{"versions":["start: item by item through the buffer","full batch straight to the sender (tokio-045)","whole batch copied into the buffer","buffer filled up, whole groups around it (dolphin-315)"],"cases":{
+"batches of 8: calls of the sender":{"unit":"for 1,000 items","base":{"0":31.25,"1":31.25,"2":31.25,"3":31.25},"native":{"0":31.25,"1":31.25,"2":31.25,"3":31.25}},
+"batches of 8":{"unit":"ns","base":{"0":0.6238,"1":0.5828,"2":0.6416,"3":0.616},"native":{"0":0.5813,"1":0.5136,"2":0.5898,"3":0.5718}},
+"batches of 32: calls of the sender":{"unit":"for 1,000 items","base":{"0":31.25,"1":31.25,"2":31.25,"3":31.25},"native":{"0":31.25,"1":31.25,"2":31.25,"3":31.25}},
+"batches of 32":{"unit":"ns","base":{"0":0.5328,"1":0.1718,"2":0.2859,"3":0.1755},"native":{"0":0.471,"1":0.1967,"2":0.284,"3":0.1975}},
+"batches of 256: calls of the sender":{"unit":"for 1,000 items","base":{"0":31.25,"1":3.906,"2":31.25,"3":3.906},"native":{"0":31.25,"1":3.906,"2":31.25,"3":3.906}},
+"batches of 256":{"unit":"ns","base":{"0":0.4991,"1":0.1063,"2":0.2592,"3":0.1088},"native":{"0":0.3851,"1":0.1161,"2":0.2403,"3":0.1178}},
+"batches of 1 to 64: calls of the sender":{"unit":"for 1,000 items","base":{"0":31.25,"1":25.14,"2":31.25,"3":31.24},"native":{"0":31.25,"1":25.14,"2":31.25,"3":31.24}},
+"batches of 1 to 64":{"unit":"ns","base":{"0":0.6676,"1":0.4389,"2":0.6369,"3":0.5614},"native":{"0":0.5898,"1":0.4388,"2":0.6476,"3":0.5792}},
+"batches of 1 and 32 in turns: calls of the sender":{"unit":"for 1,000 items","base":{"0":31.25,"1":60.79,"2":31.25,"3":31.25},"native":{"0":31.25,"1":60.79,"2":31.25,"3":31.25}},
+"batches of 1 and 32 in turns":{"unit":"ns","base":{"0":0.5743,"1":0.3601,"2":0.5735,"3":0.5403},"native":{"0":0.479,"1":0.3637,"2":0.5811,"3":0.5548}}
+}}

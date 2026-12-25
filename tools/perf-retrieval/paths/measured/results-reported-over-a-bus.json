@@ -1,0 +1,20 @@
+{"versions":["start: each result at once","aeron-028 what is there when the bus is free","nginx-018 full line or 2 us","nginx-018 full line or 16 us","only full lines"],"cases":{
+"0.1 million a second: bus for a result":{"unit":"model ns","base":{"0":80,"1":80,"2":66.66,"3":28.64,"4":10},"native":{"0":80,"1":80,"2":66.66,"3":28.64,"4":10}},
+"0.1 million a second: delay on average":{"unit":"model ns","base":{"0":80.31,"1":80.31,"2":1912,"3":9691,"4":15020},"native":{"0":80.31,"1":80.31,"2":1912,"3":9691,"4":15020}},
+"0.1 million a second: delay, slowest 1%":{"unit":"model ns","base":{"0":80,"1":80,"2":2080,"3":16080,"4":69860},"native":{"0":80,"1":80,"2":2080,"3":16080,"4":69860}},
+"0.1 million a second, bursts of 6: bus for a result":{"unit":"model ns","base":{"0":80,"1":66.42,"2":19.3,"3":16.21,"4":10},"native":{"0":80,"1":66.42,"2":19.3,"3":16.21,"4":10}},
+"0.1 million a second, bursts of 6: delay on average":{"unit":"model ns","base":{"0":156.9,"1":115,"2":725.3,"3":3887,"4":10120},"native":{"0":156.9,"1":115,"2":725.3,"3":3887,"4":10120}},
+"0.1 million a second, bursts of 6: delay, slowest 1%":{"unit":"model ns","base":{"0":230,"1":150,"2":2080,"3":16080,"4":169100},"native":{"0":230,"1":150,"2":2080,"3":16080,"4":169100}},
+"1 million a second: bus for a result":{"unit":"model ns","base":{"0":80,"1":79.76,"2":24.08,"3":10,"4":10},"native":{"0":80,"1":79.76,"2":24.08,"3":10,"4":10}},
+"1 million a second: delay on average":{"unit":"model ns","base":{"0":83.47,"1":83.19,"2":1147,"3":1537,"4":1538},"native":{"0":83.47,"1":83.19,"2":1147,"3":1537,"4":1538}},
+"1 million a second: delay, slowest 1%":{"unit":"model ns","base":{"0":153.1,"1":150,"2":2080,"3":7011,"4":7022},"native":{"0":153.1,"1":150,"2":2080,"3":7011,"4":7022}},
+"1 million a second, bursts of 6: bus for a result":{"unit":"model ns","base":{"0":80,"1":64.2,"2":15.4,"3":10.34,"4":10},"native":{"0":80,"1":64.2,"2":15.4,"3":10.34,"4":10}},
+"1 million a second, bursts of 6: delay on average":{"unit":"model ns","base":{"0":175.6,"1":114.8,"2":519,"3":1026,"4":1070},"native":{"0":175.6,"1":114.8,"2":519,"3":1026,"4":1070}},
+"1 million a second, bursts of 6: delay, slowest 1%":{"unit":"model ns","base":{"0":579.7,"1":150,"2":2080,"3":16030,"4":16780},"native":{"0":579.7,"1":150,"2":2080,"3":16030,"4":16780}},
+"10 million a second: bus for a result":{"unit":"model ns","base":{"0":80,"1":63.84,"2":10,"3":10,"4":10},"native":{"0":80,"1":63.84,"2":10,"3":10,"4":10}},
+"10 million a second: delay on average":{"unit":"model ns","base":{"0":241,"1":104.4,"2":189.8,"3":189.8,"4":189.8},"native":{"0":241,"1":104.4,"2":189.8,"3":189.8,"4":189.8}},
+"10 million a second: delay, slowest 1%":{"unit":"model ns","base":{"0":934.7,"1":158.7,"2":738.2,"3":738.2,"4":738.2},"native":{"0":934.7,"1":158.7,"2":738.2,"3":738.2,"4":738.2}},
+"10 million a second, bursts of 6: bus for a result":{"unit":"model ns","base":{"0":80,"1":47.39,"2":10.14,"3":10,"4":10},"native":{"0":80,"1":47.39,"2":10.14,"3":10,"4":10}},
+"10 million a second, bursts of 6: delay on average":{"unit":"model ns","base":{"0":1112,"1":110.7,"2":159.6,"3":160.2,"4":160.2},"native":{"0":1112,"1":110.7,"2":159.6,"3":160.2,"4":160.2}},
+"10 million a second, bursts of 6: delay, slowest 1%":{"unit":"model ns","base":{"0":5208,"1":157.7,"2":1553,"3":1555,"4":1555},"native":{"0":5208,"1":157.7,"2":1553,"3":1555,"4":1555}}
+}}

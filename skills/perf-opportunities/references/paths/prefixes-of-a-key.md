@@ -23,6 +23,7 @@ Search words: trie, longest prefix, router, nested
 
 - See the path `names-that-begin-with-wanted-prefixes` if the names are sorted and the prefixes are searched in them.
 - See the path `code-under-any-of-several-prefixes` if the prefixes are bits.
+- See the path `value-of-the-longest-matching-prefix` if the prefixes are bits of an address and only the longest counts.
 - The time to build the tree is not measured. The joined chains are the hardest to change, so they suit a list that seldom changes.
 - Keys that share many letters with a prefix and then differ were not measured apart.
 - The children of a node are searched one by one. If strangers choose the prefixes, a node can have up to 256.

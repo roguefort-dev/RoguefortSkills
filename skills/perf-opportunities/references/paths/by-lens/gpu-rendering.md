@@ -1,4 +1,4 @@
-# Problems: gpu-rendering (20)
+# Problems: gpu-rendering (21)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -11,6 +11,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - draws-broken-by-a-mode | Draw rectangles in a fixed order, some with a picture and some without, in as few draw calls as possible. | texture, shader variant, quad
 - draws-that-change-a-few-settings | Send the changed ones of 32 settings to a device before each draw. | dirty bit, render state, redundant state, shadow, uniform
 - draws-with-changing-pictures | Draw a list of rectangles that use different pictures, with few calls and few bindings. | texture atlas, bindless, texture array
+- entries-announced-to-a-device | Fill entries of the queue of a device and tell the device through a register that they are there. | doorbell, descriptor ring, mmio, tail pointer, nic
 - four-sums-over-few-steps | Four sums side by side; each step adds four numbers times one factor. | accumulator, micro-kernel
 - largest-value-of-all-threads | Find the largest value of all selected items, in groups of eight, in one place that all threads share. | reduction, contention, compute shader
 - lowest-value-of-any-area | Build a pyramid with the lowest value of each area from a picture whose sizes are not powers of two. | hi-z, occlusion, mipmap, depth, downsample

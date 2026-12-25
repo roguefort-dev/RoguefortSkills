@@ -1,0 +1,10 @@
+{"versions":["start: 32 buffers taken, the rest given back","dpdk-103","a buffer taken for each item found","adapted: jemalloc-021 unused buffers kept for the next poll"],"cases":{
+"9 of 10 polls find nothing, pool of the thread, a poll":{"unit":"ns","base":{"0":10.72,"1":2.269,"2":2.545,"3":2.86},"native":{"0":9.594,"1":2.628,"2":2.556,"3":2.791}},
+"mostly 0 to 3 items, pool of the thread, a poll":{"unit":"ns","base":{"0":13.37,"1":7.252,"2":6.953,"3":7.11},"native":{"0":12.81,"1":7.765,"2":7.008,"3":7.346}},
+"0 to 32 items, pool of the thread, a poll":{"unit":"ns","base":{"0":24.25,"1":23.04,"2":29.44,"3":25.89},"native":{"0":22.75,"1":21.95,"2":28.99,"3":25.12}},
+"always 32 items, pool of the thread, a poll":{"unit":"ns","base":{"0":28.85,"1":32.17,"2":44.5,"3":34.28},"native":{"0":28.87,"1":31.77,"2":45.04,"3":34.32}},
+"9 of 10 polls find nothing, pool behind a lock, a poll":{"unit":"ns","base":{"0":11.08,"1":2.466,"2":2.898,"3":2.928},"native":{"0":10.34,"1":2.769,"2":2.866,"3":2.886}},
+"mostly 0 to 3 items, pool behind a lock, a poll":{"unit":"ns","base":{"0":13.96,"1":7.883,"2":8.421,"3":7.617},"native":{"0":13.16,"1":8.267,"2":8.188,"3":7.915}},
+"0 to 32 items, pool behind a lock, a poll":{"unit":"ns","base":{"0":26.54,"1":23.73,"2":38.89,"3":25.69},"native":{"0":24.39,"1":23.22,"2":37.98,"3":25.01}},
+"always 32 items, pool behind a lock, a poll":{"unit":"ns","base":{"0":30.31,"1":33.61,"2":67.01,"3":35.29},"native":{"0":30.42,"1":33.42,"2":65.75,"3":35.22}}
+}}

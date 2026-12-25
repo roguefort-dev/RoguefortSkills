@@ -1,0 +1,16 @@
+{"versions":["start: an entry for each item","aeron-029 an entry for each batch","aeron-032 an entry for every 32nd item","adapted: aeron-029 a counter moved for each batch","adapted: aeron-032 a counter moved for each quarter of the ring"],"cases":{
+"ring of 256, put in by 4, little work, an item":{"unit":"ns","base":{"0":9.458,"1":7.918,"2":6.671,"3":7.305,"4":5.869},"native":{"0":9.592,"1":8.001,"2":6.956,"3":7.38,"4":5.809}},
+"ring of 256, put in by 4, some work, an item":{"unit":"ns","base":{"0":11.91,"1":11.24,"2":11.26,"3":11.23,"4":11.19},"native":{"0":12.01,"1":11.13,"2":11.14,"3":11.14,"4":11.13}},
+"ring of 256, put in by 32, little work, an item":{"unit":"ns","base":{"0":4.078,"1":3.179,"2":3.45,"3":2.598,"4":2.632},"native":{"0":4.033,"1":3.024,"2":3.186,"3":2.798,"4":3.071}},
+"ring of 256, put in by 32, some work, an item":{"unit":"ns","base":{"0":11.42,"1":11.35,"2":11.36,"3":11.43,"4":11.44},"native":{"0":11.09,"1":11.14,"2":11.14,"3":11.14,"4":11.09}},
+"ring of 1024, put in by 4, little work, an item":{"unit":"ns","base":{"0":9.409,"1":8.015,"2":6.852,"3":7.354,"4":5.929},"native":{"0":9.663,"1":8.042,"2":7.052,"3":7.473,"4":5.68}},
+"ring of 1024, put in by 4, some work, an item":{"unit":"ns","base":{"0":11.14,"1":11.21,"2":11.18,"3":11.17,"4":11.12},"native":{"0":11.64,"1":11.12,"2":11.17,"3":11.13,"4":11.02}},
+"ring of 1024, put in by 32, little work, an item":{"unit":"ns","base":{"0":3.901,"1":2.833,"2":3.197,"3":2.622,"4":2.913},"native":{"0":3.938,"1":2.989,"2":3.273,"3":2.839,"4":2.803}},
+"ring of 1024, put in by 32, some work, an item":{"unit":"ns","base":{"0":11.08,"1":11.14,"2":11.18,"3":11.08,"4":11.1},"native":{"0":11.23,"1":11.24,"2":11.26,"3":11.2,"4":11.15}},
+"model, ring of 256: confirmations for 1,000 items":{"unit":"stores","base":{"0":1000,"1":60.39,"2":31.25,"3":60.39,"4":13.37},"native":{"0":1000,"1":60.39,"2":31.25,"3":60.39,"4":13.37}},
+"model, ring of 256: items finished before a buffer is released":{"unit":"items","base":{"0":0,"1":10.38,"2":15.5,"3":10.38,"4":37.32},"native":{"0":0,"1":10.38,"2":15.5,"3":10.38,"4":37.32}},
+"model, ring of 256: most buffers released at once":{"unit":"buffers","base":{"0":1,"1":32,"2":32,"3":32,"4":95},"native":{"0":1,"1":32,"2":32,"3":32,"4":95}},
+"model, ring of 1024: confirmations for 1,000 items":{"unit":"stores","base":{"0":1000,"1":60.39,"2":31.25,"3":60.39,"4":3.75},"native":{"0":1000,"1":60.39,"2":31.25,"3":60.39,"4":3.75}},
+"model, ring of 1024: items finished before a buffer is released":{"unit":"items","base":{"0":0,"1":10.38,"2":15.5,"3":10.38,"4":133},"native":{"0":0,"1":10.38,"2":15.5,"3":10.38,"4":133}},
+"model, ring of 1024: most buffers released at once":{"unit":"buffers","base":{"0":1,"1":32,"2":32,"3":32,"4":287},"native":{"0":1,"1":32,"2":32,"3":32,"4":287}}
+}}

@@ -1,4 +1,4 @@
-# Problems: platform (19)
+# Problems: platform (21)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -7,6 +7,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - four-small-colours-in-generated-code | Generated code spreads four colours of 4 bits each over the four bytes of a register. | pdep, nibble, expand, unpack
 - hash-of-bytes-on-a-64-bit-machine | Compute a fast hash of a block of bytes on a processor with 64-bit registers. | xxhash, multiply, hash function
 - larger-of-two-with-missing-values | The larger of two floats, pair by pair, where NaN stands for a missing value and the other number is wanted. | fmax
+- memory-pool-registered-with-a-device | Make a pool of buffers of 2 KB, which lies in large pages of 2 MB, known to a device that keeps a few address translations and reads the others from memory. All figures are counted, none is a time. | rdma, memory region, iommu, dma, hugepages
 - memory-shared-by-two-programs | Make a block of memory that two programs can map, use it and drop it. | shared memory, mmap, memfd, shm
 - number-of-the-parent-process | Find the number of the process that started this one, on Windows. | toolhelp, getppid, ntquery, system call
 - power-of-complex-numbers-in-decibels | Turn an array of complex numbers into their power in decibels. | log10, spectrogram, magnitude, log2
@@ -19,7 +20,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - table-read-by-generated-code | Generated code reads a table at a fixed address many times in each block. | rip-relative, constant pool, addressing mode, base register
 - utf-8-to-utf-16-on-windows | Turn valid UTF-8 text into UTF-16. | transcode, unicode, surrogate, ascii
 - variable-of-each-thread | Read and change a variable of which each thread has its own copy. | tls, base pointer, cached, local copy
+- vector-width-beside-other-work | A kernel that can use vectors of 512 bits runs between other work with single numbers; choose the width. | avx-512, frequency, license, downclocking, simd width
 - wide-result-of-a-helper | A helper returns a value of 16 bytes to generated code. | calling convention, xmm, abi
 - written-lines-pushed-out-of-the-cache | Bring a range of memory that was just written out of the caches, so that a device that does not look into them sees it. | cache flush, clwb, clflush, dma, coherence
 
-Pages in other lists that use a technique of this lens: 37. The lines of ../../index/platform.md name them.
+Pages in other lists that use a technique of this lens: 38. The lines of ../../index/platform.md name them.

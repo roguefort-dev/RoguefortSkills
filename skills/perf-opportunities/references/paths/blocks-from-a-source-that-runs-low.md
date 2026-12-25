@@ -22,6 +22,7 @@ Search words: bulk allocation, extent, contiguous, buddy
 
 ## Notes
 
+- See the path `large-memory-taken-in-pieces` if a refused request is much dearer than one that works.
 - These are counted requests with an assumed price: 1 us for a request, whether it works or not, and 0.05 us for a block.
 - Only a refused request for a single block means that nothing is left.
 - Not exactly the same result: within the length of the pieces: A gets single blocks, the others pieces of up to 64 neighbours.

@@ -1,4 +1,4 @@
-# Problems: branching-fast-paths (93)
+# Problems: branching-fast-paths (97)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -6,6 +6,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - arc-sine-of-array | Compute the arc sine of many floats between -1 and 1. | asin, square root, trigonometry
 - base64-text-in-lines | Decode a Base64 text that may be cut into lines, and find wrong characters. | mime, whitespace, compress store
 - bounds-of-numbers-that-may-be-bad | Find the smallest and largest of many floats and say whether one of them is NaN or infinite. | isnan, min/max, validation
+- calls-through-slots-that-may-be-empty | Hand each item to the function of its port through a function pointer; some ports may have no function. | null object, dispatch table, vtable, indirect call, driver
 - candidates-whose-answer-is-not-needed | A filter gives candidates (place, string); report the real ones for which at least one rule is waiting at this moment. | aho-corasick, multi-pattern, regex
 - chain-of-loose-differences | Subtract many numbers modulo 2^255 - 19 one after the other from the same number. | reduction, field arithmetic, elliptic curve
 - chances-moved-towards-a-symbol | Update the chances of up to 16 symbols after one of them was coded: those on one side of it grow, the others shrink. | arithmetic coder, cdf, range coder
@@ -50,11 +51,12 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - negative-of-a-long-number | Negate a number of many 64-bit digits in two's complement. | constant time, bignum, limb
 - neighbouring-rows-differ | Mark every row of a sorted table that differs from the row before it in one of the key columns. | group by, adjacent
 - nudge-values-of-a-small-grid | Go once over a small grid; for each entry try one step up and one step down, and keep what lowers the squared error of the items that are interpolated from the grid. | astc, gradient, refinement
-- number-in-a-short-table-of-ranges | Look a number up in a short sorted table of ranges (first number, count, index) and give its index, or say that it lies in no range. | precompute, bucket
+- number-in-a-short-table-of-ranges | Look a number up in a short sorted table of ranges (first number, count, index) and give its index, or say that it lies in no range. | precompute, bucket, binary search
 - number-in-as-few-bytes-as-needed | Write numbers in as many bytes as each needs, 1 to 4, behind a tag that tells the count. | leb128, bit scan, bit width, vint
 - numbers-below-a-bound-from-a-byte-stream | Draw 256 numbers below a bound from the byte stream of a hash (Keccak) with a public seed: numbers that are too large are thrown away. | rejection sampling, kyber, compress store, shake
 - numbers-of-a-record-all-finite | Test whether all floats of a small record (six numbers) are finite. | nan, isfinite, infinity, magnitude, exponent
 - one-remembered-move-tested | Test one remembered chess move: there is one, it was not tried before, it is possible in the present position, and it does not leave the own king open to capture. | move ordering, legal, hash move, alpha-beta, validate
+- one-state-table-over-many-short-inputs | Many short inputs each run through the same table of states, byte by byte, until a final state is reached. | dfa, interleaved, lanes, automaton, table walk
 - partly-filled-blocks | Add up what the ids of a block of 8 name, when a block often holds fewer than 8. | sentinel, embedding
 - pattern-with-unknown-cells | Compare a pattern of up to 64 cells, each 0, 1 or unknown, with every entry of a list; the first entry with the fewest wrong cells wins, if they are not more than a limit. | hamming distance, ternary, marker, xor, three-valued
 - pictures-mixed-as-light | Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table. | gamma, blending, srgb
@@ -89,11 +91,13 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - symbols-through-an-arithmetic-coder | Encode symbols of alphabets with 3 to 16 symbols with an adaptive arithmetic coder. | arithmetic coding, cdf, av1, range coder, cabac
 - text-with-both-neighbours | Go over a text in a loop that needs the byte before and the byte behind each place, with 0 outside of the text. | sentinel, bounds check, boundary, peeled
 - texts-with-cleared-padding | Write texts one after the other so that each one begins at a multiple of 8 bytes, with zeros in the gap. | alignment, memcpy, page boundary, over-read, zero fill
+- tiny-function-with-better-instructions | A function of a few instructions (count the bits of some words, copy some bytes) has a better version for newer processors and is used for each item of a loop. | runtime dispatch, cpuid, function pointer, inlining
 - two-bytes-from-a-list | Count the places in a text where one of a few given pairs of bytes stands. | substring search, bigram, movemask, memchr
 - two-smallest-of-a-few-numbers | Find the smallest and the second smallest of 4 or 9 numbers, such as distances to points around a place. | sorting network, branchless, top two, worley noise
+- used-buffers-that-are-mostly-simple | Give used buffers back to their pool in groups of 32, where a buffer that has a second owner, a next part or another pool needs more work. | mbuf, reference count, bulk free, free list, nic
 - values-under-one-of-two-rules | Compute for each number of a list one of two formulas; a comparison decides which. | loop unswitching, blend
 - visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first. | ray tracing, sorting network, octant, traversal order
 - walk-with-clamped-ends | Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row. | gradient, fixed point, scanline, palette
 - window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer. | fir, delay line, double buffer, wrap
 
-Pages in other lists that use a technique of this lens: 121. The lines of ../../index/branching-fast-paths.md name them.
+Pages in other lists that use a technique of this lens: 125. The lines of ../../index/branching-fast-paths.md name them.

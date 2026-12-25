@@ -18,4 +18,5 @@ Search words: mpmc, ring buffer, sequence, compare-and-swap, bounded queue
 - See the path `queue-between-two-threads` if one thread sends and one receives.
 - See the path `one-queue-for-all-workers` if a single thread hands out the items.
 - See the path `thread-that-fills-a-full-ring` if a single thread puts tasks in and has to wait because the ring is full.
+- See the path `gap-between-the-two-ends-of-a-ring` if the question is where the positions lie in memory.
 - Not exactly the same result: within the order in which the threads get their turn.

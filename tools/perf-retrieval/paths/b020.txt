@@ -290,8 +290,9 @@ N D needs memory for a copy of the items.
 
 == one-key-against-many-filters
 P Many files have a Bloom filter each; ask for one key which files may hold it.
-K lsm, sst, one hash, fingerprint
-S within the false hits: a file that holds the key is always named, others wrongly in about 1 of 100 cases
+K lsm, sst, one hash, fingerprint, bit-sliced
+S within the false hits: a file that holds the key is always named, others wrongly in about 1 of 100 cases or fewer
+A together | if the filters cannot share one table, because their sizes differ or files come and go often
 0 the key is hashed again for each probe, with another seed
 1 `rocksdb-040` one hash for each file; the probes follow by adding a step
 2 `rocksdb-040` `tigerbeetle-028` one hash for all files, since all use the same function
@@ -299,12 +300,22 @@ S within the false hits: a file that holds the key is always named, others wrong
 5 `rocksdb-040` `tigerbeetle-028` `jemalloc-010` the same, but a hash becomes a place by a wide product and not by a remainder
 6 `tigerbeetle-067` all probes of a file fall into one block of 32 bytes; one hash for each file
 7 `tigerbeetle-067` `tigerbeetle-028` one block of 32 bytes for each file, and one hash and one mask for all files
-> size: any | ^\d+ files of \d+ keys of \d+ bytes$
+8 {together memory} `dpdk-010` one table for all files: bit i of every filter lies in one word, the words of all probes are joined with "and", and the bits left name the files; the number of places is a power of two
+9 {together memory} `dpdk-010` the same, but it stops when no bit is left
+10 {together} `dpdk-010` as I, with 10 places for each key and a wide product instead of a mask
+11 {together} `dpdk-010` as H, with 10 places for each key and a wide product instead of a mask
+> size: about 4 files | ^4 files of
+> size: 20 to 60 files, some thousand keys in each | ^(20|60) files of 2000 keys
+> size: about 20 files, some 100,000 keys in each | ^20 files of 200000 keys
 X id-in-one-of-many-packs | if the key must be found in the files, and joining their lists is possible
 N B and C read the same filters. The other versions set other bits, so filters that are stored already must be written again.
-N Blocks give somewhat more false hits for the same memory.
+N The blocks of F and G give somewhat more false hits for the same memory, the larger tables of H and I fewer.
 N F and G need at least one block for each file, also for a file without keys.
+N H to K hold 1, 2, 4, 8, 16, 32 or 64 bits for each place, so some stay empty if the number of files lies between, up to nearly half of the memory. More than 64 files need several words for each place.
+N K instead of H saves the rounding up of the places to a power of two, which can take up to twice the memory.
+N In H to K a file that goes must have its bit cleared in every place before another file can take it.
 X skip-runs-without-key | if the runs themselves are searched as well
+
 == one-machine-from-many-strings
 P Build one state machine that finds many plain strings in one pass over a text.
 K aho-corasick, automaton, trie, failure link, multi-pattern

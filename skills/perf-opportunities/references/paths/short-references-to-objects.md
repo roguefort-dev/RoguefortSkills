@@ -22,6 +22,8 @@ Search words: arena, pointer compression, node size, b-tree
 ## Notes
 
 - See the path `short-references-in-a-list` for a list of references that is walked or written.
+- See the path `small-tree-nodes-in-a-pool` if the question is how far apart the nodes lie.
+- See the path `width-of-the-items-in-a-ring` if the addresses go through a ring.
 - B holds 4,096 segments at most, and its nodes stand at multiples of 8 bytes. C holds 4 billion nodes; if the array grows, it moves, and pointers into it end.
 - Nodes with references of 32 bits have 16 bytes here instead of 24. In large trees this saves more misses than the extra step costs.
 - Each lookup waited for the one before.

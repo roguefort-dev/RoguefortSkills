@@ -1,0 +1,586 @@
+== attempts-that-abort-each-other
+P Several threads change shared data without a lock; when two attempts overlap one of them is thrown away and must be done again; when does it try again?
+K transactional memory, htm, backoff, optimistic, retry
+S within the order in which the threads get their turn
+A patient | if a single operation may not take many times as long as the others
+0 the thrown away attempt begins again at once; after 20 failures the thread takes a lock that throws away all other attempts
+1 the same, but the lock is taken after 10 failures
+2 the same fixed pause after each failure, the lock after 20
+3 `curl-157` a pause of random length after each failure, always from the same range; the lock after 20
+4 {patient} the pause doubles with each failure (up to a limit), without a random part
+5 {patient} `haproxy-124` a random pause that doubles with each failure, up to a limit; the lock after 20
+6 {patient} `haproxy-124` the same with the lock after 10 failures
+7 {patient} `haproxy-124` as F, but the first repetition comes at once
+8 no attempts without the lock: every operation takes it
+> hits: all overlaps collide; rate: up to about 2,000 cycles of other work between two operations | all overlaps collide, (500|2,000) cycles between$ | @cycles for an operation
+> hits: all overlaps collide; rate: about 20,000 cycles of other work between two operations | all overlaps collide, 20,000 cycles between$ | @cycles for an operation
+> hits: about 1 of 10 overlaps collides; threads: 2 to 8 | ^[28] threads, 1 of 10 overlaps collides, [\d,]+ cycles between$ | @cycles for an operation
+> hits: about 1 of 10 overlaps collides; threads: 32; rate: about 500 cycles of other work between two operations | ^32 threads, 1 of 10 overlaps collides, 500 cycles between$ | @cycles for an operation
+> hits: about 1 of 10 overlaps collides; threads: 32; rate: 2,000 cycles of other work or more | ^32 threads, 1 of 10 overlaps collides, (2,000|20,000) cycles between$ | @cycles for an operation
+> use: the slowest single operation counts; hits: all overlaps collide; threads: 2 | ^2 threads, all overlaps collide, .*: longest time$ | @cycles
+> use: the slowest single operation counts; hits: all overlaps collide; threads: 8 to 32; rate: up to about 2,000 cycles of other work between two operations | ^(8|32) threads, all overlaps collide, (500|2,000) cycles between: longest time$ | @cycles
+> use: the slowest single operation counts; hits: all overlaps collide; threads: 8 to 32; rate: about 20,000 cycles of other work between two operations | ^(8|32) threads, all overlaps collide, 20,000 cycles between: longest time$ | @cycles
+> use: the slowest single operation counts; hits: about 1 of 10 overlaps collides | 1 of 10 overlaps collides, .*: longest time$ | @cycles
+N Nothing was timed: a model counted cycles. Assumed: 150 to 250 cycles for an attempt or for the work under the lock, 150 until a thread goes on after a failure, 100 to pass the lock on, pauses in steps of 40, and a processor for each thread. Measure the share of overlaps that collide before you choose.
+N In E to H one thread often gets many turns in a row while the others pause: the sum is good, but one operation can last hundreds of thousands of cycles and more.
+N If few overlaps collide, I is mostly the slowest, because it lets only one thread work at a time.
+X stack-shared-by-threads | if the change is a single compare-and-swap on one word
+X attempts-that-may-never-succeed | if a failure does not come from another thread
+X steps-of-a-transaction-that-may-fail | if it is a transaction of a database
+
+== batch-copied-into-buffers-of-fixed-size
+P Copy each packet of a batch into empty buffers of a fixed size, and cut those that do not fit.
+K fragment, scatter, mtu, rx burst
+S same
+0 one loop copies pieces: after each piece it asks whether the packet or the buffer has come to its end
+1 `duckdb-110` the buffer sizes of source and target are compared once for a batch; if every packet must fit, a loop copies each one whole, else the loop of A
+2 `duckdb-110` the longest packet of the batch is found first; if it fits, a loop copies each one whole, else the loop of A
+3 `ppsspp-184` a test for each packet: if it fits, it is copied whole, else the loop of A
+> size: buffers of the target at least as large as those of the source | buffers of 2 KB$
+> size: buffers of the target smaller, but all packets of the batch fit | ^64 bytes, buffers of 512
+> size: buffers of the target smaller, and some packets of most batches do not fit | 1,(500|600) bytes, buffers of 512
+N In B and C the loop for whole packets takes one buffer for each packet from the pool in a single step: test there that so many are left, and take the loop of A if not.
+N Batches of 32 packets. The copied bytes are the same in all versions, so the gain shrinks as the packets grow.
+X buffers-for-a-poll-that-finds-little | if the question is how many buffers to take from the pool
+
+== batch-spread-over-a-few-outputs
+P Hand each item of a batch to the list of its output; a list is sent when it holds 32 items.
+K demultiplex, dispatch, scatter, burst, routing
+S within the order in which lists of different outputs are sent: D changes it; the order for one output stays
+0 each item is appended to the list of its output, one after the other
+1 `dpdk-052` the output of the last item is taken as a guess and compared with each item; if the whole batch goes there and its list is empty, the array of the batch itself is sent; else the first run is copied as a block and the rest goes one by one
+2 `h2o-027` neighbours with the same output are found first, each run is copied as a block
+3 `meshopt-078` the items are counted for each output, put in order in one array, and each group is copied as a block
+> order: nearly all items of a batch go to one output, and it stays the same for many batches | ^(8|256) outputs, one output
+> order: runs of about 8 items for one output | runs of about 8
+> order: items in any mix | any mix
+N B gives the array of the batch away: the caller must take another empty one for the next batch. It may do so only if the batch holds as many items as a list that is sent; a shorter one is copied.
+N In B, C and D a list needs room for nearly 32 items more than it sends, because a block can go beyond the limit.
+X results-for-several-consumers | if all items are there before the first one is handed on
+
+== batches-through-an-output-buffer
+P Batches of any size go to a sender whose calls have a fixed cost; small ones are gathered in a buffer of 32 items.
+K coalesce, bufwriter, tx buffer, flush
+S within the size of the calls: the same items are sent in the same order
+0 each item is put into the buffer, with a test whether it is full
+1 `tokio-045` a batch of 32 or more is sent directly, after what waits in the buffer; smaller ones are copied whole into the buffer, which has room for nearly twice as many and is sent when it holds 32 or more
+2 every batch is copied into the buffer in blocks, up to its end; it is sent when full
+3 `dolphin-315` a buffer that was begun is filled first; then all whole groups of 32 are sent directly, and only the rest is copied
+> size: batches of about 8 items; use: a call costs little | ^batches of 8$
+> size: batches of 32 items or more, or of any size; use: a call costs little | ^batches of (32|256|1 to 64)$
+> size: full batches and single items in turns; use: a call costs little | ^batches of 1 and 32 in turns$
+> use: a call costs far more than the copies (system call, message to a device) | : calls of the sender$ | @for 1,000 items | Counted, not timed
+N The sender of this test costs one locked addition. With a real device or system call look at the case that counts the calls.
+N B sends what waits in the buffer in a call of its own before each full batch: with single items between full batches that is nearly twice as many calls.
+N Send the rest of the buffer when nothing more comes, or the last items stay unseen.
+X bytes-gathered-into-blocks | if the receiver is a function that takes whole blocks only, such as a hash
+X send-a-reply-of-many-pieces | if the pieces go to a socket, which can take a list of them
+X bytes-passed-between-two-ends | if the data comes from a file or connection
+
+== blocks-of-32-for-requests-of-any-size
+P A source gives its items in blocks of up to 32, and callers ask for any number of them.
+K buffered reader, read buffer, burst, staging
+S same
+A apart | if the source can only write a whole block to one place
+0 each block is written into a buffer of the reader and copied from there to the caller
+1 {apart} `dpdk-095` what the caller still wants is written straight into the caller's array, only the rest of the block into the buffer
+2 `blake3-034` a block is written straight to the caller if a full block of 32 has room there, else into the buffer
+> size: requests for a few items (about 4) | requests for 4$
+> size: requests for as many items as a block can hold; shape: blocks always full | ^full blocks, requests for 32$
+> size: requests for as many items as a block can hold; shape: blocks partly filled | ^blocks of 1 to 32, requests for 32$
+> size: requests for the items of several blocks | requests for 256$
+> size: requests for any number from 1 to 64 | requests for 1 to 64$
+N In all versions what is left in the buffer is given out first, so the order is the same.
+N The source makes each item on its own here, with two operations. If a block is made in one step (a cipher, a decoder of whole blocks), take C.
+X bytes-gathered-into-blocks | for the other direction: pieces of any length come in, whole blocks go out
+X batches-through-an-output-buffer | if batches go out to a sender
+
+== blocks-of-a-table-that-became-equal
+P A table of two levels: an entry of the first level holds a value or the number of a block of 256 values; what happens to a block whose values have all become equal again?
+K routing table, lpm, page table, sparse array, compaction
+S same
+0 a block that was needed once stays for ever
+1 `dpdk-091` after each change the block is compared with its first value; if all are equal, the value goes back into the first level and the block is free
+2 the rules in each block are counted; the block is given back when its last rule is gone
+3 all blocks are compared once in 4,096 changes, and equal ones are given back
+> use: look-ups count; rate: few of the possible rules are set (about 3 in 100) | ^3 of 100 rules set: lookup$
+> use: look-ups count; rate: about 30 in 100 of the possible rules are set | ^30 of 100 rules set: lookup$
+> use: changes count | : change$
+> use: memory counts | : blocks in use$ | @for 100 places
+N C must know the value that was there before the first rule, and count right: a rule that is set twice must not count twice. A block whose rules all have the value of their surroundings stays in C.
+N The sweep of D looks at all blocks in one go, so one change in 4,096 takes far longer than the others.
+N If other threads look up at the same time, a block may be used again only when no reader can still hold its number.
+
+== buffers-for-a-poll-that-finds-little
+P A function returns up to 32 waiting items and needs an empty buffer from a pool for each one.
+K rx burst, mempool, bulk allocation, polling
+S within which of the free buffers an item gets
+A idle | if the pool is so small that up to 95 buffers may not lie idle in the function
+0 32 buffers are taken from the pool, those for which there is an item are filled, and the rest goes back
+1 `dpdk-103` the waiting items are counted first, then exactly so many buffers are taken in one call
+2 a buffer is taken from the pool for each item that is found
+3 {idle} `jemalloc-021` buffers that were not needed stay with the function for the next call; when fewer than 32 are left, it takes 64 more
+> hits: 9 of 10 polls find nothing | ^9 of 10 polls
+> hits: mostly 0 to 3 items | ^mostly 0 to 3
+> hits: any number from 0 to 32 | ^0 to 32 items
+> hits: always 32 items | ^always 32
+N A fails when fewer than 32 buffers are free, and D when it needs new ones and fewer than 64 are free, even if only one item waits. In B, cut the group to the number of free buffers.
+N The lock was never held by another thread here. If threads fight for it, the number of its uses counts more: to take buffers, B and D need it at most once for each poll, C once for each item.
+N If a device or another thread sets the marks, read an item only after its mark, with a barrier between the count and the reads where the processor needs one.
+X buffers-borrowed-by-several-threads | if the question is how the pool itself is built
+
+== buffers-released-after-work-in-order
+P A worker finishes items in the order in which they came and tells the sender, which then releases the buffers.
+K completion queue, acknowledgement, spsc, credit
+S within the moment at which a buffer is released; the order is the same
+A late | if finished buffers must come back soon, or the ring has few places to spare
+A counter | if the worker is a device that can only write entries
+0 the worker writes an entry with the number of the buffer for each item into a shared ring
+1 `aeron-029` one entry for each batch that the worker took, "all up to here"; the sender walks through its own list of buffers
+2 `aeron-032` the sender marks every 32nd item and its last one, and the worker writes an entry only for marked items
+3 {counter} `aeron-029` no entries: the worker moves a shared counter once for each batch
+4 {late counter} `aeron-032` the counter moves only when a quarter of the ring is done, and at the end
+> use: hardly any work for an item; size: the sender puts in about 4 at a time | put in by 4, little work
+> use: hardly any work for an item; size: the sender puts in about 32 at a time | put in by 32, little work
+> use: about 11 ns of work or more for an item | , some work, | Nearly nothing to gain
+> use: few confirmations count, because each is dear | : confirmations for 1,000 items$ | @stores | Counted in a model, not timed
+> use: buffers must come back as soon as possible | : items finished before a buffer is released$ | @items | Counted in a model, not timed
+N If items can be finished out of order, only A is right: B to E need them in order, and a list at the sender of the buffers in the order in which it sent them.
+N In C the sender must mark its last item before a pause, and in E the worker must move the counter when it finds nothing more to do, or the last buffers never come back.
+N Both threads ran on two cores that share their last cache.
+X queue-between-two-threads | if the question is how the items themselves are handed over
+X entries-announced-to-a-device | for the way to a device, not back
+
+== buffers-that-return-at-the-end-of-a-pipeline
+P A pipeline takes empty buffers from a pool, fills them, passes them on, reads them and gives them back; which one is used next?
+K mempool, lifo, fifo, cache reuse, ring
+S within which buffer is used
+A direct | if the buffers that were just read cannot go straight to the input, because another thread fills them or the counts differ
+0 the pool is a queue: the buffer that has rested longest is used next
+1 `haproxy-061` the pool is a stack: the buffer that came back last is used next (between two threads behind a lock)
+2 {direct} `nats-063` the group that was just read is filled again at once, without the pool
+> threads: one fills and reads; size: pool within the caches (up to about 4 MB) | ^one thread, pool of (128|2,048),
+> threads: one fills and reads; size: pool far larger than the caches (64 MB) | ^one thread, pool of 32,768,
+> threads: one fills, another reads; size: pool within the caches | ^two cores, pool of (128|2,048),
+> threads: one fills, another reads; size: pool far larger than the caches (64 MB) | ^two cores, pool of 32,768,
+N Between two threads the buffer that came back last lies in the cache of the other core, so the stack gains only when the buffers of the queue have left all caches.
+N The buffers had 2 KB, and 128 or 1,500 bytes of each were used; groups of 32.
+X buffers-borrowed-by-several-threads | if several threads borrow and return buffers of several sizes
+
+== calls-through-slots-that-may-be-empty
+P Hand each item to the function of its port through a function pointer; some ports may have no function.
+K null object, dispatch table, vtable, indirect call, driver
+S same
+0 before each call the port number is compared with the number of ports and the pointer with null
+1 `curl-117` the table has a place for every number that the type of the port can hold, so only the pointer is tested
+2 `dolphin-304` the same table, and empty places hold a function that does nothing: no test
+3 `mesen2-123` as A, and a flag beside the pointer says that the function only does a simple step, which the caller then does itself
+4 `mesen2-123` `dolphin-304` the flag of D and the full table with a function that does nothing
+> order: all items to one port; use: its function only does a simple step | ^one port, driver only adds$
+> order: all items to one port; use: its function does more | ^one port, driver with four steps$
+> order: ports in random order; hits: all have a function | ^12 ports at random$
+> order: ports in random order; hits: one in four has none | one in four without a driver$
+> order: all items to one port; hits: it has no function | ^one port without a driver$
+N Half of the functions were the simple step, so in random order the flag saves half of the calls but is itself hard to predict.
+N B, C and E are safe only if no port number can be larger than the table.
+N The flag must change together with the function.
+X commands-with-something-to-release | if a list of commands is walked and only a few kinds have something to do
+
+== crc-of-a-key-or-a-message
+M check-sum-instruction-over-a-key-or-a-message
+P Make the CRC-32C of a key of a few bytes or of a message.
+K crc32c, sse4.2, checksum, castagnoli
+S same
+A crc | if the processor lacks the checksum instruction (SSE4.2)
+1 {crc} the instruction for one byte, byte by byte
+0 {crc} the instruction for 4 bytes, then the one for single bytes
+2 {crc} `dpdk-056` the instruction for 8 bytes, then at most one step each of 4, 2 and 1 bytes
+3 {crc} `redis-116` `rocksdb-120` from 192 bytes on three chains over three parts at once, joined with tables; shorter inputs as in C
+4 `ffmpeg-111` no instruction: eight tables, eight bytes in each step
+> size: up to 12 bytes | ^(8|12) bytes$
+> size: 16 to 37 bytes | ^(16|20|36|37) bytes$
+> size: 64 to 128 bytes | ^(64|128) bytes$
+> size: about 256 to 1,500 bytes | ^(256|1500) bytes$
+> size: 4 KB or more | ^(4096|65536) bytes$
+N The tables that join the three parts of D take 16 KB; each length of a part has its own.
+N The instruction makes only this one CRC (polynomial of Castagnoli). It cannot make the CRC-32 of zip, PNG or Ethernet.
+N D pays because a new step can begin in every cycle, while a single chain waits three cycles for each result.
+N The tables of E are in the first cache here; in a program that rarely needs them each use costs misses as well.
+X checksum-of-more-bytes | for the CRC-32 with the other polynomial
+X crc16-of-a-key | for a CRC of 16 bits
+
+== copies-of-1-to-1500-bytes
+P Copy pieces whose length changes from call to call; source and target do not overlap.
+K memcpy, rep movsb, erms, fsrm
+S same
+A quick-string | if the processor may be one whose string instruction starts slowly for short pieces (x86-64 without the flag FSRM)
+A sixteen | if a piece can be shorter than 16 bytes
+0 a test of the alignment, a loop of 16 bytes at a time, then up to 15 single bytes
+1 `mimalloc-027` the end is one move that overlaps the one before; below 16 bytes two moves of 8 or 4 bytes that overlap, below 4 single bytes
+2 `pcsx2-137` the copy routine of the library
+3 {quick-string} the string instruction of the processor (rep movsb), written into the code
+4 {sixteen} one move, then a loop whose target is always aligned, then one overlapping move at the end
+5 {sixteen} as E, but the first move is left out if both addresses are aligned
+> size: up to 64 bytes | ^1 to (16|64) bytes$
+> size: 64 to 256 bytes | ^64 to 256 bytes$
+> size: about 1,500 bytes | ^1,500 bytes
+N All loops move 16 bytes with one instruction, and the compiler was kept from putting the routine of the library in their place.
+N Measured on a Ryzen 9 7900X, whose string instruction is quick for short pieces.
+N If the length is known when the program is compiled, write a plain copy of that length: the compiler makes the moves itself.
+X move-a-few-overlapping-bytes | if source and target may overlap
+
+== counts-by-size-class
+P Put the size of each packet into one of 8 classes whose limits mostly double, and count the classes.
+K histogram, log2, clz, statistics
+S same
+0 one comparison after the other, from the smallest class up
+1 `mimalloc-031` the place of the highest bit gives the class; the classes at both ends, which do not fit the rule, are found with branches
+2 `mimalloc-031` the same, but the ends are corrections of the class that are added without a branch
+3 `redis-111` a table with one byte for each size up to the last limit; larger sizes are cut to it
+4 the results of the seven comparisons are added up, 32 sizes in a loop that the compiler can vectorize
+> order: nearly always the same size | ^always 64$
+> order: a few sizes in random order | mixed$
+> order: any size | ^60 to 1,600$
+N The table of D takes about 1.5 KB of the first cache. If the program needs that room for other data, C comes closest.
+N E needs many sizes at once; the others also work for one size at a time.
+X histogram-slot-of-a-value | if each doubling has several slots, or the values have no small upper limit
+
+== counts-in-a-sketch-for-a-fast-stream
+P Raise one cell in each of five rows of a counting sketch for every item of a stream.
+K count-min, heavy hitters, geometric, nitrosketch
+S within the error of the sketch; C to H raise only some cells by a larger step, which adds an error of its own
+A sampled | if the counts may not get less exact than the plain sketch makes them
+A batch | if the items come one at a time
+A power | if the chance is not 1/2, 1/4, 1/8 and so on
+0 five hashes for each item, one cell raised in each row
+1 `tigerbeetle-028` one hash for each item, from which the places in all five rows are made
+2 {sampled} a random number for each cell decides whether it is raised
+3 {sampled power} one random number for each item, cut into five fields, one for each row
+4 {sampled} `jemalloc-026` the number of cells to skip is drawn from the geometric distribution, with a logarithm; a counter goes down with each item
+5 {sampled batch} `jemalloc-026` the same number, but the loop jumps over the items of a batch to the next cell
+6 {sampled batch} `jemalloc-026` the same jump, the number comes from a table of 4,096 drawn ones
+7 {sampled batch} `jemalloc-026` the jump goes over whole items, and all five rows of the chosen item are raised
+> size: sketch within the caches (80 KB); rate: one cell in 4 is raised | ^rows of 4,096, one cell in 4$
+> size: sketch within the caches (80 KB); rate: one cell in 64 is raised | ^rows of 4,096, one cell in 64$
+> size: sketch larger than the second cache (20 MB); rate: one cell in 4 is raised | ^rows of 1,048,576, one cell in 4$
+> size: sketch larger than the second cache (20 MB); rate: one cell in 64 is raised | ^rows of 1,048,576, one cell in 64$
+N For the 50 most frequent of a million keys A and B were nearly exact. C to G were a little off with one cell in 4 and clearly more with one in 64; the error of H was clearly larger still. Rare keys are far less exact.
+N The cells held signed counts, and the middle one of the five rows was the answer. If the sketch only adds (count-min) and a count must never be too low, C to H break that promise.
+N In C to H a raised cell goes up by one divided by the chance (4 or 64).
+N The table of G has a largest entry, so very long gaps never occur.
+X allocations-picked-for-a-profile | if single events are recorded instead of counted in a sketch
+
+== due-timer-behind-a-lock
+P In each turn of its loop a thread asks whether the first timer of its list is due; other threads may enter timers too.
+K timer heap, event loop, double-checked, deadline
+S within the moment at which a timer is taken; none is taken too early
+A own | if other threads must be able to change or cancel a timer at once
+0 the lock of the list is taken in each turn
+1 `haproxy-118` the number of timers is read without the lock; the lock is taken if there is any
+2 `haproxy-118` `kafka-007` the time of the first timer is kept beside the list, too; the lock is taken only if it has come
+3 {own} `tokio-108` the thread has a list of its own without a lock; others put timers into a box with a lock and a count, which the thread reads in each turn
+> hits: hardly ever a timer in the list | ^no timers$
+> hits: timers wait; threads: hardly any other thread enters one | ^100 timers,
+> hits: timers wait; threads: another thread enters one all the time; use: the time of a turn counts | ^another thread enters one every [\d.]+ us$
+> threads: another thread enters one all the time; use: how late a timer is taken counts | : late$
+N In C and D a look without the lock can miss a timer that is entered at the same moment; the next turn finds it. If the thread goes to sleep between turns, whoever enters an earlier timer must wake it.
+N The time beside the list must be written under the lock, whenever the first timer changes, and written and read in one piece (atomic).
+N While timers wait, all versions read the clock in each turn, and that hides most of the cost of a lock that is free. If the loop knows the time already, C and D may gain more; this was not measured.
+X timers-set-by-every-thread | if all threads set and cancel timers all the time
+X earliest-timer-of-a-list | if only one thread uses the list and the question is how the first timer is found
+
+== entries-announced-to-a-device
+P Fill entries of the queue of a device and tell the device through a register that they are there.
+K doorbell, descriptor ring, mmio, tail pointer, nic
+S within the moment at which the device sees an entry
+A wait | if a few entries may not wait until more have come
+A marks | if the device does not write into memory how far it is
+0 for each entry two registers are read (what the device can do, how far it is), then the entry is written and a third register tells the device
+1 what the device can do is read once at the start; one read and one write of a register for each entry
+2 one read for each entry, one write after the whole burst
+3 `dpdk-138` one read and one write for each burst
+4 {marks} `dpdk-138` no read: a mark in each entry in memory says whether the device is done with it; one write for each burst
+5 {marks} `dpdk-138` the same, with a write after every 64 entries and at the end of the burst
+6 {marks wait} `dpdk-138` `dolphin-237` marks in memory; nothing is told before 32 entries wait, or the first one has waited for a time limit
+> use: few register accesses count; size: bursts of 1 to 4 entries | ^bursts of [14], .*: register accesses$ | @for each entry
+> use: few register accesses count; size: bursts of 32 entries or more | ^bursts of (32|256|4096), .*: register accesses$ | @for each entry
+> use: the work of the processor counts; size: bursts of 1 to 4 entries | ^bursts of [14], .*: processor$ | @cycles an entry
+> use: the work of the processor counts; size: bursts of 32 entries or more | ^bursts of (32|256|4096), .*: processor$ | @cycles an entry
+> use: entries must be finished soon; size: bursts of up to 32 entries | ^bursts of (1|4|32), .*: arrival to finished$ | @cycles
+> use: entries must be finished soon; size: bursts of 256 entries or more | ^bursts of (256|4096), .*: arrival to finished$ | @cycles
+N Nothing was timed: a model counted this. Assumed cycles of the processor: 200 to read a register, 60 to write one, 20 to fill an entry, 3 on average to look at a mark in memory; the device needs 900 to notice a write and 25 for each entry.
+N The entries must be visible to the device before the register is written: a barrier belongs in between.
+N G needs a clock or a call from outside, or the last entries stay unseen.
+N The queue was never full in the model. If it can be, a program that reads how far the device is only once for each burst must cut the burst to the free places.
+X buffers-released-after-work-in-order | for the way back: how finished entries are confirmed
+
+== filled-entries-at-the-front-of-a-ring
+P Take up to 32 filled entries from the front of a ring; a mark in each entry says whether it is filled, and the first unfilled one ends the group.
+K descriptor ring, rx burst, ctz, polling
+S same
+A room | if the output has no room for whole groups of 8, or nothing may be written behind the last entry
+0 one entry after the other: test its mark, copy it, go on
+1 the marks are counted one by one, then the entries are copied in a second loop
+2 `dpdk-125` 8 marks are made into bits, the ones in front are counted, and so many entries are copied
+3 `dpdk-125` `haproxy-034` the same, but the mark of the first entry is tested before anything else
+4 {room} `dpdk-125` 8 marks are made into bits and counted, and always all 8 entries are copied
+5 {room} `dpdk-125` `haproxy-034` the same behind a test of the first mark
+> hits: nearly always nothing there | ^19 of 20
+> hits: 1 to 8 entries | ^1 to 8 entries$
+> hits: 32 entries or more | ^32 entries
+> hits: nothing, a few or 32 in random turns | ^a third each
+N Read the entries only after their marks: B to F need a fence between the two steps. On x86 it costs nothing but keeps the compiler from changing the order; processors with a weaker order were not measured.
+N In E and F the numbers behind the count are garbage: use only as many as were counted. They are read while the other side may still write them, so a language with rules against data races needs atomic loads there.
+N Entries of 16 bytes in a ring of 32 KB that lay in the first cache, without a device or a second thread. The bits were made in a plain loop; vector instructions written for it were not tested.
+
+== finished-entries-of-a-full-queue
+P A sender puts groups of entries into the queue of a device, takes finished ones back, and drops what finds no place.
+K tx ring, completion, reclaim, packet loss
+S within the number of dropped entries, which is what the cases compare
+A ask | if the device cannot be asked for progress, or that call (about a microsecond) is too dear
+0 before each group as many finished entries are taken back as the group needs
+1 `jolt-013` nothing is taken back until a group finds too few places, then everything that is finished
+2 `dpdk-140` everything that is finished is taken back before each group
+3 `dpdk-140` everything is taken back when less than a quarter of the places is free, and again before a group is cut short
+4 {ask} `dpdk-140` as C; if places are still missing, the device is asked for progress and the rest of the group is tried again
+5 {ask} `dpdk-140` as D, with the call for progress as in E
+> use: few drops count; size: the list of finished entries is shorter than the queue; rate: the device keeps up on average | ^(steady device|device that pauses): dropped$ | @of a million
+> use: few drops count; size: the list of finished entries is shorter than the queue; rate: more comes than the device can send | ^more than the device can send: dropped$ | @of a million
+> use: few drops count; size: the list of finished entries is as long as the queue | list as long as the queue: dropped$ | @of a million
+> use: few looks at the shared list count | : looks at the shared list$ | @for 1,000 steps
+N Nothing was timed: a model counted this. A queue of 512 places, a list of 256 finished entries; the device stops when the list is full, and a call for progress makes it send up to 64 entries at once.
+N The drops of A and B come mostly from the full list: it stops the device although entries wait. A list as long as the queue removes that cause without other code.
+X entries-announced-to-a-device | for the way in: how new entries are told to the device
+
+== first-byte-of-scattered-records
+P A loop with vectors of 8 numbers needs the first byte of eight records that lie anywhere in memory.
+K gather, vpgatherdd, avx2, lanes
+S same
+A foreign | if the program may not read bytes that belong to somebody else (rules of the language, memory checkers)
+0 {avx2} eight loads of one byte are put together into a vector
+1 {avx2} when the layout is set up it is decided once whether every record has four bytes there; if so, one vector read of eight scattered numbers of 4 bytes, and the rest is masked away; else as A
+2 {avx2} the same decision, but eight single loads of 4 bytes are put together
+3 {avx2} the lengths of the eight records are compared for each group; if all are long enough, the vector read, else as A
+4 {avx2 foreign} the addresses are compared for each group; if no read of 4 bytes reaches the next page, the vector read, else as A
+5 no vectors: the whole loop works on one record at a time
+> shape: every record has at least 4 bytes | ^(128 KB|64 MB) of records$
+> shape: some records have only 1 to 3 bytes | ^(128 KB|64 MB) of records, some of 1 to 3 bytes$
+U ^3 bytes, | a key of three bytes: see the other page
+N After the byte the loop did three look-ups in a small table, each with the result of the one before. A loop with more arithmetic gains more from vectors.
+N Measured on a Ryzen 9 7900X, where a vector read of scattered places is slow. Test F before you write any vector code for scattered bytes.
+N In the build with AVX-512 the compiler made vectors of 16 numbers out of the plain loop of F, and one vector read out of the eight loads of C. So F wins there as simple code, not as code without vectors, and C lost its advantage: look at the machine code.
+N The vector read takes places as signed numbers of 32 bits: all records must lie within 2 GB behind the start.
+X first-three-bytes-of-scattered-records | if the key has three bytes
+
+== first-three-bytes-of-scattered-records
+M first-byte-of-scattered-records
+P A loop with vectors of 8 numbers needs the first three bytes of eight records that lie anywhere in memory.
+K gather, vpgatherdd, avx2, unaligned load
+S same
+0 {avx2} eight loads of one byte are put together into a vector, three times
+6 {avx2} `ppsspp-134` a load of two bytes and one of one byte for each record, put together once; the bytes are cut out with shifts
+1 {avx2} when the layout is set up it is decided once whether every record has four bytes there; if so, one vector read of eight scattered numbers of 4 bytes; else as B
+2 {avx2} the same decision, but eight single loads of 4 bytes are put together
+3 {avx2} the lengths of the eight records are compared for each group; if all are long enough, eight loads of 4 bytes, else as B
+5 no vectors: the whole loop works on one record at a time
+> shape: every record has at least 4 bytes; size: records in the caches (128 KB) | ^3 bytes, 128 KB of records$
+> shape: every record has at least 4 bytes; size: records far larger than the caches | ^3 bytes, 64 MB of records$
+> shape: some records have only 3 bytes; size: records in the caches (128 KB) | ^3 bytes, 128 KB of records, some
+> shape: some records have only 3 bytes; size: records far larger than the caches | ^3 bytes, 64 MB of records, some
+U ^(128 KB|64 MB) of records | a single byte: see the other page
+N Each byte led to one look-up in a small table, with the result of the one before. A loop with more arithmetic gains more from vectors.
+N In the build with AVX-512 the compiler made vectors of 16 numbers out of the plain loop of F, and one vector read out of the eight loads of D: look at the machine code.
+N The vector read takes places as signed numbers of 32 bits: all records must lie within 2 GB behind the start.
+X first-byte-of-scattered-records | if only one byte is needed
+
+== flag-stored-before-another-is-read
+P A thread stores its own flag and must then see the flag of another thread; what stands between the two?
+K store-load, mfence, dekker, seq_cst, memory barrier
+S same
+0 the fence instruction (mfence)
+1 `aeron-089` a locked addition of 0 to the own stack, 128 bytes below its top
+2 `aeron-089` a locked addition of 0 at the top of the own stack
+3 `aeron-089` no fence: the flag itself is stored with an exchange instruction
+> rate: hardly any work between two such steps | , 0 steps of work$
+> rate: some ten ns of other work between two such steps | , 50 steps of work$
+> threads: two that keep each other out all the time | ^two threads
+N For x86-64 only. Other processors have fences of their own for this.
+N A plain store without any fence is quicker still, and wrong: both threads can then miss the flag of the other.
+N Look at the machine code: a full fence of the language can become A with one compiler and B or C with another. In the Rust build measured here it was A.
+N With two threads the time is for one try, whether the thread got in or not.
+N Keep the fence instruction for streaming stores and for memory of devices; only normal memory was tested here.
+X marks-of-a-group-made-visible | if several marks are stored before the look
+
+== free-blocks-just-below-a-common-size
+P A heap looks for a free block that is large enough among free blocks of all sizes, while blocks are taken and given back.
+K allocator, size class, best fit, first fit, segregated list
+S within which free block is taken, and so within the memory that is lost between blocks
+0 one list of all free blocks, searched to its end for the smallest one that fits
+1 one list, the first block that fits is taken
+2 a list for each class of sizes, each class four times as large as the one before; a common size such as 4,096 is the largest size of its class
+3 `dpdk-101` the same classes, but a common size is the smallest size of its class, so every block in the list fits
+4 `jemalloc-001` `jemalloc-044` four classes for each doubling, one bit for each list that is not empty; the search begins with the first class whose blocks all fit
+> size: about 100 blocks in use; shape: most requests have one common size, or all | ^100 blocks held, 4,096 bytes
+> size: about 100 blocks in use; shape: many different sizes | ^100 blocks held, (powers|any)
+> size: thousands of blocks in use; shape: most requests have one common size, or all | ^2000 blocks held, 4,096 bytes
+> size: thousands of blocks in use; shape: many different sizes | ^2000 blocks held, (powers|any)
+N The search must count what the block really needs: with a header or an alignment in the request, a block of exactly the common size can still be too small.
+N Memory: with many sizes B stretched the used region most; D and E stayed closer to A, E closest.
+X next-size-class-with-a-free-block | if all blocks of a list have the same size and only the next filled list is wanted
+X buffers-of-mixed-sizes | if whole buffers are kept in pools and never cut or joined
+
+== free-place-in-one-of-many-blocks
+P Places of a fixed size lie in blocks of 512; find a free one, and take places back in any order.
+K slab, free list, object pool, partial list
+S within which free place is given out
+A empty | if blocks that became empty must go back to the system
+0 each block has a list of its free places, and a request walks over the blocks until one has any
+1 {empty} `haproxy-059` one list of free places over all blocks, first in, first out
+2 {empty} `haproxy-059` one list of free places over all blocks, last in, first out
+3 each block has its own list, and the blocks that have a free place are linked; a request takes from the first of them
+4 `jemalloc-002` a bit for each free place with two levels of summary; the lowest free place is taken
+> size: about 8 blocks | ^8 blocks of 512
+> size: hundreds of blocks | ^512 blocks of 512
+> use: few blocks stay in use after most places were given back | blocks that must stay$ | @% of the blocks | Counted, not timed
+N 98% of the places were in use. The more places are free, the shorter the walk of A.
+N Up to 32 places were given back and as many taken right after, so C mostly gave out places that were still in the cache. If long times lie between, it gains less.
+N In D the change of a block from full to not full and back costs a few writes; with few blocks the walk is cheaper.
+X slots-of-a-page-handed-out | if the free places of one block are handed out in one go
+X any-entry-taken-until-none-is-left | if nothing is given back
+
+== gap-between-the-two-ends-of-a-ring
+P A ring has a pair of positions for its senders and one for its receivers (claimed, announced), and threads on both sides write them; how far apart do the pairs lie?
+K false sharing, cache line, padding, mpmc, spsc
+S same
+A alone | if several threads send or receive
+0 both pairs in one cache line
+1 `jemalloc-037` each pair at the start of a cache line of its own, 64 bytes apart
+2 `jemalloc-037` an empty line between the pairs, 128 bytes apart
+3 two empty lines between the pairs
+4 {alone} `aeron-066` 128 bytes apart, and each side keeps the last position that it saw of the other and reads the shared one only when that is used up
+> threads: one sender, one receiver; rate: without a pause; size: groups of 1 to 8 items | ^1 sender, 1 receiver, groups of (1|8), without a pause$
+> threads: one sender, one receiver; rate: without a pause; size: groups of 32 items | ^1 sender, 1 receiver, groups of 32, without a pause$
+> threads: one sender, one receiver; rate: about 100 ns of work between two groups | ^1 sender, 1 receiver, .*work between$
+> threads: three senders, three receivers | ^3 senders
+U a counter for each$ | counters that only their own thread uses: see the page about locks side by side
+N One line for both pairs wins here because each thread needs the pairs of both sides at every step: one line moves instead of two. Positions or counters that only one thread uses belong into lines of their own.
+N Six cores of a Ryzen 9 7900X that share their last cache; the threads did little else. Other data beside the positions was not tested, nor processors that fetch lines in pairs, for which C is meant.
+X locks-side-by-side | if each thread uses only its own entry
+X counter-with-one-writer | if the question is with which instructions the only sender claims and announces a position
+X ring-beside-words-of-another-thread | if the slots of the ring, not its positions, lie beside words of other threads
+X queue-between-two-threads | if one sender and one receiver hand over single words, and the kind of ring is open
+X queue-with-threads-on-both-sides | if the question is how several threads claim places
+
+== groups-from-the-top-of-a-private-stack
+P Take a group of n pointers from the top of a stack that belongs to one thread.
+K memcpy, restrict, aliasing, inline, mempool cache
+S same
+A apart | if the output may overlap the stack
+0 the smaller of the request and the stock is copied in a loop, the length is changed behind it, and then the rest is fetched elsewhere
+1 `dolphin-163` the same, but the new length is stored before the loop
+2 `dpdk-069` a first test asks whether the whole request fits; then the loop runs over the request, which is a constant after inlining
+3 `dpdk-069` `dolphin-163` as C, with the new length stored before the loop
+4 `dpdk-069` `dolphin-163` `zstd-048` as D, and the pointers begin at the start of a cache line
+5 {apart} `duckstation-226` as A, but the code promises that output and stack do not overlap: a block copy, or groups of four loads before four stores
+6 {apart} `dpdk-069` `dolphin-163` `duckstation-226` as D with this promise
+7 {apart} `dpdk-069` `dolphin-163` `duckstation-226` `zstd-048` as G, and the pointers begin at the start of a cache line
+> size: groups of 32, known when the program is compiled | groups of 32, known
+> size: groups of 8, known when the program is compiled | groups of 8, known
+> size: groups of 1 to 32, known only at the call; order: the last one put in comes out first | not known, last one first$
+> size: groups of 1 to 32, known only at the call; order: as they are stored | not known, as stored$
+N C and D alone can lose: with 32 pointers and no promise the compiler wrote 32 single moves, while the loop of A was still tested for overlap and done with vectors.
+N Look at the machine code for the promise: references as arguments lost it when the function was inlined; a block copy of the language kept it.
+N Whoever may see the stack from an interrupt or a signal must not find the new length before the copy is done.
+
+== groups-of-slots-with-a-flag-each
+P A writer fills slots of a ring in groups, and one reader takes them in order; how does it learn that a slot is ready?
+K spsc, release store, sequence number
+S within the moment at which a slot can be seen
+A format | if the slots must each have a flag, for example because a device or other readers use them
+0 the flag of each slot is set as soon as its data is there
+1 `aeron-090` all slots are written with their flags, and the flag of the first slot of the group is set last
+2 all data of the group is written first, then all flags in order
+3 {format} `aeron-029` `seastar-106` no flags: one shared counter is moved once for each group
+4 {format} `aeron-090` only the first slot of a group has a flag, and the size of the group stands beside it
+> rate: hardly any work between two slots; size: ring of 256 slots | ring of 256, no work
+> rate: hardly any work between two slots; size: ring of 4,096 slots, groups of 4 | ^groups of 4, ring of 4096, no work
+> rate: hardly any work between two slots; size: ring of 4,096 slots, groups of up to 32 | ^groups of (32|1 to 32), ring of 4096, no work
+> rate: a little work between two slots (two multiplications or more) | (a little|some) work between slots$ | Mostly nothing to gain
+N B and E are right only if the reader takes the slots strictly in order and never looks at a later one first.
+N A flag is the position plus one, so nobody has to clear it. In E a slot can keep an old flag for many rounds, so the position in it should be too wide to wrap (64 bits). With a flag that is only 0 or 1 the reader must clear it.
+N Both threads ran on two cores that share their last cache; slots of 16 bytes.
+X queue-between-two-threads | if the kind of ring is still open and items are handed over one by one
+X marks-of-a-group-made-visible | if the writer must look at a flag of another thread after its marks
+
+== groups-on-a-shared-stack-of-free-nodes
+P Threads take groups of free nodes from one shared stock and put them back as a group.
+K free list, treiber, compare-and-swap, bulk, lock-free
+S within which free nodes a group gets
+A stopped | if a thread may be stopped for long while it holds a lock, or the stock is used in signal or interrupt code
+0 a linked stack without a lock, one compare-and-swap for each node
+1 the same stack: a counter is lowered by the size of the group first, then the group is walked and taken with one compare-and-swap; it is linked before it goes back with one, too
+2 `jemalloc-021` a second stack whose entries hold 32 nodes each; what is left over uses the stack of single nodes
+3 {stopped} `jemalloc-021` a plain array of the free nodes under a lock; a group is copied as a block
+> size: single nodes | groups of 1$
+> size: groups of 8 nodes | groups of 8$
+> size: groups of 32 to 256 nodes | groups of (32|40|256)$
+N With 8 threads on 4 cores the array under the lock was still the fastest, although a thread can lose its core inside it.
+N A, B and C need a count of changes beside the head, or a node that came back in the meantime breaks the list.
+N In A, B and C a thread may read the link of a node that another one has just taken: the memory of the nodes must stay readable, so never give it back to the system while the stack is in use.
+N C never made new groups of 32 out of single nodes here. With requests of mixed sizes it must, or a request for 32 waits for ever although enough single nodes are free.
+N The threads did nothing else between two groups. The best change is often a small stock for each thread.
+X freed-numbers-shared-by-threads | if each thread can keep some free nodes for itself
+X stack-shared-by-threads | if nodes are taken and put back one at a time
+X stack-with-separate-pushers-and-poppers | if some threads only put nodes in and others only take them
+
+== hash-made-of-shifts-of-a-key
+P Compute the hash that network cards use to choose a queue: for every set bit of the input, 32 bits of a key, beginning at that bit, are joined by exclusive or.
+K toeplitz, rss, receive side scaling, xor
+S same
+0 a test for each bit of the input
+1 no test: each bit is made into a mask for its part of the key
+2 `dolphin-173` only the set bits are visited, each found with a bit scan
+3 `redis-111` a table for each half byte of the input (128 bytes for each byte of it), the results are joined
+4 `redis-111` a table for each byte of the input (1 KB for each byte of it), the results are joined
+> size: any (12 to 36 bytes) | ^hash of
+U ^a port changed | about the search for an input with a wanted hash, see the other page
+N The key must be at least 4 bytes longer than the input.
+N The tables belong to one key: make them again when the key changes. They take 12 to 36 KB in E and 1.5 to 4.5 KB in D; where the first cache is needed for other data, D is the safer choice.
+N The time of A and C depends on the input, and the tables show through the cache what was asked. This hash is no protection for secrets anyway.
+X port-changed-until-a-hash-fits | if an input with a wanted hash is searched
+
+== port-changed-until-a-hash-fits
+M hash-made-of-shifts-of-a-key
+P Change the port in an address so that the last 7 bits of its hash become a wanted number; the hash is made of exclusive ors only.
+K toeplitz, rss, linear hash, collision, nat
+S same
+5 the ports are tried one after the other, with a whole hash (tables for bytes) for each
+6 the hash is made once; for each try only the hash of the change is joined to it by exclusive or
+7 `dpdk-039` a table made once for the key gives, for each of the 128 possible differences, the change of the port that causes it
+> size: any | ^a port changed
+U ^hash of | about the hash itself, see the other page
+N Only for hashes in which the hash of an exclusive or of two inputs is the exclusive or of their hashes, such as Toeplitz or a CRC without its constant part.
+N Making the table is a search of its own: test there that every difference can be reached with the bits that may change. If one cannot, A and B never end.
+N If the port that comes out is in use already, take the next one: add a change whose hash ends in 7 zeros.
+X hash-made-of-shifts-of-a-key | if the hash itself is too slow
+
+== inserts-into-a-table-of-two-buckets
+P Insert keys into a hash table in which each key may lie in one of two buckets; if both are full, entries must move to their other bucket.
+K cuckoo, eviction, breadth-first, displacement
+S within the places of the entries; in B to D a key that finds no place goes to a list that look-ups must search as well
+0 a random entry is pushed out and goes to its other bucket, where it may push out another one, without a limit
+1 the same with at most 500 moves
+2 `dpdk-004` first a search that changes nothing follows one entry from bucket to bucket until a free place is found (at most 500 buckets); then the entries are moved, the last one first
+3 `dpdk-004` the same, but the search looks at all entries of a bucket before it goes further, so it finds the shortest chain
+> size: tables up to about half full | up to 50%$
+> size: tables up to about 85% full | up to 85%$
+> size: tables up to 95 or 98% full | up to (95|98)%$
+> use: the slowest single insert counts | : longest chain$ | @moves | Counted, not timed
+N Buckets of 4 or 8 entries. With buckets of 4 and 98% full some keys have no place, whatever is moved: A then needs a limit too, or it never ends. It was stopped after 100,000 moves here.
+N If other threads look up at the same time: in A and B an entry is out of the table between two moves, in C and D it always stands in one of its buckets. The readers still need a way to notice a move.
+N The other bucket must follow from the entry and its bucket alone, or each move has to compute the hash of the key again.
+X hash-table-nearly-full | if the kind of table is still open
+X buckets-of-a-table-that-grows-in-steps | if the question is which bucket to try first, so that few entries have to move
+
+#SKIP header-in-front-of-a-copied-payload no technique of the library is in it, and no version gains anything beyond noise
+#SKIP how-often-to-ask-a-source counted only, and no honest target: few calls and short waits pull in opposite directions, so each figure alone picks the longest or the shortest fixed interval; dpdk-132 has the fewest calls in one case only, and there it loses half of the items

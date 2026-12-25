@@ -1,0 +1,8 @@
+{"versions":["start: each record is read and tested","each record is read and tested, the next group fetched ahead","haproxy-034, a mark for each group made when it was queued (stands for)","highway-031, promised at set-up (stands for)"],"cases":{
+"512 waiting, pool is a stack, all simple":{"unit":"ns","base":{"0":2.077,"1":2.472,"2":1.125,"3":1.199},"native":{"0":1.971,"1":2.321,"2":1.064,"3":1.019}},
+"512 waiting, pool is a queue, all simple":{"unit":"ns","base":{"0":2.181,"1":2.553,"2":1.172,"3":1.139},"native":{"0":2.075,"1":2.457,"2":1.101,"3":1.03}},
+"16384 waiting, pool is a stack, all simple":{"unit":"ns","base":{"0":3.142,"1":3.302,"2":1.886,"3":1.865},"native":{"0":3.161,"1":3.257,"2":1.87,"3":1.805}},
+"16384 waiting, pool is a queue, all simple":{"unit":"ns","base":{"0":3.929,"1":4.202,"2":1.985,"3":1.97},"native":{"0":3.743,"1":4.059,"2":1.94,"3":1.875}},
+"16384 waiting, pool is a stack, 1 in 50 has a second owner":{"unit":"ns","base":{"0":3.339,"1":3.509,"2":2.724},"native":{"0":3.345,"1":3.451,"2":2.701}},
+"16384 waiting, pool is a queue, 1 in 50 has a second owner":{"unit":"ns","base":{"0":4.122,"1":4.411,"2":3.144},"native":{"0":3.914,"1":4.289,"2":3.021}}
+}}

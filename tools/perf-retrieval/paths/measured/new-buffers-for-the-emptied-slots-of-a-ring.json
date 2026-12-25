@@ -1,0 +1,12 @@
+{"versions":["start: a new buffer for each item at once","dpdk-027 at the end of the call","dpdk-027 once 64 are missing","256 at the start of a call","in bulk after the user has given the buffers back","adapted: jemalloc-021 one by one from an own list of 64"],"cases":{
+"ring of 512, bursts of 4, 64 bytes read, pool of the thread":{"unit":"ns","base":{"0":4.63,"1":4.513,"2":3.69,"3":3.776,"4":5.478,"5":4.042},"native":{"0":4.683,"1":4.731,"2":3.76,"3":3.872,"4":4.927,"5":4.169}},
+"ring of 512, bursts of 4, 64 bytes read, pool behind a lock":{"unit":"ns","base":{"0":5.255,"1":5.212,"2":4.019,"3":4.093,"4":5.536,"5":4.713},"native":{"0":5.345,"1":5.623,"2":4.224,"3":4.169,"4":5.398,"5":5.045}},
+"ring of 512, bursts of 4, 256 bytes read, pool of the thread":{"unit":"ns","base":{"0":6.275,"1":6.631,"2":5.562,"3":5.955,"4":6.4,"5":6.65},"native":{"0":6.173,"1":6.438,"2":4.886,"3":4.923,"4":6.421,"5":5.407}},
+"ring of 512, bursts of 4, 256 bytes read, pool behind a lock":{"unit":"ns","base":{"0":7.186,"1":6.814,"2":5.687,"3":6.095,"4":7.057,"5":6.767},"native":{"0":7.32,"1":7.228,"2":5.294,"3":5.192,"4":6.945,"5":6.513}},
+"ring of 512, bursts of 32, 64 bytes read, pool of the thread":{"unit":"ns","base":{"0":4.818,"1":4.096,"2":4.017,"3":4.024,"4":4.279,"5":4.427},"native":{"0":5.06,"1":4.519,"2":4.341,"3":4.359,"4":4.601,"5":4.643}},
+"ring of 512, bursts of 32, 64 bytes read, pool behind a lock":{"unit":"ns","base":{"0":5.288,"1":4.258,"2":4.149,"3":4.174,"4":4.42,"5":4.535},"native":{"0":5.613,"1":4.516,"2":4.457,"3":4.399,"4":4.66,"5":4.686}},
+"ring of 512, bursts of 32, 256 bytes read, pool of the thread":{"unit":"ns","base":{"0":5.92,"1":5.568,"2":5.258,"3":5.332,"4":5.388,"5":5.818},"native":{"0":6.445,"1":5.99,"2":5.689,"3":5.827,"4":5.918,"5":6.075}},
+"ring of 512, bursts of 32, 256 bytes read, pool behind a lock":{"unit":"ns","base":{"0":6.676,"1":5.595,"2":5.46,"3":5.568,"4":5.61,"5":5.828},"native":{"0":7.017,"1":5.996,"2":5.814,"3":5.779,"4":6.001,"5":6.12}},
+"ring of 4096, bursts of 32, 64 bytes read, pool of the thread":{"unit":"ns","base":{"0":4.757,"1":4.202,"2":4.046,"3":4.127,"4":4.312,"5":4.403},"native":{"0":5.037,"1":4.434,"2":4.37,"3":4.371,"4":4.585,"5":4.719}},
+"ring of 4096, bursts of 32, 256 bytes read, pool of the thread":{"unit":"ns","base":{"0":7.174,"1":6.602,"2":6.456,"3":6.608,"4":6.513,"5":7.078},"native":{"0":6.718,"1":6.104,"2":5.953,"3":5.943,"4":6.126,"5":6.439}}
+}}

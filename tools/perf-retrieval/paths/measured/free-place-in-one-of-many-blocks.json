@@ -1,0 +1,6 @@
+{"versions":["start: walk over the blocks","one list for all blocks, first in first out (haproxy-059)","one list for all blocks, last in first out (haproxy-059)","list of the blocks with a free place","a bit for each place, two summaries (jemalloc-002)"],"cases":{
+"8 blocks, one place in ten left in use: blocks that must stay":{"unit":"% of the blocks","base":{"0":12.5,"1":100,"2":100,"3":12.5,"4":12.5},"native":{"0":12.5,"1":100,"2":100,"3":12.5,"4":12.5}},
+"8 blocks of 512, 98% in use":{"unit":"ns","base":{"0":4.702,"1":1.711,"2":1.539,"3":5.824,"4":4.383},"native":{"0":4.63,"1":1.708,"2":1.537,"3":5.72,"4":4.357}},
+"512 blocks, one place in ten left in use: blocks that must stay":{"unit":"% of the blocks","base":{"0":10.35,"1":100,"2":100,"3":10.35,"4":10.35},"native":{"0":10.35,"1":100,"2":100,"3":10.35,"4":10.35}},
+"512 blocks of 512, 98% in use":{"unit":"ns","base":{"0":63.66,"1":8.777,"2":4.935,"3":6.341,"4":6.405},"native":{"0":64.3,"1":9.177,"2":4.201,"3":6.517,"4":7.04}}
+}}

@@ -272,6 +272,8 @@ U ^64 bytes, 65536 slots, two | B, C and E changed places between two runs in th
 X short-messages-between-two-processes | if the alternative is a pipe, or the sides are two processes
 X stages-behind-a-queue | it is open whether the second stage gets a thread of its own
 X ring-beside-words-of-another-thread | words beside the ring are written by another thread
+X payloads-of-many-sizes-through-a-queue | if the messages already lie in buffers and have many sizes
+
 == small-objects-from-a-block
 P Make many small nodes of 16 to 64 bytes that are all given up together.
 K arena, bump allocator, free list, malloc, bulk free
@@ -291,6 +293,8 @@ X small-objects-from-threads | if several threads take the objects
 X unreachable-objects-of-a-compiler | if unreachable objects are to be removed before the end
 X found-values-kept-until-the-reply | the objects are copies of values with any length, for one request
 X free-a-tree-of-many-objects | the time to free the tree counts, or the caller must go on before all is freed
+X small-tree-nodes-in-a-pool | if nodes come and go one by one
+
 == small-objects-from-threads
 P Several threads take many small objects at the same time, and all are given up together.
 K arena, thread-local, bump allocator, per-thread, contention

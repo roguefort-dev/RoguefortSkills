@@ -280,6 +280,8 @@ N D: one reader that stops inside its epoch keeps all old memory alive.
 X change-one-entry-of-a-published-table | if the question is how to make the next version of the list without copying all of it
 X list-that-only-grows-read-by-all | nothing is ever taken away
 X table-that-many-threads-read | keys are looked up
+X removed-items-readers-may-still-use | if the question is when the memory of a replaced item can be used again
+
 == entries-between-two-clean-ups
 P Keep entries in order between periodic passes that visit all of them and drop some.
 K sweep, insert, append

@@ -1,4 +1,4 @@
-# Problems: caching (132)
+# Problems: caching (137)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -23,6 +23,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - cost-needed-again-by-the-next-stage | One stage decides the numbers of a block and adds up their cost; a later stage needs the cost of the same block. | rate-distortion, encoder
 - cost-not-measured-yet | Decide what a query does with an operation of unknown cost, while many equal queries arrive before the first one has measured it. | selectivity, optimizer, statistics, thundering herd
 - costly-value-before-a-long-rest | The answer for a key needs a costly first value and then a long rest, which is often left out; keep answers in a table, since keys come again. | lookup
+- counts-by-size-class | Put the size of each packet into one of 8 classes whose limits mostly double, and count the classes. | histogram, log2, clz, statistics
 - counts-over-parts-with-own-dictionaries | Count equal texts over many parts of a table, where each part stores codes and has its own sorted dictionary. | group by, dictionary encoding, global ordinals, remap
 - cubic-curve-read-at-a-moving-place | Read a smooth curve through points at a place that moves from sample to sample. | spline, interpolation, hermite, automation
 - date-in-each-response | Write the current date as text into every response of a server. | http date, strftime, timestamp, clock
@@ -49,6 +50,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - formula-of-two-small-numbers | Compute a formula with two logarithms from two whole numbers, 1 to 63 and 1 to 255. | log2
 - formula-over-arrays | Compute a formula such as y = (a + b) * c - d for each place of long arrays. | loop fusion, temporary, expression template
 - function-found-for-argument-types | Find the function for the two argument types of a call; if there is none for these types, both are converted to a common type. | multiple dispatch, dispatch table, promotion, hash table
+- gap-between-the-two-ends-of-a-ring | A ring has a pair of positions for its senders and one for its receivers (claimed, announced), and threads on both sides write them; how far apart do the pairs lie? | false sharing, cache line, padding, mpmc, spsc
 - global-names-of-a-running-program | Read a global name: from the table of the module, or if it is not there from the table of built-in names. | inline cache, dictionary, builtins, invalidation
 - group-by-two-dictionary-columns | Number the groups of rows by two text columns that are stored as codes and a dictionary in each block; every block has dictionaries of its own. | composite key, dictionary encoding
 - handlers-for-rare-errors | Know at an error which handler belongs to the region of code that is running, where regions lie inside each other. | exception, unwind, zero-cost, exception table
@@ -66,6 +68,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - jumps-back-in-a-packed-stream | Read a file that can only be unpacked from front to back, with jumps to earlier places. | seek, checkpoint, gzip, decompress, snapshot
 - keyed-digest-of-short-messages | Compute a keyed digest (HMAC with SHA-256) for each message. | copy of the state, common prefix
 - keys-in-rising-order-through-a-tree | Look up a batch of words in a tree with one node for each character. | trie, automaton, spell check
+- kind-of-an-item-from-its-flags | The kind of an item follows from a word with several flag bits: work out the kind for each item. | branch, lookup table, packet type, bitmask
 - large-form-made-from-a-seed | Use a key that is stored as a short seed but is needed in a large expanded form. | key expansion, matrix, key schedule
 - last-use-time-of-shared-entries | Note at each use of a shared entry when it was used last. | lru, clock, timestamp, coarse clock, contention
 - library-behind-each-small-program | A compiler needs a few functions of a large standard library for each small program. | snapshot, startup, builtins, tree shaking
@@ -90,9 +93,11 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - part-that-depends-on-little | A value is made of a slow part, which depends on a few inputs that change rarely, and a fast part, which depends on all; work it out for one state after the other. | cache key, state hash, partial key
 - parts-of-tables-stored-once | Put many constant tables into one block of memory and note where each one begins. | constant pool, alignment, suffix
 - patterns-with-fixed-parts | Test many short texts against a pattern that is mostly fixed text. | like, prefilter, regex, literal, substring search
+- pool-of-the-buffers-that-come-back | Buffers that a device has sent go back to their pool in groups of 32; find out which pool that is. | mempool, tx completion, free, cache miss, header
 - present-or-absent-in-a-small-cache | Tell for keys that often come again whether a table of ranges has a value for them. | negative cache, bloom filter, interval
 - purge-with-pinned-entries | After each step drop the oldest entries of a cache until it is at its limit; entries that are held by somebody cannot be dropped. | eviction, lru, linked list
 - record-of-an-id | From the id of an object to its record, when objects lie in groups and tables and an id may be gone. | entity, component, ecs
+- region-of-each-buffer-in-a-batch | For each address of a list, find which of 2 to 64 separate memory regions holds it, such as the key of a buffer for a device. | mr, lkey, interval, last hit, page table
 - relation-asked-by-all-threads | Many threads ask again and again whether one type is derived from another; types change seldom or never. | subtype, isinstance, class hierarchy, rcu, lock-free
 - repeated-key-lookup | Look up many keys in a sorted table, where a key is often equal or close to the one before. | finger search, galloping
 - repeated-text-parsing | Parse a column of texts such as dates, where the same text can stand again and again. | distinct, timestamp, dictionary
@@ -135,4 +140,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wide-matrix-packed-in-slices | Multiply by a wide matrix that must be packed into panels first. | gemm, matrix multiply, blas
 - windows-made-of-shared-blocks | Give every window of a picture a score that is made from the histograms of its overlapping blocks. | hog, sliding window, histogram of gradients, block cache
 
-Pages in other lists that use a technique of this lens: 168. The lines of ../../index/caching.md name them.
+Pages in other lists that use a technique of this lens: 173. The lines of ../../index/caching.md name them.

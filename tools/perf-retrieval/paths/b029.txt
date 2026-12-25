@@ -6,13 +6,17 @@ S same
 0 the sum has 16 bits, and the carry is added back after each word
 1 `opus-060` `h2o-075` the 16-bit words are added into a wide number, and the upper half is folded in once at the end
 2 `seastar-085` words of 32 bits are added into a number of 64 bits, and folded once at the end
-3 16-bit words are added into sums of 32 bits; the block is cut every 65,536 words, where these sums go into one of 64 bits
-4 words of 64 bits; the carry of each addition is added to the next one
-5 words of 64 bits are split into a lower and an upper half with a sum for each; both are folded at the end
+3 `postgresql-130` a plain loop adds 16-bit words into a sum of 32 bits, which the compiler can turn into vector code; the block is cut every 65,536 words, where the sum goes into one of 64 bits
+4 the same sums, with 16 additions written out by hand in each round
+5 the same sums, but the address is turned into a whole number and back in each round
+6 words of 64 bits; the carry of each addition is added back at once
+7 words of 64 bits are split into a lower and an upper half with a sum for each; both are folded at the end
 > size: about 20 to 60 bytes | ^(20|61) bytes
-> size: about 1,500 bytes or more | ^(1460 bytes|64 KB|16 MB)
+> size: about 1,500 bytes | ^1460 bytes
+> size: 64 KB or more | ^(64 KB|16 MB)
 N A last single byte counts as a word whose missing half is 0. All versions also take blocks that begin at an odd address.
-N In D the cut is needed: without it a sum of 32 bits can overflow.
+N In D, E and F the cut is needed: without it a sum of 32 bits can overflow.
+N B, C, D and H are fast for long blocks because the compiler makes vector code of them. E and F hide the simple loop from it: look at the code.
 
 == numbers-with-a-mark-added-up
 M sum-with-null-marks
@@ -329,6 +333,7 @@ S same
 U . | other calls, each with a page of its own
 N Finer steps cost power, so ask for them only while they are needed.
 X frames-at-an-even-pace | if a frame must come at even distances
+X wait-of-a-known-length | if the wait is not always 1 ms
 
 == frames-at-an-even-pace
 M system-calls-with-a-cheaper-sibling

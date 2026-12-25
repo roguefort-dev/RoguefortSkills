@@ -21,4 +21,5 @@ Search words: mpsc, wait-free, lock-free, real-time
 
 ## Notes
 
+- See the path `timers-handed-to-one-thread` if the messages are timers.
 - The rings (B, D, E) have a fixed size: a sender must wait or drop the message when one is full. The stack (C) needs memory for each message.

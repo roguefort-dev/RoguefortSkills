@@ -1,7 +1,9 @@
-# Problems: memory-layout (131)
+# Problems: memory-layout (139)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
+- blocks-of-32-for-requests-of-any-size | A source gives its items in blocks of up to 32, and callers ask for any number of them. | buffered reader, read buffer, burst, staging
+- blocks-of-a-table-that-became-equal | A table of two levels: an entry of the first level holds a value or the number of a block of 256 values; what happens to a block whose values have all become equal again? | routing table, lpm, page table, sparse array, compaction
 - blur-both-ways | Blur a picture of 8-bit pixels with a row of weights, first along the rows, then along the columns. | gaussian, convolution, separable, transpose
 - buffer-cut-into-files | Rows come in calls of 1 to 100 and are written as files of about 100 rows. | flush, capacity, coalesce
 - buffer-mapped-for-each-transfer | Write data into a buffer that is shared by mapping, again and again. | mmap, persistent mapping, upload, staging
@@ -34,6 +36,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - fields-of-the-same-records-in-and-out | Read one field of many records and write a result beside it; a batch routine may run only if no output lands on an input. | aliasing, memory overlap
 - filter-columns-with-borders | Filter an image across the rows; at the top and bottom the kernel is cut off and divided by the sum of the weights in use. | clamp, convolution, reciprocal
 - first-state-from-a-plan | Bring the state of a machine back to its start: all zero except some bits. | memset, memcpy
+- first-three-bytes-of-scattered-records | A loop with vectors of 8 numbers needs the first three bytes of eight records that lie anywhere in memory. | gather, vpgatherdd, avx2, unaligned load
 - four-steps-down-every-column | Run four steps down all columns of a picture of floats, each adding a weighted sum of the upper and lower neighbour, as in a wavelet transform. | lifting, dwt
 - guest-memory-access | Read memory of an emulated machine at an address that the emulated program worked out. | address translation, mmu, page table, fastmem, tlb
 - ids-of-unknown-number | Gather the ids of several sorted lists into one sorted list without repeats, when nobody knows how many there will be. | union, roaring
@@ -54,6 +57,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - list-read-in-pieces | Read the elements of a long list that may lie in one block or in several. | chunked, deque, contiguous
 - listed-records-with-four-fields | Work on all four float fields of records whose places stand in a list. | transpose, soa, aos, deinterleave
 - long-chains-of-earlier-positions | Walk through the earlier positions with the same hash, as a match finder of a compressor does. | linked list, distance, hash chain
+- many-objects-with-few-settings | Each of many objects holds changing state and is used with settings, of which only a few different sets exist, as in rate meters. | flyweight, token bucket, shared config, hot cold split
 - many-records-in-small-tables | Keep many records that mostly have the same fields. | hidden class, schema, shape
 - many-small-handlers | Run many small operations whose operand is known in advance. | superinstruction, specialization, immediate, opcode
 - many-small-lists-handed-on | Hand a list of small lists on to the next stage, which reads them once. | flatten, csr, nested
@@ -76,6 +80,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - pack-a-half-stored-matrix | Copy a symmetric matrix, of which only one half is stored, into strips of 8 rows for a kernel. | triangular, transpose, cache blocking, gemm
 - phases-over-nested-parts-of-a-table | Several phases loop over nested parts of one table. | entity, loop fusion
 - picture-made-twice-as-large | Make a picture twice as large in both directions; new pixels are the mean of two neighbours. | upsample, chroma, interpolation, avg, half-pel
+- place-in-a-buffer-beside-its-address | A record holds the address of its buffer and the place in it where the data begins, and with both as addresses it is 8 bytes longer than a cache line. | mbuf, struct size, offset, padding, headroom
 - places-in-old-pages-to-look-at-again | Every store into old memory is noted, so that a later pass visits each stored slot once. | remembered set, write barrier, card table
 - pointers-loaded-from-a-file | A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run. | relocation, self-relative, mmap, fixup, position independent
 - points-through-many-matrices | Send one point through each of many stored matrices that only turn and shift. | rigid, affine transform, soa, transpose, quaternion
@@ -85,6 +90,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - random-read-of-small-integers | Read single numbers at random places of a big table of 64-bit whole numbers that are mostly small. | bit-packed, varint, page, random access
 - reach-along-the-lines-of-a-board | Find the squares that a piece reaches along its lines on a board of 8 x 8, up to and with the first obstacle in each direction; the obstacles are the bits of a word. | bitboard, magic, pext, sliding attack, rook
 - read-through-page-table | Read a byte at an address of an emulated machine: find its page in a table, then read from memory or call a handler. | page table, memory map, emulation, mmio
+- records-of-many-modules-for-each-thread | Each of 10 to 40 modules keeps a small record for each thread, room for 128 threads; a thread uses the records of all modules in every round. | per-cpu, thread-local, false sharing, padding, statistics
 - records-over-cache-lines | Read a few fields of records in an array, in random order. | struct layout, field order, cache line, alignment
 - records-with-four-fields | Work on all four float fields of each record, record after record. | aos, soa, transpose, aosoa
 - records-with-mostly-empty-fields | Records have six yes/no fields, ten numbers of which most can be missing, and a rare block of settings; store many of them. | struct layout, optional, memory footprint, side table
@@ -106,6 +112,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - skip-in-difference-coded-values | Skip some values in a column that stores packed differences in blocks of 128, and read on from there. | bit packing, block skip, parquet, unpack
 - small-key-and-value-in-one-object | A store keeps millions of entries with a short key and a value, each as an object of its own that is read, replaced and freed. | redis, small object, memory footprint, embedded string
 - small-records-between-long-buffers | Many delay lines have a small record and a long buffer each; every step moves the counters of all records, and few lines touch their buffer. | soa, hot cold, cache line, struct of arrays
+- small-tree-nodes-in-a-pool | Nodes of 40 bytes of a search tree come from a pool; choose how far apart the pool places them. | allocator, slab, cache line, padding, alignment
 - sparse-columns-with-equal-rows-times-vector | Multiply a sparse matrix that is stored by columns with a vector; neighbouring columns have their items in the same rows, as in factors of sparse matrices. | spmv, supernode, csc
 - split-kept-in-a-work-queue | Nodes of a tree wait in a queue until they are split. Decide what a waiting node carries with it. | bvh, build, work record, recompute
 - starts-of-packed-blocks | Find where block i of a file starts and ends, from a table in memory with the start of each packed block. | offset table, seek table, block index
@@ -133,5 +140,6 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - values-alive-at-each-block | Find out which values of a program are alive at the start of each block, by joining sets until nothing changes. | liveness, reaching definitions, dataflow, ssa, sparse
 - values-of-all-entries | Read the values of all entries of a table in order, when the table must also tell the owner of each entry. | cache miss, storage layout, indirection, array of structs
 - wide-rows-in-sorted-order | Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches. | parquet, take, external sort
+- width-of-the-items-in-a-ring | Pass the addresses of objects from one step to the next through a ring. | spsc, pointer compression, index, fifo, handle
 
-Pages in other lists that use a technique of this lens: 295. The lines of ../../index/memory-layout.md name them.
+Pages in other lists that use a technique of this lens: 304. The lines of ../../index/memory-layout.md name them.

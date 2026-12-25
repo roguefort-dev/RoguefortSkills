@@ -20,6 +20,7 @@ Search words: memmove, memcpy
 
 ## Notes
 
+- See the path `copies-of-1-to-1500-bytes` if source and target never overlap.
 - The whole block reads and writes 16 or 64 bytes for every length. Behind the target there must be room that may be overwritten; for a fixed length of exactly one block nothing is written too much.
 - Load everything before the first store: a load after a store would read bytes that were already moved.
 - Pieces of more than 64 bytes need another way.

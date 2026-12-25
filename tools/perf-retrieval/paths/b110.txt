@@ -149,6 +149,9 @@ N All versions were tested for every divisor from 2 to 255 and every sum up to 2
 N C is right while the sum plus half the divisor, times the divisor, stays below 2^32. D is right for all 32-bit sums and divisors from 2 on; for divisor 1 its factor does not fit in 64 bits.
 X quotients-rounded-down | if the numbers have a sign and are rounded down
 X weights-from-average-differences | if the averages are only used to look up a weight
+X quotients-of-64-bit-numbers | if the numbers have 64 bits
+X quotients-of-numbers-in-their-full-range | if the numbers may have any value of 32 bits and the remainder is dropped
+
 == quantise-by-one-run-time-step
 M divide-by-one-run-time-number
 P Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back.
@@ -167,6 +170,8 @@ N Outside of the range of its condition the quotient of E can be wrong by one. I
 N B and D were only tested for a step of 31 and magnitudes up to 2,047. D also needs a quotient below 4,096, else its product leaves 32 bits.
 N C is right for all steps from 2 on; for step 1 its factor does not fit in 64 bits.
 X weights-from-average-differences | if unsigned sums are divided only to look up a weight
+X quotients-of-numbers-in-their-full-range | if the numbers have 32 bits, no sign and any value
+
 == divide-floats-by-one-number
 P Divide all numbers of a list of floats by the same number.
 K reciprocal, multiply
@@ -544,6 +549,8 @@ S within the order of timers that fire in the same turn; C may also wake the loo
 > rate: a timer fires in every turn; size: 32 timers or more | ^(32|1000|10000) timers, the first fires
 N With C the loop must accept a turn without work.
 X take-expired-fields | if the due items themselves are taken in each millisecond
+X due-timer-behind-a-lock | if other threads may enter timers, so that the list has a lock
+
 == edge-between-two-nodes
 P Find the edge from one node to another in a graph that does not change.
 K hash table, adjacency

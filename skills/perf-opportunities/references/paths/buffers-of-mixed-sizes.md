@@ -27,5 +27,6 @@ Search words: size class, buffer pool, backpressure
 ## Notes
 
 - See the path `pool-after-a-peak` if all buffers have one size and the pool must shrink after a peak.
+- See the path `free-blocks-just-below-a-common-size` if blocks are cut out of a region and joined again.
 - Without a class for each size, small jobs end up with the largest buffers, and the pool only grows.
 - A buffer from a pool still holds the bytes of its last job.

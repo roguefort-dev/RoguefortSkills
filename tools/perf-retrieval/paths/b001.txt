@@ -510,6 +510,8 @@ S same
 > use: the time of the receiver counts; threads: 3 or more senders | [36] senders, receiver
 > use: the time of a sender counts | senders, sender
 N The rings (B, D, E) have a fixed size: a sender must wait or drop the message when one is full. The stack (C) needs memory for each message.
+X timers-handed-to-one-thread | if the messages are timers
+
 == common-divisor-of-long-numbers
 P The greatest common divisor of two numbers of several machine words.
 K gcd, euclid, lehmer, binary gcd, bignum
@@ -681,6 +683,8 @@ X checksum-of-fields-that-are-read | if a parser updates the checksum while it r
 N The odd bytes as a short word first (G, H, I) are right only for a CRC that starts at 0.
 X checksum-of-more-bytes | for a CRC-32, or to go on with one over a further block
 X crc64-of-a-large-value | for a CRC of 64 bits
+X crc-of-a-key-or-a-message | for the CRC-32C, which the processor has an instruction for
+
 == cube-root-of-doubles
 P The cube root of every positive 64-bit float of a list, to nearly all digits.
 K cbrt, newton, halley
@@ -927,19 +931,22 @@ N The flag costs a test for each pixel; the white pixel inside each picture give
 == entries-not-used-for-a-while
 P A cache drops the entries that were not used for some time.
 K ttl, clock, expire, sweep, second chance
-S within how long an unused entry stays, and F may drop one that is in use: it counts from the insertion
+S within how long an unused entry stays, and which used ones may go: B can drop one slightly early, F drops each at a fixed age, since it counts from the insertion, and H drops the oldest one of a full bucket
 A used | if an entry in use must not be dropped
 0 a time in each entry, set at each use; a pass over all entries looks for old ones
 1 the same, but the time is stored only when it is clearly older
 2 {memory} `victoriametrics-039` a current and a previous map; hits in the previous one are copied forward, and after a while the previous one is dropped
 3 {memory} `victoriametrics-039` the same, but the old map is emptied and used again
 4 `h2o-062` a list in order of last use, dropped from its old end
-5 {used} `embree-026` a ring of 8 segments; an entry counts as gone when its segment is old, nothing is taken out
+5 {used memory} `embree-026` a table of fixed size with time cut into 8 segments; an entry counts as gone when its segment is old, nothing is taken out
 6 `folly-021` a time in each entry; the pass runs only when a quarter of the entries may be old
+7 {used memory} `curl-073` a table of fixed size with buckets of eight keys and their times; an old entry counts as missing when it is looked at, and a new one is written over the oldest
 > use: the time for a look-up counts | change$
 > use: no single look-up may take long | longest pause | @microseconds
 > use: the number of entries held counts | entries held | @entries
 N G drops nothing as long as the number of entries does not grow.
+N F and H never make a pass, but their tables must be large enough from the start; old entries stay in them until they are written over. If the buckets are large enough, H loses hardly any entry in use, F loses all of them again and again.
+
 == entries-of-different-age-in-a-side-table
 P A table refers to objects of different age; a frequent pass wants only the entries of young objects.
 K remembered set, dirty, garbage collector
@@ -971,8 +978,9 @@ N The times do not hold the cost of a miss.
 == entries-with-own-lifetimes
 P Each entry has a lifetime of its own; take it out when it is due, or earlier when it is cancelled.
 K ttl, timer wheel, deadline, expire
-S within how late a due entry leaves: D, E and G are up to a second late, H up to some seconds, the others go at the next look at the clock
+S within how late a due entry leaves: D, E and G are up to a second late, H often minutes, the others go at the next look at the clock
 A late | if a due entry must leave within milliseconds
+A kept | if due entries must not stay for minutes and take up memory
 0 a sorted list of due times; a cancelled entry is only marked
 1 a heap of due times; a cancelled entry is only marked
 2 `netty-016` `varnish-005` a heap in which each entry knows its place, so that a cancelled one is taken out at once
@@ -980,16 +988,24 @@ A late | if a due entry must leave within milliseconds
 4 {late} `tokio-003` `soundtouch-007` the same wheels with powers of two, found by shifts
 5 `tokio-003` six wheels of 64 slots from a millisecond up, with a word of bits for each
 6 {late} `netty-015` one wheel of 4,096 slots of a second; an entry holds its due second, and those of a later round stay in their slot
-7 {late} `redis-034` no order; some entries are looked at in turn, and more while many of them were due
+7 {kept late} `redis-034` no order; some places drawn at random are looked at, and more while more than a quarter of them were due
 8 `dotnet-242` two lists without order: entries due within a minute, and all others
+9 `onetbb-022` a skip list by due time; the number of levels of an entry comes from one random number and a bit scan, and a cancelled one is searched and taken out at once
 > size: about 100 entries | ^100 planned, \d+% cancelled$
-> size: 10,000 entries or more; rate: up to half are cancelled | ^(10000|1000000) planned, (0|50)% cancelled$
-> size: 10,000 entries or more; rate: nearly all are cancelled | ^(10000|1000000) planned, 99% cancelled$
+> size: about 10,000 entries; rate: up to half are cancelled | ^10000 planned, (0|50)% cancelled$
+> size: a million entries; rate: up to half are cancelled | ^1000000 planned, (0|50)% cancelled$
+> size: about 10,000 entries; rate: nearly all are cancelled | ^10000 planned, 99% cancelled$
+> size: a million entries; rate: nearly all are cancelled | ^1000000 planned, 99% cancelled$
 U late on average | how late an entry leaves, given in the line on the results
+U due entries still held | none in all versions but H, see the note
+N A and B hold a cancelled entry until it would have been due. If nearly all are cancelled, they hold many times as many entries as the others.
 N An entry that is found by a key can also be tested for its due time when it is read; then a late removal only costs memory.
+N H always holds some entries that are due, and more of them the more entries are added between two looks at the clock. With a million entries and none cancelled they were a large part of all it held.
+N In H the places must be drawn at random, or new entries be put at random places, as a hash table does. If the entries are looked at in turn and new ones go to the end, the turn may never come round, and due entries pile up.
 N The wheels of F reach about two years (2^36 milliseconds); keep later entries apart.
 X events-due-soon | if all events are due within a few places of the clock and none is cancelled
 X one-timer-for-many-deadlines | the question is how often a timer of the system is set and fires
+
 == error-sum-with-a-limit
 P Find the candidate with the smallest sum of squared errors against one block.
 K ssd, motion search, distance

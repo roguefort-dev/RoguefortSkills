@@ -23,6 +23,7 @@ Search words: treiber, aba, tagged pointer, lock-free, compare-and-swap
 
 - See the path `stack-shared-by-threads` if every thread pushes and pops.
 - See the path `slots-of-a-pool-for-all-threads` if the same threads take a slot and give it back, and the order of the slots does not matter.
+- See the path `groups-on-a-shared-stack-of-free-nodes` if each thread takes and returns whole groups.
 - In C one thread often does many steps in a row while the others wait.
 - Without the count in the head a slow thread can take a head that came back for an unchanged one, and the list breaks.
 - If the order does not matter, a list for each pair of threads avoids the shared head.

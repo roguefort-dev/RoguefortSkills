@@ -22,6 +22,7 @@ Search words: longest prefix, bitmask, routing, trie
 
 ## Notes
 
+- See the path `value-of-the-longest-matching-prefix` if the value of the longest prefix is wanted.
 - With codes of the full 64 bits the end of the last range does not fit into 64 bits: store the last code of a range instead.
 - The table by the top bits gains as long as the ranges do not all lie under the same top bits; else take other bits.
 - An empty prefix fits every code. The tree of F needs a test of its own for it.

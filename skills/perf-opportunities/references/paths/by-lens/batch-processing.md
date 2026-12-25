@@ -1,7 +1,8 @@
-# Problems: batch-processing (13)
+# Problems: batch-processing (14)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
+- batch-copied-into-buffers-of-fixed-size | Copy each packet of a batch into empty buffers of a fixed size, and cut those that do not fit. | fragment, scatter, mtu, rx burst
 - constant-operand-in-a-batch | Add or multiply two columns of a batch, either of which may be a constant (one value for all rows). | broadcast, scalar, constant vector, vectorized execution
 - loop-with-one-recursive-statement | Process a block of samples with a statement that needs its last result and with work that does not. | loop fission, recurrence
 - numbers-with-a-mark-added-up | Add up and count a column of numbers in which one special value means "missing": the smallest whole number, or NaN in a column of 64-bit floats. | sentinel, masked sum, nullable

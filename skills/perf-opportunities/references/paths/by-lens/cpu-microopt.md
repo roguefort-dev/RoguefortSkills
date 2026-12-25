@@ -1,4 +1,4 @@
-# Problems: cpu-microopt (336)
+# Problems: cpu-microopt (344)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -51,6 +51,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - count-characters | Count the characters of a text in valid UTF-8. | strlen, code point, popcount, continuation byte
 - count-rows-that-match | Count the numbers of a column that are above a limit. | threshold, filter, branchless, popcount
 - covariance-of-a-few-channels | Add up the products of all pairs of channels (after the mean is taken off) for the covariance matrix of colours with 4 channels. | symmetric, pca, statistics
+- crc-of-a-key-or-a-message | Make the CRC-32C of a key of a few bytes or of a message. | crc32c, sse4.2, checksum, castagnoli
 - crc16-of-a-key | The CRC-16 with the polynomial x^16 + x^12 + x^5 + 1 of a block of bytes. | checksum, ccitt, slicing, carry-less
 - crc64-of-a-large-value | Compute a CRC of 64 bits over a block of bytes. | checksum, pclmul, folding, slicing, carry-less
 - cube-root-of-array | Compute the cube root of every float of a list. | cbrt, newton, bit trick, exponent
@@ -120,6 +121,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - items-in-the-lowest-and-highest-bucket | For each of many scales, round the scaled values and add up the squared rounding error of all, of those in the lowest and of those in the highest bucket. | quantization
 - items-named-by-a-mask | Go through the set bits of small masks and work on the item that each bit names, somewhere in a large array. | cache miss, pointer chasing
 - items-picked-by-checked-places | Copy the items that a list of places names, where a place below zero counts from the end and a wrong place is an error. | take, bounds check, fancy indexing, numpy
+- keys-of-one-length-compared | Compare stored keys with wanted ones, where all keys of a table have the same length, known when the table is made. | memcmp, fixed-width, specialization, template
 - kind-and-its-parents | Ask whether an object is of a kind or of one of the kinds that inherit from it. | subtype, instanceof, class hierarchy, inheritance
 - large-table-of-points-read-in-secret | Read one entry of a table of large numbers without showing by time or addresses which one. | side channel, table lookup, cache timing, masked
 - largest-size-without-its-place | Find the largest absolute value of a list of 16-bit numbers. | peak, saturating, reduction
@@ -140,6 +142,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - long-number-below-a-fixed-limit | Test whether a number of 32 bytes, lowest byte first, is below a fixed limit just above a power of two. | constant time, canonical
 - long-number-from-hex-text | Read a long number from hexadecimal text. | big integer, bignum, parsing, nibble, radix
 - long-number-in-decimal-text | Write a long binary number in decimal. | big integer, bignum, divide and conquer, itoa, radix
+- long-times-from-short-stamps | A device writes only the low 32 bits of its clock in nanoseconds into each item; find the full time of each item. Reading the clock of the device takes about a microsecond (assumed). | rollover, wraparound, hardware timestamp, nic, 64-bit
 - lookup-in-a-table-with-high-byte-first | Search keys in a sorted table of records that is stored with the high byte first. | byte order, big endian, bswap, font
 - loops-at-any-address | Place the code of a small hot loop in memory. | alignment, uop cache, fetch
 - lower-case-header-name | Check a short name for illegal bytes and make it lower case. | validation, tolower, swar
@@ -218,6 +221,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - quantise-by-one-run-time-step | Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back. | quantization, dead zone, reciprocal, encoder
 - quotient-by-ten-and-is-it-exact | Divide a small number (below 640) by 10 and tell whether a remainder is left. | modular inverse, divisibility, multiply-shift, itoa
 - quotient-compared-with-listed-values | Test whether x / z modulo a large prime is one of a few listed values. | projective, modular inverse, ecdsa, cross-multiply, verify
+- quotients-of-64-bit-numbers | Divide many 64-bit whole numbers without a sign by the same number, known only at run time. | magic number, multiply-high, 128-bit, reciprocal
+- quotients-of-numbers-in-their-full-range | Divide many 32-bit whole numbers without a sign by the same number, known only at run time; both may have any value. | magic number, multiply-high, invariant division, reciprocal
 - quotients-rounded-down | Divide many signed 32-bit numbers by the same number and round toward minus infinity. | floor division, magic number, multiply-high, reciprocal
 - random-bytes-from-a-generator | Fill an array with random bytes from a fast generator that gives 64 bits at a time. | rng, bit field, xorshift
 - random-choices-for-one-item | Each item needs three random choices whose numbers of values are powers of two, such as a side, one of 8 directions and a size. | bit field, generator, rng, xorshift
@@ -243,6 +248,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - rows-of-a-csv-block | Count the rows in a block of text with cells, some of them in quotes. | popcount, newline
 - rows-put-at-places-with-their-bits | Copy the items of a column, some of which are missing, to other places, each with the bit that says whether it is there. | null bitmap, validity bitmap, scatter, bit writer
 - rows-that-are-nearly-equal | Walk through texts with a table that has a row for each state and an entry for each class of bytes; most rows differ from another row in a few entries only. | sparse row, default transition, state table, json schema
+- running-average-of-whole-numbers | Keep a running average of whole numbers, in which each new value has a small fixed weight, and compare it with a limit. | ewma, exponential smoothing, fixed point, queue length
 - running-state-behind-a-pointer | A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer. | aliasing, accumulator, local variable, reduction
 - search-that-finds-few-matches | A compressor with a hash table of positions looks for an earlier equal word; how does it move on after a try without success? | lz77, acceleration, match finder, incompressible
 - second-order-recursion-on-a-signal | Run a second-order recursive filter (biquad) over one signal. | iir, direct form, look-ahead, state space
@@ -270,6 +276,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - slot-of-a-ring | Put items into a ring and take them out again, one thread, with a size that is known only at run time. | power of two, wrap, conditional subtract
 - slot-of-a-size-known-late | The remainder of a signed whole number and a positive size that is known only at run time; the result has the sign of the number. | modulo, floor, multiply-high
 - small-angle-between-two-signals | Find the angle between a complex sample and its reference; the angle is nearly always small and serves as an error signal. | pll, atan2, phase detector, carrier recovery, small angle
+- small-copies-found-in-a-list-of-jobs | A loop goes through a list of copy jobs, checks and translates the address of each, writes a status for it and copies its bytes. | memcpy, prefetch, dma, scatter gather, burst
 - small-factors-of-a-long-number | Find the first small odd prime that divides a long random number, or tell that none does. | trial division, gcd, modulo, remainder, multiply-high
 - small-floats-rounded-to-bytes | Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes. | float to int, pack, saturate, cast
 - small-helper-in-hot-loop | Read a long list of numbers of variable length, most of which take one byte, with a small function for each number. | varint, leb128, cold path, wasm
@@ -283,6 +290,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - spread-values-over-present-rows | Spread packed values over the rows of a column, by a bitmap of the rows that have one; the others get a mark. | null bitmap, expand, scatter, pdep, parquet
 - square-root-as-a-pair | Work out the square root of a number that is held as a pair of 64-bit floats, with about 32 digits. | double-double, newton, fma, precision, karp
 - stack-of-rare-values | Walk through a tree and keep a value of 40 bytes for those open levels that need one. | sentinel, null object, default, override, exception list
+- start-values-of-small-fields | Every record that is taken gets the same start values in four fields of 2 bytes that lie side by side. | store merging, initialization, wide store, bit field
 - state-update-with-unused-output | Run a state over data that is only absorbed: each step of the cipher changes the state and also makes an output that nobody reads. | keystream, aes, permutation, associated data
 - sum-of-a-column-in-any-form | Add up a column that can be stored as 64-bit or 32-bit floats or whole numbers, with either byte order and at any address. | numpy, specialization, unaligned
 - sum-of-many-long-numbers | Add up a list of whole numbers of 256 bits; the sum fits into 256 bits. | bignum, decimal, limb, addition, adc
@@ -339,4 +347,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - zeros-at-the-end-of-a-number | Take the zeros at the end of a whole number off and count them. | trailing zeros, modular inverse, divisible, rotate, shortest
 - zeros-behind-the-last-digit-of-a-text | Write a number of 16 digits as text without the zeros at its end. | float to string, itoa, swar, decimal, bcd
 
-Pages in other lists that use a technique of this lens: 343. The lines of ../../index/cpu-microopt.md name them.
+Pages in other lists that use a technique of this lens: 352. The lines of ../../index/cpu-microopt.md name them.

@@ -16,4 +16,5 @@ Search words: timer resolution, timebeginperiod, waitable timer
 ## Notes
 
 - See the path `frames-at-an-even-pace` if a frame must come at even distances.
+- See the path `wait-of-a-known-length` if the wait is not always 1 ms.
 - Finer steps cost power, so ask for them only while they are needed.

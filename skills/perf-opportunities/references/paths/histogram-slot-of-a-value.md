@@ -29,6 +29,7 @@ Search words: log2, bucket, bit scan, hdr histogram, percentile
 ## Notes
 
 - See the path `take-one-of-the-largest` if the slots are lists from which a large block is taken.
+- See the path `counts-by-size-class` if there are only a few classes with fixed limits.
 - G works for any limits, as long as no more than three limits lie strictly between two neighbouring powers of two. For more, compare more limits or take B.
 - A 32-bit float is not enough for F: it rounds a value just below a limit up. A 64-bit float does the same for limits above 2^53, and the logarithm in H fails even a little earlier.
 - If slots of equal width are good enough, `tigerbeetle-164`, a single shift finds the slot, but small and large values are not told apart equally well.

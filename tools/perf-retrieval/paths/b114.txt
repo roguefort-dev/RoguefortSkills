@@ -18,6 +18,8 @@ N G works for any limits, as long as no more than three limits lie strictly betw
 N A 32-bit float is not enough for F: it rounds a value just below a limit up. A 64-bit float does the same for limits above 2^53, and the logarithm in H fails even a little earlier.
 N If slots of equal width are good enough, `tigerbeetle-164`, a single shift finds the slot, but small and large values are not told apart equally well.
 X take-one-of-the-largest | if the slots are lists from which a large block is taken
+X counts-by-size-class | if there are only a few classes with fixed limits
+
 == holes-in-bucket-chains
 P Delete, insert and look up keys in a hash table whose buckets hold 7 keys and are chained when they are full.
 K tombstone, compact

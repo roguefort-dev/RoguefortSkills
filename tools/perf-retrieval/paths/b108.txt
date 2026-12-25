@@ -276,6 +276,8 @@ N A system clock can be set back. For time spans use a steady one; most systems 
 N The time of D and G can step back a little when it is set again by the system clock.
 X one-reading-of-a-clock | if the question is which clock of Windows is read
 X wall-clock-asked-often | if each event needs a time of its own
+X long-times-from-short-stamps | if the items carry the low bits of a time
+
 == present-time-for-many-threads
 M clock-for-each-item
 P Many threads need the present time at every step and read a clock now and then.
@@ -482,6 +484,8 @@ S same
 N With codes of the full 64 bits the end of the last range does not fit into 64 bits: store the last code of a range instead.
 N The table by the top bits gains as long as the ranges do not all lie under the same top bits; else take other bits.
 N An empty prefix fits every code. The tree of F needs a test of its own for it.
+X value-of-the-longest-matching-prefix | if the value of the longest prefix is wanted
+
 == codec-state-of-connections
 P Compress messages of many connections, where each message stands alone.
 K permessage-deflate, compression context, websocket, deflate

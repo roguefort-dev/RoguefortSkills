@@ -36,6 +36,8 @@ Search words: free list, thread-local, lock-free
 - See the path `buffers-borrowed-by-several-threads` if the threads borrow buffers of several sizes.
 - See the path `work-buffer-from-a-shared-table` if each job needs one buffer, only while it runs.
 - See the path `spare-object-pool` if a new object can be made at any time, but that is dear.
+- See the path `groups-on-a-shared-stack-of-free-nodes` if the question is how a group leaves the common stock.
+- See the path `objects-kept-back-by-each-thread` if objects are taken in groups of up to 32.
 - The atomic exchange in B and F needs a counter beside the head, or a number that came back in the meantime breaks the list.
 - Empty the own list when a thread ends.
 - H is for shared lists of whole blocks: a count that swings around the block size costs G a lock at nearly every number. The lists of C, D and E still hold a block after each exchange, so they need no second one.

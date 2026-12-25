@@ -1,4 +1,4 @@
-# Problems: allocation (159)
+# Problems: allocation (169)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -8,14 +8,17 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - append-to-rows-of-a-packed-table | Items arrive for rows in any order; collect them by row, then read the table row by row. | csr, sparse matrix, counting sort, scatter
 - attempts-that-are-undone | A parser tries a reading, reports errors into a list, and takes the attempt back with all its errors if it fails. | rollback, backtracking, checkpoint, speculative
 - batches-taken-out-of-a-buffer | Gather items in a list and hand each full batch to a consumer that takes the items over. | allocator, flush
+- batches-through-an-output-buffer | Batches of any size go to a sender whose calls have a fixed cost; small ones are gathered in a buffer of 32 items. | coalesce, bufwriter, tx buffer, flush
 - bit-sets-of-every-block | Give every block of a program three sets of bits of one size, all cleared. | allocator, dataflow, liveness
 - blocks-appended-to-a-growing-array | Threads make blocks of data and append them to one array that grows. | thread-local, concurrent append, concatenate
 - blocks-from-a-source-that-runs-low | Take many blocks from a source that gives neighbouring blocks for one request, or nothing if it has no run of that length. | bulk allocation, extent, contiguous, buddy
 - buffer-of-a-newly-opened-reader | Open a reader with a buffer of its own that may hold data of an earlier use. | zeroing, uninitialized, memset
 - buffers-borrowed-by-several-threads | Threads borrow buffers of a few sizes for a short time from a common pool and give them back. | buffer pool, thread-local, free list, object pool
 - buffers-for-a-chain-of-steps | A block of numbers goes through a chain of steps, and each step writes its result into a buffer. | in-place, ping-pong
+- buffers-for-a-poll-that-finds-little | A function returns up to 32 waiting items and needs an empty buffer from a pool for each one. | rx burst, mempool, bulk allocation, polling
 - buffers-of-mixed-sizes | Jobs of very different size take a buffer and give it back later, many at the same time. | size class, buffer pool, backpressure
 - buffers-of-waiting-connections | A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives. | idle, keep-alive, buffer pool, websocket, poll
+- buffers-that-return-at-the-end-of-a-pipeline | A pipeline takes empty buffers from a pool, fills them, passes them on, reads them and gives them back; which one is used next? | mempool, lifo, fifo, cache reuse, ring
 - bytes-passed-between-two-ends | Pass data from a file or connection on to another one without a change. | splice, sendfile, zero-copy, proxy, relay
 - call-as-the-last-step-of-a-function | An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on. | tail call, stack frame, recursion, trampoline
 - calls-between-interpreted-functions | The main loop of an interpreter meets a call: arguments go to the called function, which needs room for its values. | stack frame, coroutine, free list, bytecode
@@ -48,6 +51,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - found-values-kept-until-the-reply | Copy the values that a request with many keys has found, keep them until the reply is made, then free them. | arena, bump allocator, bulk free, free list, slab
 - frames-that-closures-may-keep | In an interpreter give each call a frame for its values, which a closure may keep after the call. | escape analysis, activation record
 - free-a-tree-of-many-objects | Build a tree of many nodes of one size and free it as a whole. | arena, bump allocator, bulk free, allocator
+- free-blocks-just-below-a-common-size | A heap looks for a free block that is large enough among free blocks of all sizes, while blocks are taken and given back. | allocator, size class, best fit, first fit, segregated list
 - free-many-results | Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on. | background free, destructor, thread pool
 - freed-numbers-shared-by-threads | Several threads take numbers of free objects from a common stock and give them back. | free list, thread-local, lock-free
 - front-of-a-list-handed-out | Hand out the first n values of a list as a list of their own and keep the rest. | truncate
@@ -61,12 +65,14 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - integer-with-its-length-in-front | Write whole numbers as text with its length in front, as in "$3\r\n123\r\n". | redis, itoa, bulk string, digits
 - items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size. | size hint, iterator
 - label-sets-as-keys | Group rows by a set of text labels. | dictionary, metrics, series, fingerprint
+- large-memory-taken-in-pieces | Take 3,000 large pages from a source that gives neighbouring pages or nothing, where a refusal is dear: the source first takes every free page and gives all of them back. All times are from a counted model, not timings of real code. | hugepages, contiguous, bulk allocation, fallback, retry
 - large-scratch-in-a-small-function | A function needs a large work array that must be empty at the start, but short inputs touch few entries of it. | zeroing
 - last-of-packed-differences | Get the last few values of a packed list that is stored in runs of zeros, bytes and 16-bit numbers. | rle
 - list-for-each-level-of-a-recursion | Fill a list for each part during a recursive walk. | small vector, scratch
 - list-in-an-arena-of-unknown-length | Read a list whose length is not known before into an arena, where memory is never given back one by one. | realloc, chunked, scratch
 - list-passed-on-to-a-function | Hand a list of numbers to a function that only reads it. | span, iterator
 - live-objects-in-sparse-pages | Move the living objects of a heap out of nearly empty pages, so that pages become free. | compaction, defragmentation, fragmentation, evacuation, slab
+- many-queues-that-are-mostly-empty | Each of up to thousands of flows has a queue with a limit of 64 items of 8 bytes; all queues together hold few items. | chunked, free list, per-connection, deque
 - many-small-files-put-into-a-tree | Copy a few hundred small files into a new tree of folders. | copy file, reflink, hard link, directory
 - memory-for-one-callback | Give a callback a list of small entries (name and value) whose memory is needed only until it returns. | arena, scratch, free list, bump allocator
 - memory-lost-to-rounded-sizes | Choose the block sizes of an allocator, so that little is lost when a request is rounded up to the next one. | size class, fragmentation, internal fragmentation, slab
@@ -77,6 +83,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - messages-cut-by-reads | Take whole messages out of a stream whose reads end anywhere. | framing, length prefix, ring buffer, parser, partial read
 - messages-kept-for-two-rounds | Keep messages readable for two rounds, then drop them. | double buffering, arena
 - method-called-on-an-object | An interpreter calls a method of an object with a few arguments. | calling convention, method call
+- mostly-simple-entries-in-a-list | Go through a list of entries of 16 bytes: a few plain steps for most of them, a general function for an entry in which one of two rare conditions holds. | fast path, unlikely, batch test, branch
 - names-in-nested-blocks | Keep the names of nested blocks, where an inner name hides an outer one until its block ends. | scope, symbol table, undo, shadowing
 - names-that-are-mostly-normal | Bring each name to its normal form: small letters, and each run of "-", "_" and "." becomes one "-"; most names have that form already. | normalize, canonical, regex
 - nested-blocks-without-hidden-names | Keep the names of nested blocks, where an inner block never repeats a name of an outer one. | scope, symbol table, arena, undo
@@ -88,6 +95,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - object-for-each-call | Get memory for an object at the start of a call and give it back soon after. | free list, thread-local, escape analysis
 - object-with-room-for-the-most | Make a short-lived object that holds a list of numbers whose greatest length is known. | small buffer, flexible array, capacity, inline storage
 - objects-in-shared-buffers | Draw many objects of different size with as few changes of the bound buffer as possible. | suballocation, vertex buffer, slab, alignment
+- objects-kept-back-by-each-thread | Threads take groups of 1 to 32 equal objects from a shared pool and give them back in groups. | thread-local, magazine, mempool, free list, lock
 - objects-whose-fields-come-later | Objects are made before it is known how many fields they will get; the fields come one by one and are read later. | size class, hidden class, slack
 - one-value-for-a-function-that-takes-a-list | A function takes a list, and the caller has one value to pass. | span, initializer list, singleton, varargs
 - optional-field-in-an-object | Objects lie in one block each, and some of them get a further field of 8 bytes later, such as a time to expire. | realloc, size class, relocation
@@ -104,6 +112,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - path-from-links-to-the-parent | Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent. | linked list, join, string builder
 - pool-after-a-peak | A pool keeps buffers that were given back, and must shrink again after a time of high need. | trim, high watermark, decay, release
 - pool-that-grows-for-many-threads | Threads take blocks of memory from a pool that asks the system for 1 MB whenever it is empty. | arena, allocator, contention, per-thread, doubling
+- prepared-state-copied-for-each-item | Each item of 64 bytes or 2 KB needs the prepared state of its session, a key table and a start value; two threads cannot use one state at a time. | cipher context, clone, hmac, thread-local, refcount
 - quote-a-name | Put quotes around a text and double each quote inside it; every result gets memory of its own. | escape, csv, sql, two pass
 - reader-restarted-by-a-queue | A reader in the background fills a queue of limited size and stops when it is full; decide when it starts again. | hysteresis, watermark, backpressure, pause, wakeup
 - record-behind-a-length-in-seven-bit-groups | Write records behind their length, which is stored in groups of seven bits and so has no fixed width. | varint, protobuf, length prefix, backpatch, two pass
@@ -137,6 +146,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - small-objects-from-threads | Several threads take many small objects at the same time, and all are given up together. | arena, thread-local, bump allocator, per-thread, contention
 - small-records-appended-and-read-once | Collect small records of 24 bytes in a list, read them in order, and give the list up. | chunked, linked list, arena, vector growth
 - softmax-of-scores | Turn scores into shares that add up to 1: scale them, find the largest, take exponentials, divide by the sum. | neural network, normalize
+- start-state-of-recycled-objects | Objects of two cache lines come from a pool, and a few of their fields must hold start values when one is taken; one of the fields lies in the second line. | object pool, free list, mbuf, constructor, reset
 - state-handed-down-a-tree | Walk through a tree and have at each node the set of all entries that were added on the way from the root to it. | undo, copy-on-write, depth-first, watermark
 - state-made-for-each-message | Compute a keyed checksum of each message; the tables made from the key are the same for all messages of a session. | siphash, ghash, hmac, key schedule
 - table-cleared-for-every-input | A compressor (Snappy) uses a hash table of 32 KB with the last place of each word of four bytes; every input stands alone. | lz77, memset, epoch, match finder
@@ -162,4 +172,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - worker-started-for-each-request | Give each request an instance of a program, such as a sandbox, that needs time to start. | snapshot, prewarm, cold start
 - young-objects-that-survive | Empty a full area for new objects: move the living ones, first to a spare area or directly to the area for old objects. | scavenge, nursery, young generation, copying collector
 
-Pages in other lists that use a technique of this lens: 77. The lines of ../../index/allocation.md name them.
+Pages in other lists that use a technique of this lens: 79. The lines of ../../index/allocation.md name them.

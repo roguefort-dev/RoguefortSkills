@@ -646,6 +646,8 @@ X checksum-of-fields-that-are-read | if a parser takes fields out of the bytes a
 X crc16-of-a-key | for a CRC of 16 bits, or for keys of a few bytes
 N The tables and the constants of C fit one polynomial only.
 X crc64-of-a-large-value | for a CRC of 64 bits
+X crc-of-a-key-or-a-message | for the CRC-32C, which the processor has an instruction for
+
 == checksum-of-joined-blocks
 P Two blocks have a CRC-32 each; find the CRC-32 of both together without reading the bytes.
 K carry-less, matrix, concatenate

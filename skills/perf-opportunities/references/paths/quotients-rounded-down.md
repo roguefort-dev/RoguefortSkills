@@ -25,6 +25,8 @@ Search words: floor division, magic number, multiply-high, reciprocal
 ## Notes
 
 - See the path `divide-by-one-run-time-number` if the numbers have no sign.
+- See the path `quotients-of-64-bit-numbers` if the numbers have 64 bits and no sign.
+- See the path `quotients-of-numbers-in-their-full-range` if the numbers have no sign.
 - A divisor of zero, and the smallest number divided by -1, need a test before.
 - The time of D and E holds the preparation once for each list. If each few numbers have a new divisor, take G.
 - The factor needs 33 bits, so the shift is done in two parts. Test it for divisors 1 and -1 and for powers of two.

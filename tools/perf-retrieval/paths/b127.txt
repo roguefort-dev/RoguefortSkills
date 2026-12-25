@@ -696,6 +696,8 @@ N Without the count in the head a slow thread can take a head that came back for
 N The places must stay readable for ever: a slow thread may still read the link of a place that is already popped.
 N The best change is often to go to the shared stack less: a small list for each thread.
 X list-of-idle-workers | if the list holds idle workers and is touched seldom
+X groups-on-a-shared-stack-of-free-nodes | if whole groups are taken and put back
+
 == stack-with-separate-pushers-and-poppers
 P Half of the threads push numbers of places onto one shared stack, the other half pops them.
 K treiber, aba, tagged pointer, lock-free, compare-and-swap
@@ -713,3 +715,4 @@ X slots-of-a-pool-for-all-threads | the same threads take a slot and give it bac
 N In C one thread often does many steps in a row while the others wait.
 N Without the count in the head a slow thread can take a head that came back for an unchanged one, and the list breaks.
 N If the order does not matter, a list for each pair of threads avoids the shared head.
+X groups-on-a-shared-stack-of-free-nodes | if each thread takes and returns whole groups

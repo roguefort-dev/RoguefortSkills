@@ -1,4 +1,4 @@
-# Problems: simd (97)
+# Problems: simd (99)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -59,6 +59,8 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - pack-text-to-seven-bits | Test whether a text is ASCII, and if so store each group of 8 characters in 7 bytes. | septet, gsm, pext
 - packed-samples-to-channels | Turn packed samples of 24 bits, highest byte first, channels one after another, into one array of 32-bit numbers for each channel. | deinterleave, pcm, big endian, pshufb, int24
 - planes-to-pixels-and-back | Join four planes of samples, bytes or floats, into packed pixels. | interleave, rgba, unpack, planar, swizzle
+- pointers-followed-and-also-computed-with | A loop loads two or four pointers at once, stores each one plus a fixed distance, and also reads the object behind each. | simd, movq, pextrq, extract
+- pointers-loaded-through-a-vector | A loop loads two or four pointers at once into a vector register, takes each one out and reads the object behind it. | simd, movq, pextrq, extract, gather
 - position-of-largest-value | Find the largest number of a list and the place of its first occurrence. | argmax, horizontal
 - positions-of-true-bytes | Write down the positions of all true bytes in an array of flags. | set bits, selection vector, movemask, boolean mask
 - product-of-complex-matrices | Multiply two square matrices of complex numbers in 64-bit floats. | zgemm, complex multiply, gemm, micro-kernel
@@ -100,4 +102,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - vector-loop-tail | A loop with vectors over numbers of 32 bits leaves some items at the end that do not fill a vector. | masked load, overlapping, remainder, avx-512, scalar loop
 - vertical-filter-over-rows | Compute each 8-bit pixel of a line as the weighted sum of the pixels above and below it. | convolution, deblocking, fixed point
 
-Pages in other lists that use a technique of this lens: 255. The lines of ../../index/simd.md name them.
+Pages in other lists that use a technique of this lens: 259. The lines of ../../index/simd.md name them.

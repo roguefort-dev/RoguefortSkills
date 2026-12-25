@@ -1,0 +1,23 @@
+{"versions":["start: a place for each part","a place for each part, ring of 512","a place for each part, ring of 1,024","dpdk-145","dpdk-145 only for more than one part"],"cases":{
+"1 part, receiver stops for 5 us: dropped":{"unit":"of a million","base":{"0":0,"1":0,"2":0,"3":0,"4":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0}},
+"1 part, receiver stops for 10 us: dropped":{"unit":"of a million","base":{"0":688,"1":0,"2":0,"3":754,"4":688},"native":{"0":688,"1":0,"2":0,"3":754,"4":688}},
+"1 part, receiver stops for 20 us: dropped":{"unit":"of a million","base":{"0":18270,"1":3775,"2":429,"3":18780,"4":18270},"native":{"0":18270,"1":3775,"2":429,"3":18780,"4":18270}},
+"memory of the ring":{"unit":"bytes","base":{"0":4096,"1":8192,"2":16380,"3":20480,"4":20480},"native":{"0":4096,"1":8192,"2":16380,"3":20480,"4":20480}},
+"1 part, from one thread to another":{"unit":"ns","base":{"0":2.125,"1":2.042,"2":1.83,"3":3.585,"4":1.95},"native":{"0":2.423,"1":2.457,"2":2.35,"3":4.245,"4":2.24}},
+"1 part, written and read":{"unit":"ns","base":{"0":1.741,"1":1.737,"2":1.743,"3":1.909,"4":1.56},"native":{"0":1.757,"1":1.753,"2":1.758,"3":2.207,"4":1.482}},
+"2 parts, receiver stops for 5 us: dropped":{"unit":"of a million","base":{"0":198,"1":0,"2":0,"3":0,"4":0},"native":{"0":198,"1":0,"2":0,"3":0,"4":0}},
+"2 parts, receiver stops for 10 us: dropped":{"unit":"of a million","base":{"0":7371,"1":688,"2":0,"3":754,"4":754},"native":{"0":7371,"1":688,"2":0,"3":754,"4":754}},
+"2 parts, receiver stops for 20 us: dropped":{"unit":"of a million","base":{"0":52100,"1":18270,"2":3775,"3":18780,"4":18780},"native":{"0":52100,"1":18270,"2":3775,"3":18780,"4":18780}},
+"2 parts, from one thread to another":{"unit":"ns","base":{"0":3.665,"1":3.655,"2":3.187,"3":4.533,"4":4.553},"native":{"0":3.91,"1":3.59,"2":3.352,"3":5.062,"4":5.447}},
+"2 parts, written and read":{"unit":"ns","base":{"0":2.786,"1":2.792,"2":2.791,"3":2.664,"4":2.774},"native":{"0":2.877,"1":2.88,"2":2.884,"3":2.899,"4":2.993}},
+"4 parts, receiver stops for 5 us: dropped":{"unit":"of a million","base":{"0":3736,"1":198,"2":0,"3":0,"4":0},"native":{"0":3736,"1":198,"2":0,"3":0,"4":0}},
+"4 parts, receiver stops for 10 us: dropped":{"unit":"of a million","base":{"0":26330,"1":7371,"2":688,"3":754,"4":754},"native":{"0":26330,"1":7371,"2":688,"3":754,"4":754}},
+"4 parts, receiver stops for 20 us: dropped":{"unit":"of a million","base":{"0":70260,"1":52100,"2":18270,"3":18780,"4":18780},"native":{"0":70260,"1":52100,"2":18270,"3":18780,"4":18780}},
+"4 parts, from one thread to another":{"unit":"ns","base":{"0":7.228,"1":7.024,"2":6.669,"3":6.89,"4":6.587},"native":{"0":7.533,"1":7.101,"2":6.452,"3":7.18,"4":7.236}},
+"4 parts, written and read":{"unit":"ns","base":{"0":4.954,"1":4.948,"2":4.956,"3":4.007,"4":4.065},"native":{"0":4.955,"1":4.937,"2":4.952,"3":4.219,"4":4.303}},
+"1 to 4 parts, receiver stops for 5 us: dropped":{"unit":"of a million","base":{"0":553,"1":0,"2":0,"3":0,"4":0},"native":{"0":553,"1":0,"2":0,"3":0,"4":0}},
+"1 to 4 parts, receiver stops for 10 us: dropped":{"unit":"of a million","base":{"0":14640,"1":1590,"2":0,"3":754,"4":735},"native":{"0":14640,"1":1590,"2":0,"3":754,"4":735}},
+"1 to 4 parts, receiver stops for 20 us: dropped":{"unit":"of a million","base":{"0":59270,"1":31130,"2":6920,"3":18780,"4":18650},"native":{"0":59270,"1":31130,"2":6920,"3":18780,"4":18650}},
+"1 to 4 parts, from one thread to another":{"unit":"ns","base":{"0":8.691,"1":8.44,"2":8.195,"3":7.694,"4":7.708},"native":{"0":8.671,"1":8.299,"2":8.114,"3":7.883,"4":8.256}},
+"1 to 4 parts, written and read":{"unit":"ns","base":{"0":9.201,"1":9.19,"2":9.211,"3":8.84,"4":8.875},"native":{"0":9.317,"1":9.3,"2":9.307,"3":8.979,"4":9.085}}
+}}

@@ -1,4 +1,4 @@
-# Problems: scheduling (35)
+# Problems: scheduling (36)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -27,6 +27,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - senders-that-begin-at-the-same-target | Several senders deal out their batches in turn to a number of targets. | round-robin, random offset, load balance, sharding, exchange
 - share-out-last-tasks | Some tasks of many rows each go to a fixed team of threads; in the last round most threads would have nothing to do. | work stealing, load balance, thread pool, makespan
 - shares-for-each-round-on-unequal-devices | Devices of different speed share the work of each round, and each round ends with the last of them. | load balance, heterogeneous, multi-gpu
+- stages-of-a-graph-fed-in-batches | Items flow in batches through a graph of processing stages whose branches meet again; choose which waiting stage runs next. | scheduler, topological order, dataflow, packet graph, bitmap
 - submit-tasks-to-sleeping-workers | One thread puts tasks into a shared queue, and seven workers wait for them. | semaphore, condition variable, wakeup, thread pool, spin
 - tasks-ordered-by-what-they-read-and-write | Each task names the things that it reads and writes; work out which tasks must wait for which, so that the others can run at the same time. | dependency graph, ecs, scheduler, conflict, access
 - tasks-that-make-tasks | Worker threads run small tasks, and tasks make new ones for the same workers. | work stealing, deque, thread pool, fork-join, lock-free
@@ -38,4 +39,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - workers-over-a-forward-source | Let several threads work on the tiles of a picture whose source can only be read forward, row after row. | scanline, decode, producer, sliding, lazy image
 - yield-from-long-work | Let a long loop on a shared thread look for other work about every half millisecond. | preemption, cooperative, time slicing, budget, clock
 
-Pages in other lists that use a technique of this lens: 81. The lines of ../../index/scheduling.md name them.
+Pages in other lists that use a technique of this lens: 86. The lines of ../../index/scheduling.md name them.

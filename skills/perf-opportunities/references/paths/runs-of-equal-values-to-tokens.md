@@ -26,6 +26,7 @@ Search words: rle, run-length, movemask, encoder, trailing zeros
 
 ## Notes
 
+- See the path `repeats-of-the-last-value-decoded` if the tokens are read back.
 - D misses all runs that do not fill a whole group of 16. On data like text its list was several times longer.
 - C reads 64 values at once and needs a plain loop for the rest of a row.
 - Not exactly the same result: within a longer list of tokens in D; all lists give the same values again.

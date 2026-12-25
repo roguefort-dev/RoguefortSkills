@@ -1,4 +1,4 @@
-# Problems: laziness (54)
+# Problems: laziness (56)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -38,7 +38,9 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - pick-from-two-images-by-mask | A mask chooses between two pictures that must be computed first; the output takes each pixel from one of them. | blend, compositing, layer, bounding box, tile
 - positions-indexed-after-a-match | After a match a compressor enters positions that the match covered into its hash table, so that later searches find them. | rolling hash, lz77, match finder
 - ranking-of-ways-that-are-all-tried | Rank candidates by a cheap estimate, keep a fixed number of them and give each one a full trial. | scoring, pruning
+- rare-kind-with-a-rarer-kind-inside | Most objects are plain, a few are special, and some of these are of a rarer kind that is noted in another record; choose the way for each object. | short-circuit, unlikely, cache miss, nested if
 - records-a-short-jump-apart | Read small records from a file; between two records some bytes are skipped. | seek, buffered read, pread
+- requests-whose-answer-is-known-before | Send changes of a table to a device or server, where only a full table can make a change fail; costs are those of a model. | round trip, quota, credit, reservation, async
 - rows-that-match-any-condition | Find the rows of a column store that meet at least one of several conditions; one of them, a search in a text, costs far more than the others. | late materialization, selectivity, predicate ordering
 - rows-with-any-partner | Find the rows of a table that match at least one row of another one, under a condition that no index or hash table serves. | exists, semi-join, block nested loop
 - rules-over-all-nodes | Run dozens or hundreds of checks over all nodes of a file; each check wants a few kinds of nodes only. | linter, visitor, bitmask, single pass
@@ -57,4 +59,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - words-that-end-in-a-zero | Cut words and numbers out of a text in a buffer, each for a function that wants a zero byte at its end. | tokenizer, null-terminated, c string, in-situ parsing, csv
 - work-memory-filled-in-several-passes | Fill a large work area in one or more passes, as the hash of a password does, and leave no secret in it. | argon2, memory hard, page fault, huge page, zeroing
 
-Pages in other lists that use a technique of this lens: 192. The lines of ../../index/laziness.md name them.
+Pages in other lists that use a technique of this lens: 197. The lines of ../../index/laziness.md name them.

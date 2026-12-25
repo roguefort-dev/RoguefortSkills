@@ -253,6 +253,8 @@ X is-a-name-a-keyword | if the texts are a few dozen keywords that are known whe
 X same-name-in-a-short-list | if the list is short and differs from place to place
 X short-tags-to-values | if all texts have at most 8 bytes, so that each fits into one number
 X fixed-set-of-numbers-asked-often | if the keys are whole numbers
+X values-of-known-keys-without-the-keys | if only texts of the set are asked for and the values are small
+
 == fixed-table-with-a-default
 P Pick an entry of a fixed table by a key; unknown keys get a default.
 K jump table, bounds check, clamp
@@ -297,17 +299,18 @@ S within the order of the parts: J gives them in the order in which they were fi
 7 `mgba-037` `dolphin-173` the same, but only the set bits of a word are visited
 8 `pebble-041` `mgba-037` `dolphin-173` the same, with one more bit for each word of 64
 9 `haproxy-012` byte flags, and a flag that was clear puts its number into a list
+10 `pebble-041` `mgba-037` `dolphin-173` as I, but one more bit for each cache line of 512 bits, whose eight words are all read
 > rate: about one part in 10,000 marked | 0\.01% set
 > size: up to some 100,000 parts; rate: about one part in 100 marked, anywhere | ^(4096|262144) flags, 1% set$
 > size: millions of parts; rate: about one part in 100 marked, anywhere | ^16777216 flags, 1% set$
 > rate: about one part in 100 marked, in runs | flags, 1% set in runs
 > rate: about a third of the parts marked | 30% set
-> size: up to some 100,000 parts; use: only marking counts | ^(4096|262144) flags, only the marks
-> size: millions of parts; use: only marking counts | ^16777216 flags, only the marks
+> use: only marking counts | flags, only the marks
 X objects-that-reach-into-the-next-page | the changed pages are known, and long objects are visited once for each page
 X places-in-old-pages-to-look-at-again | each stored slot must be visited, and only once
 X stores-of-young-objects-into-old-ones | the question is whether a store must set a mark at all
-N The table of flags must be filled up to a multiple of 8 flags in B, of 64 in C, of 256 in D to F.
+N The table of flags must be filled up to a multiple of 8 flags in B, of 64 in C and in G to I, of 256 in D to F, of 512 in K.
+N G and H mark in the same way; only the collecting differs. In G to K each mark is tested first, and while many of them are new this branch is often guessed wrong.
 N The list of J can take several bytes for each part, more than the flags themselves.
 N If several threads mark parts, bits share a word and need atomic operations; bytes do not.
 
@@ -408,6 +411,7 @@ A may-wait | if a request must be served at once
 > rate: somebody asks less often than every few steps | ^(nobody|1 step in 100|1 step in 15|pairs|a beat).*cost of a step | @units
 > rate: somebody asks every few steps | ^1 step in 4: cost of a step | @units
 N The costs come from a counted model in which a flush costs three steps.
+X waiting-items-and-a-regular-flush | if a timer empties a buffer that also goes when it is full
 
 == folder-settings-for-jobs-in-threads
 P Threads take jobs for many files, sorted by folder; each job needs the settings of its folder, which take time to work out.

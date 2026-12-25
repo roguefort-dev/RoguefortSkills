@@ -1,0 +1,10 @@
+{"versions":["start: count from positions, mask and capacity","croaring-026: the two positions compared","aeron-066 own copy of the senders' position","haproxy-025, tokio-004 one bit for each ring"],"cases":{
+"64 rings, 2% hold items":{"unit":"ns","base":{"0":1.122,"1":0.8392,"2":1.03,"3":0.2748},"native":{"0":1.129,"1":0.9388,"2":1.024,"3":0.2616}},
+"64 rings, half hold items":{"unit":"ns","base":{"0":1.205,"1":0.9432,"2":2.264,"3":0.7127},"native":{"0":1.203,"1":1.025,"2":2.257,"3":0.6321}},
+"2,048 rings, 2% hold items":{"unit":"ns","base":{"0":1.333,"1":0.9524,"2":1.255,"3":0.2603},"native":{"0":1.426,"1":0.9511,"2":1.262,"3":0.2516}},
+"2,048 rings, half hold items":{"unit":"ns","base":{"0":1.455,"1":1.128,"2":2.619,"3":0.7104},"native":{"0":1.484,"1":1.179,"2":2.51,"3":0.6254}},
+"131,072 rings, 2% hold items":{"unit":"ns","base":{"0":10.72,"1":7.653,"2":8.749,"3":1.194},"native":{"0":10.56,"1":8.391,"2":9.206,"3":1.215}},
+"131,072 rings, half hold items":{"unit":"ns","base":{"0":10.57,"1":7.598,"2":9.454,"3":1.39},"native":{"0":10.38,"1":8.16,"2":9.477,"3":1.27}},
+"64 rings, a second core adds items":{"unit":"ns","base":{"0":1.716,"1":1.411,"2":1.933,"3":0.1222},"native":{"0":1.717,"1":1.429,"2":1.858,"3":0.1684}},
+"2,048 rings, a second core adds items":{"unit":"ns","base":{"0":1.759,"1":1.297,"2":1.826,"3":0.0441},"native":{"0":1.761,"1":1.313,"2":1.719,"3":0.043}}
+}}

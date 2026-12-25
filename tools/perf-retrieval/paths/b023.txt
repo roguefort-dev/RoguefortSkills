@@ -240,6 +240,7 @@ X last-entry-not-behind-an-address | if the entries have only a start and are se
 X ranges-added-first-then-asked | if the ranges are collected anew for a few questions
 N Test before that the address does not lie behind the last range. The tables must be made anew when ranges change.
 N One byte in the second step is enough for at most 255 ranges in 4 KB. The ranges here have 16 bytes or more: with smaller ones the walk behind the table gets long, so take the binary search between two entries. The small caches belong to one thread and must be emptied when ranges change.
+X region-of-each-buffer-in-a-batch | if there are at most some dozens of ranges with gaps between them
 
 == ranges-added-first-then-asked
 P Add separate ranges in any order, then ask which range holds a number, then throw everything away.

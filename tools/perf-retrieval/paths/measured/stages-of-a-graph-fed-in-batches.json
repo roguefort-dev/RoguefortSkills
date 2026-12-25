@@ -1,0 +1,14 @@
+{"versions":["start: in the order of arrival","dpdk-130","the stage with most items first"],"cases":{
+"4 items enter at once: visits":{"unit":"per batch","base":{"0":12.84,"1":10.04,"2":12.14},"native":{"0":12.84,"1":10.04,"2":12.14}},
+"4 items enter at once":{"unit":"ns","base":{"0":93.75,"1":92.6,"2":117.2},"native":{"0":99.62,"1":84.99,"2":122}},
+"32 items enter at once: visits":{"unit":"per batch","base":{"0":19.87,"1":11.99,"2":20.95},"native":{"0":19.87,"1":11.99,"2":20.95}},
+"32 items enter at once":{"unit":"ns","base":{"0":29.28,"1":23.16,"2":29.54},"native":{"0":28.4,"1":20.99,"2":33.78}},
+"256 items enter at once: visits":{"unit":"per batch","base":{"0":21.43,"1":12,"2":22.77},"native":{"0":21.43,"1":12,"2":22.77}},
+"256 items enter at once":{"unit":"ns","base":{"0":11.47,"1":11.96,"2":11.99},"native":{"0":11.77,"1":10.86,"2":11.77}},
+"4 items enter at once, small stages: visits":{"unit":"per batch","base":{"0":12.84,"1":10.04,"2":12.14},"native":{"0":12.84,"1":10.04,"2":12.14}},
+"4 items enter at once, small stages":{"unit":"ns","base":{"0":41.18,"1":36.16,"2":64.89},"native":{"0":41.79,"1":37.61,"2":69.9}},
+"32 items enter at once, small stages: visits":{"unit":"per batch","base":{"0":19.87,"1":11.99,"2":20.95},"native":{"0":19.87,"1":11.99,"2":20.95}},
+"32 items enter at once, small stages":{"unit":"ns","base":{"0":17.35,"1":13.88,"2":20.48},"native":{"0":17.35,"1":17.47,"2":19}},
+"256 items enter at once, small stages: visits":{"unit":"per batch","base":{"0":21.43,"1":12,"2":22.77},"native":{"0":21.43,"1":12,"2":22.77}},
+"256 items enter at once, small stages":{"unit":"ns","base":{"0":11.57,"1":10.36,"2":10.18},"native":{"0":9.969,"1":9.326,"2":9.756}}
+}}

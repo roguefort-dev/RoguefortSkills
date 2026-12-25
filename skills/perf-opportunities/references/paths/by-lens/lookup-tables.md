@@ -1,4 +1,4 @@
-# Problems: lookup-tables (47)
+# Problems: lookup-tables (48)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -30,6 +30,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - pitch-in-octaves-to-a-frequency | Turn a pitch in octaves into a frequency, a constant times two to the power of the pitch. | exp2, midi, oscillator, synth
 - pixels-in-interleaved-order-to-rows | Write a picture out row by row that is stored with the bits of x and y interleaved. | morton, z-order, swizzle, tile, texture
 - pixels-through-a-palette | Draw pictures whose pixels are numbers in a palette of 5-bit colours that may change between pictures. | sprite, invalidation
+- port-changed-until-a-hash-fits | Change the port in an address so that the last 7 bits of its hash become a wanted number; the hash is made of exclusive ors only. | toeplitz, rss, linear hash, collision, nat
 - register-picked-by-its-number | Read or write the field that a small number names, some of them through a mask; some numbers name nothing. | register file, mmio, emulation
 - rotation-factors-from-a-table | Read the cosine and sine of i/n of a turn from tables, as a Fourier transform does. | fft, twiddle, symmetry, octant, quarter wave
 - row-made-longer-with-mirrored-weights | Make a row 2, 4 or 8 times longer; each output is a sum over 5 inputs, and the weights of the phases are mirrored. | upsample, polyphase, interpolation, symmetric, fir
@@ -50,4 +51,4 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - wave-read-at-a-moving-phase | Read one stored cycle of a wave at a place that moves by a constant step for each sample, and blend the two neighbours. | wavetable, phase accumulator, linear interpolation
 - weights-for-any-fraction | Read a signal between its samples: a sum of 16 or 32 samples whose weights depend on the fraction, for example to change the rate. | sinc, resample, polyphase, fir, interpolation
 
-Pages in other lists that use a technique of this lens: 133. The lines of ../../index/lookup-tables.md name them.
+Pages in other lists that use a technique of this lens: 134. The lines of ../../index/lookup-tables.md name them.

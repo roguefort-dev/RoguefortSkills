@@ -549,6 +549,7 @@ S same
 > order: no runs; use: a hash table that does not fit in the caches | ^hash table, 1000000 owners, .*, all different$
 N B, C and D are right only if the owner does not change while the batch runs.
 N B and C look at the first item, so leave empty batches out before.
+X small-items-of-a-flow-before-a-costly-stage | if items of one owner can be joined before a costly stage
 
 == pace-a-sender
 P Decide for each message whether a sender may send now, so that it keeps to a rate with short bursts.

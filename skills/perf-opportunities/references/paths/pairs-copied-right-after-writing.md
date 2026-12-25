@@ -18,3 +18,8 @@ Search words: store forwarding, memcpy, stall
 - order: copied after about 32 other stores or more: **A**. Gain over B 0.82-1.04x, C 0.82-1.01x, D 0.80-1.30x. Slower than B in "halves of 8 bytes, waited for, 32 stores between" (compiled with AVX-512), C in "halves of 8 bytes, waited for, 32 stores between" (compiled with AVX-512), D in "halves of 8 bytes, waited for, 32 stores between" (compiled with AVX-512).
 - order: written long ago: **A**. Gain over B 1.64-1.81x.
 - Anything else: **B** (`simdjson-050`), the best over all measured cases without special needs. Gain over A 0.55-7.4x. Slower than A in "halves of 4 bytes, written long ago" (compiled for plain x86-64).
+
+## Notes
+
+- See the path `start-values-of-small-fields` if the fields get the same start values in every record.
+- The same happens when four short stores lie under one load, or when a short store changes a part of a word that was just stored whole. For four stores of 4 bytes one joined store was clearly faster than loading the parts. Loading the whole only after some dozens of other stores also avoided the wait.

@@ -1,0 +1,14 @@
+{"versions":["start: pieces of 4 KB","pieces of 64 KB","dpdk-150 whole large pages, 2 MB","pool in large pages of its own, 2 MB"],"cases":{
+"4096 buffers: entries to be made":{"unit":"entries","base":{"0":2048,"1":129,"2":5,"3":4},"native":{"0":2048,"1":129,"2":5,"3":4}},
+"4096 buffers: bytes of others within reach":{"unit":"bytes","base":{"0":0,"1":65540,"2":2097000,"3":0},"native":{"0":0,"1":65540,"2":2097000,"3":0}},
+"4096 buffers, random order, 64 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":983.9,"1":518.8,"2":0,"3":0},"native":{"0":983.9,"1":518.8,"2":0,"3":0}},
+"4096 buffers, random order, 1024 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":713.7,"1":0,"2":0,"3":0},"native":{"0":713.7,"1":0,"2":0,"3":0}},
+"4096 buffers, last freed first, 64 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":987.3,"1":514.7,"2":0,"3":0},"native":{"0":987.3,"1":514.7,"2":0,"3":0}},
+"4096 buffers, last freed first, 1024 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":0,"1":0,"2":0,"3":0},"native":{"0":0,"1":0,"2":0,"3":0}},
+"65536 buffers: entries to be made":{"unit":"entries","base":{"0":32770,"1":2049,"2":65,"3":64},"native":{"0":32770,"1":2049,"2":65,"3":64}},
+"65536 buffers: bytes of others within reach":{"unit":"bytes","base":{"0":0,"1":65540,"2":2097000,"3":0},"native":{"0":0,"1":65540,"2":2097000,"3":0}},
+"65536 buffers, random order, 64 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":999.1,"1":969.8,"2":13.82,"3":0},"native":{"0":999.1,"1":969.8,"2":13.82,"3":0}},
+"65536 buffers, random order, 1024 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":984.7,"1":513.7,"2":0,"3":0},"native":{"0":984.7,"1":513.7,"2":0,"3":0}},
+"65536 buffers, last freed first, 64 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":998,"1":975.6,"2":19.55,"3":0},"native":{"0":998,"1":975.6,"2":19.55,"3":0}},
+"65536 buffers, last freed first, 1024 translations kept: misses":{"unit":"per 1,000 packets","base":{"0":0,"1":0,"2":0,"3":0},"native":{"0":0,"1":0,"2":0,"3":0}}
+}}

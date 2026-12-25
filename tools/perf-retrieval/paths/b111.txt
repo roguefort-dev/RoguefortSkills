@@ -290,12 +290,19 @@ N An event that is added twice for one place fires once in every version here. S
 P Several threads handle events; those of the same key must be handled one after the other and in order.
 K actor, ordering, serial queue, affinity
 S within the order of events of different keys
-0 one queue for all keys, and one event at a time
-1 `netty-021` a chain for each key: an event waits only for the one before it with the same key, and any thread takes it
-2 `haproxy-136` each key belongs to one thread, chosen by its number
-> use: mean wait of an event | : wait on average$ | @model ms
-> use: wait of the slowest events | : wait, slowest 1%$ | @model ms
-N The values come from a counted model without threads. Handing an event over costs nothing there.
+0 one queue for all keys, and one thread that handles them
+1 `netty-021` a chain of waiting events for each key; a key goes to the threads when its chain was empty, any thread takes it, and gives it back after 64 events
+2 `netty-021` the same, but the thread stays with the key until its chain is empty
+3 `haproxy-136` each key belongs to one thread, chosen by its number; each thread has a queue of its own
+4 one thread hands out all events and knows which keys are in work: an event goes to the thread that has its key, else to the least busy one
+> use: a handler takes about 40 ns | ^with threads: .*handler of 50 steps$
+> use: a handler takes about 800 ns; rate: all keys about equally often | ^with threads: (1,000|a million) keys, handler of 1000 steps$
+> use: a handler takes about 800 ns; rate: one key gets a tenth of the events | a busy one, handler of 1000 steps$
+N In D an event also waits for other keys of its thread, so one slow or busy key holds them up. In a counted model without threads the events of B and C waited hardly longer than without any order, those of D clearly longer, and those of A by far the longest.
+N C lets a busy key keep a thread for as long as its events come; B does not.
+N The queue of keys in B needs a place for every key that can wait. If it is full while all threads give a key back, nothing moves any more.
+N Here one thread gives out all events. With several of them the queues of D need several writers, and the choice in E needs a lock.
+
 == events-of-many-sources-in-order
 P Many state machines each report matches in rising order; give out all matches in order of place.
 K k-way merge, regex, priority queue, automaton

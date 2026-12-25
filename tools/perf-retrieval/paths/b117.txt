@@ -235,6 +235,7 @@ S same
 > size: any | ^10000 results for
 X many-small-lists-handed-on | if one reader takes all lists
 N The lists that are kept may be cleared only when all consumers are done.
+X batch-spread-over-a-few-outputs | if items come in batches and a list is sent as soon as it is full
 
 == many-strings-in-a-text
 P Report every place in a text where one of a set of strings ends.
@@ -385,6 +386,7 @@ A x86 | if the code must be right by the rules of the language, or on processors
 N C is safe through the exchange instruction of x86-64. The rules of the language order only the last mark before the look, so the marks before it could still be unseen; the fence of D covers all of them.
 > size: groups of 16 marks or more | ^groups of (16|64|256),
 N For a single mark A and C are the same instruction.
+X flag-stored-before-another-is-read | if a single flag is stored before the look
 
 == marks-on-overlapping-ranges
 P Set a flag on every item of many ranges that overlap.

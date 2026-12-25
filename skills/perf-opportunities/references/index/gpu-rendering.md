@@ -30,7 +30,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - dolphin-220 | Binary-search a dynamic index instead of switching on it | Some compilers and drivers lower a `switch` on a runtime value into a linear if-else chain.
 - dolphin-228 | Let the GPU consume formats it supports natively | Decompressing or reformatting data on the CPU before upload costs CPU time and bandwidth.
 - dolphin-236 | Defer device-to-host readbacks until a synchronization point | Reading results back from an asynchronous device (GPU, DMA engine, remote service) forces the host to wait until the device drains its queue.
-- dolphin-237 | Submit work to the device only once a batch is big enough | Every submission has a fixed cost: driver overhead, a kernel transition, lost overlap.
+- dolphin-237 | Submit work to the device only once a batch is big enough | Every submission has a fixed cost: driver overhead, a kernel transition, lost overlap. [path: entries-announced-to-a-device]
 - dolphin-273 | Remove dimensions from the specialization key to cut variant count | Each field in a compiled-variant cache key multiplies the number of variants to compile and keep. (also: DuckStation)
 - dolphin-283 | Turn on the optimizer for generated GPU code in release builds | Shader translators often default to unoptimized output with debug info kept, so validation and debugging tools are easier to use.
 - duckstation-001 | Batch draw calls and flush only when state really changes | Every draw call costs driver and CPU time that does not depend on how many triangles it carries. (also: Flycast, Box2D, Bevy, SuperCollider) [path: draw-calls-for-a-list]

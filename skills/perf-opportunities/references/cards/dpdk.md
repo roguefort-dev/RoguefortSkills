@@ -9,7 +9,7 @@ Why it is faster: The xor is its own inverse, so the same formula works in both 
 Applies elsewhere: Web / backend: Approximate membership filters that support deletion use the same trick. • Native / systems: Compact cuckoo tables, flow tables, caches in network devices. • Audio / DSP / graphics: Hash grids for particles with two candidate cells. • Embedded: Lookup tables in small memories: 8-bit tags with 4-entry buckets.
 Watch out: If the signature is zero in the masked bits, both buckets are the same and the key has only one choice. The number of buckets must be a power of two, and index and signature must come from different hash bits.
 Seen in DPDK: c7d93df552 2018-10-22 Switched the cuckoo hash table to this scheme and quotes the paper it comes from. The memory of a bucket fell from two cache lines to one; the message states higher lookup speed without figures.
-Where it doesn't help: for a small table in cache in which every key asked is found: use `abseil-081` (Filter hash table candidates with a dense array of 7-bit tags, a group at a time); tags of 7 bits, 16 at once, ran 1.05-1.09x faster and took 5.9 instead of 9.4 bytes per key
+Where it doesn't help: for a small table in cache in which every key asked is found: see the path `keys-with-two-possible-buckets`; tags of 7 bits, 16 at once, ran 1.05-1.09x faster and took 5.9 instead of 9.4 bytes per key
 
 ### dpdk-004 — Limit how far an insert may push entries around, and give overflow its own place
 Lens: algorithms · Source: DPDK
@@ -54,7 +54,7 @@ Why it is faster: With separate filters each set needs its own probes at its own
 Applies elsewhere: Web / backend: Which shard, segment or tenant may hold a key: one probe for all. • Native / systems: Storage engines with several sorted files per level. • Audio / DSP / graphics: Which of 32 zones or lights affects a cell: one word per cell. • Embedded: Which of several filter lists matches a received identifier.
 Watch out: All filters must have the same size, so sets of very different size waste space or give many false hits. Keys cannot be removed.
 Seen in DPDK: 54b8edc07c 2017-10-03 Added this structure as "vector of Bloom filters". The message recommends it for a small number of sets, since each set needs its own filter bits.
-Where it doesn't help: for only about 4 sets: use `tigerbeetle-067` (Make a filter probe touch one cache line and hash once, and delete the filter when cheaper ones cover it); one hash and one block of 32 bytes for each set ran at 0.96-1.23x of its speed
+Where it doesn't help: for only about 4 sets: see the path `one-key-against-many-filters`; one hash and one block of 32 bytes for each set ran at 0.96-1.23x of its speed
 
 ### dpdk-024 — Do not wait for a confirmation that can only be positive
 Lens: laziness · Source: DPDK
@@ -81,7 +81,7 @@ Why it is faster: An array that is written by one core and read by another has i
 Applies elsewhere: Web / backend: Preallocated request slots addressed by sequence number. • Native / systems: Ring buffers with entries in place instead of pointers. • Audio / DSP / graphics: Fixed buffer per position between two audio threads. • Embedded: DMA descriptor rings whose addresses are written once.
 Watch out: Slots can only be reused in order. If some items stay in use for long, the fixed scheme blocks the queue.
 Seen in DPDK: b4ae9c505f 2015-10-29 Assigns a fixed descriptor to each entry of the available ring, which removes the cache transfer for this ring and the allocation of descriptors. • e928fd0bb0 2016-04-27 A softer form for the general path: the entry is written only if it changes. With descriptors reused in first-in first-out order it usually does not.
-Where it doesn't help: if the format is your own and the position moves once for 32 items: use `aeron-003` (Pass messages between threads as inline records in a pre-allocated byte ring); a ring without the array of numbers was as fast, 0.93-1.09x, and is simpler
+Where it doesn't help: if the format is your own and the position moves once for 32 items: see the path `list-of-numbers-in-front-of-slots`; a ring without the array of numbers was as fast, 0.93-1.09x, and is simpler
 
 ### dpdk-038 — Remember a property that all queued objects share in the queue instead of reading it from an object
 Lens: caching · Source: DPDK
@@ -106,7 +106,7 @@ Why it is faster: Trying each prefix length costs up to one search per length. W
 Applies elsewhere: Web / backend: Country or tenant by address range, routing by phone number prefix. • Native / systems: Route tables, page tables, Huffman decoding with a first-level table for short codes. • Audio / DSP / graphics: Find a segment of a curve from the high bits of the position. • Embedded: Decode opcodes by their first byte, with a small second table for prefixes.
 Watch out: 2^24 entries of 4 bytes are 64 MiB, so a lookup may miss the cache and the address translation buffer. Use large memory pages, and keep entries narrow.
 Seen in DPDK: af75078fec 2012-09-04 lib/librte_lpm/rte_lpm.h: 2^24 entries for the first 24 bits of an IPv4 address and blocks of 256 entries for the last 8 bits. An entry of the first table holds either the result or the number of a block. • 7dc7868b20 2019-11-01 A second implementation of the same layout whose entries can be 1, 2, 4 or 8 bytes wide, chosen when the table is created. The message names faster changes and more bits for user data as its reasons.
-Where it doesn't help: if 32 to 64 MB are too much for up to 10,000 rules: use `nginx-009` (Longest-prefix match: radix tree, or a direct-index first level plus short range lists); an index of 16 bits with short lists of ranges took 257-372 KB, though the direct table was faster
+Where it doesn't help: if 32 to 64 MB are too much for up to 10,000 rules: see the path `value-of-the-longest-matching-prefix`; an index of 16 bits with short lists of ranges took 257-372 KB, though the direct table was faster
 
 ### dpdk-052 — Assume that a whole batch goes to the same place, and hand it over without copying
 Lens: branching-fast-paths · Source: DPDK
@@ -124,7 +124,7 @@ Why it is faster: Each step depends on the result of the step before, so the tot
 Applies elsewhere: Web / backend: Pick library versions of checksums that use the CPU instruction. • Native / systems: Hash functions for table keys, storage checksums, deduplication. • Audio / DSP / graphics: Fingerprints of sample blocks or textures for caching. • Embedded: CRC units of microcontrollers: write words, not bytes, and mind the byte order.
 Watch out: Hash values must be equal on all machines that exchange them, including the treatment of the rest. For long data, several independent chains that are combined at the end are faster still.
 Seen in DPDK: 614289298d 2015-01-29 Changed the CRC-based hash function from 4-byte to 8-byte pieces; the rest is padded into one more step of 8 or 4 bytes. • 1d69e21925 2023-07-11 Used the CRC instructions of Arm for the key hash of the fragment table too, where only x86 had them, and a wide comparison for the 32-byte key.
-Where it doesn't help: for inputs of 4 KB and more: use `rocksdb-120` (Use hardware checksum instructions, dispatched once, with independent streams); three chains at once, joined at the end, ran 1.66-2.48x faster • for keys of only 8 or 12 bytes: nothing gained: it ran at 0.83-1.01x of steps of 4 bytes
+Where it doesn't help: for inputs of 4 KB and more: see the path `crc-of-a-key-or-a-message`; three chains at once, joined at the end, ran 1.66-2.48x faster • for keys of only 8 or 12 bytes: nothing gained: it ran at 0.83-1.01x of steps of 4 bytes
 
 ### dpdk-065 — Keep a running average in scaled integers and update it with shifts
 Lens: cpu-microopt · Source: DPDK
@@ -142,7 +142,7 @@ Why it is faster: Reading the full clock of a device costs a bus access that sto
 Applies elsewhere: Web / backend: Sequence numbers sent with few bits and rebuilt by the receiver. • Native / systems: Compact event logs with short time stamps. • Audio / DSP / graphics: Sample position from a wrapping hardware counter. • Embedded: Timers with 16 bits and a software upper half.
 Watch out: A pause longer than one wrap goes unnoticed, so check another clock before trusting the state. Comparing only whether a stamp is smaller than the last one takes a late stamp for a wrap.
 Seen in DPDK: f9c561ffbc 2021-10-29 First step: one register read per burst instead of per packet. • 5543827fc6 2022-02-28 Second step: only the order of the low halves is checked, and the full clock is read if the last update is too long ago. The message reports 50% to 70% better single-core performance on a server processor.
-Where it doesn't help: for bursts of 32 items if one read of the clock for each burst is cheap: use `netty-020` (Read the clock once per batch, not once per item); one read for each burst ran 2.34-5.78x faster
+Where it doesn't help: for bursts of 32 items if one read of the clock for each burst is cheap: see the path `long-times-from-short-stamps`; one read for each burst ran 2.34-5.78x faster
 
 ### dpdk-068 — Keep the usage order of a small bucket as a permutation in one machine word
 Lens: cpu-microopt · Source: DPDK
@@ -187,7 +187,7 @@ Why it is faster: If a 40-byte node takes 192 bytes, most of the memory is paddi
 Applies elsewhere: Web / backend: Store millions of small records in one typed array instead of single objects. • Native / systems: Tree, graph and hash nodes; index structures of databases. • Audio / DSP / graphics: Scene graph or voice nodes of one thread. • Embedded: Pools in small memories: check the padding per block first.
 Watch out: Nodes that different cores write need the alignment to avoid false sharing. Do not remove it from buffers that a device reads or writes.
 Seen in DPDK: 981e8d946a 2026-10-30 Switched off alignment, channel spreading and contiguity for the pool of routing tree nodes. A node of 40 or 56 bytes had taken 192. For 2 million nodes the pool shrank from 390 to 128 MiB (IPv4) and 160 MiB (IPv6). With about one million IPv4 routes on an EPYC 7643, adding became 13% and deleting 29% faster; lookups and the small IPv6 test did not change. • 3f2d6766e3 2020-01-15 Limited the spreading over memory channels to x86. The message lists its cost in memory: nothing for some sizes, 50% in the worst case (two cache lines), 2.7% for 2304 bytes.
-Where it doesn't help: for look-ups and replacements of single nodes that lie at random places, from 40,000 nodes on: use `haproxy-057` (Align buffers and pooled objects at the allocator, not in the type); nodes that each start on a cache line ran 1.04-1.15x faster than dense nodes of 48 bytes • for about a thousand nodes, which fit into the nearest caches: look-ups and replacements tied with padded nodes, 0.96-1.05x; only walks over neighbours gained
+Where it doesn't help: for look-ups and replacements of single nodes that lie at random places, from 40,000 nodes on: see the path `small-tree-nodes-in-a-pool`; nodes that each start on a cache line ran 1.04-1.15x faster than dense nodes of 48 bytes • for about a thousand nodes, which fit into the nearest caches: look-ups and replacements tied with padded nodes, 0.96-1.05x; only walks over neighbours gained
 
 ### dpdk-091 — Fold a second-level block back into its parent entry when all its values are equal
 Lens: memory-layout · Source: DPDK
@@ -231,7 +231,7 @@ Why it is faster: A single list is searched from the front, past every block tha
 Applies elsewhere: Web / backend: Pools of buffers by size, connection pools by capacity. • Native / systems: Heap allocators, disk extent maps. • Audio / DSP / graphics: Texture atlas space, delay line memory. • Embedded: Small RTOS heap: a few lists and a bit mask of those that are not empty.
 Watch out: First fit inside a class wastes more memory than best fit over all. Measure with the real request sizes, including header and alignment.
 Seen in DPDK: b0489e7bca 2014-06-23 Replaced one singly linked free list, searched in full for the best fit, by five doubly linked lists for size ranges; the search stops at the first block that is large enough. • f62f4a375f 2023-02-10 Moved the borders. In a test with repeated aligned 4 KiB requests the average time had risen from 15 to 44, 77 and 168 microseconds over four rounds, because the leftovers just under 4 KiB filled the list that was searched. • f881b3e626 2023-05-19 Correction to the new borders: elements of exactly 256 bytes had gone to the wrong list.
-Where it doesn't help: with about 2,000 blocks held and requests of mixed sizes, so that each list grows long: use `jemalloc-001` (Replace one ordered container with an array of per-class buckets, a non-empty bitmap and cached minima); four classes for each doubling, with a bit for each class that is not empty, ran 2.83-4.34x faster • with only about 100 blocks held and requests of mixed sizes: one list and the first block that fits ran 1.02-1.23x faster
+Where it doesn't help: with about 2,000 blocks held and requests of mixed sizes, so that each list grows long: see the path `free-blocks-just-below-a-common-size`; four classes for each doubling, with a bit for each class that is not empty, ran 2.83-4.34x faster • with only about 100 blocks held and requests of mixed sizes: one list and the first block that fits ran 1.02-1.23x faster
 
 ### dpdk-103 — Count what is really there before you allocate for a full burst
 Lens: allocation · Source: DPDK
@@ -249,7 +249,7 @@ Why it is faster: No worker waits for an earlier one, and one thread moves the p
 Applies elsewhere: Web / backend: Commit offsets of a message consumer that handles messages in parallel. • Native / systems: Reorder buffer behind a parallel compressor or encryption stage. • Audio / DSP / graphics: Parallel frame encoder whose output must be written in frame order. • Embedded: DMA channels that complete out of order while the application expects order.
 Watch out: The sweeper must check once more after giving up the flag, or a block that finished in between stays unpublished until somebody else comes along. A lagging oldest block still delays all others.
 Seen in DPDK: b5458e2cc4 2024-12-06 Introduced a ring with several processing stages in which objects stay in place and keep their order while threads of one stage finish in any order. The position of a stage is moved by a sweep that any thread may do. • e639ca97a3 2026-05-05 Changed the release call to always try the sweep, not only when its block is the oldest one. Threads that lose the race return immediately. In the stress test with 8 or more workers this took 1.5 to 1.8 times fewer cycles, a forwarding-like load gained about 20%, and a small number of workers showed no serious change.
-Where it doesn't help: with two or more writers that claim one place at a time: use `crossbeam-044` (Give every ring slot a turn number so producers and consumers claim slots without a lock); a turn number at each item ran 1.04-2.33x faster • with a single writer: announcing in the order of the claims ran 1.19-2.38x faster
+Where it doesn't help: with two or more writers that claim one place at a time: see the path `parts-of-a-ring-that-end-out-of-order`; a turn number at each item ran 1.04-2.33x faster • with a single writer: announcing in the order of the claims ran 1.19-2.38x faster
 
 ### dpdk-114 — Reject with an unordered load first and use the ordered load only for candidates
 Lens: concurrency · Source: DPDK
@@ -266,7 +266,7 @@ Why it is faster: Readers write nothing, so any number of them can run at full s
 Applies elsewhere: Web / backend: Optimistic reads: read a version, do the work, repeat if the version changed and the result was negative. • Native / systems: Cuckoo tables, tree nodes with sibling moves, resizable tables. • Audio / DSP / graphics: Voice tables that the control thread rearranges while audio reads them. • Embedded: Interrupt handler as the writer, main loop as the reader.
 Watch out: Raising the counter before the copy or clearing before the raise breaks the scheme. Deleted entries must not be reused while a slow reader still holds a reference. Constant moves can delay a reader for a long time.
 Seen in DPDK: e605a1d36c 2018-10-26 Added lock-free reading to the hash table with a table change counter for moved entries. It must be switched on when the table is created. • 769b2de7fb 2020-10-21 Later connected it to a memory reclamation library, so that deleted entries can be reused once no reader can still see them.
-Where it doesn't help: when entries move rarely, every 10 microseconds or never: use `crossbeam-066` (Split a read-mostly lock into shards: read one, write all); nearly a tie, 0.99-1.08x of a lock for each reader, which is simpler and also covers deletes; tested on x86-64 only
+Where it doesn't help: when entries move rarely, every 10 microseconds or never: see the path `look-ups-while-entries-change-their-bucket`; nearly a tie, 0.99-1.08x of a lock for each reader, which is simpler and also covers deletes; tested on x86-64 only
 
 ### dpdk-125 — Load a group of flags in any order and count only the valid ones without a gap
 Lens: concurrency · Source: DPDK
@@ -311,7 +311,7 @@ Why it is faster: A register read stops the program until the answer has come ba
 Applies elsewhere: Web / backend: Batch system calls and kernel queue submissions the same way. • Native / systems: Submit many draw or copy commands with one queue submit. • Audio / DSP / graphics: Read hardware state from shadow variables. • Embedded: Write the peripheral’s tail pointer once after filling several descriptors.
 Watch out: Entries must be visible to the device before the tail write. With very long bursts write in between, or the device runs idle.
 Seen in DPDK: 9a6d2fae26 2020-03-02 A clean-up call that reads the consumer register cost 150 to 200 cycles even with nothing to clean. It is now made once per burst instead of per packet. • f9c561ffbc 2021-10-29 Time stamps: a register read per packet became one per burst. • 34f7414bfe 2023-10-13 A capability register that had slipped into the send path is read once at start-up and kept in memory. • 5cf7a75b2c 2020-01-09 Instead of asking a register how many entries are ready, the receive loop looks at the valid bit in each entry in memory.
-Where it doesn't help: for bursts of 256 entries and more, in a model with assumed costs: a write after every 64 entries on the way finished the entries 1.8-2.7x earlier than one write for the burst • for bursts of 1 to 4 entries that nobody waits for, in the same model: use `dolphin-237` (Submit work to the device only once a batch is big enough); announcing only once 32 entries wait needed 6.0-31.7x fewer register accesses. The gain of this card is counted work in a model, not measured time
+Where it doesn't help: for bursts of 256 entries and more, in a model with assumed costs: a write after every 64 entries on the way finished the entries 1.8-2.7x earlier than one write for the burst • for bursts of 1 to 4 entries that nobody waits for, in the same model: see the path `entries-announced-to-a-device`; announcing only once 32 entries wait needed 6.0-31.7x fewer register accesses. The gain of this card is counted work in a model, not measured time
 
 ### dpdk-140 — When a queue is full, collect all finished entries and try again before giving up
 Lens: io · Source: DPDK
@@ -320,7 +320,7 @@ Why it is faster: Completion queues are limited as well. If they are left nearly
 Applies elsewhere: Web / backend: Asynchronous file interfaces: empty the completion queue completely. • Native / systems: Pools that sweep finished requests before refusing. • Audio / DSP / graphics: Reuse finished upload buffers before allocating new ones. • Embedded: DMA descriptor rings: reclaim all, then report "full".
 Watch out: Collecting on each call costs time when little is finished. Use a threshold for normal operation and full collection for shortage.
 Seen in DPDK: a63d4fca68 2020-06-23 Four changes to a driver on top of a kernel interface, among them: pull all entries from the completion ring, and try again after a failed reservation. Together the rate at which 0.01% of the packets are lost rose from about 0.1 to about 3 Gbit/s.
-Where it doesn't help: if the list of finished entries is as long as the queue itself: use `jolt-013` (Clean up finished entries only when an allocation finds the pool empty); cleaning up only on shortage dropped equally few entries and looked at the list 71 instead of 881 times in 1,000 steps; counted in a model • if more arrives than the device can send: 12.0% instead of 12.5% were dropped; only a call that asks the device for progress helped. The gain of this card is counted work in a model, not measured time
+Where it doesn't help: if the list of finished entries is as long as the queue itself: see the path `finished-entries-of-a-full-queue`; cleaning up only on shortage dropped equally few entries and looked at the list 71 instead of 881 times in 1,000 steps; counted in a model • if more arrives than the device can send: 12.0% instead of 12.5% were dropped; only a call that asks the device for progress helped. The gain of this card is counted work in a model, not measured time
 
 ### dpdk-142 — Join small items of the same flow before a stage whose cost is per item
 Lens: networking · Source: DPDK
@@ -329,7 +329,7 @@ Why it is faster: Table lookups, headers, locks and calls cost the same for a la
 Applies elsewhere: Web / backend: Combine small writes or messages for one key before a database or broker call. • Native / systems: Coalesce adjacent disk requests or free blocks. • Audio / DSP / graphics: Merge draw calls with the same state. • Embedded: Join small sensor records into one radio frame.
 Watch out: Waiting adds latency, so flush at the end of the burst or after a deadline. Items out of order or with other flags must close the group.
 Seen in DPDK: e996506a1c 2017-07-09 Added the framework for joining received packets, with one mode that works on a single burst and one that keeps packets in tables across bursts until they are flushed. • 0d2cbe59b7 2017-07-09 The TCP version: an array of flow keys that point to chains of packets, so a packet is compared only with packets of its own flow. • 1ca5e67408 2020-09-24 The UDP version; the message describes traffic between virtual machines as the case that gains.
-Where it doesn't help: if a burst holds one flow only and the stage behind is cheap: use `h2o-027` (Group a received batch by destination before dispatching); comparing only with the item right before ran 1.14-1.32x faster • if every item of a burst belongs to another flow: handing on each item alone ran 1.00-1.11x faster
+Where it doesn't help: if a burst holds one flow only and the stage behind is cheap: see the path `small-items-of-a-flow-before-a-costly-stage`; comparing only with the item right before ran 1.14-1.32x faster • if every item of a burst belongs to another flow: handing on each item alone ran 1.00-1.11x faster
 
 ### dpdk-143 — Split a large item late, with new small headers that point into the shared data
 Lens: networking · Source: DPDK
@@ -355,7 +355,7 @@ Why it is faster: Shifting a window of 1024 bits touches all 16 words for each n
 Applies elsewhere: Web / backend: Drop repeated message ids from an at-least-once queue with rising numbers. • Native / systems: Replay protection, selective acknowledgement, recent block tracking. • Audio / DSP / graphics: Which of the last n frames or tiles were already handled. • Embedded: Duplicate filter for radio packets with a few words of RAM.
 Watch out: A jump farther than the ring must clear every word once. The numbers must not wrap, so extend short counters first.
 Seen in DPDK: 4d7ea3e145 2019-01-10 Implemented the replay window of IPsec this way with 64-bit words; a comment names the published method it follows.
-Where it doesn't help: if memory does not matter: use `boringssl-090` (Keep a small window of numbered messages in an array indexed by the number); a ring of whole numbers ran at 2.83-20.3x of a hash set, the bits at 2.53-12.3x, but it needs 22 to 32 times the memory • for a window of 64 numbers: use `boringssl-128` (Track recently seen sequence numbers as bits relative to the highest one); shifting one word is simpler and tied: 2.55-11.7x of a hash set against 2.53-12.3x
+Where it doesn't help: if memory does not matter: see the path `packet-numbers-seen-before`; a ring of whole numbers ran at 2.83-20.3x of a hash set, the bits at 2.53-12.3x, but it needs 22 to 32 times the memory • for a window of 64 numbers: see the path `packet-numbers-seen-before`; shifting one word is simpler and tied: 2.55-11.7x of a hash set against 2.53-12.3x
 
 ### dpdk-150 — Register memory with a device in whole large pages
 Lens: platform · Source: DPDK

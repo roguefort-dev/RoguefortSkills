@@ -476,6 +476,7 @@ N The children of a node are searched one by one. If strangers choose the prefix
 X names-that-begin-with-wanted-prefixes | if the names are sorted and the prefixes are searched in them
 X code-under-any-of-several-prefixes | if the prefixes are bits
 N Where no key begins like a prefix, the two trees with one node for each letter took the same time within the difference between two runs, and the joined chains only a little more; a mixed load is better served by the chains.
+X value-of-the-longest-matching-prefix | if the prefixes are bits of an address and only the longest counts
 
 == premultiply-by-alpha
 P Multiply the three colours of 8-bit pixels by their alpha and divide by 255, rounded.

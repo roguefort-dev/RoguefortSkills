@@ -1,0 +1,11 @@
+{"versions":["start: sorted list, the key is searched first","speexdsp-020 sorted list, compared with the smallest first","duckdb-006 heap, then a search","varnish-005 heap, each key knows its place","list without order, smallest one remembered","redis-012 selected from all counts when asked"],"cases":{
+"the 10 largest, a million keys, a few very frequent":{"unit":"ns","base":{"0":4.96,"1":2.813,"2":2.752,"3":2.04,"4":2.893,"5":34.15},"native":{"0":4.926,"1":2.889,"2":2.995,"3":2.148,"4":2.821,"5":34.86}},
+"the 100 largest, a million keys, a few very frequent":{"unit":"ns","base":{"0":12.62,"1":6.718,"2":7.781,"3":3.317,"4":7.462,"5":34.3},"native":{"0":13.17,"1":7.241,"2":8.182,"3":3.352,"4":7.144,"5":35.11}},
+"the 1000 largest, a million keys, a few very frequent":{"unit":"ns","base":{"0":61.5,"1":18.19,"2":35.44,"3":5.138,"4":21.59,"5":34.74},"native":{"0":61.1,"1":18.66,"2":35.07,"3":5.156,"4":21.99,"5":35.44}},
+"the 10 largest, a million keys, equally frequent":{"unit":"ns","base":{"0":4.596,"1":0.716,"2":0.7165,"3":0.7143,"4":0.8867,"5":29.54},"native":{"0":4.577,"1":0.8758,"2":0.9075,"3":0.83,"4":0.9005,"5":29.89}},
+"the 100 largest, a million keys, equally frequent":{"unit":"ns","base":{"0":12.48,"1":0.764,"2":0.7558,"3":0.7462,"4":0.922,"5":29.52},"native":{"0":12.57,"1":0.9307,"2":0.9653,"3":0.8505,"4":0.939,"5":29.93}},
+"the 1000 largest, a million keys, equally frequent":{"unit":"ns","base":{"0":95.03,"1":2.385,"2":1.493,"3":1.029,"4":2.332,"5":29.72},"native":{"0":93.15,"1":2.69,"2":1.801,"3":1.125,"4":1.946,"5":30.1}},
+"the 10 largest, 2,000 keys, a few very frequent":{"unit":"ns","base":{"0":5.011,"1":4.225,"2":4.168,"3":2.82,"4":4.228,"5":0.3268},"native":{"0":5.191,"1":4.375,"2":4.534,"3":2.906,"4":4.391,"5":0.3215}},
+"the 100 largest, 2,000 keys, a few very frequent":{"unit":"ns","base":{"0":12.65,"1":10.19,"2":11.04,"3":3.687,"4":9.863,"5":0.3623},"native":{"0":13.98,"1":11.23,"2":11.61,"3":3.768,"4":11.33,"5":0.3585}},
+"the 1000 largest, 2,000 keys, a few very frequent":{"unit":"ns","base":{"0":33.05,"1":24.23,"2":53.45,"3":2.933,"4":27.67,"5":0.698},"native":{"0":33.92,"1":25.92,"2":52.61,"3":2.928,"4":29.24,"5":0.6808}}
+}}

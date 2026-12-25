@@ -30,6 +30,7 @@ Search words: cpuid, function pointer, runtime dispatch, ifunc
 ## Notes
 
 - See the path `number-of-threads-for-a-job` if the question to the system is how many processors there are.
+- See the path `tiny-function-with-better-instructions` if the function has only a few instructions and is called for each item.
 - Only A and B are far behind, B most of all with several threads. The others are nearly alike: take the one that fits your code. Small differences between them are noise.
 - D and F lose a little where the choice stands in a small function of its own and the kernel has little to do. The versions that leave the first call to a function apart do not.
 - With H several threads may choose at once: this is harmless only if the pointer is read and written atomically. In I two threads may both make a table; one of the two is then lost.

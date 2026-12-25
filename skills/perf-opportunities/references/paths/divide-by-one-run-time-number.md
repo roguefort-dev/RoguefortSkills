@@ -27,5 +27,7 @@ Search words: multiply-high, magic number, reciprocal, box filter
 - See the path `quantise-by-one-run-time-step` if signed 16-bit numbers are divided.
 - See the path `quotients-rounded-down` if the numbers have a sign and are rounded down.
 - See the path `weights-from-average-differences` if the averages are only used to look up a weight.
+- See the path `quotients-of-64-bit-numbers` if the numbers have 64 bits.
+- See the path `quotients-of-numbers-in-their-full-range` if the numbers may have any value of 32 bits and the remainder is dropped.
 - All versions were tested for every divisor from 2 to 255 and every sum up to 255 times the divisor.
 - C is right while the sum plus half the divisor, times the divisor, stays below 2^32. D is right for all 32-bit sums and divisors from 2 on; for divisor 1 its factor does not fit in 64 bits.

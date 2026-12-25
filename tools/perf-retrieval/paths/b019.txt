@@ -607,7 +607,7 @@ N Many library parsers also accept a plus sign, and some accept spaces. Test for
 
 == number-in-a-short-table-of-ranges
 P Look a number up in a short sorted table of ranges (first number, count, index) and give its index, or say that it lies in no range.
-K precompute, bucket
+K precompute, bucket, binary search
 S same
 0 the table is read from the front, with three tests for each range: end of the table, before the range, inside the range
 1 `sqlite-103` `dolphin-045` a last entry that is larger than every number ends the loop; only the starts are compared, and the range that is found is checked once
@@ -615,14 +615,21 @@ S same
 3 `highway-036` `tantivy-052` the same in groups of 8; the array is filled up with the largest number, and the first group that is not full ends the loop
 4 a binary search in the array of starts, without branches
 5 {small-numbers} `sqlite-103` a table with the answer for each number below 256; larger numbers are looked up as in B
+6 `redis-003` below 256 ranges as in A, from there on as in H
+7 `redis-003` a binary search in the table itself, with a branch in each step
 A small-numbers | if most of the numbers are 256 or larger
 > size: up to about 12 ranges | ^(4|12) ranges,
-> size: about 40 ranges; hits: mostly the first ranges | ^40 ranges, mostly the first ranges$
-> size: about 40 ranges; hits: all ranges alike | ^40 ranges, (evenly|rising by small steps)$
-> size: about 200 ranges | ^200 ranges,
+> size: about 24 to 40 ranges; order: random; hits: mostly the first ranges | ^(24|40) ranges, mostly the first ranges$
+> size: about 24 to 40 ranges; order: random; hits: all ranges alike | ^(24|40) ranges, evenly$
+> size: about 24 to 40 ranges; order: the numbers rise by small steps | ^(24|40) ranges, rising by small steps$
+> size: 100 ranges or more; order: random | ^(100|200|300|1000) ranges, (mostly the first ranges|evenly)$
+> size: 100 ranges or more; order: the numbers rise by small steps | ^(100|200|300|1000) ranges, rising by small steps$
 N The largest number of the type may not be asked in B, D and F, because it marks the end.
 N E needs at least one range.
+N In A and G the first number of a range plus its count must fit into the type, also for the last range.
+N The limit of 256 ranges in G is too high: between about 24 and 100 ranges the search overtakes the scan.
 X segment-of-a-curve-made-of-lines | if a value on a line is computed from the piece
+
 == next-symbol-of-a-prefix-code
 M number-kernels-without-the-right-instruction
 P Decode the symbols of a prefix code (Huffman code) with codes of up to 11 bits.

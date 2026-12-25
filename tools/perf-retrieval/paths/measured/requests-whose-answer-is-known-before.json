@@ -1,0 +1,14 @@
+{"versions":["start: waits for each answer","dpdk-024","32 requests, then one wait","up to 32 answers open","dpdk-024, the rest 32 to a wait"],"cases":{
+"always inside the share: time of the caller for a request":{"unit":"model us","base":{"0":8.1,"1":0.15,"2":0.35,"3":0.2531,"4":0.15},"native":{"0":8.1,"1":0.15,"2":0.35,"3":0.2531,"4":0.15}},
+"always inside the share: until the answer is known":{"unit":"model us","base":{"0":8.1,"1":0.15,"2":9.65,"3":8.253,"4":0.15},"native":{"0":8.1,"1":0.15,"2":9.65,"3":8.253,"4":0.15}},
+"always inside the share: answers after the caller went on":{"unit":"%","base":{"0":0,"1":0,"2":100,"3":100,"4":0},"native":{"0":0,"1":0,"2":100,"3":100,"4":0}},
+"always inside the share: caller stands still":{"unit":"for 1,000 requests","base":{"0":1000,"1":0,"2":31.25,"3":303.1,"4":0},"native":{"0":1000,"1":0,"2":31.25,"3":303.1,"4":0}},
+"half of the time inside: time of the caller for a request":{"unit":"model us","base":{"0":8.1,"1":2.262,"2":0.35,"3":0.2531,"4":0.216},"native":{"0":8.1,"1":2.262,"2":0.35,"3":0.2531,"4":0.216}},
+"half of the time inside: until the answer is known":{"unit":"model us","base":{"0":8.1,"1":2.262,"2":9.65,"3":8.253,"4":4.58},"native":{"0":8.1,"1":2.262,"2":9.65,"3":8.253,"4":4.58}},
+"half of the time inside: answers after the caller went on":{"unit":"%","base":{"0":0,"1":0,"2":100,"3":100,"4":26.4},"native":{"0":0,"1":0,"2":100,"3":100,"4":26.4}},
+"half of the time inside: caller stands still":{"unit":"for 1,000 requests","base":{"0":1000,"1":264,"2":31.25,"3":303.1,"4":8.25},"native":{"0":1000,"1":264,"2":31.25,"3":303.1,"4":8.25}},
+"mostly above the share: time of the caller for a request":{"unit":"model us","base":{"0":8.1,"1":4.426,"2":0.35,"3":0.2531,"4":0.2836},"native":{"0":8.1,"1":4.426,"2":0.35,"3":0.2531,"4":0.2836}},
+"mostly above the share: until the answer is known":{"unit":"model us","base":{"0":8.1,"1":4.426,"2":9.65,"3":8.253,"4":6.739},"native":{"0":8.1,"1":4.426,"2":9.65,"3":8.253,"4":6.739}},
+"mostly above the share: answers after the caller went on":{"unit":"%","base":{"0":0,"1":0,"2":100,"3":100,"4":53.45},"native":{"0":0,"1":0,"2":100,"3":100,"4":53.45}},
+"mostly above the share: caller stands still":{"unit":"for 1,000 requests","base":{"0":1000,"1":534.5,"2":31.25,"3":303.1,"4":16.7},"native":{"0":1000,"1":534.5,"2":31.25,"3":303.1,"4":16.7}}
+}}

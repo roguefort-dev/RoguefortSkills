@@ -1,0 +1,5 @@
+{"versions":["start: one comparison after the other","mimalloc-031, ends behind a branch","mimalloc-031, ends as corrections without a branch","redis-111 a byte for each size","sum of seven comparisons"],"cases":{
+"always 64":{"unit":"ns","base":{"0":0.3622,"1":0.3625,"2":0.6672,"3":0.3057,"4":1.135},"native":{"0":0.3625,"1":0.3195,"2":0.6174,"3":0.2887,"4":1.229}},
+"64, 570 and 1,500 mixed":{"unit":"ns","base":{"0":2.848,"1":2.277,"2":0.7446,"3":0.6944,"4":0.7547},"native":{"0":2.685,"1":2.084,"2":0.7203,"3":0.7101,"4":0.6917}},
+"60 to 1,600":{"unit":"ns","base":{"0":3.631,"1":1.991,"2":0.737,"3":0.4983,"4":0.6329},"native":{"0":3.678,"1":1.947,"2":0.6759,"3":0.4769,"4":0.5256}}
+}}

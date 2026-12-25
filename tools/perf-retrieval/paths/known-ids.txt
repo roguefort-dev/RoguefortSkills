@@ -1220,7 +1220,6 @@ dpdk-005
 dpdk-006
 dpdk-007
 dpdk-010
-dpdk-018
 dpdk-024
 dpdk-027
 dpdk-036

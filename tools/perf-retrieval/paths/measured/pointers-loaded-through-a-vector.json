@@ -1,0 +1,6 @@
+{"versions":["start: two loaded as a vector, then taken out","the same, loads left to the compiler","dpdk-083 loaded one by one","four loaded as a vector, then taken out","dpdk-083 loaded one by one beside the vector load","dpdk-083 loaded one by one, no vector at all"],"cases":{
+"objects in 16 KB, pointers only followed":{"unit":"ns","base":{"0":0.3219,"1":0.2696,"2":0.2403,"3":0.2917},"native":{"0":0.2737,"1":0.2289,"2":0.2479,"3":0.2907}},
+"objects in 16 KB, pointer + 128 stored as well":{"unit":"ns","base":{"0":0.3574,"3":0.2971,"4":0.3078,"5":0.3396},"native":{"0":0.3009,"3":0.2954,"4":0.307,"5":0.3629}},
+"objects in 8 MB, pointers only followed":{"unit":"ns","base":{"0":0.5894,"1":0.6104,"2":0.6074,"3":0.582},"native":{"0":0.6034,"1":0.607,"2":0.624,"3":0.5967}},
+"objects in 8 MB, pointer + 128 stored as well":{"unit":"ns","base":{"0":0.6141,"3":0.6037,"4":0.6105,"5":0.6217},"native":{"0":0.6146,"3":0.598,"4":0.6033,"5":0.6182}}
+}}

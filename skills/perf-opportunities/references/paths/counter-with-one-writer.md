@@ -25,6 +25,7 @@ Search words: spsc, release, sequence, cache line
 
 ## Notes
 
+- See the path `gap-between-the-two-ends-of-a-ring` if the question is how far apart the positions of both sides lie.
 - With several senders, even A is not complete: an item must not be announced before all earlier ones are written.
 - No version tests whether the ring is full: the sender must know how far the reader is.
 - Full order is needed only if the sender then reads something that the reader writes, such as a flag that it sleeps.

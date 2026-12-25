@@ -23,6 +23,7 @@ Search words: treiber, aba, tagged pointer, lock-free, compare-and-swap
 - See the path `stack-with-separate-pushers-and-poppers` if some threads only push and others only pop.
 - See the path `slots-of-a-pool-for-all-threads` if each thread can hold spare places of its own.
 - See the path `list-of-idle-workers` if the list holds idle workers and is touched seldom.
+- See the path `groups-on-a-shared-stack-of-free-nodes` if whole groups are taken and put back.
 - In C one thread often does many steps in a row while the others wait. The sum is fast, a single thread can wait long.
 - Without the count in the head a slow thread can take a head that came back for an unchanged one, and the list breaks.
 - The places must stay readable for ever: a slow thread may still read the link of a place that is already popped.

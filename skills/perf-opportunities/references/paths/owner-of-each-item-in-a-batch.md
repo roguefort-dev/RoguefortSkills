@@ -21,5 +21,6 @@ Search words: join, dictionary, run, broadcast
 
 ## Notes
 
+- See the path `small-items-of-a-flow-before-a-costly-stage` if items of one owner can be joined before a costly stage.
 - B, C and D are right only if the owner does not change while the batch runs.
 - B and C look at the first item, so leave empty batches out before.

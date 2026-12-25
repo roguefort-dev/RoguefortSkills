@@ -1,0 +1,10 @@
+{"versions":["start: set when taken","always set at the return","dpdk-100, each field tested at the return","dpdk-100, second line only if the number of parts asks for it","haproxy-049, all fields in the first line, set when taken (stands for)"],"cases":{
+"taking alone, 1024 objects, the use reads the first line":{"unit":"ns","base":{"0":0.8042,"1":0.4492,"2":0.447,"3":0.4392,"4":0.5863},"native":{"0":0.8094,"1":0.4353,"2":0.4309,"3":0.4234,"4":0.5855}},
+"taking, use and return, 1024 objects, the use reads the first line":{"unit":"ns","base":{"0":2.224,"1":2.283,"2":2.186,"3":1.814,"4":1.965},"native":{"0":2.144,"1":2.123,"2":2.1,"3":1.746,"4":1.926}},
+"taking alone, 1024 objects, the use reads both lines":{"unit":"ns","base":{"0":0.8255,"1":0.448,"2":0.4447,"3":0.4375,"4":0.5985},"native":{"0":0.8313,"1":0.4518,"2":0.4478,"3":0.4372,"4":0.628}},
+"taking, use and return, 1024 objects, the use reads both lines":{"unit":"ns","base":{"0":2.361,"1":2.405,"2":2.366,"3":1.937,"4":2.1},"native":{"0":2.305,"1":2.281,"2":2.254,"3":1.894,"4":2.101}},
+"taking alone, 131072 objects, the use reads the first line":{"unit":"ns","base":{"0":1.198,"1":0.6143,"2":0.6147,"3":0.6124,"4":0.9048},"native":{"0":1.194,"1":0.6102,"2":0.6101,"3":0.6076,"4":0.8966}},
+"taking, use and return, 131072 objects, the use reads the first line":{"unit":"ns","base":{"0":3.022,"1":2.925,"2":2.936,"3":2.428,"4":2.758},"native":{"0":2.973,"1":2.723,"2":2.715,"3":2.365,"4":2.639}},
+"taking alone, 131072 objects, the use reads both lines":{"unit":"ns","base":{"0":1.19,"1":0.6102,"2":0.6098,"3":0.6093,"4":0.9071},"native":{"0":1.206,"1":0.6142,"2":0.6076,"3":0.6085,"4":0.9011}},
+"taking, use and return, 131072 objects, the use reads both lines":{"unit":"ns","base":{"0":3.236,"1":3.368,"2":3.313,"3":2.983,"4":3.262},"native":{"0":3.135,"1":2.945,"2":2.919,"3":2.674,"4":2.938}}
+}}

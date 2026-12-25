@@ -19,5 +19,6 @@ Search words: false sharing, sharded, per-cpu, statistics, cache line
 ## Notes
 
 - See the path `one-counter-for-many-threads` if there is only one number.
+- See the path `records-of-many-modules-for-each-thread` if many modules each keep a record for each thread, and the question is where the records lie.
 - The sum over the stripes of B is no picture of one moment: the threads go on while the reader adds.
 - If a number follows from something that is counted anyway, such as blocks of 1,000 events, no counter is needed for it (`netty-176`); with 8 threads this took the time of B.

@@ -21,6 +21,7 @@ Search words: memory barrier, fence, dekker, store-load
 
 ## Notes
 
+- See the path `flag-stored-before-another-is-read` if a single flag is stored before the look.
 - The full fence before the look at the other flag must stay: with release stores alone both threads can miss each other.
 - The prices are those of x86-64, where a release store is a plain store.
 - C is safe through the exchange instruction of x86-64. The rules of the language order only the last mark before the look, so the marks before it could still be unseen; the fence of D covers all of them.

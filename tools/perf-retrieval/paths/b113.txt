@@ -159,6 +159,7 @@ X frames-prepared-and-then-drawn | if there is no limiter
 X frames-at-an-even-pace | the frames come too early or too late on average
 N Counted model, no measured times.
 N In B the device gets a frame as soon as it is ready, so the distance between two frames varies with the time of preparing.
+X wait-of-a-known-length | if a single wait has nothing to do with frames
 
 == frames-that-closures-may-keep
 P In an interpreter give each call a frame for its values, which a closure may keep after the call.
@@ -256,6 +257,9 @@ X slots-of-a-pool-for-all-threads | if each thread takes and returns one slot at
 X buffers-borrowed-by-several-threads | the threads borrow buffers of several sizes
 X work-buffer-from-a-shared-table | each job needs one buffer, only while it runs
 X spare-object-pool | a new object can be made at any time, but that is dear
+X groups-on-a-shared-stack-of-free-nodes | if the question is how a group leaves the common stock
+X objects-kept-back-by-each-thread | if objects are taken in groups of up to 32
+
 == front-of-a-list-handed-out
 P Hand out the first n values of a list as a list of their own and keep the rest.
 K truncate

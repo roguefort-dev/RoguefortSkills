@@ -1,4 +1,4 @@
-# Upgrade paths (2535)
+# Upgrade paths (2622)
 
 One page for each problem that several techniques solve. A page lists the versions the code may have now, from the plain original to the best, and names the version to go to directly for each case. A gain is the time of a version divided by the time of the target, measured on one machine (Ryzen 9 7900X, one build for plain x86-64 and one with AVX-512 allowed; in both some versions are functions written for AVX2 or AVX-512, which a program can choose at run time); below 1 means that version was faster in some case. Targets are calculated from the timings: the smallest mean time, and among versions within 10% the simplest.
 
@@ -6,28 +6,28 @@ The problems stand in one list for each lens; a page is in the list of the lens 
 
 | List | Pages |
 |---|---|
-| [algorithms](by-lens/algorithms.md) | 854 |
-| [allocation](by-lens/allocation.md) | 159 |
-| [amortization](by-lens/amortization.md) | 54 |
-| [batch-processing](by-lens/batch-processing.md) | 13 |
-| [branching-fast-paths](by-lens/branching-fast-paths.md) | 93 |
-| [caching](by-lens/caching.md) | 132 |
-| [compiler-build](by-lens/compiler-build.md) | 53 |
+| [algorithms](by-lens/algorithms.md) | 869 |
+| [allocation](by-lens/allocation.md) | 169 |
+| [amortization](by-lens/amortization.md) | 64 |
+| [batch-processing](by-lens/batch-processing.md) | 14 |
+| [branching-fast-paths](by-lens/branching-fast-paths.md) | 97 |
+| [caching](by-lens/caching.md) | 137 |
+| [compiler-build](by-lens/compiler-build.md) | 55 |
 | [compression](by-lens/compression.md) | 87 |
-| [concurrency](by-lens/concurrency.md) | 148 |
-| [cpu-microopt](by-lens/cpu-microopt.md) | 336 |
-| [gpu-rendering](by-lens/gpu-rendering.md) | 20 |
-| [io](by-lens/io.md) | 60 |
+| [concurrency](by-lens/concurrency.md) | 156 |
+| [cpu-microopt](by-lens/cpu-microopt.md) | 344 |
+| [gpu-rendering](by-lens/gpu-rendering.md) | 21 |
+| [io](by-lens/io.md) | 63 |
 | [jit-interpreters](by-lens/jit-interpreters.md) | 50 |
-| [laziness](by-lens/laziness.md) | 54 |
-| [lookup-tables](by-lens/lookup-tables.md) | 47 |
-| [memory-layout](by-lens/memory-layout.md) | 131 |
-| [networking](by-lens/networking.md) | 22 |
-| [observability](by-lens/observability.md) | 20 |
-| [other](by-lens/other.md) | 12 |
-| [platform](by-lens/platform.md) | 19 |
+| [laziness](by-lens/laziness.md) | 56 |
+| [lookup-tables](by-lens/lookup-tables.md) | 48 |
+| [memory-layout](by-lens/memory-layout.md) | 139 |
+| [networking](by-lens/networking.md) | 24 |
+| [observability](by-lens/observability.md) | 21 |
+| [other](by-lens/other.md) | 13 |
+| [platform](by-lens/platform.md) | 21 |
 | [query-planning](by-lens/query-planning.md) | 17 |
-| [scheduling](by-lens/scheduling.md) | 35 |
+| [scheduling](by-lens/scheduling.md) | 36 |
 | [signal-processing](by-lens/signal-processing.md) | 12 |
-| [simd](by-lens/simd.md) | 97 |
+| [simd](by-lens/simd.md) | 99 |
 | [storage-engine](by-lens/storage-engine.md) | 10 |

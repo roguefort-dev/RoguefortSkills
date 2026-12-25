@@ -17,4 +17,5 @@ Search words: scatter, group by, counting sort, fan-out
 ## Notes
 
 - See the path `many-small-lists-handed-on` if one reader takes all lists.
+- See the path `batch-spread-over-a-few-outputs` if items come in batches and a list is sent as soon as it is full.
 - The lists that are kept may be cleared only when all consumers are done.

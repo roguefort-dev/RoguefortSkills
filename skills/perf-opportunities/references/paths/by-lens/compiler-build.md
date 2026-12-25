@@ -1,4 +1,4 @@
-# Problems: compiler-build (53)
+# Problems: compiler-build (55)
 
 Format: `page | problem | search words`. The page is ../<page>.md.
 
@@ -10,6 +10,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - clean-up-steps-that-are-registered | A function registers a few clean-up steps on its way and runs them in reverse order at each exit. | defer, destructor, unwind, exception
 - condition-asked-again-inside-its-branch | Simplify an expression tree in which a condition is tested again inside a branch or select that already depends on it. | constant folding, dead branch, optimizer
 - conditions-written-as-function-arguments | Run a language that writes "if" and "while" as calls with blocks (functions without variables of their own) as arguments. | smalltalk, inlining, closure, bytecode, interpreter
+- copies-of-1-to-1500-bytes | Copy pieces whose length changes from call to call; source and target do not overlap. | memcpy, rep movsb, erms, fsrm
 - copies-worth-their-size | Decide which loops of a program get a second copy without checks. | loop versioning, multiversioning, bounds check, code size
 - curves-for-named-nodes | In every frame, each animation curve finds its node by a path of names and sets a number in it. | string path, binding, cache pointer, resolve, scene
 - decimal-text-to-a-long-number | Turn a long decimal text into a binary number of any length. | bignum, big integer, radix conversion, divide and conquer
@@ -18,6 +19,7 @@ Format: `page | problem | search words`. The page is ../<page>.md.
 - every-item-of-many-blocks | Go over all items that lie in many blocks that each have their own length, and combine them into one result. | segmented iterator, fold, deque
 - factors-of-every-pass | Go through all passes of a fast Fourier transform; every item is multiplied by its factor. | twiddle, stockham, radix, butterfly, cooley-tukey
 - functions-placed-for-the-start | Choose the order in which the functions of a program lie in the file. | startup, page fault, hot cold, profile guided, link order
+- groups-from-the-top-of-a-private-stack | Take a group of n pointers from the top of a stack that belongs to one thread. | memcpy, restrict, aliasing, inline, mempool cache
 - handle-passed-to-a-call | Pass a shared object with a count of its users to a function that only uses it during the call. | reference count, shared_ptr, borrow, refcount
 - handlers-of-a-block-in-a-row | Call the handlers of a block of instructions, one after the other. | unroll, template, dispatch, threaded code
 - inner-loop-with-modes | Draw spans of pixels when half a dozen mode flags decide what is done for each pixel, and the flags are the same for a whole span. | scanline, specialization, rasterizer

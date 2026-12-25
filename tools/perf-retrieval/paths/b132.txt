@@ -323,6 +323,7 @@ N C, E and F must be made anew when a key is added. Each found place still has t
 N E and F were only tried with 32 keys: a factor without any collision gets hard to find for larger sets.
 N The questions were asked in a plain loop. The card of C also describes hand-written vectors for many questions at once; that was not measured.
 N With half of the numbers absent the mask of F brought nothing over E in the build for plain x86-64. Look at the machine code to see whether a branch is left.
+X values-of-known-keys-without-the-keys | if only keys of the set are asked for and the values are small
 
 == format-shared-by-many-calls
 P Write many numbers with a parsed format that is kept, when the width may come from the call.

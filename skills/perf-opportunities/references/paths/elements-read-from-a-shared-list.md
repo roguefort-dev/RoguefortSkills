@@ -27,6 +27,7 @@ Search words: rcu, copy-on-write, snapshot, epoch, read-write lock
 - See the path `change-one-entry-of-a-published-table` if the question is how to make the next version of the list without copying all of it.
 - See the path `list-that-only-grows-read-by-all` if nothing is ever taken away.
 - See the path `table-that-many-threads-read` if keys are looked up.
+- See the path `removed-items-readers-may-still-use` if the question is when the memory of a replaced item can be used again.
 - D and E hold only while the reader stays inside its epoch: an element that is kept longer needs a count of its own.
 - A reader of F sees the list as it was when it took the snapshot.
 - F copies the whole list for each change: for a long list that changes often this costs more than the reads gain.

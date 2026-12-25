@@ -673,6 +673,8 @@ N A divisor of zero, and the smallest number divided by -1, need a test before.
 N The time of D and E holds the preparation once for each list. If each few numbers have a new divisor, take G.
 N The factor needs 33 bits, so the shift is done in two parts. Test it for divisors 1 and -1 and for powers of two.
 N The two divisions of A were kept apart on purpose. Compilers usually join them, and A is then the same as B.
+X quotients-of-64-bit-numbers | if the numbers have 64 bits and no sign
+X quotients-of-numbers-in-their-full-range | if the numbers have no sign
 
 == radix-sort-row-numbers
 P Sort row numbers by a 32-bit or 64-bit key.

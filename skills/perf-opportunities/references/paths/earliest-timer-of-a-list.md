@@ -22,5 +22,6 @@ Search words: timer heap, min-heap, deadline, event loop, next deadline
 ## Notes
 
 - See the path `take-expired-fields` if the due items themselves are taken in each millisecond.
+- See the path `due-timer-behind-a-lock` if other threads may enter timers, so that the list has a lock.
 - With C the loop must accept a turn without work.
 - Not exactly the same result: within the order of timers that fire in the same turn; C may also wake the loop too early, when nothing is due.

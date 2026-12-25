@@ -311,6 +311,8 @@ A plenty | if the free blocks may lie in short runs or run out
 > shape: nearly nothing left, in runs of 1 to 6 | ^300 blocks left.*: time
 N These are counted requests with an assumed price: 1 us for a request, whether it works or not, and 0.05 us for a block.
 N Only a refused request for a single block means that nothing is left.
+X large-memory-taken-in-pieces | if a refused request is much dearer than one that works
+
 == blocks-in-a-row-from-a-file
 P Read blocks of a file that lie one after the other.
 K sequential read, read-ahead, pread
@@ -829,6 +831,8 @@ N Buffers in the lists of threads lie idle; a thread that ends must give its lis
 X connections-lent-to-many-requests | if the number of items is fixed, so that a thread may have to wait for one
 X freed-numbers-shared-by-threads | the threads take numbers, all of one kind
 X spare-object-pool | there is one kind of object, and the making of it is dear
+X buffers-that-return-at-the-end-of-a-pipeline | if all buffers have one size and the question is which one to use next
+
 == buffers-for-a-chain-of-steps
 P A block of numbers goes through a chain of steps, and each step writes its result into a buffer.
 K in-place, ping-pong
@@ -879,6 +883,8 @@ S same
 N Without a class for each size, small jobs end up with the largest buffers, and the pool only grows.
 N A buffer from a pool still holds the bytes of its last job.
 X pool-after-a-peak | if all buffers have one size and the pool must shrink after a peak
+X free-blocks-just-below-a-common-size | if blocks are cut out of a region and joined again
+
 == buffers-of-waiting-connections
 P A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives.
 K idle, keep-alive, buffer pool, websocket, poll
@@ -911,6 +917,7 @@ S same
 X small-requests-over-tcp | each message is a request, and the sender waits for its answer
 N This is a simulation: a message costs one unit on each side, and the receiver works while the sender goes on.
 N Without a limit the queue grows with the burst: watch its memory.
+X waiting-items-and-a-regular-flush | if a rest must go after some time
 
 == busy-nodes-together
 P A finished search tree is walked many times; choose the order in which its nodes lie in memory.
@@ -993,6 +1000,8 @@ S same
 > size: pieces of a whole block or more | ^pieces of (64|65|4,096) bytes
 N The input of C to F may lie at any address: the block function must read it without alignment.
 N Some hashes must keep the last full block back for the end: test the order there.
+X blocks-of-32-for-requests-of-any-size | if whole blocks come in and any number is asked for
+X batches-through-an-output-buffer | if the receiver takes any number but each call is dear
 
 == bytes-of-numbers-in-streams
 P Put the first bytes of all numbers into one stream, the second bytes into the next one and so on, as a step before packing.

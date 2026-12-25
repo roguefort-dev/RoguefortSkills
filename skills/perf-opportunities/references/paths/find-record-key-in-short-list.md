@@ -25,6 +25,7 @@ Search words: memcmp, state cache, fingerprint, pipeline state
 
 ## Notes
 
+- See the path `keys-of-one-length-compared` if each key is compared with one stored key, and the length is known only when the table is made.
 - D reads 48 bytes: here each key was filled up with zeros to that size. For 40 bytes let the last vector end at the end of the key.
 - In D put the fields that differ most often into the first 16 bytes.
 - Compiled with AVX-512, D became clearly slower code when the first 16 bytes were equal in most keys: take C there.

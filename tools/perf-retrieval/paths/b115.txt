@@ -402,6 +402,7 @@ N With H several threads may choose at once: this is harmless only if the pointe
 N M asks again for each loop. That pays only if a loop has many calls or long ones.
 N Ask also whether the system saves the wide registers, not only whether the processor has the instructions.
 N Kernels of different width add real numbers in different order, and some round a product and a sum only once. Their sums differ in the last bits from processor to processor.
+X tiny-function-with-better-instructions | if the function has only a few instructions and is called for each item
 
 == number-of-threads-for-a-job
 M kernel-for-this-processor

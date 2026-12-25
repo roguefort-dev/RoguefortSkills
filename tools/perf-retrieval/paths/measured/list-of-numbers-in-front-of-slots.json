@@ -1,0 +1,8 @@
+{"versions":["start: any free slot, its number stored","dpdk-036","slots in turn, number stored each time","dpdk-036 softer: slots in turn, number stored if new","adapted: aeron-003 no array of numbers"],"cases":{
+"256 places, position moved after 1, an item":{"unit":"ns","base":{"0":13.18,"1":1.898,"2":14.43,"3":5.934,"4":2.382},"native":{"0":11.33,"1":1.991,"2":11.25,"3":4.979,"4":2.443}},
+"256 places, position moved after 32, an item":{"unit":"ns","base":{"0":2.299,"1":1.372,"2":2.206,"3":2.764,"4":1.289},"native":{"0":2.404,"1":1.298,"2":2.598,"3":2.109,"4":1.203}},
+"1024 places, position moved after 1, an item":{"unit":"ns","base":{"0":12.19,"1":1.725,"2":13.99,"3":5.687,"4":2.294},"native":{"0":10.31,"1":1.887,"2":10.67,"3":4.891,"4":2.192}},
+"1024 places, position moved after 32, an item":{"unit":"ns","base":{"0":2.314,"1":1.377,"2":2.657,"3":2.121,"4":1.29},"native":{"0":2.374,"1":1.138,"2":2.634,"3":2.164,"4":1.209}},
+"4096 places, position moved after 1, an item":{"unit":"ns","base":{"0":11.97,"1":2.563,"2":14.02,"3":5.822,"4":2.764},"native":{"0":9.946,"1":2.569,"2":10.67,"3":5.037,"4":2.787}},
+"4096 places, position moved after 32, an item":{"unit":"ns","base":{"0":2.361,"1":0.9137,"2":2.563,"3":2.176,"4":0.9204},"native":{"0":2.264,"1":0.8956,"2":2.478,"3":1.996,"4":0.9194}}
+}}

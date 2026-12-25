@@ -22,5 +22,7 @@ Search words: sha, streaming, block buffer, digest
 
 ## Notes
 
+- See the path `blocks-of-32-for-requests-of-any-size` if whole blocks come in and any number is asked for.
+- See the path `batches-through-an-output-buffer` if the receiver takes any number but each call is dear.
 - The input of C to F may lie at any address: the block function must read it without alignment.
 - Some hashes must keep the last full block back for the end: test the order there.

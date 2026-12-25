@@ -23,5 +23,6 @@ Search words: coalesce, writev, nagle
 ## Notes
 
 - See the path `small-requests-over-tcp` if each message is a request, and the sender waits for its answer.
+- See the path `waiting-items-and-a-regular-flush` if a rest must go after some time.
 - This is a simulation: a message costs one unit on each side, and the receiver works while the sender goes on.
 - Without a limit the queue grows with the burst: watch its memory.

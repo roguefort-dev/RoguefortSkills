@@ -82,6 +82,7 @@ N One reading of the clock took about 20 ns here (Windows). On another system me
 X time-shares-of-short-sections | if several kinds of short work follow each other and only their shares are wanted
 X waits-for-a-lock-measured | if the work is taking a lock
 X count-in-many-threads | the times are there, and adding them to counters that threads share is what costs
+X load-of-a-polling-loop | if many calls find no work and the share of useful time is wanted
 
 == waits-for-a-lock-measured
 M time-spent-in-short-work

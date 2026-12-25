@@ -21,6 +21,7 @@ Search words: quantization, dead zone, reciprocal, encoder
 
 - See the path `divide-by-one-run-time-number` if unsigned sums of blocks are divided.
 - See the path `weights-from-average-differences` if unsigned sums are divided only to look up a weight.
+- See the path `quotients-of-numbers-in-their-full-range` if the numbers have 32 bits, no sign and any value.
 - Outside of the range of its condition the quotient of E can be wrong by one. Inside, E was tested for all steps and magnitudes.
 - B and D were only tested for a step of 31 and magnitudes up to 2,047. D also needs a quotient below 4,096, else its product leaves 32 bits.
 - C is right for all steps from 2 on; for step 1 its factor does not fit in 64 bits.

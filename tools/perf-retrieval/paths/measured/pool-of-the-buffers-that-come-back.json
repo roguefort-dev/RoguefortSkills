@@ -1,0 +1,4 @@
+{"versions":["start: pool read from the first buffer of a group","pool read from every buffer","the same, headers fetched a group ahead (redis-136)","dpdk-038 pool noted in the queue","pool found from the address of every buffer (jemalloc-033)","pool found from the first address of a group (jemalloc-033)"],"cases":{
+"256 buffers, still in the cache":{"unit":"ns","base":{"0":0.1219,"1":0.4656,"2":0.4733,"3":0.0911,"4":0.4644,"5":0.1263},"native":{"0":0.1284,"1":0.416,"2":0.4774,"3":0.0717,"4":0.5019,"5":0.1178}},
+"1 million buffers, cold":{"unit":"ns","base":{"0":0.7077,"1":4.156,"2":4.21,"3":0.0982,"4":0.464,"5":0.1067},"native":{"0":0.4411,"1":4.066,"2":4.287,"3":0.0709,"4":0.494,"5":0.0868}}
+}}

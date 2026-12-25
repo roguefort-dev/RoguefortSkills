@@ -24,6 +24,8 @@ Search words: tcp, nagle, coalesce, buffered write
 ## Notes
 
 - See the path `single-loads-of-a-slow-source` if callers wait for answers that one call can bring together.
+- See the path `results-reported-over-a-bus` if a device writes small results into memory over a bus.
+- See the path `waiting-items-and-a-regular-flush` if a buffer of fixed size is also emptied by a timer.
 - The receiver gets the same bytes in the same order; what differs is how late.
 - Measured over a connection on one machine, where a call took 7 to 9 us, and with every waiting done in a loop. Over a real network an answer takes longer, so C sends seldomer there. The answer was a number in shared memory: what it costs to send and to read a real one was not measured.
 - With 1,000,000 messages a second A falls behind for good: its middle age of 0.19 s only tells how long the run was. B sent 7 messages with a call there.

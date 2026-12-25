@@ -34,10 +34,10 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - curl-151 | Spend handshake round trips only when they can save more than they cost | Skip optional negotiation round trips (Expect: 100-continue) for small payloads. [path: choices-offered-in-the-first-message]
 - curl-152 | Stop waiting for what you don't need, and tell the peer at once | Treat a transfer as complete as soon as all the data you need has arrived.
 - curl-153 | Put fewer bytes on the wire: negotiate compression, drop default junk headers | Offer efficient content and transfer encodings (gzip, brotli, zstd) and decode them.
-- curl-157 | Jitter retry timeouts to avoid synchronized storms | Randomize retry and timeout intervals so requests that started together don't retry together.
-- dpdk-142 | Join small items of the same flow before a stage whose cost is per item | Collect items that belong together for a short time, for instance one burst.
-- dpdk-143 | Split a large item late, with new small headers that point into the shared data | Carry one large buffer through all stages.
-- dpdk-145 | Describe a request of several parts in a side table and use only one queue slot | If a request consists of several pieces, such as header and data, write the list of pieces into a small table.
+- curl-157 | Jitter retry timeouts to avoid synchronized storms | Randomize retry and timeout intervals so requests that started together don't retry together. [path: attempts-that-abort-each-other]
+- dpdk-142 | Join small items of the same flow before a stage whose cost is per item | Collect items that belong together for a short time, for instance one burst. [path: small-items-of-a-flow-before-a-costly-stage]
+- dpdk-143 | Split a large item late, with new small headers that point into the shared data | Carry one large buffer through all stages. [path: large-item-sent-in-small-pieces]
+- dpdk-145 | Describe a request of several parts in a side table and use only one queue slot | If a request consists of several pieces, such as header and data, write the list of pieces into a small table. [path: requests-of-several-parts-in-a-queue]
 - envoy-142 | Open connections before the request needs them | Predict demand and establish upstream connections (and resolve names) ahead of time, so requests find a ready connection instead of waiting for TCP and TLS setup. (also: Bun)
 - envoy-143 | Delete idle per-key connection pools | When connection pools are keyed by attributes that churn (per host, per source address), remove a pool as soon as it has no streams and no connections.
 - envoy-144 | Rebuild load-balancing structures on membership change, not per pick | Everything a load balancer derives from host membership (routing percentages, subset maps, health partitions) should be computed when membership changes, so a pick is just a draw and a lookup. [path: weighted-target-pick]

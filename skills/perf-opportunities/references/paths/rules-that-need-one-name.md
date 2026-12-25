@@ -21,6 +21,7 @@ Search words: router, matcher
 
 - See the path `patterns-with-fixed-parts` if the rules are patterns that contain fixed texts.
 - See the path `rules-for-a-tree-node` if the rules ask for small numbers and not for a name.
+- See the path `rule-sets-split-for-a-size-limit` if the rules ask for ranges of a few bytes and not for one name.
 - With four rules C is as good as D.
 - Only "does any rule fit" is asked here. If the first rule counts, compare the hits of the map with those of the list of rules without a name.
 - F needs a limit for the number of names: here the map was emptied at 2,500. With new names it was slower than a test of the names.

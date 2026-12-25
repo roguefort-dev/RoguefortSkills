@@ -26,5 +26,6 @@ Search words: false sharing, cache line, striped, alignment
 
 - See the path `unrelated-data-under-one-lock` if one lock guards several things that have nothing to do with each other.
 - See the path `ring-beside-words-of-another-thread` if a ring of slots stands beside words that others write, and only its two ends are in danger.
+- See the path `gap-between-the-two-ends-of-a-ring` if each thread needs the words of the other side at every step.
 - The odd number must bring neighbouring indexes into different cache lines, for all indexes that are in use at once. One more than the number of entries in a line does this for the first indexes. Another number can fail: with 37 and 64 entries of 8 bytes the first and the eighth index share a line, and D loses most of its gain with 8 threads.
 - The length of the array in D must be a power of two, else two indexes can get the same place. With few entries the array needs empty places (at least 64 entries of 8 bytes here), and then D takes as much memory as B.

@@ -225,6 +225,8 @@ A single | if more than one thread may ever send
 N With several senders, even A is not complete: an item must not be announced before all earlier ones are written.
 N No version tests whether the ring is full: the sender must know how far the reader is.
 N Full order is needed only if the sender then reads something that the reader writes, such as a flag that it sleeps.
+X gap-between-the-two-ends-of-a-ring | if the question is how far apart the positions of both sides lie
+
 == counters-that-decay
 P Count events in a large table where every counter loses half of its value in each time window.
 K limiter, saturating, clock, half-life
@@ -425,21 +427,26 @@ K checksum, pclmul, folding, slicing, carry-less
 S same
 A clmul | if the processor may lack the carry-less product (PCLMULQDQ)
 0 one byte in each step, one table
-1 `redis-116` three segments side by side, a byte in each step, joined at the end
+1 `redis-116` three segments side by side, a byte in each step, joined at the end; the rest as in C
 2 `ffmpeg-111` 8 bytes in each step, eight tables
 3 `redis-116` `ffmpeg-111` two segments side by side, 8 bytes in each step
 4 `redis-116` `ffmpeg-111` three segments side by side, 8 bytes in each step
-6 {clmul} `ffmpeg-179` 64 bytes in each step, folded with carry-less products; the last 16 through the tables; blocks under 64 bytes as in C
+5 `redis-116` `ffmpeg-111` the same, but the factor that joins the segments is worked out again for each block
+6 {clmul} `ffmpeg-179` folded with carry-less products, 16 bytes in each step, one chain; the last 16 through the tables; blocks under 64 bytes as in C
+7 {clmul} `ffmpeg-179` the same with four chains side by side, 64 bytes in each step
 > size: about 16 bytes | ^16 bytes
+> size: about 64 bytes | ^64 bytes
 > size: about 256 bytes | ^256 bytes
 > size: 1,024 bytes or more | ^(1024|4096|16384|65536|1048576|16777216) bytes
 X checksum-of-more-bytes | for a CRC of 32 bits
 X crc16-of-a-key | for a CRC of 16 bits, or for keys of a few bytes
 X checksum-of-fields-that-are-read | if a parser takes fields out of the bytes at the same time
-N The factor that joins the segments depends on their length: keep it for lengths that come often, since making it costs more than the whole CRC of a short block.
-N Compiled for a processor with AVX2, the compiler may turn the eight table reads of C into gather instructions, which are slower: look at the code.
-N The constants of F belong to one polynomial and one order of the bits.
-N Here the CRC starts at 0. Another start value goes into the first segment only (B, D, E), or is combined with the first 8 bytes (F).
+N The factor that joins the segments depends on their length: keep it for lengths that come often. Making it (F) costs more than the whole CRC of a short block, and nothing that counts for a megabyte.
+N Compiled for a processor with AVX2, the compiler may turn the eight table reads of C to F into gather instructions, which are slower: look at the code.
+N The constants of G and H belong to one polynomial and one order of the bits.
+N Here the CRC starts at 0. Another start value goes into the first segment only (B, D, E, F), or is combined with the first 8 bytes (G, H).
+X crc-of-a-key-or-a-message | for the CRC-32C, which the processor has an instruction for
+
 == csv-block-to-columns
 P Read a block of text with rows of cells, some in quotes, into typed columns.
 K parser, delimiter

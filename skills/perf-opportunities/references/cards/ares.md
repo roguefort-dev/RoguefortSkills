@@ -401,7 +401,7 @@ Why it is faster: —
 Applies elsewhere: rate limiters that sleep until the next token, streaming uploaders that wait on socket buffers, game loops that sleep until the next frame deadline.
 Watch out: Keep the loop for waits of a few microseconds in a hot path, where the change of threads takes longer than the wait.
 Seen in ares: The SDL audio driver spun on `SDL_GetQueuedAudioSize > _bufferSize`. It now converts the excess bytes into seconds using `bitsPerSample` and `frequency` and calls `usleep`. The OpenAL driver sleeps 1 ms per loop. Both call `timeBeginPeriod(1)` on Windows. On an M1 Max running the SNES core, the commit reports CPU use dropping from about 100% to 40–50%. a6d380fb5 2024-04 “ruby: Remove tight loops in SDL and OpenAL (#1458)” • Also seen in DPDK (dpdk-126): a51639cc72 2018-10-10 Added a delay function based on the sleep call of the operating system, which continues with the rest of the time when a signal interrupts it. • fd61c749db 2018-10-10 Several network drivers use it for their configuration delays, which last up to a second. The message points out that these delays never occur on the receive or transmit path.
-Where it doesn't help: the program must go on exactly in time, counted in a model: use `duckstation-117` (Hit precise deadlines by sleeping first and spinning at the end); the sleep ended 32 to 34 us late with fine timers, 489 to 525 us with coarse ones
+Where it doesn't help: the program must go on exactly in time, counted in a model: see the path `wait-of-a-known-length`; the sleep ended 32 to 34 us late with fine timers, 489 to 525 us with coarse ones
 
 ### ares-105 — Bound producer queues to the latency target
 Lens: io · Source: ares · Also: PCSX2

@@ -19,5 +19,6 @@ Search words: frame limiter, frame pacing, spin, timer, deadline
 
 - See the path `frames-prepared-and-then-drawn` if there is no limiter.
 - See the path `frames-at-an-even-pace` if the frames come too early or too late on average.
+- See the path `wait-of-a-known-length` if a single wait has nothing to do with frames.
 - Counted model, no measured times.
 - In B the device gets a frame as soon as it is ready, so the distance between two frames varies with the time of preparing.
