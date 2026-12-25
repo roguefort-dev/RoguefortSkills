@@ -2,6 +2,8 @@
 
 Problem: Decode short texts in a fixed prefix code (as in the headers of HTTP/2), whose codes have 5 to about 16 bits.
 
+Search words: hpack, huffman, dfa
+
 ## Versions
 
 - **A**: a tree, with one step down for each bit

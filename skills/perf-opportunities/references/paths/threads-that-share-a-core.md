@@ -2,6 +2,8 @@
 
 Problem: Choose the number of threads for a job on cores that offer two processors each.
 
+Search words: smt, hyperthreading, physical cores, affinity, cpu count
+
 ## Versions
 
 - **A**: one thread for each processor that the system names, so two on each core

@@ -2,6 +2,8 @@
 
 Problem: Sort many keys and use them one after the other in that order.
 
+Search words: incremental sort, lazy sort, stream
+
 ## Versions
 
 - **A**: one thread sorts all keys

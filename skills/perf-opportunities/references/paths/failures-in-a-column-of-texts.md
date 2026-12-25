@@ -2,6 +2,8 @@
 
 Problem: Turn a column of texts into numbers, where a bad text gives a missing value.
 
+Search words: atoi, exception, nullable
+
 ## Versions
 
 - **A**: the parser throws an exception with a message; the loop catches it for each row
@@ -15,7 +17,7 @@ Problem: Turn a column of texts into numbers, where a bad text gives a missing v
 
 - use: only which rows are bad is needed: **F** (`datafusion-049`). Gain over A 0.99-293x, B 0.97-9.9x, C 0.99-1.12x, D 0.99-1.12x, E 0.97-1.11x.
 - use: the message of every bad row is read: **B**. Gain over A 1.17-28x, C 0.97-1.03x, D 0.99-1.03x, E 0.97-1.09x, F 0.99-1.10x.
-- Anything else: **E** (`kafka-084`), the best over all measured cases without special needs.
+- Anything else: **E** (`kafka-084`), the best over all measured cases without special needs. Gain over A 1.00-265x.
 
 ## Notes
 

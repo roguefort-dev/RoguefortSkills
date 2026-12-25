@@ -2,6 +2,8 @@
 
 Problem: Find the brackets, commas, colons and starts of values in a JSON text on a machine without vector instructions.
 
+Search words: swar, tokenizer, set bits, parser
+
 ## Versions
 
 - **A**: the masks of 64 bits that a vector version uses are built byte by byte, then their set bits are read

@@ -2,6 +2,8 @@
 
 Problem: Decode a stream of UTF-8 to 16-bit units, when the chunks can end inside a character.
 
+Search words: ascii, transcode
+
 ## Versions
 
 - **A** `haproxy-163`: a chunk that begins and ends between characters goes to the fast decoder, any other one byte by byte through a decoder that keeps its state
@@ -18,7 +20,7 @@ Problem: Decode a stream of UTF-8 to 16-bit units, when the chunks can end insid
 - shape: a script with two or three bytes for each character; size: chunks of about 64 bytes: **E**. Gain over A 1.55-3.3x, B 1.59-4.1x, C 1.59-1.82x, D 1.34-1.68x.
   - If something must come out before the stream has ended: **D** (`bun-044`). Gain over A 1.16-1.97x, B 1.19-2.4x, C 0.97-1.18x.
 - shape: a script with two or three bytes for each character; size: chunks of 1 KB or more: **D** (`bun-044`). Gain over A 1.51-3.6x, B 1.58-5.0x, C 1.01-1.09x, E 0.95-1.06x.
-- Anything else: **D** (`bun-044`), the best over all measured cases without special needs.
+- Anything else: **D** (`bun-044`), the best over all measured cases without special needs. Gain over A 0.88-3.6x. Slower than A in "ASCII, chunks of about 64, 100 % end between characters, ns per KB" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A list of runs (first value and count) stands for one long list; find the entry at a position.
 
+Search words: run-length, rle, rank
+
 ## Versions
 
 - **A**: each question walks the runs and adds up their counts
@@ -14,7 +16,7 @@ Problem: A list of runs (first value and count) stands for one long list; find t
 - use: asked about 50 times: **C**. Gain over A 2.0-29x, B 1.95-6.8x.
 - use: asked thousands of times: **B** (`pcsx2-147`). Gain over A 11-387x, C 4.0-9.0x.
   - If memory is tight: **C**. Gain over A 2.4-96x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.35-96x. Slower than A in "8 runs of 100, asked 1 times, ns per question" (compiled for plain x86-64).
 
 ## Notes
 

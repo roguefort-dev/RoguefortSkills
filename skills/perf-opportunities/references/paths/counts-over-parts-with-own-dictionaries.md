@@ -2,6 +2,8 @@
 
 Problem: Count equal texts over many parts of a table, where each part stores codes and has its own sorted dictionary.
 
+Search words: group by, dictionary encoding, global ordinals, remap
+
 ## Versions
 
 - **A**: the text of every row goes into one hash map
@@ -23,7 +25,7 @@ Problem: Count equal texts over many parts of a table, where each part stores co
 - size: tens of thousands of texts in a dictionary, mostly different; rate: all rows are counted: **E** (`questdb-041`). Gain over A 5.7-5.8x, B 3.5-3.6x, C 4.8-4.9x, D 4.5-4.7x.
   - If the parts or their dictionaries change from query to query: **B** (`duckdb-067`). Gain over A 1.59-1.62x, C 1.33-1.36x, D 1.24-1.35x.
 - size: tens of thousands of texts in a dictionary, mostly different; rate: about one row in 100 is counted: **C** (`duckdb-093`). Gain over A 1.57-1.92x, B 1.63-1.97x, D 85-91x, E 3.6-4.3x.
-- Anything else: **B** (`duckdb-067`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckdb-067`), the best over all measured cases without special needs. Gain over A 0.33-21x. Slower than A in "20 parts of 5000 rows, about 5000 texts each, mostly the same, 1 row in 100, ns per counted row" (compiled for plain x86-64).
 
 ## Notes
 

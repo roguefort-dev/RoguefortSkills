@@ -2,6 +2,8 @@
 
 Problem: Spread reads over servers that hold the same data, when one of them has just started and its cache is empty.
 
+Search words: load balancing, two choices, warm up, replica
+
 ## Versions
 
 - **A**: every server gets the same share

@@ -2,6 +2,8 @@
 
 Problem: After each step of a state machine, notice rare conditions: a match, a skip, a dead machine.
 
+Search words: special states, dfa, regex
+
 ## Versions
 
 - **A**: one loop with a test for the mode and for each condition

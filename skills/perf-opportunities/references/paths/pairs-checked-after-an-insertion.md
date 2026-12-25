@@ -2,6 +2,8 @@
 
 Problem: A node keeps a short sorted list of neighbours in which no two may be too close to each other; after each insertion find the one that has to go.
 
+Search words: distance, pruning, hnsw, vector search
+
 ## Versions
 
 - **A**: all pairs of the list are tested again
@@ -14,7 +16,7 @@ Problem: A node keeps a short sorted list of neighbours in which no two may be t
 - hits: an insertion often finds a pair that is too close: **D** (`faiss-018`). Gain over A 2.1-19x, B 1.02-1.13x, C 1.30-1.60x.
 - hits: no pair is ever too close: **B** (`faiss-018`). Gain over A 7.2-14x, C 1.37-2.9x, D 1.10-1.37x.
 - use: a distance is costly, so their number counts (fewest per insertion): **D** (`faiss-018`). Gain over A 5.5-27x, B 1.00-1.76x, C 1.00x.
-- Anything else: **B** (`faiss-018`), the best over all measured cases without special needs.
+- Anything else: **B** (`faiss-018`), the best over all measured cases without special needs. Gain over A 2.1-18x.
 
 ## Notes
 

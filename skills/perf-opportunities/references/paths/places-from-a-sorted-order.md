@@ -2,6 +2,8 @@
 
 Problem: The numbers of the items in sorted order are known; find for each item its place in this order.
 
+Search words: inverse permutation, rank, scatter, argsort
+
 ## Versions
 
 - **A**: the order is sorted a second time, with a comparison that reads through it

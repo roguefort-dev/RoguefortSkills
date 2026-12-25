@@ -2,6 +2,8 @@
 
 Problem: Find the rows that match all filters of a query, with an index from each value of a column to its sorted row numbers.
 
+Search words: inverted index, posting list, intersection, composite index
+
 ## Versions
 
 - **A**: the row list of every filter is made in the order in which the query names them, and intersected step by step
@@ -21,7 +23,7 @@ Problem: Find the rows that match all filters of a query, with an index from eac
 - shape: one rare equality and a pattern that few values match: **E** (`sqlite-032` + `clickhouse-016`). Gain over A 56x, B 56x, C 56x, D 56x, F 0.98x, G 56x, H 56x, I 0.96-0.98x.
 - shape: patterns and a frequent equality, but no equality on the column that the pairs begin with: **H** (`clickhouse-016` + `rocksdb-105`). Gain over A 23-26x, B 22-24x, C 17-19x, D 12x, E 54-55x, F 1.08x, G 1.78-1.88x, I 53-56x.
   - If the filters of this query were not measured in an earlier run: **G** (`clickhouse-016` + `duckdb-045`). Gain over A 13-14x, B 12-13x, E 29-31x, I 30x.
-- Anything else: **E** (`sqlite-032` + `clickhouse-016`), the best over all measured cases without special needs.
+- Anything else: **E** (`sqlite-032` + `clickhouse-016`), the best over all measured cases without special needs. Gain over A 0.43-1226x. Slower than A in "wide pattern, common job, instance pattern, 182 rows found" (compiled with AVX-512).
 
 ## Notes
 

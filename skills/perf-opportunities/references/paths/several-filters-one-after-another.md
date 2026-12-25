@@ -2,6 +2,8 @@
 
 Problem: Send a list of items through several filters; each filter drops some of them.
 
+Search words: in-place, loop fusion
+
 ## Versions
 
 - **A**: a dropped item is replaced by null, each filter skips nulls, and the nulls are removed at the end
@@ -16,7 +18,7 @@ Problem: Send a list of items through several filters; each filter drops some of
 - size: items of 64 bytes; rate: each filter keeps half: **C** (`envoy-011` + `duckdb-095`). Gain over A 2.5-5.3x, B 1.31-1.80x, D 1.36-2.2x, E 1.34-1.83x.
 - size: items of 64 bytes; rate: each filter keeps 90% to 98%: **E**. Gain over A 1.05-2.9x, B 1.21-2.0x, C 0.89-2.0x, D 1.35-1.86x. Slower than C in "1000 items of 64 bytes, 8 passes, each keeps 90%" (compiled with AVX-512).
   - If a filter must know what the earlier ones left of other items: **B** (`envoy-011`). Gain over A 0.79-2.4x, C 0.73-1.02x, D 0.90-1.23x. Slower than A in "1000 items of 64 bytes, 3 passes, each keeps 98%" (compiled for plain x86-64), C in "1000 items of 64 bytes, 8 passes, each keeps 90%" (compiled with AVX-512), D in "500000 items of 64 bytes, 8 passes, each keeps 98%" (compiled for plain x86-64).
-- Anything else: **C** (`envoy-011` + `duckdb-095`), the best over all measured cases without special needs.
+- Anything else: **C** (`envoy-011` + `duckdb-095`), the best over all measured cases without special needs. Gain over A 0.79-12x. Slower than A in "1000 items of 64 bytes, 3 passes, each keeps 98%" (compiled for plain x86-64).
 
 ## Notes
 

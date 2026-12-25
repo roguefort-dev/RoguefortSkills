@@ -2,6 +2,8 @@
 
 Problem: Find objects by numbers that a counter gave out.
 
+Search words: slot map, ring buffer, sliding window, modulo
+
 ## Versions
 
 - **A**: a hash table with open addressing and three remainders in each round
@@ -20,7 +22,7 @@ Problem: Find objects by numbers that a counter gave out.
 - use: memory counts; hits: most numbers of the range are in use (fewest bytes): **D** (`duckdb-001`). Gain over A 3.3-3.5x, B 3.3-3.5x, E 1.00-3.5x, F 1.01-4.6x.
   - If the smallest and the largest number are not known or the range keeps growing: **E** (`entt-051`). Gain over A 0.97-3.3x, B 0.97-3.3x, F 1.00-1.32x.
 - use: memory counts; hits: one number in 50 is in use (fewest bytes): **A**. Gain over B 1.00x, D 15x, E 15-16x, F 15-16x.
-- Anything else: **E** (`entt-051`), the best over all measured cases without special needs.
+- Anything else: **E** (`entt-051`), the best over all measured cases without special needs. Gain over A 2.0-14x.
 
 ## Notes
 

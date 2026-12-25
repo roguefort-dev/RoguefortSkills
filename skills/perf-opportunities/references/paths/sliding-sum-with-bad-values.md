@@ -2,6 +2,8 @@
 
 Problem: Give the sum of every window of w neighbouring 64-bit floats, and NaN if the window holds a NaN or an infinite value.
 
+Search words: rolling sum, sliding window, moving average, kahan
+
 ## Versions
 
 - **A**: each window is added up anew
@@ -19,7 +21,7 @@ Problem: Give the sum of every window of w neighbouring 64-bit floats, and NaN i
   - Compiled for plain x86-64: **D** (`polars-059`). Gain over A 2.3-35x, B 1.30-6.5x, C 1.38-1.80x, E 1.14-1.25x, F 1.20-1.69x, G 0.92-0.95x.
   - Compiled with AVX-512 allowed: **F**. Gain over A 1.84-20x, B 1.70-3.5x, C 1.63-1.70x, D 1.14-1.20x, E 1.43-1.52x, G 1.08-1.14x.
     - If memory is tight: **D** (`polars-059`). Gain over A 1.61-16x, B 1.42-2.9x, C 1.39-1.43x, E 1.20-1.30x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 1.24-30x.
 
 ## Notes
 

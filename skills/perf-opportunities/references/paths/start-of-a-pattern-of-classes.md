@@ -2,6 +2,8 @@
 
 Problem: Find all places where a pattern of fixed length begins, if each place of the pattern allows a class of bytes, such as letter, letter, digit, comma.
 
+Search words: regex, shift-or, bit-parallel, character class
+
 ## Versions
 
 - **A**: a search for the next byte of the first class, 16 positions at a time, then a test of the whole pattern there
@@ -19,7 +21,7 @@ Problem: Find all places where a pattern of fixed length begins, if each place o
 - shape: a few frequent bytes at every place, such as vowels and blanks: **F** (`simdjson-069`). Gain over A 2.5-7.0x, B 5.4-15x, C 1.35-5.4x, D 1.34-5.4x, E 0.79-2.2x, G 1.24-9.1x. Slower than E in "vowels and blanks only: 16384 B of random bytes" (compiled for plain x86-64).
 - shape: a wide class at every place; use: text or numbers, where most positions fit the first places: **G** (`memchr-009`). Gain over A 1.78-4.1x, B 1.41-4.7x, C 1.32-1.98x, D 1.32-2.1x, E 1.22-1.84x, F 1.00-1.78x.
 - shape: a wide class at every place; use: random bytes, most of which are in no class: **F** (`simdjson-069`). Gain over A 4.7-4.9x, B 11-13x, C 4.1-4.3x, D 4.0-4.2x, E 2.0-2.4x, G 2.6-3.8x.
-- Anything else: **F** (`simdjson-069`), the best over all measured cases without special needs.
+- Anything else: **F** (`simdjson-069`), the best over all measured cases without special needs. Gain over A 1.11-28x.
 
 ## Notes
 

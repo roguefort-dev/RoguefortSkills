@@ -2,6 +2,8 @@
 
 Problem: Blocks are read and unpacked through a cache of limited size, and scans read many blocks that nobody asks for again.
 
+Search words: block cache, eviction, lru, scan resistance, admission
+
 ## Versions
 
 - **A**: every block that is read goes into the cache, the one used longest ago leaves

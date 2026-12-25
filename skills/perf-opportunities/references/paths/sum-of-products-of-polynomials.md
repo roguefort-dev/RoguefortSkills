@@ -2,6 +2,8 @@
 
 Problem: Add up products of polynomials with 256 coefficients modulo 3,329, as in a product of a matrix and a vector; one factor of each product is given in transformed form.
 
+Search words: ntt, kyber, lazy reduction, ml-kem, modular
+
 ## Versions
 
 - **A**: no transform: every coefficient is multiplied with every other one

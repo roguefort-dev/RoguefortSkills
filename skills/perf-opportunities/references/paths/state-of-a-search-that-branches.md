@@ -2,6 +2,8 @@
 
 Problem: Try several branches one after the other, each of which adds some entries to a long list of linked entries, and start each branch from the same state.
 
+Search words: undo, trail, linked list, backtracking, truncate
+
 ## Versions
 
 - **A**: a copy of everything for each branch: each entry in a heap block of its own, and a hash map from the key to the entry
@@ -25,7 +27,7 @@ Problem: Try several branches one after the other, each of which adds some entri
     - If the branches run side by side or a state is needed after its branch: **D** (`pebble-003`). Gain over A 74-5192x, B 15-1166x.
 - size: a branch adds far less than the state holds; use: older entries are changed too: **G** (`luajit-116` + `jpegturbo-009`). Gain over A 152-8142x, B 34-1704x, C 18-854x, D 1.36-3.7x, E 1.40-1.95x.
   - If the branches run side by side or a state is needed after its branch: **D** (`pebble-003`). Gain over A 65-4425x, B 13-967x.
-- Anything else: **D** (`pebble-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`pebble-003`), the best over all measured cases without special needs. Gain over A 1.42-5451x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Go once over a small grid; for each entry try one step up and one step down, and keep what lowers the squared error of the items that are interpolated from the grid.
 
+Search words: astc, gradient, refinement
+
 ## Versions
 
 - **A**: the error of all items is worked out for each try
@@ -17,7 +19,7 @@ Problem: Go once over a small grid; for each entry try one step up and one step 
 
 - size: each entry touches many items (16 entries for 36 items, 36 for 144): **E** (`astcenc-026` + `astcenc-039`). Gain over A 12-44x, B 1.30-2.1x, C 0.98-1.82x, D 1.16-1.67x, F 0.98-1.07x, G 0.95-0.98x, H 1.06-1.89x.
 - size: as many entries as items: **C** (`astcenc-039`). Gain over A 121-136x, B 0.99-1.01x, D 0.86-1.30x, E 0.87-1.36x, F 0.91-1.21x, G 0.80-1.30x, H 0.92-1.89x. Slower than D in "144 entries, 144 items, few changes: ns per pass" (compiled for plain x86-64), E in "144 entries, 144 items, few changes: ns per pass" (compiled for plain x86-64), G in "144 entries, 144 items, few changes: ns per pass" (compiled for plain x86-64).
-- Anything else: **E** (`astcenc-026` + `astcenc-039`), the best over all measured cases without special needs.
+- Anything else: **E** (`astcenc-026` + `astcenc-039`), the best over all measured cases without special needs. Gain over A 12-155x.
 
 ## Notes
 

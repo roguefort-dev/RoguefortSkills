@@ -2,6 +2,8 @@
 
 Problem: A place in a program is examined from time to time for a faster way; if it does not fit now, when is it examined again?
 
+Search words: backoff, retry, exponential, polling
+
 ## Versions
 
 - **A**: again after 64 runs

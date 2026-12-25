@@ -2,6 +2,8 @@
 
 Problem: Write a line of a log from time, level, path, status, size and duration.
 
+Search words: format string, itoa, timestamp, json
+
 ## Versions
 
 - **A**: a layout is read to format the time, each part becomes a text, the texts are joined
@@ -17,7 +19,7 @@ Problem: Write a line of a log from time, level, path, status, size and duration
 
 - order: many lines within the same second: **H** (`varnish-054` + `haproxy-099` + `ares-096` + `nginx-068`). Gain over A 24-26x, B 20x, C 5.7x, D 4.8x, E 1.57-1.60x, F 1.29x, G 1.28-1.29x.
 - order: each line has another second: **F** (`varnish-054` + `haproxy-099` + `ares-096`). Gain over A 19x, B 15-16x, C 5.1x, D 3.7x, E 1.34-1.37x, G 0.99-1.00x, H 0.97-0.98x.
-- Anything else: **H** (`varnish-054` + `haproxy-099` + `ares-096` + `nginx-068`), the best over all measured cases without special needs.
+- Anything else: **H** (`varnish-054` + `haproxy-099` + `ares-096` + `nginx-068`), the best over all measured cases without special needs. Gain over A 20-26x.
 
 ## Notes
 

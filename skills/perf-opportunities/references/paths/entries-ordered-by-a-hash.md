@@ -2,6 +2,8 @@
 
 Problem: Find a name in a long list that is sorted by the hash of the names.
 
+Search words: interpolation search, uniform
+
 ## Versions
 
 - **A**: a binary search that hashes both names at each comparison
@@ -17,7 +19,7 @@ Problem: Find a name in a long list that is sorted by the hash of the names.
 
 - size: 1,000 names: **F** (`pebble-047`). Gain over A 7.1-7.3x, B 6.0x, C 3.4x, D 3.3x, E 2.6x, G 3.0-3.3x, H 1.00-1.04x.
 - size: 100,000 names or more: **H** (`scylladb-053`). Gain over A 12-14x, B 10-13x, C 5.1-5.9x, D 4.4-4.9x, E 3.0-3.7x, F 1.80-3.9x, G 3.7-4.2x.
-- Anything else: **H** (`scylladb-053`), the best over all measured cases without special needs.
+- Anything else: **H** (`scylladb-053`), the best over all measured cases without special needs. Gain over A 7.0-14x.
 
 ## Notes
 

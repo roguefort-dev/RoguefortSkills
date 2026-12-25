@@ -2,6 +2,8 @@
 
 Problem: Blur a picture of 8-bit pixels with a row of weights, first along the rows, then along the columns.
 
+Search words: gaussian, convolution, separable, transpose
+
 ## Versions
 
 - **A**: for each pixel the loop over the weights tests whether it leaves the picture; the second pass walks down each column

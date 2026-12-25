@@ -2,6 +2,8 @@
 
 Problem: Compute a CRC of 64 bits over a block of bytes.
 
+Search words: checksum, pclmul, folding, slicing, carry-less
+
 ## Versions
 
 - **A**: one byte in each step, one table
@@ -20,7 +22,7 @@ Problem: Compute a CRC of 64 bits over a block of bytes.
     - Compiled with AVX-512 allowed: **D** (`redis-116` + `ffmpeg-111`). Gain over A 1.84x, B 1.12x, C 1.39x, E 1.07x.
 - size: 1,024 bytes or more: **F** (`ffmpeg-179`). Gain over A 28-32x, B 10-12x, C 6.7-24x, D 4.0-13x, E 3.5-11x.
   - If the processor may lack the carry-less product (PCLMULQDQ): **E** (`redis-116` + `ffmpeg-111`). Gain over A 2.7-8.7x, B 1.09-2.9x, C 1.20-2.5x, D 0.89-1.36x. Slower than D in "1024 bytes, time for 1 KB" (compiled for plain x86-64).
-- Anything else: **E** (`redis-116` + `ffmpeg-111`), the best over all measured cases without special needs.
+- Anything else: **E** (`redis-116` + `ffmpeg-111`), the best over all measured cases without special needs. Gain over A 0.09-8.7x. Slower than A in "16 bytes, time for 1 KB" (compiled for plain x86-64).
 
 ## Notes
 

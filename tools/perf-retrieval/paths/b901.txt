@@ -1,5 +1,6 @@
 == first-in-first-out-queue
 P Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
+K deque, circular buffer, linked list, chunked
 S same
 A limit | if the largest length of the queue is not known
 0 a plain list; taking the first element moves all others
@@ -29,6 +30,7 @@ N Blocks of 64 (G, H, J) take far more memory than the others only if the queues
 X take-from-front-of-buffer | if bytes wait and each write takes some of them
 == constant-operand-in-a-batch
 P Add or multiply two columns of a batch, either of which may be a constant (one value for all rows).
+K broadcast, scalar, constant vector, vectorized execution
 S same
 A change | if the function takes only arrays and cannot be changed
 A fixed | if the constant changes from batch to batch

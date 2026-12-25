@@ -2,6 +2,8 @@
 
 Problem: Add two whole numbers with the same number of 64-bit digits, into a new number.
 
+Search words: bignum, adc, limb, addition, intrinsics
+
 ## Versions
 
 - **A**: room for one digit more than the inputs have is always reserved
@@ -16,6 +18,7 @@ Problem: Add two whole numbers with the same number of 64-bit digits, into a new
 ## Notes
 
 - See the path `small-number-added-to-a-long-one` if one of the numbers is small.
+- See the path `sum-of-many-long-numbers` if a list of numbers of one fixed length is added up.
 - With hundreds of digits the one digit saved no longer matters. What is saved depends on the sizes of blocks that the allocator hands out.
 - B looks at the top digits: numbers without any digits need a branch of their own.
 - If the numbers are secret, keep the number of digits fixed: A too leaves out the further digit when it is zero.

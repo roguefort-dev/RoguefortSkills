@@ -2,6 +2,8 @@
 
 Problem: Bring the items of 8 sources into one log.
 
+Search words: fan-in, consumer
+
 ## Versions
 
 - **A**: a thread for each source; each takes the lock of the log for every item. Needs several free threads.

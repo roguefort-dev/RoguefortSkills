@@ -2,6 +2,8 @@
 
 Problem: Test whether a text is valid UTF-8; most texts are plain ASCII.
 
+Search words: unicode, state machine
+
 ## Versions
 
 - **A**: one character after the other: a test of the first byte, then of those that must follow
@@ -38,7 +40,7 @@ Problem: Test whether a text is valid UTF-8; most texts are plain ASCII.
 - size: 4 KB to 1 MB; hits: 1 character in 10 or more is not ASCII: **J** (`simdjson-069`). Gain over A 11-54x, B 13-56x, C 13-60x, D 12-54x, E 6.5-6.9x, F 36-43x, G 35-93x, H 3.4-3.5x, I 1.98-2.1x, K 1.02-1.06x, L 1.02-1.05x, M 1.04-1.79x.
   - On a processor without AVX2: **H**. Gain over A 3.4-13x, B 4.0-15x, C 3.9-14x, D 3.4-13x, E 1.89-1.92x, F 11x, G 10-25x.
     - On a processor without SSSE3: **E**. Gain over A 1.76-7.0x, B 2.1-7.7x, C 2.0-7.5x, D 1.79-7.0x, F 5.6-5.7x, G 5.4-13x.
-- Anything else: **D** (`duckdb-105`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-105`), the best over all measured cases without special needs. Gain over A 0.79-31x. Slower than A in "2% two-byte, 1 to 256 bytes, ns per text" (compiled for plain x86-64).
 
 ## Notes
 

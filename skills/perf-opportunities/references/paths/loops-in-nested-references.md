@@ -2,6 +2,8 @@
 
 Problem: Walk a structure whose parts refer to other parts, and stop if a part contains itself.
 
+Search words: cycle, recursion, visited set, depth
+
 ## Versions
 
 - **A**: the parts on the way down are in a hash set
@@ -21,10 +23,11 @@ Problem: Walk a structure whose parts refer to other parts, and stop if a part c
     - If honest input can be nested deeper than a fixed limit: **D** (`netty-011`). Gain over A 6.6-6.8x, B 1.76-1.81x, E 1.16-1.20x.
 - shape: a loop is there: **C**. Gain over A 3.5-4.8x, B 0.97-1.35x, D 1.24-1.62x, E 1.55-2.1x, F 21-214x, G 0.96-1.07x.
   - If the parts can neither be written nor have small numbers for a list of marks, or if walks share their marks: **B**. Gain over A 2.8-4.9x, D 1.20-1.28x, E 1.56-1.61x, F 17-219x.
-- Anything else: **D** (`netty-011`), the best over all measured cases without special needs.
+- Anything else: **D** (`netty-011`), the best over all measured cases without special needs. Gain over A 2.3-6.8x.
 
 ## Notes
 
 - See the path `list-for-each-level-of-a-recursion` if the walk also makes a list for each part.
+- See the path `hash-of-a-nested-value` if the walk makes a hash of the value.
 - A limit on the depth does not bound the work: shared parts can still be visited very many times.
 - Not exactly the same result: within how many parts are visited before a loop is seen.

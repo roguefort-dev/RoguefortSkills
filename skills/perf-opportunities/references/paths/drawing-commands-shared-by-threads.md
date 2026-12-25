@@ -2,6 +2,8 @@
 
 Problem: Draw a list of blended rectangles into a picture; every pixel must see them in the order of the list.
 
+Search words: tile, bin, rasterizer, alpha blending, overdraw
+
 ## Versions
 
 - **A**: one thread draws one rectangle after the other

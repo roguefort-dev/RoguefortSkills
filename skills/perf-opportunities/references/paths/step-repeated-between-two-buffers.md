@@ -2,6 +2,8 @@
 
 Problem: Repeat a step that combines block x with a second block and mixes the result into another place, so that each step reads what the last one wrote.
 
+Search words: cbc, element-wise, double buffering, fused, pointer swap
+
 ## Versions
 
 - **A**: x is combined with the second block, mixed into y, and y is copied back to x
@@ -16,7 +18,7 @@ Problem: Repeat a step that combines block x with a second block and mixes the r
 - size: blocks of about 64 bytes: **F** (`liquiddsp-051` + `kfr-002`). Gain over A 1.17-1.90x, B 1.00-1.51x, C 1.16-1.57x, D 0.98-1.01x, E 1.17-1.57x.
 - size: blocks of 1 to 64 KB: **E** (`liquiddsp-051`). Gain over A 0.99-1.45x, B 0.97-1.53x, C 0.99-1.01x, D 0.95-1.13x, F 0.96-1.12x.
 - size: blocks of megabytes, beyond the second cache: **E** (`liquiddsp-051`). Gain over A 1.70-2.1x, B 1.65-2.0x, C 0.99-1.09x, D 0.90-1.07x, F 0.91-1.07x.
-- Anything else: **E** (`liquiddsp-051`), the best over all measured cases without special needs.
+- Anything else: **E** (`liquiddsp-051`), the best over all measured cases without special needs. Gain over A 0.99-2.1x.
 
 ## Notes
 

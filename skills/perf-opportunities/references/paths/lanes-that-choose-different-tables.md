@@ -2,6 +2,8 @@
 
 Problem: Read one value for each lane from tables, when the lanes can want different tables.
 
+Search words: bindless, waterfall
+
 ## Versions
 
 - **A**: each lane reads from its own table, one after the other

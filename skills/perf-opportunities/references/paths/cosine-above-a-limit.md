@@ -2,6 +2,8 @@
 
 Problem: Test for pairs of vectors whether the product of the normalised first one with the second is above a limit greater than zero.
 
+Search words: dot product, normalize, square root, cone, squared
+
 ## Versions
 
 - **A**: the first vector is normalised, then the product is compared with the limit

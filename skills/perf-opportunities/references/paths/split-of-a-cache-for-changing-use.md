@@ -2,6 +2,8 @@
 
 Problem: A cache with a part for new keys and a part for proven keys; how large should each be?
 
+Search words: slru, window, tinylfu, hill climbing, arc
+
 ## Versions
 
 - **A** `caffeine-025`: a fixed 1% for new keys

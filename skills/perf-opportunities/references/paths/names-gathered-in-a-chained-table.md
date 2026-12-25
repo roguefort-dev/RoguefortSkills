@@ -2,6 +2,8 @@
 
 Problem: Fill a hash table with chains, whose final size is not known at the start.
 
+Search words: rehash, capacity
+
 ## Versions
 
 - **A**: 8,192 buckets, whatever comes

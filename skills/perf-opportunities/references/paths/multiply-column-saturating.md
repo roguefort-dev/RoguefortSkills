@@ -2,6 +2,8 @@
 
 Problem: Multiply every whole number of a column by one factor and give the largest or smallest value where the product does not fit.
 
+Search words: overflow, clamp
+
 ## Versions
 
 - **A**: a product of twice the width, compared with the limits

@@ -2,6 +2,8 @@
 
 Problem: Store the records of the cells of a grid when many of them are equal.
 
+Search words: palette, intern, run-length
+
 ## Versions
 
 - **A**: one record for every cell

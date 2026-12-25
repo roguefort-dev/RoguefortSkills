@@ -2,6 +2,8 @@
 
 Problem: For each block of a picture find the place in another picture that looks most alike.
 
+Search words: motion estimation, hierarchical, search window, sad, pyramid
+
 ## Versions
 
 - **A**: every position in the window is compared in full

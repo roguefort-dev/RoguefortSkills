@@ -2,6 +2,8 @@
 
 Problem: Read a whole file, already in the cache of the system, into memory of exactly its size.
 
+Search words: fstat, mmap, system call
+
 ## Versions
 
 - **A**: the size is asked, then memory is taken and filled
@@ -18,7 +20,7 @@ Problem: Read a whole file, already in the cache of the system, into memory of e
 - size: about 14 to 18 KB: **E** (`velox-154`). Gain over A 1.08-1.61x, B 1.96-1.97x, C 1.04-1.23x, D 2.0x, F 2.2x, G 1.14-1.15x.
 - size: about 40 to 90 KB: **E** (`velox-154`). Gain over A 1.04-1.23x, B 1.46-1.47x, C 1.13-1.56x, D 1.48-1.51x, F 2.5x, G 1.10-1.11x.
 - size: about 1 MB: **A**. Gain over B 0.98-1.03x, C 0.97-1.03x, D 0.98-1.01x, E 1.09-1.10x, F 4.3-4.4x, G 1.01x.
-- Anything else: **E** (`velox-154`), the best over all measured cases without special needs.
+- Anything else: **E** (`velox-154`), the best over all measured cases without special needs. Gain over A 0.91-1.86x.
 
 ## Notes
 

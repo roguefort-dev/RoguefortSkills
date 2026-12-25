@@ -2,6 +2,8 @@
 
 Problem: Find for each 32-bit number of an array how many bits it needs (0 for 0).
 
+Search words: bit width, leading zeros, clz, log2
+
 ## Versions
 
 - **A**: a loop that shifts to the right until nothing is left
@@ -21,7 +23,7 @@ Problem: Find for each 32-bit number of an array how many bits it needs (0 for 0
 - size: a few dozen numbers at a time:
   - Compiled for plain x86-64: **C** (`jpegturbo-033`). Gain over A 8.6x, B 3.1x, D 1.10x, E 1.09x, F 1.15x, G 1.16x.
   - Compiled with AVX-512 allowed: **D**. Gain over A 36x, B 2.7x, C 3.0x, E 3.7x, F 1.10x, G 1.09x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 7.2-295x.
 
 ## Notes
 

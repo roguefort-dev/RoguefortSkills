@@ -2,6 +2,8 @@
 
 Problem: For many short lists of indexes, add up the squares of the values that each list names; the values are in memory.
 
+Search words: sum of squares, transposed, subvector
+
 ## Versions
 
 - **A**: one list after the other, one value at a time

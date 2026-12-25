@@ -2,6 +2,8 @@
 
 Problem: An allocator keeps every live block in a linked list behind a lock, and several threads take and release blocks.
 
+Search words: allocation tracking, leak, spinlock, per-thread, sharded
+
 ## Versions
 
 - **A**: one lock is held while the system allocator is called and the block is linked
@@ -17,7 +19,7 @@ Problem: An allocator keeps every live block in a linked list behind a lock, and
   - Compiled for plain x86-64: **D** (`duckdb-137`). Gain over A 1.93-23x, B 1.63-18x, C 1.53-12x, E 0.87-1.28x. Slower than E in "8 threads, one block in 50 of 300 KB" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **E**. Gain over A 2.1-25x, B 1.17-19x, C 1.19-16x, D 0.93-1.60x.
     - If somebody has to find all live blocks, for a report or to free them together: **D** (`duckdb-137`). Gain over A 1.33-24x, B 0.73-18x, C 0.86-15x. Slower than B in "2 threads, one block in 50 of 300 KB" (compiled with AVX-512), C in "2 threads, one block in 50 of 300 KB" (compiled with AVX-512).
-- Anything else: **D** (`duckdb-137`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-137`), the best over all measured cases without special needs. Gain over A 0.89-24x. Slower than A in "1 threads" (compiled for plain x86-64).
 
 ## Notes
 

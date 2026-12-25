@@ -2,6 +2,8 @@
 
 Problem: Multiply matrices whose inner size is short, so that a packed panel fills only a corner of the first cache.
 
+Search words: blocking, tile, gemm, cache blocking
+
 ## Versions
 
 - **A**: the few rows of one tile walk over all panels, then the next few rows
@@ -18,4 +20,5 @@ Problem: Multiply matrices whose inner size is short, so that a packed panel fil
 ## Notes
 
 - See the path `packing-of-a-product-in-blocks` if the same matrix is packed again and again.
+- See the path `lower-triangle-times-matrix` if one factor is a triangle with zeros above it.
 - With thousands of columns the many rows cost more than they save: keep the limit.

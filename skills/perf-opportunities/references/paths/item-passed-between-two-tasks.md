@@ -2,6 +2,8 @@
 
 Problem: Pass items from a writing task to a reading task when all tasks take turns on one thread.
 
+Search words: channel, wakeup, async, coroutine, yield
+
 ## Versions
 
 - **A**: a background task of the channel takes each item, and the writer waits for an event made for that item
@@ -21,7 +23,7 @@ Problem: Pass items from a writing task to a reading task when all tasks take tu
 - use: the number of turns counts; shape: many other tasks are ready (fewest turns): **C** (`haproxy-027`). Gain over A 34x, B 3.2x, D 17x.
   - If the writer may go on only after its item was taken: **B** (`haproxy-024`). Gain over A 11x, D 5.3x.
     - If the other tasks must get their turns while items are passed: **D** (`haproxy-027`). Gain over A 2.0x.
-- Anything else: **D** (`haproxy-027`), the best over all measured cases without special needs.
+- Anything else: **D** (`haproxy-027`), the best over all measured cases without special needs. Gain over A 1.09-2.3x.
 
 ## Notes
 

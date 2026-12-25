@@ -2,6 +2,8 @@
 
 Problem: Take many blocks from a source that gives neighbouring blocks for one request, or nothing if it has no run of that length.
 
+Search words: bulk allocation, extent, contiguous, buddy
+
 ## Versions
 
 - **A**: one block for each request
@@ -16,7 +18,7 @@ Problem: Take many blocks from a source that gives neighbouring blocks for one r
 - shape: plenty of free blocks in long runs: **C** (`seastar-047`). Gain over A 16x, B 1.00x, D 1.00x, E 1.00x, F 1.00x.
 - shape: free blocks in runs of 1 to 40: **E** (`dotnet-211`). Gain over A 13x, B 12x, C 24x, D 1.35x, F 1.05x.
 - shape: nearly nothing left, in runs of 1 to 6: **F** (`netty-061`). Gain over A 1.79x, B 1.70x, C 3.5x, D 4.5x, E 1.09x.
-- Anything else: **F** (`netty-061`), the best over all measured cases without special needs.
+- Anything else: **F** (`netty-061`), the best over all measured cases without special needs. Gain over A 1.79-16x.
 
 ## Notes
 

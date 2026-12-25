@@ -2,6 +2,8 @@
 
 Problem: Find the codes in a list that begin with one of several bit prefixes.
 
+Search words: longest prefix, bitmask, routing, trie
+
 ## Versions
 
 - **A**: bit by bit against each prefix
@@ -16,7 +18,7 @@ Problem: Find the codes in a list that begin with one of several bit prefixes.
 - size: 1 to 4 prefixes: **C** (`questdb-065`). Gain over A 2.8-11x, B 0.90-1.48x, D 1.06-2.1x, E 1.03-1.79x, F 3.4-11x. Slower than B in "10000 codes, 4 prefixes, all codes near one" (compiled for plain x86-64).
 - size: about 16 prefixes: **E** (`nginx-009` + `varnish-012`). Gain over A 6.0-26x, B 1.39-1.73x, C 1.27-1.58x, D 1.63-1.95x, F 4.1-7.2x.
 - size: about 100 prefixes or more: **E** (`nginx-009` + `varnish-012`). Gain over A 24-1045x, B 3.0-60x, C 4.1-39x, D 2.4-3.1x, F 5.5-7.5x.
-- Anything else: **E** (`nginx-009` + `varnish-012`), the best over all measured cases without special needs.
+- Anything else: **E** (`nginx-009` + `varnish-012`), the best over all measured cases without special needs. Gain over A 1.70-1045x.
 
 ## Notes
 

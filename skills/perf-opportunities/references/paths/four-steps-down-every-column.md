@@ -2,6 +2,8 @@
 
 Problem: Run four steps down all columns of a picture of floats, each adding a weighted sum of the upper and lower neighbour, as in a wavelet transform.
 
+Search words: lifting, dwt
+
 ## Versions
 
 - **A**: each column is copied into a line, worked on and written back
@@ -15,7 +17,7 @@ Problem: Run four steps down all columns of a picture of floats, each adding a w
 
 - size: 64 x 64 floats: **E**. Gain over A 6.3-8.2x, B 1.25-1.36x, C 1.21-1.27x, D 1.24-1.33x, F 1.19-1.52x.
 - size: 512 x 512 floats or more: **F**. Gain over A 5.9-51x, B 1.24-3.6x, C 1.35-3.3x, D 1.55-6.7x, E 1.01-1.91x.
-- Anything else: **F**, the best over all measured cases without special needs.
+- Anything else: **F**, the best over all measured cases without special needs. Gain over A 5.3-51x.
 
 ## Notes
 

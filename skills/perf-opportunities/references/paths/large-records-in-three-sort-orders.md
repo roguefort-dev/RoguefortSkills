@@ -2,6 +2,8 @@
 
 Problem: Find the best place to cut a set of records in two, trying the order of each of three keys.
 
+Search words: sah, kd-tree
+
 ## Versions
 
 - **A**: the whole records are sorted by each key, and once more by the best one

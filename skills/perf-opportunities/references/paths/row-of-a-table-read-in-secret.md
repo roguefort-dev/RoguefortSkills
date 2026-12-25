@@ -2,6 +2,8 @@
 
 Problem: Read one row of a small table so that neither the time nor the memory accesses show which row it was.
 
+Search words: cache timing, side channel, conditional move, masked
+
 ## Versions
 
 - **A**: every byte of every row is masked and collected in the output; each mask passes a barrier that hides it from the compiler
@@ -20,12 +22,14 @@ Problem: Read one row of a small table so that neither the time nor the memory a
   - On a processor without AVX2: **E** (`ffmpeg-088`). Gain over A 26-31x, B 3.2-3.9x, C 1.02-1.27x, D 1.17-1.31x.
 - size: rows of 512 bytes; use: a new table each time: **F** (`netty-097`). Gain over A 19x, B 2.5-2.6x, C 1.01-1.24x, D 2.7-3.0x, E 1.96-3.3x, G 1.35-1.68x.
   - On a processor without AVX2: **C** (`boringssl-065`). Gain over A 15x, B 2.1x, D 2.4x, E 2.7x.
-- Anything else: **E** (`ffmpeg-088`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffmpeg-088`), the best over all measured cases without special needs. Gain over A 5.5-52x.
 
 ## Notes
 
 - See the path `equality-of-secret-bytes` if two secret strings are compared.
 - See the path `two-buffers-swapped-by-a-secret-bit` if two buffers change places or stay.
+- See the path `rotate-by-a-secret-amount` if the buffer is turned by a secret amount, not read from a table.
+- See the path `large-table-of-points-read-in-secret` if the rows are large numbers in words of 51 bits, or the table is far larger than the cache.
 - No version is safe by its source alone. A new compiler can bring a branch back, so look at the machine code of the program you ship.
 - A plain copy of the one row is much faster than G, but it shows the row through the cache. Take it if the row number is public.
 - The length of a row must be a multiple of 32 bytes for E, F and G, and of 16 bytes for D. D, E and G keep the masks of all rows in an array, here of 64 at most.

@@ -2,6 +2,8 @@
 
 Problem: Carry out an instruction in translated code that takes one of two values, depending on data.
 
+Search words: conditional move, cmov, select
+
 ## Versions
 
 - **A**: a comparison and a branch around a move

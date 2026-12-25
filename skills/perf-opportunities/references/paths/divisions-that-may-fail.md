@@ -2,6 +2,8 @@
 
 Problem: Divide two lists of unsigned 32-bit numbers item by item, or report the place of the first divisor that is zero.
 
+Search words: division by zero, float division, exception, trap
+
 ## Versions
 
 - **A**: a test before each division

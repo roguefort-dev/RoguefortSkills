@@ -2,6 +2,8 @@
 
 Problem: Multiply each coefficient of a block with a factor from a table by its position, when many coefficients are zero.
 
+Search words: nonzero, dequantize, quantization, sparse
+
 ## Versions
 
 - **A**: the factor is read first, then a test for zero skips the product
@@ -12,7 +14,7 @@ Problem: Multiply each coefficient of a block with a factor from a table by its 
 
 - rate: about 2% of the numbers are not zero: **C**. Gain over A 1.39-1.71x, B 1.35-1.39x.
 - rate: 20% or more are not zero: **C**. Gain over A 2.6-5.2x, B 2.4-5.0x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 1.39-5.2x.
 
 ## Notes
 

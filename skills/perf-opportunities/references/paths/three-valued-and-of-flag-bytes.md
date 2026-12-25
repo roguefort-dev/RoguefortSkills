@@ -2,6 +2,8 @@
 
 Problem: Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in one byte for each row.
 
+Search words: kleene, three-valued logic, bitwise, sql
+
 ## Versions
 
 - **A**: row by row with a branch; only the rows that are still undecided are asked for the next condition

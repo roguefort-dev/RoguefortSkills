@@ -2,6 +2,8 @@
 
 Problem: Run many small operations whose operand is known in advance.
 
+Search words: superinstruction, specialization, immediate, opcode
+
 ## Versions
 
 - **A**: a special function for each operand, called through a table

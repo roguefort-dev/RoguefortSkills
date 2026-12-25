@@ -2,6 +2,8 @@
 
 Problem: Turn the result of a vector compare, a byte of 0 or 255 for each lane, into a number that shows where the hits are.
 
+Search words: movemask, trailing zeros, bitmask, nonzero, neon
+
 ## Versions
 
 - **A**: the lanes are stored and collected one after the other
@@ -21,8 +23,9 @@ Problem: Turn the result of a vector compare, a byte of 0 or 255 for each lane, 
   - Compiled with AVX-512 allowed: **H**. Gain over A 2.1-6.9x, B 1.16-2.3x, C 1.03-1.19x, D 1.13-2.2x, E 1.18-2.3x, F 1.06-1.73x, G 1.11-1.47x.
     - On a processor without an instruction that collects the top bits of all lanes, such as NEON: **C** (`highway-081`). Gain over A 1.74-6.7x, B 0.97-2.1x, D 0.94-2.0x, E 0.99-2.2x, F 0.88-1.67x, G 0.99-1.43x. Slower than F in "all hits: all lanes" (compiled with AVX-512).
 - use: count the hits: **G** (`hashbrown-044`). Gain over A 3.3-19x, B 1.78-5.3x, C 1.42-3.4x, D 1.31-2.7x, E 2.1-7.4x, F 1.27-1.49x, H 1.39-2.9x.
-- Anything else: **C** (`highway-081`), the best over all measured cases without special needs.
+- Anything else: **C** (`highway-081`), the best over all measured cases without special needs. Gain over A 1.04-6.7x.
 
 ## Notes
 
+- See the path `first-place-of-a-byte-without-a-mask-instruction` if only the first hit of a search through a long text is wanted.
 - In C and G a hit is four or eight bits long: divide a position or a count by that, and clear all but one bit of each group before a walk.

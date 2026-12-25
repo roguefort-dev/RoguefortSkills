@@ -2,6 +2,8 @@
 
 Problem: Take the zeros at the end of a whole number off and count them.
 
+Search words: trailing zeros, modular inverse, divisible, rotate, shortest
+
 ## Versions
 
 - **A**: a loop: remainder by 10, and if it is zero the quotient by 10
@@ -19,7 +21,7 @@ Problem: Take the zeros at the end of a whole number off and count them.
   - Compiled for plain x86-64: **A**. Gain over B 0.94-1.04x, C 1.25-1.39x.
   - Compiled with AVX-512 allowed: **B** (`fmt-054`). Gain over A 1.09-1.14x, C 1.55-1.66x.
 - size: 32-bit numbers; rate: about one number in ten ends in a zero, as in numbers at random: **B** (`fmt-054`). Gain over A 1.10-1.21x, D 1.00-1.12x.
-- Anything else: **B** (`fmt-054`), the best over all measured cases without special needs.
+- Anything else: **B** (`fmt-054`), the best over all measured cases without special needs. Gain over A 0.37-2.5x. Slower than A in "64-bit numbers, 4096, no zeros" (compiled for plain x86-64).
 
 ## Notes
 

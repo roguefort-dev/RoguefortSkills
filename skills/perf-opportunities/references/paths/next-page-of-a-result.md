@@ -2,6 +2,8 @@
 
 Problem: Give a client the next page of a sorted result that is merged from several files.
 
+Search words: pagination, cursor, seek
+
 ## Versions
 
 - **A**: each page opens a new reader and searches the last key in every file

@@ -2,6 +2,8 @@
 
 Problem: Take the smallest members out of a set that is ordered by a score, one or 100 for each request, and write their names into an answer.
 
+Search words: sorted set, skip list, b-tree
+
 ## Versions
 
 - **A**: the first member is copied, then removed by its key
@@ -16,5 +18,7 @@ Problem: Take the smallest members out of a set that is ordered by a score, one 
 ## Notes
 
 - See the path `queue-that-gives-the-smallest-first` if nothing but the smallest item is ever asked for.
+- See the path `rank-in-an-ordered-set` if the set is asked for ranks and stays as it is.
+- See the path `search-by-score-then-name` if the place of one known member is looked for.
 - Only the lowest level of the tree was built, as a list of leaves; a full tree also has counts to update on the way up.
 - A second index over the names, as many sets have it, loses its entry before the member is freed.

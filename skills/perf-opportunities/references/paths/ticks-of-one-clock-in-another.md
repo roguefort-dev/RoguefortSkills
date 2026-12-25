@@ -2,6 +2,8 @@
 
 Problem: After each step of a main clock, find how many ticks a device clock has made.
 
+Search words: remainder, clock divider, fixed point, bresenham
+
 ## Versions
 
 - **A**: the total time times the ratio, in 128 bits, minus the ticks so far

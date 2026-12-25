@@ -2,6 +2,8 @@
 
 Problem: Step from record to record when flags in each record say which optional parts follow: find the size of each record.
 
+Search words: popcount, wasm
+
 ## Versions
 
 - **A**: a list of the parts that are there is made, and their sizes are added
@@ -14,7 +16,7 @@ Problem: Step from record to record when flags in each record say which optional
 
 - rate: optional parts in at most 1 of 20 records: **B**. Gain over A 1.08-2.9x, C 0.97-1.23x, D 2.1-3.3x, E 2.5-3.7x.
 - rate: optional parts in half of the records: **D** (`harfbuzz-096`). Gain over A 3.5-8.3x, B 0.93-1.75x, C 0.94-1.51x, E 0.99-1.27x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.08-5.7x.
 
 ## Notes
 

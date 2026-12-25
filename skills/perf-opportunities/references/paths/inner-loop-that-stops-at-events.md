@@ -2,6 +2,8 @@
 
 Problem: A loop works step by step; every now and then an event comes, which has to be handled before the next step. The steps are counted.
 
+Search words: scheduler, countdown, interrupt, polling
+
 ## Versions
 
 - **A**: the inner loop ends at each event; the outer loop handles the event and starts the inner loop again

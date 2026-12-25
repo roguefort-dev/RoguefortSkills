@@ -2,6 +2,8 @@
 
 Problem: Can one move lead from the present state to one of the earlier states, if each state has a hash that is an exclusive or of its parts?
 
+Search words: zobrist, cuckoo, repetition, chess, reversible
+
 ## Versions
 
 - **A**: all moves are made, and each new hash is compared with every earlier one

@@ -2,6 +2,8 @@
 
 Problem: Halve an interval again and again, drop the halves that fail a test, and give the smallest pieces that are left, in order.
 
+Search words: iterative, recursion, bisect, bit stack, explicit stack
+
 ## Versions
 
 - **A**: a function calls itself for both halves
@@ -14,7 +16,7 @@ Problem: Halve an interval again and again, drop the halves that fail a test, an
 - size: up to 10 levels; use: the test is one look into a table: **C** (`embree-006`). Gain over A 1.32-1.91x, B 1.06-1.43x, D 0.87-2.4x. Slower than D in "table, rough, 10 levels, 47 kept, ns per search" (compiled with AVX-512).
 - size: 16 levels; use: the test is one look into a table: **D**. Gain over A 1.27-1.89x, B 1.10-1.51x, C 1.01-1.51x.
 - use: the test takes some calculation, such as the bound of a curve: **C** (`embree-006`). Gain over A 1.31-2.2x, B 0.90-1.02x, D 0.85-1.18x. Slower than B in "curve, thin, 6 levels, 3 kept, ns per search" (compiled with AVX-512), D in "curve, thin, 16 levels, 3 kept, ns per search" (compiled for plain x86-64).
-- Anything else: **C** (`embree-006`), the best over all measured cases without special needs.
+- Anything else: **C** (`embree-006`), the best over all measured cases without special needs. Gain over A 1.23-2.2x.
 
 ## Notes
 

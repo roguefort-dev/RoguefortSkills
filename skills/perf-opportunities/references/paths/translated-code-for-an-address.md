@@ -2,6 +2,8 @@
 
 Problem: Find the translated code for an address of a simulated machine, or that there is none.
 
+Search words: block cache, hash table, page table, emulation, two-level
+
 ## Versions
 
 - **A**: a hash map with the default hash of the library
@@ -20,7 +22,7 @@ Problem: Find the translated code for an address of a simulated machine, or that
 - use: jumps to any block; size: about 20,000 blocks; hits: nearly all addresses have a block: **E**. Gain over A 1.31-1.37x, B 1.11-1.22x, C 1.33-1.69x, D 1.19-1.42x, F 0.98-1.06x.
 - use: jumps to any block; size: about 20,000 blocks; hits: one address in five has none: **B** (`ppsspp-284`). Gain over A 1.79-1.89x, C 1.68-1.75x, D 1.35x, E 1.29-1.35x, F 1.31-1.40x.
   - If memory is tight: **E**. Gain over A 1.38-1.40x, F 0.97-1.08x.
-- Anything else: **F**, the best over all measured cases without special needs.
+- Anything else: **F**, the best over all measured cases without special needs. Gain over A 1.23-4.7x.
 
 ## Notes
 

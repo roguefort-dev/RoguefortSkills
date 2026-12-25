@@ -2,6 +2,8 @@
 
 Problem: A program needs the same files from servers in every run and keeps copies; decide when a copy has to be asked for again.
 
+Search words: package manager, etag, stale-while-revalidate, revalidate
+
 ## Versions
 
 - **A**: a copy is used for a set time, then the file is fetched again
@@ -17,7 +19,7 @@ Problem: A program needs the same files from servers in every run and keeps copi
 - use: the bytes count; hits: the servers can answer "not changed" (fewest MB): **D** (`postgresql-114`). Gain over A 103x, B 1.14x, C 1.14x.
   - If a copy must not be up to a day older than the one on the server: **B** (`nginx-076`). Gain over A 91x, C 1.00x.
 - use: the bytes count; hits: the servers cannot answer "not changed" for the files, only for the indexes (fewest MB): **C** (`nginx-076` + `uv-036`). Gain over A 120x, B 116x, D 40x.
-- Anything else: **C** (`nginx-076` + `uv-036`), the best over all measured cases without special needs.
+- Anything else: **C** (`nginx-076` + `uv-036`), the best over all measured cases without special needs. Gain over A 68-80x.
 
 ## Notes
 

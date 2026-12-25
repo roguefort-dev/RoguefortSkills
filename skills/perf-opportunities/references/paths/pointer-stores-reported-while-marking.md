@@ -2,6 +2,8 @@
 
 Problem: While a garbage collector marks, every store of a reference must tell it the new target.
 
+Search words: write barrier, concurrent mark, garbage collection, snapshot
+
 ## Versions
 
 - **A**: each store sets the mark bit of the target by an atomic operation and queues the target if it was not marked
@@ -17,7 +19,7 @@ Problem: While a garbage collector marks, every store of a reference must tell i
   - If the fields of a container cannot be read again at the end of the marking: **B** (`haproxy-108`). Gain over A 1.16-1.26x, C 1.09-1.12x, D 1.13-1.15x, E 1.22-1.23x.
 - size: thousands of objects; use: stores go into any container: **B** (`haproxy-108`). Gain over A 1.22-1.32x, C 1.08-1.86x, D 1.08-1.18x, E 1.18-1.24x, F 1.81-2.2x.
 - size: millions of objects: **B** (`haproxy-108`). Gain over A 1.61-2.0x, C 1.02-1.48x, D 0.94-1.21x, E 0.97-1.13x, F 6.3-9.5x.
-- Anything else: **B** (`haproxy-108`), the best over all measured cases without special needs.
+- Anything else: **B** (`haproxy-108`), the best over all measured cases without special needs. Gain over A 1.16-2.0x.
 
 ## Notes
 

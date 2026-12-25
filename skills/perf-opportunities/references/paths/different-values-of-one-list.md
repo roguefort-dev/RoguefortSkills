@@ -2,6 +2,8 @@
 
 Problem: List the different values of one list of 32-bit numbers.
 
+Search words: distinct
+
 ## Versions
 
 - **A**: a sorted copy, then equal neighbours are dropped

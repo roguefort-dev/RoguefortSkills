@@ -2,6 +2,8 @@
 
 Problem: Pass a value of 32 to 512 bytes through four layers of a library to the function that uses it.
 
+Search words: reference, memcpy, generic
+
 ## Versions
 
 - **A**: each layer takes the value and moves it on to the next one

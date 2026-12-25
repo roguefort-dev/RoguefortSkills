@@ -2,6 +2,8 @@
 
 Problem: The SHA-256 digest of a message inside a record of known size, when the time must not show how long the message is.
 
+Search words: constant time, tls, mac, side channel
+
 ## Versions
 
 - **A**: the last six blocks are always worked on under a mask, the ones before as they are

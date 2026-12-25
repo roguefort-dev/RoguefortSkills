@@ -2,6 +2,8 @@
 
 Problem: Two sides have histories that share the older part: find over the network which versions both have, so that only the missing ones are sent.
 
+Search words: set reconciliation, negotiation, git, skip list
+
 ## Versions
 
 - **A**: the receiver names one version in each round trip, newest first, until the sender knows one
@@ -27,7 +29,7 @@ Problem: Two sides have histories that share the older part: find over the netwo
 - size: about 20,000 own versions; rate: 30 ms or more for a round trip: **G** (`rocksdb-154`). Gain over A 12506-62469x, B 33-95x, C 86-91x, D 19-94x, E 3.2-16x, F 85-88x, H 1998x.
   - If the receiver does not know what the sender had the last time: **E** (`nginx-017`). Gain over A 3937-3988x, B 6.1-10x, C 5.8-27x, D 5.9-6.0x, F 5.6-27x, H 128-629x.
     - If the histories have branches or merges: **B**. Gain over A 383-657x, C 0.96-2.6x, F 0.92-2.6x, H 21-61x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.89-657x. Slower than A in "0 own versions, 5 ms a trip" (compiled for plain x86-64).
 
 ## Notes
 

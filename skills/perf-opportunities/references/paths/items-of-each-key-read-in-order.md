@@ -2,6 +2,8 @@
 
 Problem: Go through the lists of items of all keys, one key after the other.
 
+Search words: csr, counting sort, linked list, multimap
+
 ## Versions
 
 - **A**: each key has a list with memory of its own

@@ -2,6 +2,8 @@
 
 Problem: Compile code that is made of many small functions in layers, so that few calls are left in the hot loops.
 
+Search words: abstraction, monomorphization, code size, force inline
+
 ## Versions
 
 - **A**: the highest level of the compiler (opt-level 3) with its own limit

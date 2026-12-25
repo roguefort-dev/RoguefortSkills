@@ -2,6 +2,8 @@
 
 Problem: Take a set of dead entries out of the lists that hold them; the others keep their order.
 
+Search words: compact, erase, bulk remove
+
 ## Versions
 
 - **A**: each dead entry is searched in the list of its owner and cut out, and the rest moves up
@@ -15,7 +17,7 @@ Problem: Take a set of dead entries out of the lists that hold them; the others 
 - rate: a few dead entries in all, or about 1% in lists of up to 60: **A**. Gain over B 5.5-255x, C 2.1-146x, D 0.94-2.9x, E 2.7-157x.
 - rate: about 1% dead; size: lists of thousands of entries: **C** (`envoy-011`). Gain over A 8.9-9.0x, B 1.65-1.76x, D 1.25-1.26x, E 1.13x.
 - rate: 20% dead or more: **E** (`envoy-011`). Gain over A 2.2-294x, B 4.4-9.1x, C 1.76-3.0x, D 1.55-3.5x.
-- Anything else: **D** (`envoy-011`), the best over all measured cases without special needs.
+- Anything else: **D** (`envoy-011`), the best over all measured cases without special needs. Gain over A 0.35-83x. Slower than A in "lists of 5000, 3 dead" (compiled with AVX-512).
 
 ## Notes
 

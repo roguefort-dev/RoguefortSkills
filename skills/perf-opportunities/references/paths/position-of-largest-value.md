@@ -2,6 +2,8 @@
 
 Problem: Find the largest number of a list and the place of its first occurrence.
 
+Search words: argmax, horizontal
+
 ## Versions
 
 - **A**: one by one: a larger value replaces the best one and its place
@@ -22,7 +24,7 @@ Problem: Find the largest number of a list and the place of its first occurrence
 - size: thousands of values or more; shape: 32-bit floats; order: rising, so that every block has a new largest value: **E** (`cmsisdsp-030`). Gain over A 5.3-11x, B 5.5-11x, C 2.4-4.3x, F 1.18-2.8x, G 3.7-5.0x, H 1.22-1.75x.
 - size: thousands of values or more; shape: 16-bit numbers: **H** (`eigen-080`). Gain over A 1.46-11x, B 15-21x, C 4.8-7.8x, D 0.51-11x, E 0.99-4.1x, F 0.99-2.6x. Slower than D in "16-bit numbers, falling, 4096" (compiled with AVX-512).
 - shape: 16-bit numbers with a sign, the largest size counts: **I** (`eigen-080`). Gain over A 1.24-6.4x, B 1.33-7.1x, C 1.24-7.8x.
-- Anything else: **C** (`opus-031`), the best over all measured cases without special needs.
+- Anything else: **C** (`opus-031`), the best over all measured cases without special needs. Gain over A 0.22-2.6x. Slower than A in "16-bit numbers, rising, 4096" (compiled with AVX-512).
 
 ## Notes
 

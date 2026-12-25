@@ -2,6 +2,8 @@
 
 Problem: Several components of a program send requests at the same time, and the line is full at a certain number of requests.
 
+Search words: semaphore, concurrency limit, connection pool, global limit
+
 ## Versions
 
 - **A**: each component has a limit of its own, as high as the line allows. Not if the server refuses requests above the limit.

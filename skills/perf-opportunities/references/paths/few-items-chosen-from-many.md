@@ -2,6 +2,8 @@
 
 Problem: Draw k different numbers below n in random order.
 
+Search words: sampling, without replacement, fisher-yates
+
 ## Versions
 
 - **A**: all n numbers are written down and shuffled; the first k are taken
@@ -22,10 +24,11 @@ Problem: Draw k different numbers below n in random order.
   - Compiled with AVX-512 allowed: **D** (`numpy-011`). Gain over A 738x, B 14x, C 1.27x, F 2.8x, G 1.11x, H 1.90x.
     - If the order must be random as well: **G**. Gain over A 667x, B 12x, C 1.15x, F 2.6x, H 1.72x.
 - use: extra memory counts; size: 2% or more of the numbers drawn, more than about 100 (fewest bytes): **F** (`numpy-011` + `duckdb-001`). Gain over A 32x, B 32x, C 2.1-105x, D 2.1-105x, G 2.1-34x, H 4.2-210x.
-- Anything else: **F** (`numpy-011` + `duckdb-001`), the best over all measured cases without special needs.
+- Anything else: **F** (`numpy-011` + `duckdb-001`), the best over all measured cases without special needs. Gain over A 0.37-32700x. Slower than A in "9000 of 10000" (compiled for plain x86-64).
 
 ## Notes
 
+- See the path `several-items-of-a-hash-table` if the items lie in the buckets of a hash table and have no numbers.
 - E looks through its list for each number: only for a few dozen.
 - G gets slow if more than about half of the numbers are drawn.
 - F clears only the words it has used, so its bits can be kept for the next draw.

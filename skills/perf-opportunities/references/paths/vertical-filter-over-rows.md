@@ -2,6 +2,8 @@
 
 Problem: Compute each 8-bit pixel of a line as the weighted sum of the pixels above and below it.
 
+Search words: convolution, deblocking, fixed point
+
 ## Versions
 
 - **A**: pixel by pixel: all taps of one pixel, then the next
@@ -22,7 +24,7 @@ Problem: Compute each 8-bit pixel of a line as the weighted sum of the pixels ab
   - Compiled with AVX-512 allowed: **F** (`libvips-060` + `libvips-059`). Gain over A 54-105x, B 5.4-10x, C 0.87-2.6x, D 1.29-1.54x, E 0.98-1.04x, G 1.20-1.50x. Slower than C in "16 taps, 4096 wide, in cache" (compiled with AVX-512).
     - If the result must be exact: **E** (`ffmpeg-176` + `libvips-059`). Gain over A 52-108x, B 5.2-10x, C 0.83-2.7x, D 1.24-1.57x, G 1.15-1.53x. Slower than C in "16 taps, 4096 wide, in cache" (compiled with AVX-512).
       - If a weight does not fit into 16 bits: **D** (`libvips-059`). Gain over A 42-68x, B 4.2-6.5x, C 0.67-1.69x, G 0.93-0.97x. Slower than C in "16 taps, 4096 wide, in cache" (compiled with AVX-512).
-- Anything else: **D** (`libvips-059`), the best over all measured cases without special needs.
+- Anything else: **D** (`libvips-059`), the best over all measured cases without special needs. Gain over A 6.1-68x.
 
 ## Notes
 

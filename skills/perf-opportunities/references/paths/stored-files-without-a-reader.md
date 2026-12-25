@@ -2,6 +2,8 @@
 
 Problem: Find the stored entries to which no link refers; the links are texts, and each names its target.
 
+Search words: garbage collection, content-addressed, mark and sweep
+
 ## Versions
 
 - **A**: for each entry all links are read and compared
@@ -21,7 +23,7 @@ Problem: Find the stored entries to which no link refers; the links are texts, a
 - size: 200 to 100,000 links; hits: all entries are asked for: **H** (`kafka-044` + `duckdb-001`). Gain over A 158-3212x, B 81-1455x, C 43-59x, D 24-35x, E 24-29x, F 25-29x, G 57-89x.
   - If the links do not carry the number of their target: **E** (`redis-003` + `envoy-015`). Gain over A 6.2-131x, B 3.2-59x, C 1.62-2.2x, D 0.91-1.27x, F 0.98-1.04x, G 2.1-3.5x.
     - If somebody else can choose the names: **C** (`redis-003`). Gain over A 3.6-60x, B 1.83-27x, G 1.29-1.63x.
-- Anything else: **C** (`redis-003`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-003`), the best over all measured cases without special needs. Gain over A 0.38-60x. Slower than A in "4000 links, 5 entries asked" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Answer questions about the first 16 bytes of a file, again and again.
 
+Search words: file header, magic, pread, seek
+
 ## Versions
 
 - **A**: the file is opened, read and closed for each question

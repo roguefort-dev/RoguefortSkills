@@ -2,6 +2,8 @@
 
 Problem: Generated code calls a helper function.
 
+Search words: far call, code size, trampoline, indirect call, literal pool
+
 ## Versions
 
 - **A**: the full address is loaded into a register, then a call through the register

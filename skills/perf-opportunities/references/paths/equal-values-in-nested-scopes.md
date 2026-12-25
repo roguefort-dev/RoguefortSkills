@@ -2,6 +2,8 @@
 
 Problem: Find for each item an equal one that stands earlier in the same scope or in a scope around it.
 
+Search words: scoped hash table, dominator, value numbering
+
 ## Versions
 
 - **A**: each scope gets a copy of the table of its parent, filled entry by entry

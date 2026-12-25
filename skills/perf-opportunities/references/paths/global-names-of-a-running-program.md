@@ -2,6 +2,8 @@
 
 Problem: Read a global name: from the table of the module, or if it is not there from the table of built-in names.
 
+Search words: inline cache, dictionary, builtins, invalidation
+
 ## Versions
 
 - **A**: both tables are searched at each read
@@ -17,7 +19,7 @@ Problem: Read a global name: from the table of the module, or if it is not there
   - If a table of the module can be replaced or changed without the cells: **E** (`mgba-084`). Gain over A 1.83-2.7x, B 0.91-1.39x, C 0.95-1.31x, D 0.92-1.32x.
 - rate: a variable gets a new value before most places are read again: **F** (`envoy-079`). Gain over A 1.50-3.0x, B 2.7-6.8x, C 2.8-5.7x, D 1.13-4.0x, E 2.3-6.7x.
   - If a table of the module can be replaced or changed without the cells: **A**. Gain over B 1.52-2.2x, C 1.73-2.2x, D 0.72-1.72x, E 1.41-2.2x. Slower than D in "4000 places, new value after 1,000 reads" (compiled for plain x86-64).
-- Anything else: **D** (`sqlite-087`), the best over all measured cases without special needs.
+- Anything else: **D** (`sqlite-087`), the best over all measured cases without special needs. Gain over A 0.58-2.0x. Slower than A in "4000 places, new value after 10 reads" (compiled with AVX-512).
 
 ## Notes
 

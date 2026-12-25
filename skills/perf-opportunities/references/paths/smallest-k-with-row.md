@@ -2,6 +2,8 @@
 
 Problem: Find the rows with the k smallest values, in order, and read a wide part of those rows.
 
+Search words: top-k, late materialization, order by
+
 ## Versions
 
 - **A**: all rows sorted together with their wide part, the first k taken
@@ -25,7 +27,7 @@ Problem: Find the rows with the k smallest values, in order, and read a wide par
   - If the smallest value of each block is not stored: **F** (`duckdb-034` + `duckdb-006`). Gain over A 314-1524x, B 105-488x, C 8.3-72x, D 6.1-25x, E 7.2-25x, G 2.5-10x.
 - order: values rise nearly all the time, or near values lie together; use: k in the thousands: **I** (`duckdb-034` + `duckdb-032` + `datafusion-111`). Gain over A 27-43x, B 8.6-10x, C 1.47-19x, D 2.5-21x, E 2.6-20x, F 2.0-16x, G 1.34-4.0x, H 1.02-2.2x.
   - If the smallest value of each block is not stored: **G** (`duckdb-034`). Gain over A 13-32x, B 4.1-7.8x, C 0.68-5.8x, D 1.89-7.4x, E 1.89-7.0x, F 0.67-6.9x. Slower than C in "100000 rows, clustered, k = 10000" (compiled with AVX-512), F in "1000000 rows, nearly sorted, k = 10000" (compiled with AVX-512).
-- Anything else: **F** (`duckdb-034` + `duckdb-006`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-034` + `duckdb-006`), the best over all measured cases without special needs. Gain over A 0.33-1524x. Slower than A in "100000 rows, falling, k = 10000" (compiled with AVX-512).
 
 ## Notes
 

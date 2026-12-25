@@ -2,6 +2,8 @@
 
 Problem: Jobs of very different size take a buffer and give it back later, many at the same time.
 
+Search words: size class, buffer pool, backpressure
+
 ## Versions
 
 - **A**: a new buffer for each job
@@ -20,7 +22,7 @@ Problem: Jobs of very different size take a buffer and give it back later, many 
 - shape: sizes from 64 bytes to 256 KB, all alike frequent: **H** (`nats-062` + `jemalloc-145`). Gain over A 1.62-1.87x, B 1.01-1.04x, C 1.03-1.11x, D 1.74-1.77x, E 1.00-1.03x, F 22-30x, G 1.03-1.14x, I 1.01x.
 - shape: small ones with a huge one now and then: **E** (`nats-062`). Gain over A 5.6-5.9x, B 5.4-5.7x, C 5.3-5.6x, D 5.3-5.7x, F 5.5-5.8x, G 0.99-1.03x, H 5.3-5.7x, I 5.4-5.7x.
   - If memory is tight: **A**. Gain over D 0.95-0.97x, H 0.96-0.97x.
-- Anything else: **H** (`nats-062` + `jemalloc-145`), the best over all measured cases without special needs.
+- Anything else: **H** (`nats-062` + `jemalloc-145`), the best over all measured cases without special needs. Gain over A 1.03-3.1x.
 
 ## Notes
 

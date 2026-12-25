@@ -2,6 +2,8 @@
 
 Problem: Evaluate an expression that reads two columns on the selected rows of a batch with many columns.
 
+Search words: projection, selection vector, column pruning
+
 ## Versions
 
 - **A**: every column of the batch is filtered first
@@ -16,4 +18,4 @@ Problem: Evaluate an expression that reads two columns on the selected rows of a
   - If the expression can fail or has an effect on rows that are not selected: **C** (`duckdb-058`). Gain over A 17-101x, B 1.03-1.27x.
 - use: a dear expression (dozens of steps); rate: a few percent of the rows are selected: **C** (`duckdb-058`). Gain over A 4.2-36x, B 1.05-1.99x, D 2.5-17x.
 - use: a dear expression (dozens of steps); rate: half of the rows or more are selected: **B** (`datafusion-040`). Gain over A 3.1-37x, C 0.92-4.1x, D 0.81-1.71x. Slower than D in "40 columns, 98% selected, dear expression" (compiled with AVX-512).
-- Anything else: **C** (`duckdb-058`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-058`), the best over all measured cases without special needs. Gain over A 2.1-101x.

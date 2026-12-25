@@ -2,6 +2,8 @@
 
 Problem: Among all thresholds of six small properties, find the one that splits a set of samples so that the symbols of both sides cost the fewest bits.
 
+Search words: decision tree, entropy
+
 ## Versions
 
 - **A**: for each threshold all samples are walked, both sides are counted and priced
@@ -17,7 +19,7 @@ Problem: Among all thresholds of six small properties, find the one that splits 
 - size: about 60 samples: **C** (`libjxl-014` + `faiss-015`). Gain over A 3.1-5.5x, B 1.09-1.62x, D 0.99-1.16x, E 1.13-1.67x.
 - size: 4,000 samples or more: **G** (`libjxl-014` + `highway-001`). Gain over A 76-241x, B 1.95-8.4x, C 3.5-20x, D 7.1-60x, E 3.4-19x, F 1.82-6.6x.
   - If the result must be exact: **B** (`libjxl-014`). Gain over A 39-89x, C 1.82-2.4x, D 3.5-7.5x, E 0.95-2.6x.
-- Anything else: **B** (`libjxl-014`), the best over all measured cases without special needs.
+- Anything else: **B** (`libjxl-014`), the best over all measured cases without special needs. Gain over A 1.93-89x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Put all ids of a set that lie in a range into another set; both are sorted pages of 512 bits.
 
+Search words: roaring, copy range
+
 ## Versions
 
 - **A**: every number of the range is looked up in the source, and added if it is there

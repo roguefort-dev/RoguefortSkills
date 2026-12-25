@@ -2,6 +2,8 @@
 
 Problem: Find the smallest number of each vector of 8 floats or of eight whole numbers of 16 bits, as a single number.
 
+Search words: horizontal, phminposuw, reduction
+
 ## Versions
 
 - **A**: floats: the vector is stored and the 8 numbers are compared one by one. Needs AVX2.

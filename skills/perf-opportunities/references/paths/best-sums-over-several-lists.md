@@ -2,6 +2,8 @@
 
 Problem: Find the k documents with the largest sum of scores over several lists sorted by document number.
 
+Search words: top-k, wand, maxscore, inverted index, disjunction
+
 ## Versions
 
 - **A**: all lists are walked together, every document in any of them is scored
@@ -20,7 +22,7 @@ Problem: Find the k documents with the largest sum of scores over several lists 
 - shape: two frequent lists; use: k of about 10: **G** (`lucene-031` + `lucene-086` + `duckdb-095`). Gain over A 13x, B 3.6-4.0x, C 32x, D 5.7x, E 17-18x, F 5.2-5.4x, H 1.02-1.04x.
   - If the highest score of each block of a list is not known in advance: **B** (`lucene-086`). Gain over A 3.3-3.5x, C 8.0-8.9x, E 4.3-4.9x, F 1.30-1.50x.
 - use: k of about 1,000, or eight lists or more, or lists that are all alike: **B** (`lucene-086`). Gain over A 2.9-7.1x, C 3.4-12x, D 2.1-15x, E 2.4-7.8x, F 1.07-5.1x, G 1.73-5.8x, H 1.61-5.7x.
-- Anything else: **B** (`lucene-086`), the best over all measured cases without special needs.
+- Anything else: **B** (`lucene-086`), the best over all measured cases without special needs. Gain over A 2.0-7.1x.
 
 ## Notes
 

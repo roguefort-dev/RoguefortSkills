@@ -2,6 +2,8 @@
 
 Problem: Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
 
+Search words: pext, neural network, chess
+
 ## Versions
 
 - **A**: each table also keeps a copy of the weights in the order of its list. Takes more memory.
@@ -19,7 +21,7 @@ Problem: Many tables hold a list of positions; for each table the values at its 
       - If memory is tight: **B** (`astcenc-078`). Gain over D 1.41-1.49x.
 - size: 32,768 tables: **E** (`astcenc-078` + `zstd-067`). Gain over A 1.34-1.50x, B 1.43-1.44x, C 1.43-1.61x, D 1.89-2.3x.
   - If a set of values is used for one or two tables only: **B** (`astcenc-078`). Gain over A 0.94-1.04x, C 1.00-1.12x, D 1.32-1.58x.
-- Anything else: **B** (`astcenc-078`), the best over all measured cases without special needs.
+- Anything else: **B** (`astcenc-078`), the best over all measured cases without special needs. Gain over A 0.79-1.08x. Slower than A in "4 tables: ns per entry" (compiled with AVX-512).
 
 ## Notes
 

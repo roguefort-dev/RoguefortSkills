@@ -2,6 +2,8 @@
 
 Problem: Make a new balanced tree from an existing one, with the elements in reverse order or with every value changed so that the order stays.
 
+Search words: map, persistent
+
 ## Versions
 
 - **A**: for the reverse order: a walk in order, each element inserted at the front of the new tree
@@ -15,7 +17,7 @@ Problem: Make a new balanced tree from an existing one, with the elements in rev
 
 - size: up to about 10,000 elements: **D** (`dotnet-013`). Gain over A 1.06-1.86x, B 1.05-2.3x, C 1.04-2.3x, E 0.86-2.0x, F 1.09-2.0x. Slower than E in "reverse order, 10000 elements" (compiled with AVX-512).
 - size: hundreds of thousands of elements: **E** (`duckdb-019`). Gain over A 2.5-2.6x, B 2.8-2.9x, C 2.8-2.9x, D 1.35-1.42x, F 1.41-1.44x.
-- Anything else: **D** (`dotnet-013`), the best over all measured cases without special needs.
+- Anything else: **D** (`dotnet-013`), the best over all measured cases without special needs. Gain over A 1.06-1.86x.
 
 ## Notes
 

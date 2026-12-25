@@ -2,6 +2,8 @@
 
 Problem: Decide in a heap with a copying collector whether to clean or to grow when it is full.
 
+Search words: garbage collector, heap size, occupancy, semispace
+
 ## Versions
 
 - **A**: the heap grows up to its limit before anything is cleaned. Takes more memory.
@@ -24,7 +26,7 @@ Problem: Decide in a heap with a copying collector whether to clean or to grow w
   - If memory is tight: **E** (`wasmtime-024` + `curl-070`). Gain over B 1.20-2.0x, C 1.27-1.68x, D 1.22-1.31x, F 1.23-1.67x.
     - If nothing is known about the size that earlier runs needed: **D** (`wasmtime-024`). Gain over B 0.94-1.58x, C 1.05-1.30x, F 1.01-1.29x.
 - use: the size of the heap counts (fewest MB): **C** (`redis-025`). Gain over A 1.00-341x, B 0.50-5.6x, D 1.00-2.0x, E 0.64-53x, F 1.00-1.56x. Slower than B in "short run: 6 MB of start-up data, then 4 MB of garbage: largest heap" (compiled for plain x86-64), E in "everything lives, 60 MB: largest heap" (compiled for plain x86-64).
-- Anything else: **D** (`wasmtime-024`), the best over all measured cases without special needs.
+- Anything else: **D** (`wasmtime-024`), the best over all measured cases without special needs. Gain over A 0.48-1.06x. Slower than A in "everything lives, 60 MB, per MB allocated" (compiled with AVX-512).
 
 ## Notes
 

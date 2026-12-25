@@ -2,6 +2,8 @@
 
 Problem: New objects go into an area whose living objects are copied out when it is full; choose its size for programs that behave differently.
 
+Search words: nursery, hysteresis, oscillation, survival
+
 ## Versions
 
 - **A**: a fixed size for every program

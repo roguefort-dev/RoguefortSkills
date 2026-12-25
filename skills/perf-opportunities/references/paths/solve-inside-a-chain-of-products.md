@@ -2,6 +2,8 @@
 
 Problem: Compute s * inverse(r) * w, where s and r are small square matrices, r is a triangle and w may be wide.
 
+Search words: triangular, matrix multiply, associativity, blocking
+
 ## Versions
 
 - **A**: as written: the triangle is solved with all columns of w, then s times the result

@@ -2,6 +2,8 @@
 
 Problem: Bring floating-point numbers of 128 bits, which the processor cannot compare itself, into order: in pairs, in a sort or in a binary search.
 
+Search words: quad precision, integer compare, total order, soft float
+
 ## Versions
 
 - **A**: tests for zero and for the two signs, then the sizes are compared; a sort asks twice, for less and for greater
@@ -18,7 +20,7 @@ Problem: Bring floating-point numbers of 128 bits, which the processor cannot co
 - use: pairs are compared; shape: numbers close together, whose upper halves are often equal: **C** (`eigen-125`). Gain over A 3.0-4.3x, B 2.1-3.0x, E 0.89-1.29x. Slower than E in "1048576 pairs, answers written, between -2 and 2, upper halves often equal: ns per pair" (compiled with AVX-512).
 - use: a list is sorted: **F** (`eigen-125`). Gain over A 2.6-3.5x, B 1.53-1.79x, D 1.17-1.40x, E 2.3-3.9x.
 - use: places are searched in a sorted list: **E** (`eigen-125`). Gain over A 1.02-2.3x, B 0.99-2.3x, C 1.03-2.5x, G 0.95-2.4x.
-- Anything else: **E** (`eigen-125`), the best over all measured cases without special needs.
+- Anything else: **E** (`eigen-125`), the best over all measured cases without special needs. Gain over A 0.83-6.8x. Slower than A in "1000 numbers sorted, between -2 and 2, upper halves often equal: ns per number" (compiled for plain x86-64).
 
 ## Notes
 

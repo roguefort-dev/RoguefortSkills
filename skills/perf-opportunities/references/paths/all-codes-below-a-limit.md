@@ -2,6 +2,8 @@
 
 Problem: Test whether all codes of a list are smaller than a limit.
 
+Search words: bounds check, validate
+
 ## Versions
 
 - **A**: each code is compared, and the loop ends at the first wrong one
@@ -12,7 +14,7 @@ Problem: Test whether all codes of a list are smaller than a limit.
 
 - size: codes of 16 bits: **B** (`arrow-100`). Gain over A 11-29x, C 3.1-5.2x.
 - size: codes of 32 bits: **B** (`arrow-100`). Gain over A 2.5-10x, C 1.53-1.56x.
-- Anything else: **B** (`arrow-100`), the best over all measured cases without special needs.
+- Anything else: **B** (`arrow-100`), the best over all measured cases without special needs. Gain over A 2.5-29x.
 
 ## Notes
 

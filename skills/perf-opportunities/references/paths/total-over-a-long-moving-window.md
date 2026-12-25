@@ -2,6 +2,8 @@
 
 Problem: The total of the last W values is asked for again and again while the window moves over a long list.
 
+Search words: rolling sum, ring buffer, sliding window, moving average
+
 ## Versions
 
 - **A**: all values of the window are added
@@ -31,7 +33,7 @@ Problem: The total of the last W values is asked for again and again while the w
 - size: a window of 100,000 values or more; order: the window moves far or to any place: **D** (`brotli-017`). Gain over A 5428-302208x, B 5774-282495x, C 6592-284544x, E 16-26x, F 15-20x, G 60-250x.
   - If the values are floats: **F** (`duckdb-015`). Gain over A 355-19222x, B 377-16969x, C 431-17092x, E 1.04-1.30x, G 3.9-16x.
     - If no table can be kept beside the list: **A**. Gain over B 0.84-1.06x, C 0.87-1.21x. Slower than B in "window 4000000, end moves by any place" (compiled for plain x86-64), C in "window 4000000, end moves by any place" (compiled for plain x86-64).
-- Anything else: **C** (`kfr-004`), the best over all measured cases without special needs.
+- Anything else: **C** (`kfr-004`), the best over all measured cases without special needs. Gain over A 0.57-39x. Slower than A in "window 16, end moves by W" (compiled with AVX-512).
 
 ## Notes
 

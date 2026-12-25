@@ -2,6 +2,8 @@
 
 Problem: Choose the parameter k of a Rice code (k low bits, the rest in unary) for each part of a block.
 
+Search words: rice parameter, golomb, log2, mean, flac
+
 ## Versions
 
 - **A**: the exact length is added up for each of the 15 values of k
@@ -20,7 +22,7 @@ Problem: Choose the parameter k of a Rice code (k low bits, the rest in unary) f
   - If the result must be exact: **B** (`jolt-008`). Gain over A 1.34-1.73x.
 - size: parts of about 128 values or more: **D** (`ffmpeg-002`). Gain over A 16-24x, B 10-15x, C 1.03-2.6x, E 0.99-1.11x, F 0.96-1.06x, G 0.96-1.07x, H 0.99-1.17x, I 3.1-4.5x.
   - If the result must be exact: **B** (`jolt-008`). Gain over A 1.52-1.73x.
-- Anything else: **B** (`jolt-008`), the best over all measured cases without special needs.
+- Anything else: **B** (`jolt-008`), the best over all measured cases without special needs. Gain over A 1.34-1.73x.
 
 ## Notes
 

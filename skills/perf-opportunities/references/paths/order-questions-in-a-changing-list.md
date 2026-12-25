@@ -2,6 +2,8 @@
 
 Problem: Answer whether item A comes before item B in a linked list that gets new items in between.
 
+Search words: renumber, skip list, order maintenance
+
 ## Versions
 
 - **A**: rising numbers with a step of 10; an insertion pushes the numbers behind it along until they fit again
@@ -18,7 +20,7 @@ Problem: Answer whether item A comes before item B in a linked list that gets ne
 - size: thousands of items; order: new items come inside the list, always behind the same item or behind the last new one: **E** (`redis-015`). Gain over A 25-96x, B 4.2-6.1x, C 4.2-6.2x, D 4.9-16x.
 - size: thousands of items; order: new items come at a few places: **D**. Gain over A 7.6-7.7x, B 1.34-1.38x, C 1.38-1.39x, E 1.25x.
 - size: hundreds of thousands of items; order: new items come inside the list, at a few places or one behind the other: **E** (`redis-015`). Gain over B 10-24x, C 10-24x, D 23-83x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.07-18x.
 
 ## Notes
 

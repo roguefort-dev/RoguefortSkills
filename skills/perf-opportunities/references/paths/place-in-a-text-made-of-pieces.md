@@ -2,6 +2,8 @@
 
 Problem: Input lies in many pieces; after a token the reader wants its place as piece and offset.
 
+Search words: rope, input buffer, cursor
+
 ## Versions
 
 - **A**: the lengths are taken off one after the other, from the first piece on
@@ -18,7 +20,7 @@ Problem: Input lies in many pieces; after a token the reader wants its place as 
 - size: 10 to a few hundred pieces; shape: pieces of about the same length; use: tokens longer than a piece: **B** (`duckdb-022`). Gain over A 1.80-5.6x, C 1.40-2.4x, D 1.10-2.2x.
   - If pieces are added, cut or joined while places are asked: **D** (`folly-151`). Gain over A 0.81-5.1x. Slower than A in "10 pieces, long tokens" (compiled for plain x86-64).
 - shape: pieces of very uneven length, or thousands of pieces; use: tokens longer than a piece: **D** (`folly-151`). Gain over A 10-55x, B 1.50-1.98x, C 0.92-1.65x.
-- Anything else: **D** (`folly-151`), the best over all measured cases without special needs.
+- Anything else: **D** (`folly-151`), the best over all measured cases without special needs. Gain over A 0.50-959x. Slower than A in "1 pieces, short tokens, place asked for each 50th" (compiled with AVX-512).
 
 ## Notes
 

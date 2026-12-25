@@ -2,6 +2,8 @@
 
 Problem: A stream names records by number and holds each record itself behind its first use; the reader has to find the records it already knows.
 
+Search words: object table, serialize, back-reference
+
 ## Versions
 
 - **A**: the stream holds the numbers of the writer; the reader keeps its records in a hash table

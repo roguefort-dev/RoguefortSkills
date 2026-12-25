@@ -2,6 +2,8 @@
 
 Problem: Compute several quantiles of a list that is complete in memory.
 
+Search words: quickselect, percentile, nth_element, selection
+
 ## Versions
 
 - **A**: the list is copied and sorted for each quantile
@@ -21,7 +23,7 @@ Problem: Compute several quantiles of a list that is complete in memory.
 - size: 100 values, not sorted; use: 10 quantiles: **B** (`jpegturbo-016`). Gain over A 4.5-7.9x, C 1.57-2.8x, D 0.89-1.55x, E 1.57-2.8x, F 1.89-3.3x, G 1.48-1.97x. Slower than D in "100 spread, 10 quantiles" (compiled for plain x86-64).
 - size: 10,000 to 200,000 values, not sorted; use: 10 quantiles: **D** (`jpegturbo-016`). Gain over A 16-41x, B 1.54-4.1x, C 2.7-3.4x, E 1.40-1.85x, F 3.3-3.6x, G 2.6-3.8x.
   - If the quantiles are asked for one after the other: **E** (`polars-005`). Gain over A 11-29x, B 1.06-2.9x, C 1.50-2.4x, F 1.92-2.3x, G 1.41-2.7x.
-- Anything else: **B** (`jpegturbo-016`), the best over all measured cases without special needs.
+- Anything else: **B** (`jpegturbo-016`), the best over all measured cases without special needs. Gain over A 1.82-10x.
 
 ## Notes
 

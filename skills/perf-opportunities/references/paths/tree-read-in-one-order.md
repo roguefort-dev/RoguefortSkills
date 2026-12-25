@@ -2,6 +2,8 @@
 
 Problem: Keep many trees in which each node has four children or none, build them once and walk them from front to back.
 
+Search words: quadtree, breadth-first, implicit, rank, depth-first
+
 ## Versions
 
 - **A**: each node is an object of its own with four pointers
@@ -21,7 +23,7 @@ Problem: Keep many trees in which each node has four children or none, build the
 - use: a walk over all nodes from front to back: **C** (`simdjson-022`). Gain over A 1.37-5.9x, B 1.09-1.70x, F 0.94-1.18x, G 0.97-1.50x, H 0.92-1.18x.
 - use: values are added up from the leaves to the root: **I** (`box2d-001` + `simdjson-022`). Gain over A 2.0-7.0x, B 1.17-1.86x, C 1.16-1.56x.
 - use: single leaves are looked for by their place: **B**. Gain over A 1.04-1.58x, C 1.47-27x, D 1.43-2.3x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.04-5.9x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Give each row the number of its group, where the key is made of columns of whole numbers and one column of texts.
 
+Search words: group by, hash table, composite key, aggregation
+
 ## Versions
 
 - **A** `seastar-008`: every row is written into one key of bytes, cell by cell, and looked up; the table keeps the keys of the groups

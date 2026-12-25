@@ -2,6 +2,8 @@
 
 Problem: Copy references into an object or into local memory; for an object, a fence must come first and changed parts are marked for the collector.
 
+Search words: write barrier, card mark, arraycopy
+
 ## Versions
 
 - **A**: a helper stores each reference and asks each time whether the target lies in an object

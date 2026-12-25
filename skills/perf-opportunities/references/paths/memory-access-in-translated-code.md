@@ -2,6 +2,8 @@
 
 Problem: Carry out the loads and stores of a program for another processor in translated code; most addresses are plain memory, a few belong to a device.
 
+Search words: fastmem, page fault, memory map, bounds check
+
 ## Versions
 
 - **A**: every load and store calls a function that finds the memory

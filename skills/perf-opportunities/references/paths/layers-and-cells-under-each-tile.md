@@ -2,6 +2,8 @@
 
 Problem: Draw a picture tile by tile from many small layers that lie anywhere, in their order.
 
+Search words: bin, compositing, painter
+
 ## Versions
 
 - **A**: every layer is drawn into every tile, also where it is empty
@@ -12,7 +14,7 @@ Problem: Draw a picture tile by tile from many small layers that lie anywhere, i
 
 - use: the layers are drawn, which takes most of the time: **C** (`filament-004`). Gain over A 23-27x, B 1.00-1.03x.
 - use: only the choice of the layers counts: **C** (`filament-004`). Gain over B 2.9-19x.
-- Anything else: **C** (`filament-004`), the best over all measured cases without special needs.
+- Anything else: **C** (`filament-004`), the best over all measured cases without special needs. Gain over A 23-27x.
 
 ## Notes
 

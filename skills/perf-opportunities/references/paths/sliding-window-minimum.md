@@ -2,6 +2,8 @@
 
 Problem: Give the smallest value of every window over an array of 32-bit integers.
 
+Search words: monotonic deque, van herk, sliding window, rolling
+
 ## Versions
 
 - **A**: each window is searched anew
@@ -20,7 +22,7 @@ Problem: Give the smallest value of every window over an array of 32-bit integer
   - If memory is tight: **D**. Gain over A 2.0-38x, C 0.57-4.3x, E 0.42-163x. Slower than C in "2,000 values, rising, width 1,000" (compiled for plain x86-64), E in "2,000 values, falling, width 1,000" (compiled for plain x86-64).
 - shape: the width changes from window to window; order: values rise most of the time: **C** (`polars-004`). Gain over A 1.19-45x, E 1.59-5.4x.
 - shape: the width changes from window to window; order: any other: **E**. Gain over A 1.25-53x, C 1.04-1.91x.
-- Anything else: **C** (`polars-004`), the best over all measured cases without special needs.
+- Anything else: **C** (`polars-004`), the best over all measured cases without special needs. Gain over A 0.17-58x. Slower than A in "2,000 values, walk, width 16" (compiled with AVX-512).
 
 ## Notes
 

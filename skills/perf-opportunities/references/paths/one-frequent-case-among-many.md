@@ -2,6 +2,8 @@
 
 Problem: Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others.
 
+Search words: branch prediction, sort by type, jump table
+
 ## Versions
 
 - **A**: a switch over the kind, which the compiler makes into a table of addresses

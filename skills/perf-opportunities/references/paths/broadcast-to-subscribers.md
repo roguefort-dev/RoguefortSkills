@@ -2,6 +2,8 @@
 
 Problem: Send each published message to all subscribers of its topic.
 
+Search words: fan-out, reference count, pubsub
+
 ## Versions
 
 - **A**: a write call for each subscriber and message

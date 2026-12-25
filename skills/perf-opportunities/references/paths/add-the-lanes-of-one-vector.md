@@ -2,6 +2,8 @@
 
 Problem: Add the eight 32-bit floats of one vector to one number.
 
+Search words: horizontal sum, reduction, hadd
+
 ## Versions
 
 - **A**: stored to an array, one lane after the other

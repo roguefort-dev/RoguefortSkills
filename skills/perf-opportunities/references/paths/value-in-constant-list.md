@@ -2,6 +2,8 @@
 
 Problem: Mark the rows of a column whose value is in a list of constants that is known only at run time.
 
+Search words: in list, membership, perfect hash, sql
+
 ## Versions
 
 - **A**: for each row a loop over the constants, which ends at the first hit
@@ -29,7 +31,7 @@ Problem: Mark the rows of a column whose value is in a list of constants that is
 - size: 1 to 4 constants; shape: 16-bit values: **C**. Gain over B 7.7-27x, E 34-244x, H 2.3-14x, I 1.68-23x.
 - size: 64 constants or more, about 1,000 rows for a list; shape: 16-bit values: **H** (`sqlite-002`). Gain over B 6.2-7.0x, C 2.2-5.5x, E 7.1-20x, I 1.24-1.90x.
 - size: 64 constants or more, about 65,000 rows for a list; shape: 16-bit values: **I**. Gain over B 9.3-12x, C 3.1-9.1x, E 24-30x, H 1.13-1.37x.
-- Anything else: **E** (`duckdb-042`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckdb-042`), the best over all measured cases without special needs. Gain over A 0.19-4.3x. Slower than A in "65536 values, 4 constants, 1% in" (compiled with AVX-512).
 
 ## Notes
 

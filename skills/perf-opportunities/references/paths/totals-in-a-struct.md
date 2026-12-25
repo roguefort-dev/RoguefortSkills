@@ -2,6 +2,8 @@
 
 Problem: A loop writes a list and adds to totals that live in a struct behind a pointer.
 
+Search words: aliasing, local copy, accumulator, hoist
+
 ## Versions
 
 - **A**: the totals in the struct are read and written in each step
@@ -16,4 +18,5 @@ Problem: A loop writes a list and adds to totals that live in a struct behind a 
 ## Notes
 
 - See the path `pointers-that-may-overlap` if the loop only reads through a second pointer.
+- See the path `recursion-over-a-stack-of-records` if the function calls itself for the next level.
 - Write a largest value as a maximum without a condition. A store into the struct that stands behind an `if` kept a compiler from vectors, even with the promise.

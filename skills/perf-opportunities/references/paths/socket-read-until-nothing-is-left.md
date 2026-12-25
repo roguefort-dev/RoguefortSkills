@@ -2,6 +2,8 @@
 
 Problem: Read a whole message from a connection that does not block.
 
+Search words: edge triggered, eagain, epoll, recv, event loop
+
 ## Versions
 
 - **A**: wait for the event, then read until the system says that nothing is left

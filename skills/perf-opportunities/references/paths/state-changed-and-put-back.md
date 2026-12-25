@@ -2,6 +2,8 @@
 
 Problem: A search changes a state on the way down and must have the old state again on the way back.
 
+Search words: undo, backtracking, make/unmake, chess
+
 ## Versions
 
 - **A**: each change is taken back by the reverse computation; the largest item is searched again only if it was the one that changed

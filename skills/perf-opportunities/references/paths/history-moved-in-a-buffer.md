@@ -2,6 +2,8 @@
 
 Problem: Keep the last W bytes of a stream in a buffer for a search for repeats, together with a table of positions.
 
+Search words: sliding window, ring buffer, lz77, deflate, match finder
+
 ## Versions
 
 - **A** `liquiddsp-023`: a buffer of two windows; when it is full, the last window moves to the front and the whole table is lowered

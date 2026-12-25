@@ -2,6 +2,8 @@
 
 Problem: Count facts about names that are numbered within each file, for many files.
 
+Search words: dense array, symbol
+
 ## Versions
 
 - **A**: a hash map for each file with the key (file, number); the maps are joined at the end

@@ -2,6 +2,8 @@
 
 Problem: Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round.
 
+Search words: set difference, diff, sparse set, enter/leave
+
 ## Versions
 
 - **A**: two hash sets, each asked for the items of the other
@@ -21,7 +23,7 @@ Problem: Each round gives the numbers of the items that are visible now, each on
   - If the numbers of the items are not small: **C** (`box2d-014`). Gain over A 1.10-42x, B 1.00-3.1x.
 - hits: about half of the items visible; rate: half of them are replaced in a round: **F** (`croaring-001`). Gain over A 12-31x, B 3.5-17x, C 3.5-17x, D 3.3-5.5x, E 2.5-4.4x, G 4.1-15x.
   - If the numbers of the items are not small: **C** (`box2d-014`). Gain over A 1.62-5.6x, B 0.99-1.03x.
-- Anything else: **C** (`box2d-014`), the best over all measured cases without special needs.
+- Anything else: **C** (`box2d-014`), the best over all measured cases without special needs. Gain over A 1.10-42x.
 
 ## Notes
 

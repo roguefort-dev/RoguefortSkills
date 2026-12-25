@@ -2,6 +2,8 @@
 
 Problem: Read rows of names and values from a text (name:value;name:value) in which most rows have the same names in the same order.
 
+Search words: schema, memcmp, csv, expected order
+
 ## Versions
 
 - **A**: every name is looked up in a table of all names, and the list of names so far leads to the next one
@@ -16,7 +18,7 @@ Problem: Read rows of names and values from a text (name:value;name:value) in wh
 - shape: all rows have the same names and each value the same number of digits: **E** (`simdutf-013`). Gain over A 4.4-6.4x, B 3.3-4.4x, C 2.3-3.2x, D 3.0-4.3x.
 - shape: two lists of names in turn: **D** (`v8-058`). Gain over A 1.30-1.36x, B 1.31-1.40x, C 1.38-1.42x, E 1.97-2.0x.
 - shape: dozens of lists of names at random, a few of them far more often than the others: **A**. Gain over B 1.03-1.08x, C 1.05-1.09x, D 1.10-1.14x, E 1.39-1.48x.
-- Anything else: **C** (`v8-058`), the best over all measured cases without special needs.
+- Anything else: **C** (`v8-058`), the best over all measured cases without special needs. Gain over A 0.92-2.0x.
 
 ## Notes
 

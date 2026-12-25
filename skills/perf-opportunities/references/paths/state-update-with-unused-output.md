@@ -2,6 +2,8 @@
 
 Problem: Run a state over data that is only absorbed: each step of the cipher changes the state and also makes an output that nobody reads.
 
+Search words: keystream, aes, permutation, associated data
+
 ## Versions
 
 - **A**: a call for each step that changes the state and returns the output

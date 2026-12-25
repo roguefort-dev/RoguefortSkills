@@ -2,6 +2,8 @@
 
 Problem: Let a long loop on a shared thread look for other work about every half millisecond.
 
+Search words: preemption, cooperative, time slicing, budget, clock
+
 ## Versions
 
 - **A**: the clock is read after each item
@@ -19,7 +21,7 @@ Problem: Let a long loop on a shared thread look for other work about every half
 
 - size: items of about a nanosecond; use: the time for an item counts: **C** (`mesen2-065`). Gain over A 25x, B 1.23x, D 1.00x, E 0.99x, F 0.98x, G 0.98-0.99x, H 0.98-0.99x, I 0.98-0.99x, J 0.98-0.99x.
 - size: items of about 25 ns, or a few that take 20 us; use: the time for an item counts: **C** (`mesen2-065`). Gain over A 1.62-2.0x, B 1.01-1.02x, D 0.99-1.00x, E 0.99-1.00x, F 1.00x, G 0.98-1.00x, H 0.99-1.00x, I 0.99-1.00x, J 0.99-1.00x.
-- Anything else: **C** (`mesen2-065`), the best over all measured cases without special needs.
+- Anything else: **C** (`mesen2-065`), the best over all measured cases without special needs. Gain over A 1.62-25x.
 
 ## Notes
 

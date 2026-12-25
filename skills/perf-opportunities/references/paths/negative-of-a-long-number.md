@@ -2,6 +2,8 @@
 
 Problem: Negate a number of many 64-bit digits in two's complement.
 
+Search words: constant time, bignum, limb
+
 ## Versions
 
 - **A**: each digit is inverted and the carry of the added 1 is handed on through all of them

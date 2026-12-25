@@ -2,6 +2,8 @@
 
 Problem: Look up a whole batch of keys in a hash table with chains, whose buckets, nodes and keys lie in different places.
 
+Search words: interleave, cache miss
+
 ## Versions
 
 - **A**: one key after the other
@@ -17,7 +19,7 @@ Problem: Look up a whole batch of keys in a hash table with chains, whose bucket
 - size: some 50,000 entries; shape: most chains hold one node; use: batches of 16 or more keys, or much work for each value: **C** (`rocksdb-133`). Gain over A 1.12-1.99x, B 1.00-1.29x, D 1.00-1.22x, E 0.98-1.14x.
 - size: about a million entries; shape: most chains hold one node; use: batches of 16 or more keys, or much work for each value: **E** (`redis-135`). Gain over A 1.34-3.3x, B 0.98-1.73x, C 0.98-1.44x, D 1.03-1.14x.
 - size: 50,000 entries or more; shape: about 4 nodes in each chain: **E** (`redis-135`). Gain over A 1.06-4.6x, B 1.02-3.2x, C 1.01-2.4x, D 0.95-1.11x.
-- Anything else: **E** (`redis-135`), the best over all measured cases without special needs.
+- Anything else: **E** (`redis-135`), the best over all measured cases without special needs. Gain over A 0.73-4.6x. Slower than A in "50000 names, short chains, batches of 4" (compiled with AVX-512).
 
 ## Notes
 

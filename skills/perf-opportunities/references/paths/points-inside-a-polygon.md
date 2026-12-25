@@ -2,6 +2,8 @@
 
 Problem: Count which of many points lie inside a polygon.
 
+Search words: bounding box, point in polygon, geofence
+
 ## Versions
 
 - **A**: each point is tested against every edge
@@ -18,7 +20,7 @@ Problem: Count which of many points lie inside a polygon.
 - size: 100 edges or more and 10,000 points or more; hits: points spread evenly over an area a little larger than the shape: **F** (`lucene-077` + `embree-007`). Gain over A 2.2-36x, B 1.43-21x, C 0.97-6.5x, D 1.18-9.5x, E 0.89-1.60x. Slower than E in "5000 edges, 10000 points, ns per point" (compiled for plain x86-64).
 - size: 100 edges or more and 10,000 points; hits: all points lie close to the border: **E** (`embree-007`). Gain over A 1.16-17x, B 1.13-17x, C 1.28-17x, D 1.21-17x, F 1.08-1.55x.
 - size: 100 edges and 10,000 points; hits: nearly all points lie far outside: **B** (`embree-007`). Gain over A 6.8-30x, C 1.76-1.97x, D 1.19-1.54x, E 0.95-1.35x, F 1.88-2.1x.
-- Anything else: **E** (`embree-007`), the best over all measured cases without special needs.
+- Anything else: **E** (`embree-007`), the best over all measured cases without special needs. Gain over A 0.25-41x. Slower than A in "5000 edges, 100 points, ns per point" (compiled with AVX-512).
 
 ## Notes
 

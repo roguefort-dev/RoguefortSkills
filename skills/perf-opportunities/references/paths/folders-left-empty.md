@@ -2,6 +2,8 @@
 
 Problem: Files were removed; remove each folder that is empty now, and its parents as long as they are empty too.
 
+Search words: rmdir, directory, bottom-up, system call, git
+
 ## Versions
 
 - **A**: for each folder that lost a file: test, remove, go on with the parent

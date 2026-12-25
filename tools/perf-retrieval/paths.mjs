@@ -45,6 +45,7 @@ for (const file of fs.readdirSync(src).filter(f => f.endsWith('.txt') && f !== '
     else if (!q) err(null, `${file}: ${l}`)
     else if (m = l.match(/^M (\S+)$/)) q.program = m[1]
     else if (m = l.match(/^P (.+)/)) q.problem = m[1]
+    else if (m = l.match(/^K (.+)/)) q.words = m[1].split(', ')
     else if (m = l.match(/^S (same|within .+)$/)) q.same = m[1]
     else if (m = l.match(/^A ([a-z0-9-]+) \| (.+)/)) q.own[m[1]] = m[2]
     else if (m = l.match(/^(\d+) (?:\{([^}]*)\} )?((?:`[^`]+` )*)(.+)/)) q.v.push({ n: +m[1], needs: m[2] ? m[2].split(/[ ,]+/) : [], ids: m[3].match(/[a-z0-9]+-\d{3}/g) || [], sign: m[4] })
@@ -77,11 +78,19 @@ function advice(q, cs) { // lines { d: depth, s } : target, split by build if th
     return [{ d, s: `${lead}${name(q, t)}.${gains(q, cs, t, vs)}` }, ...rest] }
   return say(cs, q.v, 0, '')
 }
+// search words: usual names of the subject that the problem line lacks. A word on many pages helps no search
+const WORD_PAGES = 25, wordPages = {}; for (const q of pages) for (const w of new Set(q.words || [])) wordPages[w] = (wordPages[w] || 0) + 1
+const plain = s => (' ' + s.toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').trim() + ' ').replace(/ ([a-z]{3,})(?= )/g, (_, w) => { const u = w.replace(/(ations?|ions?|ings?|ed|ers?|es|s|e)$/, ''); return ' ' + (u.length >= 3 ? u : w) }).replace(/([a-z])\1(?= )/g, '$1')
+function checkWords(q) {
+  const k = q.words, line = `${q.slug} | ${q.problem}`.toLowerCase()
+  if (k.length > 5 || k.join(', ').length > 60) err(q, 'K: more than 5 search words or 60 characters')
+  for (const w of k) { if (!/^[a-z0-9][a-z0-9_+#/. ()^-]*$/.test(w)) err(q, `K: "${w}" is not in small letters`); else if (line.includes(w)) err(q, `K: "${w}" stands in the name or the problem line already`); else if (k.filter(x => plain(x) === plain(w)).length > 1) err(q, `K: "${w}" stands twice`); else if (wordPages[w] > WORD_PAGES) err(q, `K: "${w}" stands on ${wordPages[w]} pages, more than ${WORD_PAGES}`) }
+}
 const text = {}, loses = {}
 for (const q of pages) {
   const d = timings(q.program); if (!d) { err(q, `no timings of ${q.program}`); continue }
   if (pages.filter(x => x.slug === q.slug).length > 1) err(q, 'two pages with this name')
-  if (!q.problem) err(q, 'no P line'); if (!q.same) err(q, 'no S line (rule 1)'); if (q.v.length < 2) err(q, 'fewer than two versions')
+  if (!q.problem) err(q, 'no P line'); if (!q.same) err(q, 'no S line (rule 1)'); if (q.words) checkWords(q); if (q.v.length < 2) err(q, 'fewer than two versions')
   for (const v of q.v) { if (!d.versions[v.n]) err(q, `version ${v.n} was not measured`); for (const i of v.ids) if (!cards[i]) err(q, `no card ${i}`); for (const a of v.needs) if (!WITHOUT[a] && !q.own[a]) err(q, `unknown condition {${a}}`)
     const said = (d.versions[v.n] || '').match(/(?<!not |what )\b[a-z0-9]+-\d{3}\b/g) || []; for (const i of said) if (cards[i] && !v.ids.includes(i)) err(q, `version ${v.n} was measured as ${i}, which its line does not name`) }
   for (const v of q.v) if (/^[{`]/.test(v.sign)) err(q, `version ${v.n}: conditions belong into one pair of braces, before the ids`)
@@ -95,14 +104,23 @@ for (const q of pages) {
   if (!q.cases.length) err(q, 'no case')
   const lines = []
   for (const c of q.cases) { const cs = cells(d, c.re, c.unit).filter(x => mine.filter(n => typeof x.t[n] === 'number').length > 1); if (!cs.length) { err(q, `case "${c.when}" matches nothing that was measured`); continue } const a = advice(q, cs); if (!a.length) { err(q, `case "${c.when}": no version was measured everywhere`); continue } a[0].s = `${c.when}${c.unit ? ` (${c.unit === '%' ? (cs.some(x => x.high) ? 'highest share' : 'lowest share') : (cs.some(x => x.high) ? 'most ' : 'fewest ') + c.unit})` : ''}: ${a[0].s}`.trimEnd() + (c.note ? ` ${c.note[0].toUpperCase()}${c.note.slice(1)}${/[.!?]$/.test(c.note) ? '' : '.'}` : ''); lines.push(...a.map(x => '  '.repeat(x.d) + '- ' + x.s)) }
-  if (q.cases.filter(c => !c.unit).length > 1) { const cs = cells(d, new RegExp(''), null).filter(x => !un.some(u => u.test(x.c)) && mine.filter(n => typeof x.t[n] === 'number').length > 1), r = pick(q, cs, q.v.filter(v => !v.needs.length)); if (r) lines.push(`- Anything else: ${name(q, r.best)}, the best over all measured cases without special needs.`) }
+  if (q.cases.filter(c => !c.unit).length > 1) { const cs = cells(d, new RegExp(''), null).filter(x => !un.some(u => u.test(x.c)) && mine.filter(n => typeof x.t[n] === 'number').length > 1), r = pick(q, cs, q.v.filter(v => !v.needs.length)); if (r) lines.push(`- Anything else: ${name(q, r.best)}, the best over all measured cases without special needs.${gains(q, cs, r.best, [q.v[0]])}`) }
   const t = q.slug.replace(/-/g, ' '), notes = q.near.map(x => `- See the path \`${x.slug}\` ${/^(if|when|for|to)\b/.test(x.why) ? '' : 'if '}${x.why}${/\.$/.test(x.why) ? '' : '.'}`).concat(q.notes.map(n => '- ' + n), q.same === 'same' ? [] : [`- Not exactly the same result: ${q.same}.`])
   const need = v => v.needs.length ? ' ' + v.needs.map(a => (NEEDS[a] || `Not ${q.own[a]}`) + '.').join(' ') : ''
-  text[q.slug] = `# ${t[0].toUpperCase() + t.slice(1)}\n\nProblem: ${q.problem}\n\n## Versions\n\n${q.v.map((v, i) => `- **${L(i)}**${v.ids.length ? ' ' + v.ids.map(i => '`' + i + '`').join(' + ') : ''}: ${v.sign}${need(v) ? '.' + need(v) : ''}`).join('\n')}\n\n## Go straight to\n\n${lines.join('\n')}\n${notes.length ? '\n## Notes\n\n' + notes.join('\n') + '\n' : ''}`
+  text[q.slug] = `# ${t[0].toUpperCase() + t.slice(1)}\n\nProblem: ${q.problem}\n${q.words ? `\nSearch words: ${q.words.join(', ')}\n` : ''}\n## Versions\n\n${q.v.map((v, i) => `- **${L(i)}**${v.ids.length ? ' ' + v.ids.map(i => '`' + i + '`').join(' + ') : ''}: ${v.sign}${need(v) ? '.' + need(v) : ''}`).join('\n')}\n\n## Go straight to\n\n${lines.join('\n')}\n${notes.length ? '\n## Notes\n\n' + notes.join('\n') + '\n' : ''}`
 }
 const idsOf = q => [...new Set(q.v.flatMap(v => v.ids))].sort(), on = {}; for (const q of pages) for (const i of idsOf(q)) (on[i] ??= []).push(q.slug)
 // rule 5
 for (let i = 0; i < pages.length; i++) for (let j = 0; j < i; j++) { const a = idsOf(pages[i]), b = idsOf(pages[j]), k = a.filter(x => b.includes(x)).length; if ((k >= 3 || (k >= 2 && k >= 0.6 * Math.min(a.length, b.length))) && !pages[i].near.some(x => x.slug === pages[j].slug) && !pages[j].near.some(x => x.slug === pages[i].slug)) err(pages[i], `shares ${k} techniques with ${pages[j].slug} (${pages[j].file}): merge them or tell them apart with X`) }
+// rule 5, by the words: rare search words two pages share, and half as much for rare words of name and problem line. A word counts more the fewer pages have it
+const lineWords = q => new Set(plain(q.slug + ' ' + q.problem).trim().split(' ').filter(w => w.length > 2)), sets = pages.map(q => [new Set(q.words || []), lineWords(q)]), linePages = {}
+for (const [, s] of sets) for (const w of s) linePages[w] = (linePages[w] || 0) + 1
+const rare = n => Math.log2(pages.length / n), sum = (ws, n) => ws.reduce((a, w) => a + rare(n[w]), 0)
+for (let i = 0; i < pages.length; i++) for (let j = 0; j < i; j++) {
+  const k = [...sets[i][0]].filter(w => sets[j][0].has(w)); if (k.length < 2) continue
+  const p = [...sets[i][1]].filter(w => sets[j][1].has(w) && linePages[w] <= 250), score = sum(k, wordPages) + sum(p, linePages) / 2
+  if (score >= (k.length >= 3 || k.length >= 0.6 * Math.min(sets[i][0].size, sets[j][0].size) ? 24 : 28) && !pages[i].near.some(x => x.slug === pages[j].slug) && !pages[j].near.some(x => x.slug === pages[i].slug)) err(pages[i], `looks like ${pages[j].slug} (${pages[j].file}), both have ${k.join(', ')}: tell them apart with X, or change a search word that misleads`)
+}
 // rule 6
 const moved = {}; const mf = path.join(src, 'moved.txt'); if (fs.existsSync(mf)) for (const l of read(mf).split('\n')) { const m = l.match(/^(\S+) -> (\S+)/); if (m) moved[m[1]] = m[2] }
 const kf = path.join(src, 'known-ids.txt'), last = i => { const s = new Set; while (moved[i] && !s.has(i)) { s.add(i); i = moved[i] } return i }
@@ -121,9 +139,9 @@ if (cmd === 'build') {
   for (const [f, s] of Object.entries(cardFiles)) put(path.join(refs, 'cards', f), s)
   put(path.join(src, 'on-pages.json'), JSON.stringify(on, Object.keys(on).sort(), 0) + '\n'); put(kf, Object.keys(cards).sort().join('\n') + '\n')
   // a page stands in the list of the lens that most of its techniques have
-  const lists = {}, also = {}; for (const q of pages) { const n = {}; for (const i of idsOf(q)) n[lens[i]] = (n[lens[i]] || 0) + 1; const l = Object.entries(n).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] || 'other'; (lists[l] ??= []).push(q); for (const o in n) if (o !== l) (also[o] ??= []).push(q.slug) }
+  const lists = {}, also = {}; for (const q of pages) { const n = {}; for (const i of idsOf(q)) n[lens[i]] = (n[lens[i]] || 0) + 1; const l = Object.entries(n).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] || 'other'; (lists[l] ??= []).push(q); for (const o in n) if (o !== l) also[o] = (also[o] || 0) + 1 }
   for (const o in also) lists[o] ??= []
   const by_lens = path.join(out, 'by-lens'); fs.mkdirSync(by_lens, { recursive: true }); for (const f of fs.readdirSync(by_lens)) if (!lists[f.slice(0, -3)]) fs.unlinkSync(path.join(by_lens, f))
-  for (const [l, s] of Object.entries(lists)) put(path.join(by_lens, l + '.md'), `# Problems: ${l} (${s.length})\n\nFormat: \`page | problem\`. The page is ../<page>.md.\n\n${s.map(q => `- ${q.slug} | ${q.problem}`).sort().join('\n')}\n${also[l] ? `\nPages in other lists that use a technique of this lens: ${also[l].sort().join(', ')}\n` : ''}`)
-  put(path.join(out, 'README.md'), `# Upgrade paths (${pages.length})\n\nOne page for each problem that several techniques solve. A page lists the versions the code may have now, from the plain original to the best, and names the version to go to directly for each case. A gain is the time of a version divided by the time of the target, measured on one machine (Ryzen 9 7900X, one build for plain x86-64 and one with AVX-512 allowed; in both some versions are functions written for AVX2 or AVX-512, which a program can choose at run time); below 1 means that version was faster in some case. Targets are calculated from the timings: the smallest mean time, and among versions within 10% the simplest.\n\nThe problems stand in one list for each lens; a page is in the list of the lens that most of its techniques have. The lines of \`../index/\` name the pages of each technique.\n\n| List | Pages |\n|---|---|\n${Object.keys(lists).sort().map(l => `| [${l}](by-lens/${l}.md) | ${lists[l].length} |`).join('\n')}\n`)
+  for (const [l, s] of Object.entries(lists)) put(path.join(by_lens, l + '.md'), `# Problems: ${l} (${s.length})\n\nFormat: \`page | problem | search words\`. The page is ../<page>.md.\n\n${s.map(q => `- ${q.slug} | ${q.problem}${q.words ? ` | ${q.words.join(', ')}` : ''}`).sort().join('\n')}\n${also[l] ? `\nPages in other lists that use a technique of this lens: ${also[l]}. The lines of ../../index/${l}.md name them.\n` : ''}`)
+  put(path.join(out, 'README.md'), `# Upgrade paths (${pages.length})\n\nOne page for each problem that several techniques solve. A page lists the versions the code may have now, from the plain original to the best, and names the version to go to directly for each case. A gain is the time of a version divided by the time of the target, measured on one machine (Ryzen 9 7900X, one build for plain x86-64 and one with AVX-512 allowed; in both some versions are functions written for AVX2 or AVX-512, which a program can choose at run time); below 1 means that version was faster in some case. Targets are calculated from the timings: the smallest mean time, and among versions within 10% the simplest.\n\nThe problems stand in one list for each lens; a page is in the list of the lens that most of its techniques have. A line ends with a few usual names of the subject, so that a text search over all lists (\`grep -i\` in \`by-lens/\`) finds the page. The lines of \`../index/\` name the pages of each technique.\n\n| List | Pages |\n|---|---|\n${Object.keys(lists).sort().map(l => `| [${l}](by-lens/${l}.md) | ${lists[l].length} |`).join('\n')}\n`)
 }

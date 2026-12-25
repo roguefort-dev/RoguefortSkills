@@ -2,6 +2,8 @@
 
 Problem: Write down where every word and every sign of a text begins; a word is a run of letters, digits, _, $ and bytes outside ASCII, and any other byte that is not blank is a sign of its own.
 
+Search words: tokenizer, bit scan, trailing zeros, set bits, movemask
+
 ## Versions
 
 - **A**: a loop goes from byte to byte to the end of each run of word bytes or of blanks; every sign is written down at once
@@ -19,6 +21,9 @@ Problem: Write down where every word and every sign of a text begins; a word is 
 
 ## Notes
 
+- See the path `position-of-a-byte-in-sixteen` if one byte is looked for among 16.
+- See the path `position-of-a-byte-in-thirty-two` if one byte is looked for among 32.
+- See the path `one-record-for-each-set-bit` if the masks are there already, and a record is written for each set bit.
 - G writes up to 8 places past the last position: give the output that much room.
 - Measured with pieces of 20 bytes to 1 MB, code, comments, tables of numbers and long strings, with instructions for 16 bytes (SSE2).
 - The positions of the signs are a part of the output here. A list of the words alone was not measured.

@@ -2,6 +2,8 @@
 
 Problem: Bring a dense array of entries on a device up to date when some entries changed.
 
+Search words: upload, dirty, scatter, sparse update, gpu
+
 ## Versions
 
 - **A**: the whole array is sent

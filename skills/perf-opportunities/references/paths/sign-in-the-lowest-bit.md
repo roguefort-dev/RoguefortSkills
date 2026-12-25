@@ -2,6 +2,8 @@
 
 Problem: Unfold whole numbers whose sign was stored in the lowest bit.
 
+Search words: zigzag, decode
+
 ## Versions
 
 - **A**: shift right by one, then a branch on the lowest bit that changes the sign

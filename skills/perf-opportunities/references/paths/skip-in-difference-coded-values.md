@@ -2,6 +2,8 @@
 
 Problem: Skip some values in a column that stores packed differences in blocks of 128, and read on from there.
 
+Search words: bit packing, block skip, parquet, unpack
+
 ## Versions
 
 - **A**: each value is decoded and thrown away
@@ -18,7 +20,7 @@ Problem: Skip some values in a column that stores packed differences in blocks o
   - If the storage order is given: **B** (`pebble-039` + `velox-097`). Gain over A 1.84-8.0x, C 0.63-1.43x. Slower than C in "steps of 0 to 7, skips of about 100: ns per skip" (compiled with AVX-512).
 - size: skips of 1,000 values or more: **E** (`rocksdb-059`). Gain over A 23-1189x, B 5.4-171x, C 2.6-133x, D 1.90-14x.
   - If the storage order is given: **C** (`velox-097`). Gain over A 2.6-22x, B 1.03-3.9x.
-- Anything else: **C** (`velox-097`), the best over all measured cases without special needs.
+- Anything else: **C** (`velox-097`), the best over all measured cases without special needs. Gain over A 0.92-22x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Join two lists: put the keys of the smaller one into a hash table and look up each key of the larger one.
 
+Search words: hash join, radix partition, build side, chained
+
 ## Versions
 
 - **A**: one thread builds the table and looks up all keys
@@ -18,5 +20,6 @@ Problem: Join two lists: put the keys of the smaller one into a hash table and l
 
 ## Notes
 
+- See the path `parts-and-slots-from-one-hash` if the keys are split into parts already, and each part has a table of its own.
 - The threads were awake already. A pool that sleeps costs more at each start.
 - All threads must have finished the table before one of them looks up a key.

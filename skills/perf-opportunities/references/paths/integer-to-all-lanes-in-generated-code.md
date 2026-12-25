@@ -2,6 +2,8 @@
 
 Problem: Generated code brings a number from an integer register into all lanes of a vector register.
 
+Search words: broadcast, movd, splat, vpbroadcast
+
 ## Versions
 
 - **A**: a store to memory, a load into the vector register, a shuffle

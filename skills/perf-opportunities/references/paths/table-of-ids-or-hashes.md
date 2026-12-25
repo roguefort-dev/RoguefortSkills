@@ -2,6 +2,8 @@
 
 Problem: Look up and insert whole-number keys (ids, or hashes) in a hash table that takes the place from the low bits and a short tag from the top bits.
 
+Search words: swiss table, metadata, probing, fingerprint
+
 ## Versions
 
 - **A**: the general keyed hash of the library (SipHash)

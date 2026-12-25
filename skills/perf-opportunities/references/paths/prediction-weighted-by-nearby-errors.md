@@ -2,6 +2,8 @@
 
 Problem: Mix four guesses for each sample with weights that come from the errors of these guesses at five neighbours.
 
+Search words: weighted average, jpeg xl, reciprocal, predictor
+
 ## Versions
 
 - **A**: five error records are read and added for each sample; the weights and the mean need five divisions

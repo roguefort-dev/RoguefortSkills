@@ -2,6 +2,8 @@
 
 Problem: Invert 4 x 4 matrices that only turn and shift, such as those of a camera.
 
+Search words: rigid, transpose, orthonormal, view matrix, affine transform
+
 ## Versions
 
 - **A**: the general formula for 4 x 4 matrices

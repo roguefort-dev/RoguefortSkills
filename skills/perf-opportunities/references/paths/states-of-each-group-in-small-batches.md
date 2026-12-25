@@ -2,6 +2,8 @@
 
 Problem: Rows arrive in batches, each with a group number: bring the state of every group up to date after each batch.
 
+Search words: aggregation, group by, scatter
+
 ## Versions
 
 - **A**: the rows go into a list for each group; after the batch a loop over all groups hands on the lists that are not empty
@@ -16,7 +18,7 @@ Problem: Rows arrive in batches, each with a group number: bring the state of ev
   - If the state of a group can only take a whole list of rows at once: **A**. Gain over B 1.10-1.42x, C 1.01-1.16x, D 1.30-2.1x.
 - size: ten times as many groups as rows in a batch, or more: **E** (`tantivy-071`). Gain over A 9.1-212x, B 2.5-5.7x, C 17-972x, D 3.5-6.5x.
   - If the state of a group can only take a whole list of rows at once: **B** (`meshopt-009`). Gain over A 1.65-46x, C 3.0-212x, D 1.02-1.38x.
-- Anything else: **B** (`meshopt-009`), the best over all measured cases without special needs.
+- Anything else: **B** (`meshopt-009`), the best over all measured cases without special needs. Gain over A 0.70-46x. Slower than A in "batches of 1000 rows, 100 groups" (compiled with AVX-512).
 
 ## Notes
 

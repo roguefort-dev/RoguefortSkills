@@ -2,6 +2,8 @@
 
 Problem: Compress short messages on many connections, where a message often repeats parts of earlier ones.
 
+Search words: deflate, dictionary, context takeover, websocket, lz4
+
 ## Versions
 
 - **A**: a coder for each connection, with its table and its window, stays alive between messages. Takes more memory.
@@ -20,6 +22,7 @@ Problem: Compress short messages on many connections, where a message often repe
 ## Notes
 
 - See the path `compressor-called-for-small-inputs` if the inputs have nothing to do with each other and the memory for each call takes the time.
+- See the path `codec-state-of-connections` if each message must be readable alone, without earlier ones or a dictionary.
 - Do not compress a secret together with text that someone else can choose: the length of the result betrays the secret.
 - A kept text works only if messages arrive complete and in order.
 - If messages have nothing in common, as with random or already compressed data, every version makes them a little longer: send them as they are.

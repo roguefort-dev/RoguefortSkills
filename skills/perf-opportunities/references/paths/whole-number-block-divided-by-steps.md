@@ -2,6 +2,8 @@
 
 Problem: Divide the results of a transform in 16-bit whole numbers by a scale of 8 and by a step for each coefficient, with rounding.
 
+Search words: quantize, dct, reciprocal, multiply-high, jpeg
+
 ## Versions
 
 - **A**: a shift for the scale, then a division for each coefficient

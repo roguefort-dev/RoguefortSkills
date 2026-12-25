@@ -2,6 +2,8 @@
 
 Problem: Read numbers that are stored as a run of zeros, a one and k low bits (Rice codes), highest bit first.
 
+Search words: golomb, unary, bit reader, clz, entropy
+
 ## Versions
 
 - **A**: a reader object gives one bit for each call
@@ -20,11 +22,12 @@ Problem: Read numbers that are stored as a run of zeros, a one and k low bits (R
     - Compiled for plain x86-64: **E** (`highway-029` + `jemalloc-078`). Gain over A 3.6x, B 3.8x, C 1.71x, D 0.95x, F 0.92x, G 1.01x.
     - Compiled with AVX-512 allowed: **D** (`highway-029` + `clickhouse-050` + `jemalloc-078`). Gain over A 4.4x, B 4.9x, C 2.3x, E 1.13x, F 1.01x, G 1.34x.
 - size: codes of 6 bits or more (k = 4 and above): **F** (`zlibng-060` + `zstd-114` + `highway-029` + `clickhouse-050` + `jemalloc-078`). Gain over A 5.9-12x, B 4.3-10x, C 1.58-2.3x, D 1.05-1.72x, E 1.11-1.72x, G 1.10-1.38x, H 1.44-1.90x.
-- Anything else: **F** (`zlibng-060` + `zstd-114` + `highway-029` + `clickhouse-050` + `jemalloc-078`), the best over all measured cases without special needs.
+- Anything else: **F** (`zlibng-060` + `zstd-114` + `highway-029` + `clickhouse-050` + `jemalloc-078`), the best over all measured cases without special needs. Gain over A 4.0-12x.
 
 ## Notes
 
 - See the path `codes-of-up-to-12-bits` if the widths of the codes are known before.
+- See the path `codes-of-zeros-and-low-bits-written` if the codes are written.
 - The slower loop at the end must also find data that end too early.
 - The table of H depends on k: make one for each k that occurs, and keep them.
 - A code longer than the loaded word (many zeros) needs its own slower way in every fast version.

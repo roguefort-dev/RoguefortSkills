@@ -2,6 +2,8 @@
 
 Problem: Find a name in a list of a few to 200 names; the texts lie somewhere else in memory.
 
+Search words: linear search, perfect hash, hash table, first byte
+
 ## Versions
 
 - **A**: the lengths are compared, then the bytes
@@ -29,13 +31,14 @@ Problem: Find a name in a list of a few to 200 names; the texts lie somewhere el
 - size: 20 to 200 names; shape: the names begin alike: **H** (`envoy-079`). Gain over A 3.5-5.0x, B 3.6-5.1x, C 3.1-4.5x, D 3.5-5.4x, E 1.19-2.3x, F 1.11-2.4x, G 1.27-2.7x, I 1.52-4.0x.
   - If the searched name has no number yet: **E** (`sqlite-003`). Gain over A 1.67-4.2x, B 1.67-4.2x, C 1.57-3.7x, D 1.69-4.5x, F 0.87-1.62x, G 1.06-1.67x, I 1.20-2.4x. Slower than F in "20 names, equal beginnings, not there" (compiled with AVX-512).
     - If a hash of the searched name is not there and would have to be made for each search: **G** (`sqlite-003`). Gain over A 1.43-3.9x, B 1.43-3.9x, C 1.37-3.5x, D 1.44-4.2x, I 0.82-1.90x. Slower than I in "200 names, equal beginnings, not there" (compiled for plain x86-64).
-- Anything else: **G** (`sqlite-003`), the best over all measured cases without special needs.
+- Anything else: **G** (`sqlite-003`), the best over all measured cases without special needs. Gain over A 0.80-3.9x. Slower than A in "4 names, different beginnings, not there" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `same-name-as-before` if the name is compared with one other name.
 - See the path `fixed-set-of-texts-asked-often` if the list never changes.
 - See the path `numbers-for-names` to give the numbers.
+- See the path `few-fields-by-name` if the list of names is new for each request, so that building it counts.
 - D helps only if the names begin differently; with names that begin alike it is no faster than A. Fill the word with zeros if a name has less than four bytes.
 - The hash and the numbers only say "not equal" or "perhaps": after equal hashes the bytes must be compared. Equal numbers prove equal names.
 - The work to number the names or to keep their hash was not timed in E, F and H.

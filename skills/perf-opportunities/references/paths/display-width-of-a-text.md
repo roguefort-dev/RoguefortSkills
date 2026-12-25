@@ -2,6 +2,8 @@
 
 Problem: Compute how many columns each text of a list takes on a terminal.
 
+Search words: wcwidth, east asian, ascii, unicode
+
 ## Versions
 
 - **A**: each character is decoded and its width read from a table
@@ -19,7 +21,7 @@ Problem: Compute how many columns each text of a list takes on a terminal.
 - hits: nearly every text has another character near its end; size: up to 8 bytes: **A**. Gain over B 1.01x, C 1.18-1.19x, D 1.61-1.64x, E 1.07-1.08x, F 1.23-1.24x.
 - hits: nearly every text has another character near its end; size: 10 bytes or more: **E**. Gain over A 1.40-24x, B 1.22-16x, C 1.78-22x, D 2.2-25x, F 1.81-23x.
 - hits: nearly all characters are not ASCII: **A**. Gain over B 1.11-1.20x, C 1.02-1.54x, D 1.06-1.96x, E 0.98-1.20x, F 1.04-1.56x.
-- Anything else: **F** (`duckdb-105`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-105`), the best over all measured cases without special needs. Gain over A 0.64-84x. Slower than A in "1 to 8 bytes, East Asian text" (compiled with AVX-512).
 
 ## Notes
 

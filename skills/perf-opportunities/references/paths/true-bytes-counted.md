@@ -2,6 +2,8 @@
 
 Problem: Count the bytes that are not 0 in a list of flags.
 
+Search words: popcount, swar, movemask, psadbw, byte count
+
 ## Versions
 
 - **A**: a branch for each flag
@@ -23,7 +25,7 @@ Problem: Count the bytes that are not 0 in a list of flags.
 - size: about 1,000 flags or more: **J**. Gain over A 38-386x, B 2.7-42x, C 3.5-29x, D 2.1-43x, E 1.47-3.3x, F 15-28x, G 12-44x, H 0.98-1.16x, I 1.02-1.17x.
   - On a processor without AVX-512: **H** (`highway-073`). Gain over A 38-387x, B 23-42x, C 3.6-29x, D 2.2-44x, E 1.85-3.3x, F 15-27x, G 21-44x, I 0.88-1.17x. Slower than I in "1000 flags, 0 or 1, half true" (compiled for plain x86-64).
     - On a processor without AVX2: **E** (`rocksdb-131`). Gain over A 12-117x, B 11-13x, C 1.92-8.9x, D 1.08-13x, F 7.3-8.1x, G 10-13x.
-- Anything else: **E** (`rocksdb-131`), the best over all measured cases without special needs.
+- Anything else: **E** (`rocksdb-131`), the best over all measured cases without special needs. Gain over A 12-134x.
 
 ## Notes
 

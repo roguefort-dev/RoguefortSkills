@@ -2,6 +2,8 @@
 
 Problem: Sort records of 16 bytes by a 4-byte group and then an 8-byte number, both stored low byte first. Equal records keep their order.
 
+Search words: radix sort, composite key, byte swap, msd
+
 ## Versions
 
 - **A**: the comparison decodes the groups of both records, and the numbers only if the groups are equal
@@ -16,7 +18,7 @@ Problem: Sort records of 16 bytes by a 4-byte group and then an 8-byte number, b
 
 - shape: hardly two records with the same group: **F** (`postgresql-011`). Gain over A 1.39-1.46x, B 2.1-2.5x, C 1.51-1.67x, D 1.54-1.83x, E 1.08-1.22x, G 1.39-1.74x.
 - shape: many records in each group, or a single group: **E** (`jemalloc-081`). Gain over A 1.16-1.37x, B 2.3-3.3x, C 1.38-1.57x, D 1.36-1.70x, F 1.15-1.63x, G 1.27-1.60x.
-- Anything else: **E** (`jemalloc-081`), the best over all measured cases without special needs.
+- Anything else: **E** (`jemalloc-081`), the best over all measured cases without special needs. Gain over A 1.15-1.37x.
 
 ## Notes
 

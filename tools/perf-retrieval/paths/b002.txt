@@ -1,6 +1,7 @@
 #SKIP events-listed-nearly-in-time-order its versions and orders are measured again in linked-list-in-order, together with names and whole numbers as keys
 == factor-positive-definite-matrix
 P Compute the Cholesky factor of a symmetric matrix that is stored by rows.
+K factorization, blocking, triangular solve, linear algebra
 S within rounding: the subtractions happen in another order
 0 column by column; after each column everything to the right of it is corrected
 1 row by row; each item is made with one product of two finished rows
@@ -15,6 +16,7 @@ S within rounding: the subtractions happen in another order
 > size: about 30 rows or more | ^(32|50|97|200|482|1200) rows
 == few-fields-by-name
 P Take in the few names and values of a request, then look some names up.
+K perfect hash, intern, hash table, linear search
 S within the trust in a hash: F takes two names with the same 64-bit hash for one, all others compare the texts
 0 a new hash map for each request
 1 one hash map that is emptied and used again, with a short hash
@@ -26,9 +28,11 @@ S within the trust in a hash: F takes two names with the same 64-bit hash for on
 > size: about 24 names | ^24 names
 > size: about 50 to 130 names | ^(48|128) names
 X fields-of-messages-found-by-name | if the names are looked up in a record whose fields are known before the messages arrive
+X same-name-in-a-short-list | the list stays and is searched many times
 N Use a hash with a secret seed if a hash stands for the name (`haproxy-008`), or a sender can choose names that collide.
 == fields-of-messages-found-by-name
 P A reader of messages finds, for each name in a message, the field of a record that is known in advance.
+K protobuf, json, perfect hash, expected order
 S within the trust in a hash: H takes an unknown name for a field if their 64-bit hashes are equal, all others compare the texts
 0 a hash map of the library with its strong hash
 1 a table of its own with a simple hash over all bytes of the name
@@ -45,8 +49,10 @@ S within the trust in a hash: H takes an unknown name for a field if their 64-bi
 X few-fields-by-name | if the names of each request are new and must first be stored
 X few-texts-as-keys-of-a-map | if the names are not known in advance: many small maps, each with keys of its own
 X rows-with-the-same-names | if the names are not known in advance but repeat from row to row
+X fields-of-records-in-order | record follows record, and the names mostly come in the same order
 == files-below-a-remote-folder
 P List the files below a folder of a remote store that answers in pages.
+K object store, s3, pagination, concurrency
 S same
 0 folder by folder, one request after the other
 1 `arrow-161` one listing of all names with the prefix of the folder, page after page
@@ -60,6 +66,7 @@ N The times come from a model with a fixed waiting time for each request. The th
 N For the top level alone ask with a delimiter, so that the store does not list what lies below.
 == files-merged-in-several-rounds
 P There are more sorted files than one merge can take; merge some of them first, so that a last merge can take the rest.
+K merge sort, fan-in, external sort, spill
 S same
 0 as many files as possible are merged from the front of the list, until one merge can take the rest
 1 whole rounds: every file is merged once in each round
@@ -75,6 +82,7 @@ N Every version but the whole rounds (B) changes the order of the files; equal k
 == merge-width-under-a-memory-budget
 M files-merged-in-several-rounds
 P Merge many sorted files whose batches have different sizes, with a budget of memory for the batches that are held.
+K external sort, spill, k-way merge, fan-in, memory limit
 S same
 A budget | if the budget must be kept
 8 {budget} always ten files at a time, whatever their batches need
@@ -89,6 +97,7 @@ X files-merged-in-several-rounds | if a fixed number of inputs is the limit
 N Two files always have to fit; if two of the largest batches need more than the budget, no choice keeps it.
 == files-that-differ-between-folder-trees
 P List the files that differ between a folder tree and one or several older versions of it; each folder is stored with a hash.
+K merkle, tree diff, git, subtree
 S same
 1 each tree becomes a table of all names, the tables are compared, the lists of several versions are intersected
 2 each tree becomes a sorted list of all names, the lists are compared
@@ -99,9 +108,11 @@ S same
 > shape: two trees, some files changed | ^two trees, \d+ files changed$
 > shape: one tree against two or more older ones | ^against \d older trees$
 U ^two trees, nothing changed$ | the versions that skip equal folders compare a single hash
+X folder-tree-merged-from-three-versions | the changes of two sides must be joined into one tree
 N D, E and F trust equal hashes: use a long hash, and a cryptographic one if others can write the files.
 == filter-rows-with-borders
 P Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use.
+K convolution, clamp, interior
 S within rounding: some versions divide by the sum of the weights, others multiply by its reciprocal
 0 a border test for each tap of each pixel
 1 the range of taps that lie inside is worked out for each pixel, then a loop without tests
@@ -116,6 +127,7 @@ N The three loops also work with narrower vectors, or with a plain loop in the m
 == filter-columns-with-borders
 M filter-rows-with-borders
 P Filter an image across the rows; at the top and bottom the kernel is cut off and divided by the sum of the weights in use.
+K clamp, convolution, reciprocal
 S within rounding: some versions divide by the sum of the weights, others multiply by its reciprocal
 0 a border test for each tap of each pixel
 5 {avx2} the same test, but for groups of 8 pixels
@@ -127,6 +139,7 @@ S within rounding: some versions divide by the sum of the weights, others multip
 X filter-rows-with-borders | if the filter goes along the rows
 == first-characters-of-each-text
 P Take the first n characters of every UTF-8 text of a column.
+K substring, code point, truncate
 S same
 A view | if the result must be a column with bytes of its own
 0 the text is decoded to a list of characters, n are taken and encoded again
@@ -143,6 +156,7 @@ A view | if the result must be a column with bytes of its own
 N If n is not below the length in bytes, the whole text is the result and no test is needed.
 == first-crossing-on-a-ray
 P Find where a ray first goes below a height field.
+K ray march, displacement, parallax, terrain
 S within the error of the steps: every version is an approximation; B misses the fewest thin parts, H comes next, the versions with 32 steps miss many of them
 A thin | if the heights have parts that are thinner than a step
 16 512 equal steps, the first one below the ground is the hit
@@ -158,6 +172,7 @@ N The pyramid has to be built again when the heights change.
 N The pyramid (H) divides by the two horizontal parts of the direction: a ray along an axis or straight down needs a path of its own.
 == first-of-equal-values-in-a-sorted-list
 P Find the first of several equal values in a sorted list.
+K conditional move, upper bound, lower bound
 S same
 0 a binary search that stops at a match if the value before it is another one
 1 `arrow-072` a match is noted and the search goes on to the left until the range is empty
@@ -167,6 +182,7 @@ S same
 X both-ends-of-a-range | if the last of the equal values is wanted as well
 == flags-stored-as-runs-to-a-bitmap
 P Turn flags that are stored as runs and packed groups into a bitmap.
+K rle, parquet, null bitmap, definition level, run-length
 S same
 0 each flag becomes a 16-bit number in a list, one after the other; then the list is packed into bits
 1 `ffmpeg-092` whole runs are filled into the list of numbers, then it is packed
@@ -180,8 +196,10 @@ S same
 > shape: runs of thousands of flags | runs of 2000,
 N C writes past the end of its list, and E, G and H write past the last byte of the bitmap: keep room for 8 numbers or 8 bytes more. G and H also read up to 8 bytes past the end of the packed groups.
 X presence-runs-of-a-column | for the way back
+X repeats-of-the-last-value-decoded | the runs repeat whole values, not flags
 == floats-that-need-care
 P Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal.
+K exponent, special case, frexp
 S within rounding: special numbers give the same result
 A clean | if special numbers can occur
 1 one at a time; five tests before each logarithm
@@ -200,6 +218,7 @@ X special-floats-counted | if only the special numbers are looked for
 == special-floats-counted
 M floats-that-need-care
 P Find the floats of a list that are zero, negative, infinite, not a number, or too small to be normal, 8 at a time.
+K classify, denormal, isnan, integer compare, exponent
 S same
 9 {avx2} five compares, their masks joined
 10 {avx2} `fmt-029` the bits are taken as an integer; one subtraction and one comparison cover all five cases
@@ -207,6 +226,7 @@ S same
 X floats-that-need-care | if a function of the numbers is computed as well
 == formulas-on-a-stack-machine
 P Run formulas that were translated into code for a small virtual machine.
+K bytecode, interpreter, superinstruction, register machine
 S same
 0 a loop with one central switch; every value goes through a stack in memory
 1 `cpython-085` the same, but the top value of the stack stays in a register
@@ -225,6 +245,7 @@ X run-small-instruction-set | if the program is written for a processor with reg
 X small-machine-with-calls-and-fields | if the code also has loops, calls and objects with fields
 == fractions-to-half-floats
 P Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded.
+K half float, half precision, clz, conversion
 S same
 0 a loop finds the leading bit, then the rest is shifted into place
 1 `ffmpeg-118` the leading bit is found with a bit scan instruction
@@ -238,6 +259,7 @@ X half-floats-to-and-from-wide-ones | if the numbers are floats of 16 bits
 X floats-narrowed-to-half-floats | if the numbers are 32-bit floats
 == free-many-results
 P Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
+K background free, destructor, thread pool
 S same
 0 the caller frees all parts itself
 1 {threads} `clickhouse-081` a thread for each part, the caller waits for all of them
@@ -249,6 +271,7 @@ N The background thread needs about as long as the caller would; until then the 
 == memory-of-many-results-back-soon
 M free-many-results
 P Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free.
+K deallocate, destructor, thread pool
 S same
 0 one thread frees all parts
 1 {threads} `clickhouse-081` a thread for each part
@@ -259,6 +282,7 @@ S same
 X free-many-results | if only the wait of the caller counts
 == group-by-two-dictionary-columns
 P Number the groups of rows by two text columns that are stored as codes and a dictionary in each block; every block has dictionaries of its own.
+K composite key, dictionary encoding
 S same
 A bound | if the number of different texts over all blocks has no known limit
 0 both texts of each row are joined into one key, which is hashed
@@ -271,6 +295,7 @@ A bound | if the number of different texts over all blocks has no known limit
 N The joined text (A, B) needs a separator that no text can hold, or the length in front; otherwise two different pairs can become equal.
 == group-items-by-key
 P Build, for each key, the list of its items.
+K group by, csr, counting sort, multimap
 S same
 A rare | if the lists are read often after they are built
 0 a growing list of its own for each key
@@ -289,6 +314,7 @@ X notes-of-each-member | if the lists are built and then asked for some or all k
 == items-of-each-key-read-in-order
 M group-items-by-key
 P Go through the lists of items of all keys, one key after the other.
+K csr, counting sort, linked list, multimap
 S same
 0 each key has a list with memory of its own
 5 linked lists: one array of heads and one of links, filled from the back
@@ -299,6 +325,7 @@ U ^build, | building has a page of its own
 X group-items-by-key | for the time to build the lists
 == group-of-queries-against-boxes
 P Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array.
+K tile, narrow phase, broadphase, aabb, culling
 S same
 0 every query against every rectangle, four comparisons
 1 `box2d-044` every pair, the four comparisons in one vector compare
@@ -311,6 +338,7 @@ S same
 N The bounds must be made again when rectangles move.
 == groups-by-two-small-keys
 P Group rows by two integer columns and add up a value for each group.
+K group by, aggregation, composite key
 S within the numbering of the groups: D and F may number them in another order, the sums are the same
 A ranges | if the smallest and largest value of both columns are not known in advance
 0 both columns are hashed; the table holds group numbers, and both columns are compared with the stored keys
@@ -327,6 +355,7 @@ N E: if the product of the ranges does not fit in 64 bits, hash both columns ins
 X sum-per-small-code | if the group is one small whole number
 == groups-inside-sorted-batches
 P For each row of a stream that is sorted by group, give the largest value of its group; the rows come in batches.
+K window function, group by
 S same
 0 a state with a buffer of rows for each group, found through a table
 1 a new state for each group, without a table
@@ -336,6 +365,7 @@ S same
 > shape: groups of about 4 rows or more | groups of about (4|64|3000)$
 == hash-of-a-large-buffer
 P Compute a 64-bit hash of a buffer.
+K xxhash, wyhash, multiply, mum, fold
 S within the value of the hash: each version gives other values; A, B and D notice every single changed bit, C and E miss one with a tiny chance
 0 one multiplication for each byte
 1 `netty-088` one multiplication for each word of 8 bytes
@@ -343,9 +373,11 @@ S within the value of the hash: each version gives other values; A, B and D noti
 3 `redis-116` `netty-088` words go in turn to four independent hashes, which are joined at the end
 4 `redis-116` `abseil-061` four independent hashes with the double-width product
 > size: 100 bytes or more | bytes|KB|MB
+X hash-of-bytes-on-a-64-bit-machine | the hash works in rounds already, but on 32 bits at a time
 N Stored hashes become useless when the function changes. None of these protects against someone who wants a collision.
 == heights-of-a-tree-measured-again
 P Compute the heights of all boxes of a tree again after the texts of some leaves have changed.
+K dirty, relayout, bottom-up
 S same
 0 the whole tree is measured again
 1 `bevy-051` each node keeps its height and the width it was measured for; a change clears the entries on the way to the root
@@ -357,6 +389,7 @@ S same
 N The backward pass needs an array in which every parent lies before its children.
 == histograms-joined-while-it-pays
 P Join pairs of histograms as long as a joined code is cheaper, the best pair first.
+K clustering, huffman, priority queue, entropy, jpeg xl
 S within the total number of bits: E and F look at fewer pairs and may join others
 0 before each join the gain of every pair is computed anew
 1 `meshopt-033` a queue of pairs; each entry holds version numbers, and entries of joined histograms are dropped when they come up
@@ -369,6 +402,7 @@ S within the total number of bits: E and F look at fewer pairs and may join othe
 X join-the-closest-items | if points are joined by distance down to a given number
 == history-of-changing-values
 P At the start of each round, make the previous value of every item equal to its current one; some of the items have changed.
+K double buffering, dirty
 S same
 0 all values are copied
 1 `bevy-031` each value and each copy has a stamp; a value is copied if it is newer than its copy
@@ -382,6 +416,7 @@ X writes-that-may-change-nothing | if a single value is stored and the question 
 N C: compare floats by their bits, because 0 and -0 count as equal otherwise.
 == hyperbolic-sine-and-tangent
 P Compute the hyperbolic sine or tangent of 64-bit floats.
+K sinh, tanh, exp
 S within a few units in the last place; D and E lose the digits of numbers near zero, L and M have only a few right digits
 0 the function of the library
 1 two exponentials with additional digits, since they nearly cancel near zero
@@ -404,6 +439,7 @@ S within a few units in the last place; D and E lose the digits of numbers near 
 N Checked for numbers up to 20 in size. For large ones the exponential overflows, and a tangent made from it becomes NaN: limit the input first (above about 20 the tangent is 1).
 == implementation-chosen-by-its-properties
 P Among many implementations, find those with a certain property and create them.
+K factory, registry, plugin, metadata
 S same
 0 an object of each kind is created and asked
 1 `caffeine-021` the properties stand beside the constructors; only the chosen kinds are created
@@ -412,6 +448,7 @@ S same
 > size: tables of 100,000 numbers in each object | tables of 100000$
 == insert-into-a-list-that-grows
 P Insert items one by one into a list that starts empty.
+K dynamic array
 S same
 A last | if the list is read before the last insertion
 0 a full array is copied to one of twice the size, then the tail moves to make the gap
@@ -428,6 +465,7 @@ A last | if the list is read before the last insertion
 N Growth by a fixed number of places is only for lists that stay short: a long list is copied again and again.
 == integer-with-its-length-in-front
 P Write whole numbers as text with its length in front, as in "$3\r\n123\r\n".
+K redis, itoa, bulk string, digits
 S same
 1 a format string
 0 a text of the number and a text of its length are made, then all parts are appended
@@ -443,6 +481,7 @@ X reply-with-its-length-in-front | if many values stand behind one length
 == line-of-texts-and-numbers
 M integer-with-its-length-in-front
 P Append a line made of a few texts and numbers to an output buffer.
+K format string, itoa, printf, snprintf
 S same
 8 a format string makes a new text, which is appended
 9 a format string writes into the output
@@ -451,6 +490,7 @@ S same
 X log-line-from-its-parts | if the line also holds a date and time
 == item-with-use-count-in-a-locked-table
 P Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
+K reference count, intern, compare-and-swap
 S same
 0 every copy and every release changes the count under the write lock of the table
 1 `envoy-115` the count is atomic; copies and releases take no lock, only the last release takes it to remove the item
@@ -462,6 +502,7 @@ S same
 N The last release has to look at the count again under the lock, since another thread may just have found the item.
 == items-interpolated-from-a-small-grid
 P Compute each item from four entries of a small grid of bytes, with four weights of its own.
+K interpolation, pshufb, astc
 S same
 0 item by item: index, value and weight are loaded, multiplied and added
 1 `ffmpeg-071` the tables of indexes and weights lie tap by tap, one plain loop for each tap
@@ -475,6 +516,7 @@ S same
 N The dot product of bytes fits only if values and weights do not overflow 16 bits in pairs and no weight is above 127. B and E add up in 16 bits as well, and D to G hold at most 64 entries.
 == items-of-a-source-into-one-array
 P Collect all items of a source, seen only through "give me the next one", in one array of the right size.
+K size hint, iterator
 S same
 A twice | if the source can be read only once
 0 an array that doubles, then a copy of the right size
@@ -493,6 +535,7 @@ N D, E and F trust the size that the source gives: it must be exact.
 == chunks-of-items-from-a-source
 M items-of-a-source-into-one-array
 P Hand out the items of a source in chunks of a size that the caller gives; the source may end early.
+K iterator, generator
 S same
 8 each chunk is an array of the full size from the start
 9 `kafka-058` the first chunk starts with room for 4 items and doubles; later chunks have the full size at once
@@ -501,6 +544,7 @@ S same
 X items-of-a-source-into-one-array | if all items go into one array
 == items-through-several-stages
 P Each item passes through three stages of work, the last of which needs the other two.
+K pipeline, dependency, queue
 S same
 1 {threads} a thread for each stage, and a queue with a lock between each pair of stages
 0 {threads} a thread for each stage, and a ring between each pair of stages through which the items are copied
@@ -521,13 +565,16 @@ X stages-that-wait-for-the-one-before | if a chain of stages on one ring exists 
 == stages-that-wait-for-the-one-before
 M items-through-several-stages
 P Six stages work in a chain on one shared ring; each has to know how far it may go.
+K disruptor, sequence, barrier
 S same
 13 {threads} each stage waits for the position of the source and then for that of the stage before it
 14 {threads} `disruptor-037` each stage waits only for the position of the stage before it
 > size: any | ^6 stages in a chain
 X items-through-several-stages | if the whole arrangement of the stages can still be chosen
+X room-behind-the-slowest-reader | the sender waits for free places in the ring
 == jobs-with-conflicts-in-threads
 P Run a set of jobs on several threads again and again; two jobs that use the same resource, and one of them writes it, must not overlap.
+K dependency graph, scheduler, read-write, ecs
 S within the order of the jobs: conflicting ones never overlap, but which one goes first may differ
 0 {threads} a scheduler thread compares the resources of each waiting job with those of all running ones
 1 {threads} `bevy-127` a scheduler thread; the conflicts of each job were worked out in advance as a set of bits
@@ -542,6 +589,7 @@ X tasks-ordered-by-what-they-read-and-write | if the question is how to find out
 X pieces-of-work-on-several-threads | if the pieces are independent, or each one touches only its two neighbours
 == join-the-closest-items
 P Reduce a set of weighted points to a few by joining close pairs.
+K clustering, centroid, sketch
 S within the error: B joins in another order with about the same error, C has a larger error, D joins as A does, except among pairs at the same distance
 0 all pairs are looked at before each join of the closest pair
 1 {approximate} `libvips-008` one look at all pairs, then the ten closest are joined
@@ -552,6 +600,7 @@ S within the error: B joins in another order with about the same error, C has a 
 X histograms-joined-while-it-pays | if a join is judged by the cost of a code and not by a distance
 == join-two-key-columns
 P Join two tables on an integer key.
+K hash join, radix
 S within the order of the pairs: all versions find the same ones
 0 a hash map from each key to a list of row numbers
 1 `brotli-002` a table of buckets; rows of the same bucket are linked through one array, keys are compared in the build column
@@ -573,6 +622,7 @@ N The array over the range of the keys (`duckdb-001`) needs a range that is not 
 X items-of-each-key-read-in-order | if the lists of all keys are read one after the other and nothing is looked up
 == key-locks-of-one-thread
 P One thread owns the data; each piece of work has to be sure that no other one holds the keys that it uses.
+K conflict, lock table, transaction, fingerprint
 S within needless waits: C, E and F may refuse a key because another key shares its counter
 0 a list of holders for each key, in a map; each piece of work enters and leaves
 1 two counters for each key in a map, for readers and writers
@@ -584,6 +634,7 @@ S within needless waits: C, E and F may refuse a key because another key shares 
 > use: each piece of work runs to its end before the next one starts | one after another$
 == keys-looked-up-while-the-table-grows
 P Threads look up keys in a table with chains while one writer adds keys and the table doubles.
+K concurrent hash table, rcu, lock-free, read-write lock
 S same
 0 one lock for the table; all wait while it doubles
 2 `crossbeam-066` several read-write locks; a reader takes one, the writer takes all
@@ -597,6 +648,7 @@ N D and E may free an old array only when no reader uses it any more.
 X table-that-many-threads-read | if any thread may add a key and tables without chains can be used
 == keys-that-agree-in-the-low-bits
 P Look up numbers in an open-addressing table with a power of two as size.
+K linear probing, cache line, probing, hash function
 S same
 0 the number itself is the hash; high bits come in only after the first jump
 1 `cpython-006` the number itself is the hash; high bits are mixed in before the first jump
@@ -610,6 +662,7 @@ S same
 N One number marks an empty slot: it cannot be stored as a key.
 == large-records-in-three-sort-orders
 P Find the best place to cut a set of records in two, trying the order of each of three keys.
+K sah, kd-tree
 S within the choice of the cut: F tries only the borders of 16 bins, its cut costs slightly more, and it leaves both sides unsorted
 0 the whole records are sorted by each key, and once more by the best one
 1 only the numbers of the records are sorted for each key, then the records are sorted once by the best one
@@ -621,6 +674,7 @@ S within the choice of the cut: F tries only the borders of 16 bins, its cut cos
 X sort-wide-records-in-place | if there is only one key to sort by
 == larger-of-two-with-missing-values
 P The larger of two floats, pair by pair, where NaN stands for a missing value and the other number is wanted.
+K fmax
 S same
 A clean | if NaN can occur
 0 two tests for NaN before each comparison
@@ -638,6 +692,7 @@ N Of +0 and -0 either one may come out.
 == largest-of-a-list-with-missing-values
 M larger-of-two-with-missing-values
 P The largest number of a list of floats, where NaN stands for a missing value.
+K fmax, reduction
 S same
 7 a comparison and a branch for each number, which NaN never takes
 1 the maximum function of the library for each number
@@ -652,6 +707,7 @@ X smallest-number-beside-a-mark | if the numbers are whole and the mark is the s
 X largest-number-of-a-list | if the list has no missing values
 == largest-size-against-a-limit
 P Tell whether any number of a list, taken modulo m, is as far from zero as a limit or farther.
+K norm check, constant time, barrier
 S same
 0 the largest size is worked out, then compared with the limit
 1 the same with masks and barriers, so that the compiler makes no branches
@@ -667,6 +723,7 @@ X characters-of-a-set-in-16-bit-text | if characters of a small set are searched
 N The compiler may turn A, C and D into code with branches; if the numbers are secret, look at the machine code.
 == late-small-terms-of-a-recursion
 P Add up what comes back over many levels of a recursion whose terms get smaller; stop early with a small error.
+K ambient occlusion, path tracing, russian roulette
 S within the error that is asked for: the versions are compared at the time they need for the same error
 0 nothing is added behind the last level
 1 `cycles-022` behind the last level the average of the scene stands for all that is left out
@@ -676,6 +733,7 @@ U 3 levels, ns$ | at the same depth the versions need the same time, but their e
 N The estimate needs an average that is close to what the left-out levels would see.
 == least-used-entry-of-a-table
 P A cache counts the uses of each entry; when it is full, the entry used least often leaves.
+K lfu, frequency, eviction, linked list
 S within the choice: E lets another rarely used entry leave, all others take the least used one, the oldest among equals
 0 all entries are looked at to find the one to leave
 1 `varnish-005` a heap by count, in which each entry knows its place
@@ -689,8 +747,10 @@ S within the choice: E lets another rarely used entry leave, all others take the
 X cache-eviction-policy | if the rule for the entry to leave can still be chosen
 N Counts that never fall keep old favourites for ever: halve them now and then.
 X entries-with-different-costs | if entries also differ in what it costs to make them again
+X pools-in-order-of-their-free-blocks | pools are ordered by their number of free blocks, and this number also falls
 == letters-drawn-from-an-alphabet
 P Make a random text, such as a password, from an alphabet; every letter has the same chance, and each call of the strong generator is expensive.
+K rejection sampling, modulo bias, csprng, random number, bias
 S within chance: each version draws other letters, all with even chances
 0 one call for each letter; the bits are masked, and values outside of the alphabet are thrown away
 1 `abseil-066` one call for each letter; a product brings the value into range without bias
@@ -705,6 +765,7 @@ N Every version looks the letter up at a secret place, which leaves a trace in t
 X random-number-below-a-bound | if numbers, not letters, are drawn from a cheap generator
 == letters-in-fewer-bits
 P Store texts of small letters, digits and a few signs, and read them back.
+K packed string, sixbit, ascii, compact string
 S same
 0 one byte for each character
 2 six bits for each character, one after the other
@@ -715,6 +776,7 @@ S same
 N Six bits need an alphabet of at most 64 characters, seven bits need ASCII; other texts must stay as they are, with a mark.
 == letters-that-a-narrow-code-lacks
 P Write text in a code of 7 bits; characters outside of it become a question mark, an escape, or nothing.
+K ascii, encode, transcode, utf-8
 S same
 0 for each character outside the registered handler is called and returns a new text
 1 `curl-088` usual characters are copied in runs, the handler is called for each other one
@@ -724,9 +786,11 @@ S same
 5 `simdutf-003` a strict loop copies until something is wrong, the bad stretch is patched, and the loop starts again
 > hits: no characters outside, or about 1 in 100 | , (none|1%) outside
 > hits: about 1 character in 10 outside, or more | , (10% outside|all outside|words of another script)
+X wide-text-into-a-given-buffer | the target is UTF-8, which has all letters
 N C is the same only if the answer of the handler for a run is made of its answers for the single characters.
 == lights-for-each-pixel
 P Add up the light that each pixel of a picture with depth gets from many lights of limited reach.
+K tiled, clustered, light culling, bitmask
 S same
 0 every light for every pixel, one at a time
 1 {avx2} every light for every pixel, 8 pixels at a time
@@ -739,6 +803,7 @@ S same
 > size: any | lights, 
 == line-of-a-step-in-packed-pairs
 P The line of each step of a program is stored as pairs of bytes (steps, difference of lines); find the lines of some steps.
+K line table, checkpoint, varint, debug info
 S same
 0 each question adds up the pairs from the start
 4 the sum goes on from the last question; if the step lies before it, from the start
@@ -753,6 +818,7 @@ S same
 X line-of-a-text-position | if the lines are those of a text and its line breaks can be counted
 == line-of-a-text-position
 P Find the line number of positions in a text; an index of the text was made before.
+K line index, newline, sorted, source map
 S same
 2 no index: line breaks are counted from the start of the text for each position
 9 `v8-018` a table of all line starts, searched by halving
@@ -771,6 +837,7 @@ X line-ends-before-a-changing-cut | if no index exists and each position is only
 == lines-of-positions-without-an-index
 M line-of-a-text-position
 P Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too.
+K line index, newline, memchr
 S same
 2 line breaks are counted from the start of the text for each position
 3 `v8-018` a table of all line starts is made, then searched by halving
@@ -789,6 +856,7 @@ X line-of-a-text-position | if an index was made before
 X line-ends-before-a-changing-cut | if each position is only known after the last answer
 == links-of-consumed-nodes
 P Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently.
+K ring buffer, generational, garbage collection, write barrier
 S same
 A limit | if the number of waiting items has no known limit
 0 a consumed node still points to the next one
@@ -796,10 +864,12 @@ A limit | if the number of waiting items has no known limit
 2 {limit} `seastar-001` a ring of slots, no nodes
 > use: objects become old after one young collection | old after 1: moved to the old generation | @nodes of 1000
 > use: objects become old only after several young collections | old after 6: moved to the old generation | @nodes of 1000
+X stores-of-young-objects-into-old-ones | the store of the collector itself is to be made cheaper
 N The numbers are nodes moved to the old generation in a model of a collector, not times. One dead node that has become old keeps the next one alive, and so on.
 N A reader that walks the queue must know that a cut link means "consumed" and not "end".
 == list-that-only-grows-read-by-all
 P Many threads walk over a list to which entries are added now and then and from which none is removed.
+K rcu, copy-on-write, lock-free, append only, snapshot
 S within the moment: a walk sees the entries that were there when it began, or some newer ones
 A kept | if old copies cannot be kept until no reader uses them
 0 each walk copies the list under a shared lock, then visits the copy
@@ -814,8 +884,12 @@ X readers-of-rarely-replaced-data | if the data is replaced as a whole
 X a-set-that-grows-while-threads-look | if single ids are looked up and not the whole list visited
 N Without that lock (G) the array can be freed between reading the pointer and raising the count.
 X change-one-entry-of-a-published-table | if entries that are already there are changed too
+X readers-while-an-entry-is-rewritten | an existing value is replaced
+X table-that-many-threads-read | keys are looked up
+X elements-read-from-a-shared-list | elements are also changed or taken away
 == log-line-from-its-parts
 P Write a line of a log from time, level, path, status, size and duration.
+K format string, itoa, timestamp, json
 S same
 0 a layout is read to format the time, each part becomes a text, the texts are joined
 1 `ares-096` the same, with the date worked out by a formula for a year that begins in March
@@ -834,6 +908,7 @@ N D to H write the year with exactly four digits: they need years up to 9999.
 == time-of-a-log-line
 M log-line-from-its-parts
 P Write a point in time as text with date and time of day.
+K rfc 3339, strftime, iso 8601, civil date, format
 S same
 8 a layout is read each time and the parts are written as it says
 9 `ares-096` the same, with the date worked out by a formula for a year that begins in March
@@ -848,6 +923,7 @@ X log-line-from-its-parts | if the time is one part of a whole line
 N C to F write the year with exactly four digits: they need years up to 9999.
 == lone-items-between-two-points
 P On a board of 8 x 8 as a 64-bit set, find the pieces that stand alone between the king and an attacker on the same line.
+K pinned, set bits, bitboard, chess
 S same
 0 the reach of the king is looked up, the first pieces are taken away, and the reach is looked up again
 1 `embree-007` `re2-017` the same, but only if some attacker stands on an open line of the king at all
@@ -856,9 +932,11 @@ S same
 > size: any | ^lone pieces
 X place-reached-by-any-attacker | if the question is only whether an attacker reaches the king
 X none-one-or-several-members | for the test on a single piece alone
+X squares-attacked-by-a-set-of-pieces | the pieces move by fixed steps, and nothing in between can stop them
 == place-reached-by-any-attacker
 M lone-items-between-two-points
 P On a board of 8 x 8 as a 64-bit set, tell whether any attacker reaches a given place along a free line.
+K between, intersection, bitboard, chess
 S same
 4 the exact reach from the place is looked up and compared with the attackers
 5 `embree-007` `re2-017` first the lines on an empty board are compared with the attackers, the exact reach only if one stands there
@@ -869,6 +947,7 @@ X lone-items-between-two-points | if the single pieces that stand between are wa
 == none-one-or-several-members
 M lone-items-between-two-points
 P Tell whether a 64-bit set has no member, one, or several.
+K popcount, bit trick, set bits, power of two
 S same
 7 the members are counted with shifts, masks and a multiplication
 8 `blake3-018` a loop takes the lowest member away, at most twice
@@ -882,6 +961,7 @@ X even-or-odd-number-of-bits | if only even or odd is asked
 == each-member-of-a-set-as-a-mask
 M lone-items-between-two-points
 P Go through the members of a 64-bit set and use each one as a mask with a single bit.
+K isolate, lowest set bit, blsi, trailing zeros, clear lowest
 S same
 12 the index of the lowest bit is found, a one is shifted to it, and the bit is cleared with that mask
 9 `blake3-018` the mask is x AND -x, and the bit is cleared with x AND (x - 1)
@@ -891,6 +971,7 @@ X none-one-or-several-members | if only the number of members counts
 X one-record-for-each-set-bit | if the index of each set bit is wanted
 == lower-triangle-times-matrix
 P Add the product of a lower triangular matrix and a rectangular one to a third matrix.
+K gemm, blocking, tile
 S within rounding: the products are added in another order
 0 for each row a loop of another length over its nonzero steps
 3 the small triangles on the diagonal row by row, the rectangles below them with a kernel for tiles
@@ -902,8 +983,11 @@ S within rounding: the products are added in another order
 7 `openblas-004` tiles of rows that leave out the steps known to be zero for the whole tile
 > size: up to about 60 rows | ^(4|12|60) rows
 > size: 300 rows or more | ^(300|1000) rows
+X interleave-many-columns | columns are packed into one buffer, and nothing is multiplied yet
+X product-with-a-short-inner-size | no factor is a triangle, and the inner size is short
 == many-delay-lines-with-feedback
 P Read and write many delay lines of different lengths for every sample; each new value depends on the outputs of all lines.
+K reverb, ring buffer, interleave, circular buffer
 S same
 0 each line has a place of its own, wrapped by a remainder
 1 `liquiddsp-037` each line has a place of its own, set to zero when it reaches the end
@@ -913,9 +997,11 @@ S same
 5 `ffmpeg-025` the samples up to the next end of any line run without a test
 > size: any | lines, delays \d+ to \d+$
 X rings-of-one-size-written-in-step | if all rings have the same size, a power of two
+X fixed-delay-with-feedback | each line feeds back only into itself
 == rings-of-one-size-written-in-step
 M many-delay-lines-with-feedback
 P Write to many rings of the same size, a power of two, at the same place in each step.
+K cache associativity, conflict miss, aliasing
 S same
 6 the rings lie one behind the other without space
 7 `highway-091` `dav1d-058` one cache line of space between two rings
@@ -927,6 +1013,7 @@ S same
 X many-delay-lines-with-feedback | if the lines have different lengths
 == many-equations-of-signatures
 P Tell for each of many public signatures whether its equation on the curve holds.
+K batch verification, multi-scalar, elliptic curve, ed25519
 S within a tiny chance: D and E test a random sum of all equations, and a wrong one passes with the chance that the size of the weights gives
 0 both products of an equation bit by bit, then a division to compare the two points
 1 `boringssl-007` `boringssl-008` both products in one walk with shared doublings and sparse signed digits, then a division
@@ -942,6 +1029,7 @@ N On a curve with a cofactor, such as Ed25519, multiply the equation by the cofa
 X sum-of-multiples-of-points | if the sum of the multiples itself is wanted
 == memory-reserved-from-a-shared-pool
 P For each chunk of work, a thread reserves the memory it needs from a pool with a limit that all threads share.
+K memory accounting, quota
 S within a few megabytes for each thread: C keeps some reserved memory that it does not use at the moment
 0 the reservation is given back and a new one is asked for
 1 `datafusion-053` only the difference to the last chunk is asked for or given back; nothing happens for the same size
@@ -954,6 +1042,7 @@ N If all is given back first (A), another thread can take the memory before the 
 == counters-of-each-worker-in-a-table
 M memory-reserved-from-a-shared-pool
 P Keep the current amount and the peak for each worker, for a report that is seldom read.
+K metrics, gauge, per-thread, false sharing
 S within the moment of the report: D hands its numbers over now and then
 3 a table under a mutex; each change locks it
 4 `datafusion-109` the table is locked for reading, the counters are changed with atomic operations
@@ -963,6 +1052,7 @@ S within the moment of the report: D hands its numbers over now and then
 X memory-reserved-from-a-shared-pool | if the memory must also stay below a limit
 == merge-blocks-that-rarely-overlap
 P Merge sorted lists whose rows lie in blocks; long stretches may come from one list.
+K k-way merge, zone map
 S same
 0 a heap; each row is popped and the next one of its list pushed
 1 `rocksdb-006` the top of the heap is replaced in place, row by row
@@ -981,6 +1071,7 @@ X events-of-many-sources-in-order | if moving a source on is costly, because its
 X names-in-stacked-tables-with-deletions | if newer lists hide or delete entries of older ones
 == merge-rows-of-many-columns
 P Merge sorted inputs whose rows have many columns.
+K k-way merge, columnar, loser tree
 S same
 0 each row is appended to every output column as soon as it is chosen
 1 `datafusion-091` only input number and row number are written first; then one pass for each column
@@ -989,8 +1080,11 @@ S same
 > shape: rows of all inputs mixed one by one | mixed rows$
 > shape: about 20 rows or more in turn from one input | stretches of about
 X merge-blocks-that-rarely-overlap | if a row has only one or two columns
+X merge-sorted-inputs | only the order of the rows is wanted
+X heads-of-text-columns-in-a-merge | the comparison of texts takes the time
 == merge-sorted-inputs
 P Merge sorted inputs into one list of places (input, row); equal keys come in the order of the inputs.
+K k-way merge, loser tree, cached key
 S same
 0 the first rows of all inputs are looked at for each output row
 5 `rocksdb-006` a heap whose top is replaced in place
@@ -1012,9 +1106,12 @@ X merge-blocks-that-rarely-overlap | if the rows lie in blocks of which most do 
 N The tests for a single input and for long stretches can stand in front of any of the merges.
 X events-of-many-sources-in-order | if moving a source on is costly, because its state is loaded and stored each time
 X names-in-stacked-tables-with-deletions | if newer inputs hide or delete entries of older ones
+X merge-rows-of-many-columns | the rows have many columns that must be copied
+X heads-of-text-columns-in-a-merge | the keys are texts that lie behind an address
 == merge-runs-of-plain-numbers
 M merge-sorted-inputs
 P Merge sorted runs of plain whole numbers into one sorted run.
+K k-way merge, loser tree, tournament
 S same
 0 the heads of all runs are looked at for each number
 1 `rocksdb-006` a heap whose top is replaced in place
@@ -1030,6 +1127,7 @@ X events-of-many-sources-in-order | if moving a source on is costly, because its
 X runs-of-uneven-length-merged | if the runs have to be found first and stand in one list
 == models-of-every-size
 P Predictors with 1, 2, 3 ... up to n coefficients are all wanted, each with its error.
+K levinson, lpc, autocorrelation, linear prediction, recursion
 S same
 0 the step-by-step solver runs from the beginning for each size
 1 `flac-057` one run up to the largest size; the coefficients of each step are copied into one array
@@ -1040,6 +1138,7 @@ X one-model-size-chosen-by-its-error | if only the best size is wanted
 == one-model-size-chosen-by-its-error
 M models-of-every-size
 P Of the predictors with 1, 2, 3 ... up to n coefficients, only the one with the best error is wanted.
+K lpc, levinson, flac, order selection
 S same
 0 the step-by-step solver runs from the beginning for each size
 3 `flac-057` one run up to the largest size; the coefficients of all steps are kept
@@ -1050,6 +1149,7 @@ U ^all sizes up to | all sizes have a page of their own
 X models-of-every-size | if all sizes are wanted
 == most-common-value-of-a-column
 P Find the most frequent value of a column of whole numbers, the smallest one among equals.
+K mode, group by, hash table
 S same
 0 a hash table of the library with a count in the entry of each value
 1 a flat hash table that points to counts stored elsewhere
@@ -1066,6 +1166,7 @@ N The table of A was timed with a cheap hash. With a hash that resists chosen ke
 
 == multiply-by-a-huge-power-of-two
 P Multiply 64-bit floats by 2^e, where 2^e alone may be out of range although the result is not.
+K ldexp, scalbn, exponent, denormal
 S same
 A normal | if the number or the result may be zero, infinite, not a number, or too small to be normal
 0 four multiplications in a row, each by a part of the power

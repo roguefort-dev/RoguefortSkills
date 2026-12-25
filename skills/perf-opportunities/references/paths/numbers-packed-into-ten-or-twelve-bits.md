@@ -2,6 +2,8 @@
 
 Problem: Pack numbers of 4 to 12 bits into memory without gaps.
 
+Search words: bit packing, frame of reference
+
 ## Versions
 
 - **A**: one routine for every width that collects the bits and writes them byte by byte
@@ -19,7 +21,7 @@ Problem: Pack numbers of 4 to 12 bits into memory without gaps.
 - shape: blocks of 256 numbers with a width of their own:
   - Compiled for plain x86-64: **E** (`highway-063` + `duckdb-070`). Gain over A 5.1x, B 3.0x, C 3.0x, D 1.32x.
   - Compiled with AVX-512 allowed: **D** (`highway-063`). Gain over A 11x, B 5.9x, C 5.9x, E 1.68x.
-- Anything else: **D** (`highway-063`), the best over all measured cases without special needs.
+- Anything else: **D** (`highway-063`), the best over all measured cases without special needs. Gain over A 2.9-22x.
 
 ## Notes
 

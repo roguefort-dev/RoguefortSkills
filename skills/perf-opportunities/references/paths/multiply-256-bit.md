@@ -2,6 +2,8 @@
 
 Problem: Multiply whole numbers of 256 bits and keep the low 256 bits.
 
+Search words: uint256, bignum, limb, truncated, mulx
+
 ## Versions
 
 - **A**: a loop over eight limbs of 32 bits
@@ -15,7 +17,7 @@ Problem: Multiply whole numbers of 256 bits and keep the low 256 bits.
 - shape: all values fit in 64 bits, or only a few in a few places are wider: **D** (`clickhouse-051`). Gain over A 1.74-9.9x, B 1.47-2.2x, C 1.73-2.7x, E 0.89-1.50x. Slower than E in "n=1000, 64-bit values" (compiled with AVX-512).
   - If the input is secret: **B**. Gain over A 1.19-4.6x, C 1.17-1.26x.
 - shape: many or all values are wider: **B**. Gain over A 1.19-4.6x, C 1.18-1.28x, D 1.16-1.63x, E 1.36-1.80x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.19-4.6x.
 
 ## Notes
 

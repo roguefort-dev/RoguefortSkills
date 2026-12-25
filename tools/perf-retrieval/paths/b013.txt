@@ -1,6 +1,7 @@
 # batch b013
 == first-letter-outside-ascii
 P Find the first byte above 127 in a text that begins at any address.
+K movemask, utf-8, alignment
 S same
 0 byte by byte up to an address that divides by 8, then 8 bytes at a time, then byte by byte for the rest
 1 one byte after the other
@@ -16,6 +17,7 @@ N No load may reach past the end of the text; the overlapping loads need a text 
 
 == first-lines-of-a-history-in-order
 P Print the newest versions of a history that pass a filter, children always before their parents, up to a limit.
+K topological sort, revision walk, git, streaming
 S same
 A levels | if the versions have no stored level number
 0 children of all versions are counted, all versions are put in order, then the filter and the limit are applied
@@ -31,6 +33,7 @@ N B to E test the limit after a line was added: answer a limit of 0 before the w
 
 == first-loads-into-a-new-map
 P Load missing entries of a new map when many callers come at the same moment.
+K striped, coalesce, thundering herd, single flight
 S same
 0 the map starts with two bins, each with a lock, and a load runs while its bin is locked
 1 the same with 16 bins from the start
@@ -45,6 +48,7 @@ N A load that fails must take its placeholder out again and wake the callers tha
 
 == first-of-each-equal-record
 P Keep the first of each group of equal records, in the old order.
+K unique, stable, distinct
 S same
 A unique | if records can be equal
 0 a hash table with a copy of every kept record as its key
@@ -67,6 +71,7 @@ N If it is known that no record repeats, I gives the right result in every case,
 
 == first-parts-of-one-shared-list
 P Many owners share a list and each uses its first part; mark all entries that any owner uses.
+K watermark
 S same
 0 each owner marks its whole part
 1 the same, but a mark is read first and written only if it is not set
@@ -80,6 +85,7 @@ N In B the branch often goes the wrong way if some of the entries are marked alr
 
 == first-record-that-covers-each-item
 P For each item find the first range in a list that covers it.
+K interval, sweep
 S same
 A small | if the items are not whole numbers below a small limit
 A sorted | if the items do not come in rising order
@@ -106,6 +112,7 @@ X stored-files-without-a-reader | if names are compared for being equal and ther
 == entry-at-a-position-in-runs
 M first-record-that-covers-each-item
 P A list of runs (first value and count) stands for one long list; find the entry at a position.
+K run-length, rle, rank
 S same
 6 each question walks the runs and adds up their counts
 7 {memory} `pcsx2-147` all entries are written into one array first, then each question is one read
@@ -119,6 +126,7 @@ N The sums of C need a number type that holds the length of the whole list.
 
 == first-row-of-a-long-product
 P Multiply two long whole numbers.
+K limb, uninitialized, schoolbook, multiplication, accumulate
 S same
 0 the space for the result is cleared, then every row is added to it
 1 `ppsspp-028` `tokio-039` nothing is cleared; the first row stores its products, the other rows add
@@ -131,6 +139,7 @@ N The space of the result must not overlap the two numbers.
 
 == first-state-from-a-plan
 P Bring the state of a machine back to its start: all zero except some bits.
+K memset, memcpy
 S within the words that are guarded: C and D leave old values in them
 A guarded | if any word may be read before it was written
 0 all is cleared, then the bits are set one by one
@@ -145,6 +154,7 @@ N Guarded means that something else, such as a bit that is off, keeps the progra
 X table-of-functions-mostly-unread | if a large table of addresses is made for each instance
 == first-use-of-large-buffer
 P Give each job a large zeroed buffer.
+K calloc, mmap, memset, page fault
 S same
 0 zeroed by the allocator, freed after the job
 1 {memory} one buffer is kept; the part that was touched is cleared after each job
@@ -156,12 +166,14 @@ S same
 > size: about 256 KB | ^256 KB
 > size: 4 MB or more; use: the whole buffer is touched | ^(4096|65536) KB, all
 > size: 4 MB or more; use: about an eighth is touched | ^(4096|65536) KB, 1/8
+X large-table-emptied-between-tasks | one table is kept already and has to be emptied before the next task
 N B needs to know which part was touched, or old values stay in the buffer. One buffer serves one job at a time.
 N E must know before the job which part it will use: only that part is cleared.
 N Measured on Windows.
 
 == first-word-of-a-request
 P Find the length of the method at the start of a request line, or say that it is not valid.
+K http, perfect hash, swar, parser
 S same
 0 a search for the first space, then a second loop tests each byte in a table
 1 `netty-098` the first bytes are compared with "GET " and "POST ", then as A
@@ -177,6 +189,7 @@ N G needs a multiplier that was searched for exactly the known methods. Search i
 
 == fixed-delay-with-feedback
 P Echo: add to each sample a part of the output of d samples ago.
+K comb filter, delay line, ring buffer, reverb
 S same
 0 a ring; both places are found by a remainder for each sample
 1 a ring with a power of two of places; both places are found by a mask
@@ -191,12 +204,15 @@ S same
 > size: long delays of many lines, together far larger than the caches | ^40000 samples late, 100 lines
 U ^plain lag | without feedback it is another job: see delay-of-a-few-or-many-samples
 X delay-of-a-few-or-many-samples | if there is no feedback
+X many-delay-lines-with-feedback | each new value depends on the outputs of several lines
+X taps-of-a-signal-delayed-twice | nothing is fed back, and several outputs read the same delayed signal
 N The ring must have at least d places, in F more than d. D and H cannot change their delay without a new ring.
 N In E a run longer than the delay reads values that the same run wrote: do not tell the compiler that the two parts are separate.
 N The ring of exactly d places touches the least memory, which counts for long delays of many lines.
 
 == fixed-set-of-code-points
 P Test whether a code point belongs to a fixed set of about 30 scattered values.
+K set membership, unicode
 S same
 0 the list of the values is gone through
 1 `fmt-032` a switch with all values, which the compiler turns into range tests and masks
@@ -209,6 +225,7 @@ S same
 
 == fixed-set-of-texts-asked-often
 P Tell whether a text is one of a fixed set, and which one.
+K perfect hash, keyword, string match
 S same
 A steady | if the set changes often
 0 an open hash table; all bytes of the text are hashed
@@ -237,6 +254,7 @@ X short-tags-to-values | if all texts have at most 8 bytes, so that each fits in
 X fixed-set-of-numbers-asked-often | if the keys are whole numbers
 == fixed-table-with-a-default
 P Pick an entry of a fixed table by a key; unknown keys get a default.
+K jump table, bounds check, clamp
 S same
 A byte | if a key can have more than 256 values
 0 the key is compared with the table length first, with a branch to the default
@@ -251,6 +269,7 @@ N B needs a key without a sign: a negative number must become a large one.
 
 == flag-that-only-allows-a-shortcut
 P After a shape was moved or scaled, find out whether its flag "convex" can be kept; else compute it again.
+K invalidation, transform, skia
 S within shapes that were flattened to a line or a point: C, D and E can keep the flag of such a box, A and B take it away
 A resettable | if the shape can change without a place where a stored answer is reset
 0 an exact test for a box or a round box
@@ -265,6 +284,7 @@ N The time to make the stored answer was not measured.
 
 == flags-of-changed-parts
 P Mark changed parts of a heap, then collect all marked parts and clear the marks.
+K card table, dirty card, remembered set, write barrier
 S within the order of the parts: J gives them in the order in which they were first marked
 0 a byte for each part, all are read
 1 `redis-130` byte flags are read 8 at a time and clear words are skipped
@@ -283,12 +303,16 @@ S within the order of the parts: J gives them in the order in which they were fi
 > rate: about a third of the parts marked | 30% set
 > size: up to some 100,000 parts; use: only marking counts | ^(4096|262144) flags, only the marks
 > size: millions of parts; use: only marking counts | ^16777216 flags, only the marks
+X objects-that-reach-into-the-next-page | the changed pages are known, and long objects are visited once for each page
+X places-in-old-pages-to-look-at-again | each stored slot must be visited, and only once
+X stores-of-young-objects-into-old-ones | the question is whether a store must set a mark at all
 N The table of flags must be filled up to a multiple of 8 flags in B, of 64 in C, of 256 in D to F.
 N The list of J can take several bytes for each part, more than the flags themselves.
 N If several threads mark parts, bits share a word and need atomic operations; bytes do not.
 
 == float-that-may-be-an-index
 P Tell whether a 64-bit float is a whole number from 0 to 2^32 - 1, and give it as an index.
+K array index, float to int, round trip, smi, conversion
 S same
 0 two compares, a conversion to a whole number and back, one more compare
 1 a conversion to 32 bits that saturates and one back, one compare
@@ -303,6 +327,7 @@ N Minus zero counts as index 0 in all versions.
 
 == float-to-table-index
 P Turn a float into the index of a table, limited to the ends of the table, and read the entry.
+K clamp, float to int, saturating, nan
 S same
 A small | if values can be NaN or lie beyond 32 bits
 A number | if values can be NaN
@@ -325,6 +350,7 @@ X sums-limited-to-a-byte | if whole numbers are limited to the range of a byte
 == small-floats-rounded-to-bytes
 M float-to-table-index
 P Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes.
+K float to int, pack, saturate, cast
 S within one, for a float directly below a half: adding a half can round it up
 7 the rounding function of the C library
 8 the rounding function of the language, which the compiler may turn into instructions
@@ -335,6 +361,7 @@ N Limit the values first if they can lie outside: the versions then store differ
 
 == flood-fill-a-region
 P Fill the region around a start point that is connected to it by sides, not corners.
+K flood fill, connected component, scanline, union-find, bfs
 S same
 A fresh | if the new value can already stand beside pixels of the old one
 0 a list of pixels to look at; each filled pixel puts its four neighbours on it
@@ -351,6 +378,7 @@ N D is meant for many questions about the same picture.
 
 == floor-of-each-float
 P Compute the floor of every 32-bit float of a list.
+K rounding, truncate, roundps, float to int, sse
 S within the sign of zero: -0 can become +0
 A whole-range | if values can be NaN or lie beyond 32 bits
 A positive | if values can be negative
@@ -367,6 +395,7 @@ N On processors without that instruction E falls back to C and then has the limi
 X nearest-whole-number-of-doubles | if 64-bit floats are rounded to the nearest whole number
 == flush-at-least-every-few-steps
 P Work must be flushed after at most 20 steps, and also when somebody asks for it.
+K coalesce, timer
 S within the moment of the flushes: C has no limit of steps, D lets a request wait a few steps
 A no-limit | if a flush must come after a fixed number of steps
 A may-wait | if a request must be served at once
@@ -380,6 +409,7 @@ N The costs come from a counted model in which a flush costs three steps.
 
 == folder-settings-for-jobs-in-threads
 P Threads take jobs for many files, sorted by folder; each job needs the settings of its folder, which take time to work out.
+K chunk size, directory, work stealing
 S same
 A even | if the jobs take very different times
 0 jobs are taken one at a time from a shared counter; each thread keeps the settings of the folder it asked last
@@ -393,6 +423,7 @@ N Measured with 4 threads, started for each run. All files are known before.
 
 == folder-tree-merged-from-three-versions
 P Merge two changed versions of a folder tree with their common ancestor.
+K three-way merge, merkle, subtree, tree diff
 S same
 A whole | if a list of all files is needed at the end
 0 down to every file; the three hashes are compared there
@@ -400,12 +431,14 @@ A whole | if a list of all files is needed at the end
 2 `polars-046` the same, then the list of all files is made from the folders that were taken
 > rate: any share of the files changed | ^ours changed [\d.]+% of the files$
 X renamed-files-in-a-merge | if a file is missing in one version because it was renamed
+X files-that-differ-between-folder-trees | only a list of the changed files is wanted, not a merged tree
 N Each folder needs a stored hash of all that is below it, wide enough that equal hashes can be taken as equal folders.
 N The measured trees have the same names in all three versions.
 
 == renamed-files-in-a-merge
 M folder-tree-merged-from-three-versions
 P In a merge find out which new file of one version is a file that is missing there, by comparing contents.
+K rename detection, content hash, git, basename
 S within the choice among similar files: C and D can pair a file with a new one that A and B give to a missing file which C and D leave out
 3 the content of every missing file is compared with every new one
 4 `meshopt-007` files with equal hashes are paired first, the rest is compared
@@ -418,8 +451,10 @@ X folder-tree-merged-from-three-versions | if the names are the same in all vers
 N A list of all renamed files cannot be made with C or D.
 N The times are counted comparisons with an assumed cost for each. D tests first whether the name matters. If the pairs must be those of B, pair the equal hashes of all missing files first and leave names out after that.
 X renamed-files-paired | if all renamed files are wanted
+X renamed-files-each-used-once | the scores are there already and the best pairs must be chosen
 == folder-trees-put-into-a-target
 P Put many folder trees into one target folder.
+K reflink, copy-on-write, sendfile, hard link, copy file
 S same
 A clones | if the file system cannot clone files
 A folder-clones | if the file system cannot clone a whole folder
@@ -428,11 +463,14 @@ A folder-clones | if the file system cannot clone a whole folder
 2 {folder-clones clones} `uv-111` a whole folder is cloned with one call; only where the target folder exists already, each entry in it is handled
 > use: most target folders do not exist yet | ^(own top|a third share).*calls | @calls
 > use: a copy of all folders is there already | ^a copy is there.*calls | @calls
+X pass-file-on | a single file is copied
+X many-small-files-put-into-a-tree | the files are copied one by one, and each one must appear whole or not at all
 N Counted calls to the system, no times. A clone of a folder fails if the target exists.
 N On some systems the clone of a file fails too if the target exists; it then needs one more call to remove the old file. The count leaves this out.
 
 == folders-above-sorted-names
 P For each of many names test whether every folder above it is a real folder.
+K symlink, stat, lstat, prefix cache
 S same
 A still | if folders can change while the names are worked through
 0 a question to the file system for every folder of every name
@@ -451,6 +489,7 @@ N F needs the right to list each folder, and a file system that tells upper and 
 
 == folders-left-empty
 P Files were removed; remove each folder that is empty now, and its parents as long as they are empty too.
+K rmdir, directory, bottom-up, system call, git
 S same
 A numbered | if folders are only known by their paths
 A none-before | if folders that were empty before must stay
@@ -466,6 +505,7 @@ N On a disk, use a call that removes only empty folders, in case a file is made 
 X value-of-a-graph-with-shared-parts | if a value is computed from all parts below a node
 == folders-walked-for-a-pattern
 P Collect all files of a tree that match one of a few patterns such as src/*/tests/*.py.
+K wildcard, glob, readdir, directory walk, pathspec
 S same
 0 all folders are walked and each whole path is compared with each pattern
 1 `sqlite-013` a folder is left out if no pattern can match below it; whole paths are compared
@@ -474,11 +514,13 @@ S same
 > use: each folder is read from a disk | folders listed$ | @folders
 U ^one known path | a question about one path is another job
 X one-known-path-against-patterns | if the path is known and only has to be tested
+X names-under-any-number-of-folders | a pattern holds "**", which stands for any number of folders
 N With a pattern that ends in **, such as src/**, A and B also take a file named src, C does not.
 
 == one-known-path-against-patterns
 M folders-walked-for-a-pattern
 P Tell whether one known file belongs to the files of a few patterns.
+K regex, glob, set membership
 S same
 A steady | if files come and go between the questions
 3 all files that match are collected by a walk of the tree, then the path is searched among them
@@ -494,6 +536,7 @@ N The hash set was timed with a cheap hash. A hash that resists chosen keys is s
 X parameter-by-name | if the pattern is found and its parameters are to be read
 == formula-of-two-small-numbers
 P Compute a formula with two logarithms from two whole numbers, 1 to 63 and 1 to 255.
+K log2
 S same
 0 computed at each use
 1 one table with the logarithms of all numbers; the product is computed
@@ -511,6 +554,7 @@ N The times with other data in between contain the reading of that data.
 == power-of-numbers-near-one
 M formula-of-two-small-numbers
 P Raise a float between a half and two to a fixed power.
+K powf, gamma, exponent, srgb
 S within a few percent for B, about one percent for C, about a tenth of a percent for D
 7 the power function of the library
 4 {approximate} `volk-002` one line: a number plus a number times x
@@ -519,11 +563,13 @@ S within a few percent for B, about one percent for C, about a tenth of a percen
 > use: the time counts | ^power 0\.528
 > use: a small error is allowed, but the smallest one counts | ^power, (largest|mean) error | @%
 X exponential-of-array | if the function is e^x of any number
+X power-curve-on-floats | the values go down to 1/16384
 N The numbers in the formulas hold only for this power and this range. Fit them again for others, and limit the input to the range.
 
 == division-by-one-or-two
 M formula-of-two-small-numbers
 P Divide a whole number without a sign by 1 or 2, chosen at run time.
+K conditional move
 S same
 8 a division by the variable
 9 `abseil-064` a test for the two divisors, with a constant division in each branch
@@ -534,6 +580,7 @@ N D works only for powers of two. For numbers with a sign it rounds negative one
 
 == formula-over-arrays
 P Compute a formula such as y = (a + b) * c - d for each place of long arrays.
+K loop fusion, temporary, expression template
 S same
 A in-step | if y overlaps an input and does not begin at the same place
 0 each operation makes a new array, the last one is copied to y
@@ -549,9 +596,11 @@ N If the compiler may join a product and a sum into one operation with one round
 X many-inputs-mixed-into-one-buffer | if the formula is only the sum of many arrays
 X several-updates-of-one-triangle | if several rank-2 updates go to one triangle of a matrix
 X sums-of-several-buffers | if the sum is described only at run time
+X chain-of-array-operations | the formula has several constant factors that could be joined
 == matrix-product-plus-a-list
 M formula-over-arrays
 P Compute y = max(m * x + b, 0) for a matrix and two lists.
+K gemv, relu, neural network, matrix vector, fusion
 S same
 A apart | if y may share memory with an input
 A in-step | if y overlaps the list b and does not begin at the same place

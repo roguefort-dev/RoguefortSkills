@@ -2,6 +2,8 @@
 
 Problem: Give the row numbers that sort a column of 32-bit keys which may already be partly in order. Equal keys keep the order of their rows.
 
+Search words: radix sort, argsort, merge sort, timsort, presorted
+
 ## Versions
 
 - **A**: always a radix sort of key and row number; a byte that is the same in all keys gets no pass
@@ -27,7 +29,7 @@ Problem: Give the row numbers that sort a column of 32-bit keys which may alread
 - size: 1,000 rows; order: sorted with 1% new rows at the end, or two sorted halves: **L** (`rayon-010`). Gain over A 1.11-3.1x, B 1.00-2.5x, C 1.63-3.9x, D 1.12-3.2x, E 1.02-2.5x, F 1.13-3.3x, G 1.14-3.3x, H 2.0-2.4x, I 0.80-3.4x, J 0.89-3.4x, K 0.96-2.6x. Slower than I in "1000 rows, two sorted halves" (compiled with AVX-512), J in "1000 rows, two sorted halves" (compiled with AVX-512).
 - size: 50,000 rows or more; order: sorted with 1% new rows at the end, or two sorted halves: **B**. Gain over A 1.16-1.25x, C 2.5-3.4x, D 1.17-1.27x, E 1.01-1.09x, F 1.20-1.31x, G 1.18-1.30x, H 2.3-2.5x, I 1.28-1.33x, J 1.31-1.34x, K 1.16-3.5x, L 1.16-2.7x.
 - size: 50,000 rows or more; order: one pair of rows in 1,000 exchanged, at random places: **A**. Gain over B 4.2-6.7x, C 1.90-2.2x, D 1.02-1.03x, E 4.3-6.7x, F 1.00-1.01x, G 1.00-1.01x, H 1.90-1.98x, I 1.00-1.03x, J 1.01x, K 1.69-2.4x, L 1.50-2.3x.
-- Anything else: **D** (`onetbb-006`), the best over all measured cases without special needs.
+- Anything else: **D** (`onetbb-006`), the best over all measured cases without special needs. Gain over A 0.95-44x.
 
 ## Notes
 
@@ -35,6 +37,7 @@ Problem: Give the row numbers that sort a column of 32-bit keys which may alread
 - See the path `linked-list-in-order` if the items are a linked list.
 - See the path `runs-of-uneven-length-merged` if the runs are known and only the order of the merges is open.
 - See the path `quicksort-with-the-first-item-as-pivot` if the sort is a quicksort of your own that gets slow on sorted input.
+- See the path `sort-a-column-in-parts` if the column lies in several parts.
 - If the order is not known, D and F lose next to nothing on random keys and win most on sorted ones.
 - One row out of order at the end makes the whole test of D or F useless. It then costs a pass over the keys.
 - The limit in H is needed: without it an unfavourable order takes quadratic time.

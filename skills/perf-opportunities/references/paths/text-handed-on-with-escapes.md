@@ -2,6 +2,8 @@
 
 Problem: Hand a text on in JSON form (quotes, backslashes and control characters with a backslash) to a caller that takes any buffer.
 
+Search words: writer, stream
+
 ## Versions
 
 - **A**: a new text is always written, byte by byte
@@ -15,7 +17,7 @@ Problem: Hand a text on in JSON form (quotes, backslashes and control characters
   - If memory is tight: **A**. Gain over B 0.96-1.15x.
 - hits: 1 special byte in 40: **C** (`envoy-077` + `simdjson-095`). Gain over A 1.56-4.2x, B 1.08-1.49x.
   - If memory is tight: **B** (`envoy-077`). Gain over A 1.39-3.0x.
-- Anything else: **B** (`envoy-077`), the best over all measured cases without special needs.
+- Anything else: **B** (`envoy-077`), the best over all measured cases without special needs. Gain over A 0.87-32x. Slower than A in "about 40 bytes, one in 4 bytes" (compiled with AVX-512).
 
 ## Notes
 

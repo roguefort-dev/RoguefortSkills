@@ -2,6 +2,8 @@
 
 Problem: A program writes a buffer anew while the device may still have to read the old content.
 
+Search words: orphan, fence, upload, dynamic buffer
+
 ## Versions
 
 - **A**: all pending commands are sent, then the program waits until the device is idle

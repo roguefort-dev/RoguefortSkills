@@ -2,6 +2,8 @@
 
 Problem: Turn bytes with the curve of a display (sRGB) into linear light as 32-bit numbers.
 
+Search words: gamma
+
 ## Versions
 
 - **A**: a table of 256 numbers

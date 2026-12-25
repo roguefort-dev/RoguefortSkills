@@ -2,6 +2,8 @@
 
 Problem: Hand out a filter that takes long to design; many users ask for the same ones, and they come and go.
 
+Search words: lru, reference count, plan cache
+
 ## Versions
 
 - **A**: a new design for each user
@@ -18,7 +20,7 @@ Problem: Hand out a filter that takes long to design; many users ask for the sam
   - If memory is tight: **C**. Gain over A 1.67-3.8x, B 1.21-2.4x, D 0.99-1.70x, F 1.00-1.55x.
     - If the limit of the list must hold: **F** (`memcached-060`). Gain over A 1.52-3.1x, B 1.11-2.2x, D 0.97-1.14x.
 - size: any; use: the number of filters kept counts (fewest filters kept on average): **B** (`fftw-012`). Gain over A 1.09-1.64x, C 1.96-6.1x, D 1.03-6.1x, E 1.96-30x, F 1.25-6.1x.
-- Anything else: **F** (`memcached-060`), the best over all measured cases without special needs.
+- Anything else: **F** (`memcached-060`), the best over all measured cases without special needs. Gain over A 1.52-190x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Build thousands of small sorted groups without double entries once, and keep them for the whole run.
 
+Search words: arena, flat array, csr, set
+
 ## Versions
 
 - **A**: each group is an ordered tree with room for 11 entries in each node

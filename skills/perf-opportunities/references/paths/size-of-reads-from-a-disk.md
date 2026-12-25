@@ -2,6 +2,8 @@
 
 Problem: Choose the size of a read for a file that is read from start to end from a solid-state disk, past the cache of the system.
 
+Search words: direct io, block size, read-ahead, throughput
+
 ## Versions
 
 - **A**: 4 KB with each call

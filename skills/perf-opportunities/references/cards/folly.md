@@ -143,7 +143,7 @@ Lens: amortization · Source: Folly
 Principle: A multi-resolution time series only has to place a sample in the right bucket. Accumulate samples while time stays in one cell of the greatest common divisor of all bucket widths, and then flush once.
 Why it is faster: With a fine clock nearly every write used to have a new timestamp and defeated the write cache. Rounding time down to the common cell makes most writes an addition to two locals. Stored results are identical if readers flush first.
 Applies elsewhere: Web / backend: Rate counters with 1-minute and 1-hour windows. • Native / systems: Any rollup store with several granularities. • Audio / DSP / graphics: Meter windows of several lengths updated once per common block. • Embedded: Reduces flash or display updates to once per cell.
-Watch out: Buckets must have whole-tick widths. Folly falls back to one tick otherwise, and readers must call the flush before reading.
+Watch out: Buckets must have whole-tick widths. Folly falls back to one tick otherwise, and readers must call the flush before reading. Keep the time at which the cell ends instead of dividing for each sample. Measured for this catalogue on a Ryzen 9 7900X: from 100 samples a second that gained 4.6-17x over adding each sample to all rings, with the division 2.5-3.6x; at one sample a second nothing. Without a common divisor it ran at 0.63-0.93x up to 100 a second.
 Seen in Folly: 9d2acc3766 2025-10-15 `MultiLevelTimeSeries` computes that divisor at construction, so for example one second of samples is cached although the clock runs in milliseconds.
 
 ### folly-025 — Return queue capacity in batches

@@ -2,6 +2,8 @@
 
 Problem: Write only those of a group of neighbouring values that a mask selects.
 
+Search words: masked store, maskmov, blend, conditional store
+
 ## Versions
 
 - **A**: a test and a store for each lane

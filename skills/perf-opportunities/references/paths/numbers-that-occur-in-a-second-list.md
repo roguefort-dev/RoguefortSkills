@@ -2,6 +2,8 @@
 
 Problem: Say for each number of a long list whether it occurs in a second list.
 
+Search words: semi-join, in list, membership
+
 ## Versions
 
 - **A**: a hash set of the second list
@@ -21,7 +23,7 @@ Problem: Say for each number of a long list whether it occurs in a second list.
   - Compiled with AVX-512 allowed: **E** (`duckdb-001`). Gain over A 5.2-31x, F 1.97-5.2x, G 18-106x.
 - size: 100 to 1,000 numbers in the second list; shape: they are spread widely: **F** (`folly-044`). Gain over A 1.27-1.78x, E 1.24-7.0x, G 3.8-4.2x.
 - size: about 100,000 numbers in the second list; shape: they are spread widely: **A**. Gain over F 1.76-1.89x, G 2.9x.
-- Anything else: **F** (`folly-044`), the best over all measured cases without special needs.
+- Anything else: **F** (`folly-044`), the best over all measured cases without special needs. Gain over A 0.36-6.6x. Slower than A in "1000000 numbers in 100000, narrow range" (compiled with AVX-512).
 
 ## Notes
 

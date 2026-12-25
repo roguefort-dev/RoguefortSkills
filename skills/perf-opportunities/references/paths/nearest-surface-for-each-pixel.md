@@ -2,6 +2,8 @@
 
 Problem: Several threads write points with a depth and a number into one picture; the nearest point of each pixel stays.
 
+Search words: compare-and-swap, z-buffer, depth test
+
 ## Versions
 
 - **A**: a lock for each group of 16 pixels guards depth and number
@@ -18,7 +20,7 @@ Problem: Several threads write points with a depth and a number into one picture
   - If memory is tight: **D** (`jolt-065` + `bevy-149`). Gain over A 1.09-3.2x, B 0.68-2.6x, C 0.50-4.5x. Slower than B in "512 x 512, 8 points a pixel, any order, 4 threads" (compiled with AVX-512), C in "512 x 512, 8 points a pixel, any order, 4 threads" (compiled with AVX-512).
 - threads: 4; shape: hundreds of points for each pixel: **E** (`duckdb-137`). Gain over A 9.9-47x, B 3.7-17x, C 1.75-9.4x, D 1.13-1.66x.
   - If memory is tight: **D** (`jolt-065` + `bevy-149`). Gain over A 7.7-38x, B 2.8-11x, C 1.34-6.5x.
-- Anything else: **D** (`jolt-065` + `bevy-149`), the best over all measured cases without special needs.
+- Anything else: **D** (`jolt-065` + `bevy-149`), the best over all measured cases without special needs. Gain over A 1.09-38x.
 
 ## Notes
 

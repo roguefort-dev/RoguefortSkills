@@ -2,6 +2,8 @@
 
 Problem: Threads that find live objects add the size of each one to a counter of its page.
 
+Search words: garbage collector, per-thread, mark, live bytes
+
 ## Versions
 
 - **A**: an atomic addition for each object
@@ -21,7 +23,7 @@ Problem: Threads that find live objects add the size of each one to a counter of
 - threads: 4 or more; size: about 100,000 pages; shape: neighbouring objects lie on different pages: **E** (`haproxy-103`). Gain over A 2.3-3.4x, B 2.1-3.3x, C 1.03-1.91x, D 1.03-1.27x.
   - If memory is tight: **D** (`v8-174`). Gain over A 2.1-3.2x, B 1.93-3.2x, C 0.92-1.85x.
 - threads: 4 or more; size: about 100,000 pages; shape: about a dozen objects in a row on one page: **B** (`duckdb-094`). Gain over A 1.99-3.7x, C 1.37-1.66x, D 1.12-1.73x, E 1.31-2.2x.
-- Anything else: **D** (`v8-174`), the best over all measured cases without special needs.
+- Anything else: **D** (`v8-174`), the best over all measured cases without special needs. Gain over A 0.77-103x. Slower than A in "100,000 pages, 1 in a row, 1 threads" (compiled with AVX-512).
 
 ## Notes
 

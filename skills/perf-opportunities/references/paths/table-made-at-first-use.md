@@ -2,6 +2,8 @@
 
 Problem: A table of a checksum is made at the first use, and each call tests whether it is ready.
 
+Search words: crc, lazy initialization, acquire
+
 ## Versions
 
 - **A**: ready is meant to be seen from the first entry, which is 0 also in the finished table, so the table is made at every call

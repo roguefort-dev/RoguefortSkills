@@ -2,6 +2,8 @@
 
 Problem: Multiply 64-bit floats by 2^e, where 2^e alone may be out of range although the result is not.
 
+Search words: ldexp, scalbn, exponent, denormal
+
 ## Versions
 
 - **A**: four multiplications in a row, each by a part of the power
@@ -17,7 +19,7 @@ Problem: Multiply 64-bit floats by 2^e, where 2^e alone may be out of range alth
   - If the number or the result may be zero, infinite, not a number, or too small to be normal: **E**. Gain over A 0.98-1.77x, B 1.00-1.75x, C 57-146x, D 1.35-9.9x.
 - use: each result feeds the next one: **F** (`ffmpeg-120`). Gain over A 22-51x, B 17-38x, C 122-412x, D 5.6-18x, E 11-25x.
   - If the number or the result may be zero, infinite, not a number, or too small to be normal: **D**. Gain over A 2.9-4.0x, B 2.2-3.0x, C 22-23x, E 1.44-2.0x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.98-2.0x.
 
 ## Notes
 

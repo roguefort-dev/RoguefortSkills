@@ -2,6 +2,8 @@
 
 Problem: Find the nearest hit of each ray in a tree of boxes, with groups of eight rays that may take different ways.
 
+Search words: bvh, ray tracing, traversal, packet
+
 ## Versions
 
 - **A**: the eight rays go through the tree together to the end, with a mask of those that still take part
@@ -19,6 +21,9 @@ Problem: Find the nearest hit of each ray in a tree of boxes, with groups of eig
 
 ## Notes
 
+- See the path `queries-of-mixed-directions` if the groups are not settled yet: the question is which rays go together, or whether to make groups at all.
+- See the path `nearest-item-in-box-tree` if each ray goes through the tree alone, and that walk itself is slow.
+- See the path `thin-slanted-items-in-a-tree` if the items are thin and slanted, so that their boxes are mostly empty.
 - If your groups are mixed, sort the rays by place and direction first or measure a limit of 2 or 3: it costs little with close rays.
 - Lanes that have dropped out must not change their result.
 - A ray along an axis divides by zero, and infinity times 0 is "not a number", which lanes and the single test treat differently: replace the 0 by a tiny number first.

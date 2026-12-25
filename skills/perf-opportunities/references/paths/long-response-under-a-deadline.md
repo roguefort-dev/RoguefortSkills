@@ -2,6 +2,8 @@
 
 Problem: Run a signal through a long response in blocks of 64 samples; each block must be ready in time.
 
+Search words: partitioned convolution, reverb, overlap-save, real-time
+
 ## Versions
 
 - **A**: each output is the sum over the whole response
@@ -28,10 +30,11 @@ Problem: Run a signal through a long response in blocks of 64 samples; each bloc
 - use: mean time of a block; size: response of about 65,000 samples: **C** (`liquiddsp-007`). Gain over A 216-280x, B 954-979x, D 14-23x, E 14-23x, F 1.37-1.62x, G 1.32-1.61x, H 2.0-2.5x, I 2.3-2.8x.
   - If the output must not come a large block later (about 1,000 samples in F and G, the length of the response in C): **H** (`speexdsp-060`). Gain over A 108-114x, B 389-487x, D 7.1-9.5x, E 7.2-9.4x, I 1.13-1.15x.
 - use: the slowest block; size: response of about 65,000 samples: **I** (`speexdsp-060` + `tigerbeetle-091`). Gain over A 58-64x, B 218-262x, C 226-267x, D 3.8-5.3x, E 3.8-5.2x, F 5.8x, G 2.2x, H 5.8-6.0x.
-- Anything else: **I** (`speexdsp-060` + `tigerbeetle-091`), the best over all measured cases without special needs.
+- Anything else: **I** (`speexdsp-060` + `tigerbeetle-091`), the best over all measured cases without special needs. Gain over A 3.7-100x.
 
 ## Notes
 
 - See the path `long-smooth-filter` if the filter is smooth and symmetric and no deadline counts.
+- See the path `response-replaced-while-the-sound-goes-on` if the convolution runs in parts already and its response is replaced while it runs.
 - Spreading does not make the mean time shorter. I even needs a first part of twice the length, so H is faster in the mean.
 - Not exactly the same result: within rounding; the versions that delay give the same values later.

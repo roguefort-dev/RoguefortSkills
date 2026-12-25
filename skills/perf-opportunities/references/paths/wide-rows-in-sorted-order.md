@@ -2,6 +2,8 @@
 
 Problem: Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches.
 
+Search words: parquet, take, external sort
+
 ## Versions
 
 - **A** `datafusion-091` + `duckdb-034`: only the key and the place of each row are sorted; then one output column after the other is filled with a jump into the batches for each value

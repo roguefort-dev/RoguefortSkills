@@ -2,6 +2,8 @@
 
 Problem: A generator makes a text and the key of that text, and most callers need only the key.
 
+Search words: cache key, macro
+
 ## Versions
 
 - **A**: the text is always made, also if only the key is asked

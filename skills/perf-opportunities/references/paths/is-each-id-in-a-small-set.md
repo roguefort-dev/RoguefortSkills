@@ -2,6 +2,8 @@
 
 Problem: Tell for each id of a sequence whether it is in the small sorted set of the current rule.
 
+Search words: bloom
+
 ## Versions
 
 - **A**: a search by halves in the sorted list
@@ -30,7 +32,7 @@ Problem: Tell for each id of a sequence whether it is in the small sorted set of
 - use: memory counts; size: up to about 100 members (fewest bytes per set): **A**. Gain over B 1.06-3.0x, C 1.08-3.7x, D 1.02-1.67x, E 1.32-2.3x, F 2.9-13x, G 0.90-6.7x, H 1.10-18x, I 1.10-18x, J 1.19-11x, K 19-625x. Slower than G in "20 members within 150 ids, size" (compiled for plain x86-64).
 - use: memory counts; size: thousands of members (fewest bytes per set): **K** (`dolphin-286`). Gain over A 1.56x, B 1.56x, C 1.56x, D 1.56x, E 2.1x, F 4.4x, G 1.57x, H 1.13x, I 1.13x, J 4.4x.
   - If the ids have no small upper bound, or there are too many sets for one bit for each possible id: **H** (`nats-011`). Gain over A 1.38x, B 1.38x, C 1.38x, D 1.38x, E 1.86x, F 3.9x, G 1.39x, I 1.00x, J 3.9x.
-- Anything else: **F** (`mesen2-025`), the best over all measured cases without special needs.
+- Anything else: **F** (`mesen2-025`), the best over all measured cases without special needs. Gain over A 1.75-17x.
 
 ## Notes
 

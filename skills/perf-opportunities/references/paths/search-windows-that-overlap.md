@@ -2,6 +2,8 @@
 
 Problem: Find the cheapest match for a block of pixels in several search windows that may overlap.
 
+Search words: motion estimation, block matching, sad, visited
+
 ## Versions
 
 - **A**: every window is searched whole
@@ -16,7 +18,7 @@ Problem: Find the cheapest match for a block of pixels in several search windows
 - shape: windows that hardly overlap: **A**. Gain over B 1.01-1.11x, C 0.99-1.13x, D 1.86-2.2x, E 1.05-1.42x, F 0.99-1.02x.
 - shape: windows whose centres lie near each other or are almost equal: **F**. Gain over A 1.29-6.5x, B 1.34-4.7x, C 0.98-1.38x, D 1.73-3.2x, E 1.02-1.53x.
   - If the match must lie in one of the windows: **C** (`svtav1-002`). Gain over A 1.07-5.0x, B 1.17-3.5x, D 1.50-2.4x, E 0.99-1.12x.
-- Anything else: **C** (`svtav1-002`), the best over all measured cases without special needs.
+- Anything else: **C** (`svtav1-002`), the best over all measured cases without special needs. Gain over A 0.88-5.0x. Slower than A in "6 windows of 8 x 8, centres apart: ns per block" (compiled with AVX-512).
 
 ## Notes
 

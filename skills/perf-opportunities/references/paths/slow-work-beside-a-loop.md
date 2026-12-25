@@ -2,6 +2,8 @@
 
 Problem: A loop with a fixed time for each round needs programs that must be compiled first, each when it is first asked for.
 
+Search words: async compile, shader, stutter, pipeline cache, fallback
+
 ## Versions
 
 - **A**: the loop compiles what is missing and waits for it

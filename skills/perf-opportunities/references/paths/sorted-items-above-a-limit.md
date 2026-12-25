@@ -2,6 +2,8 @@
 
 Problem: Give all items at or above a limit, from large to small.
 
+Search words: quickselect, lazy sort
+
 ## Versions
 
 - **A**: all items sorted, taken from the front until one is below the limit
@@ -15,7 +17,7 @@ Problem: Give all items at or above a limit, from large to small.
 
 - hits: up to about half of the items above the limit: **F** (`embree-012`). Gain over A 2.1-48x, B 2.7-13x, C 1.23-5.8x, D 0.92-3.1x, E 1.20-1.97x.
 - hits: all or nearly all items above the limit: **A**. Gain over B 2.7-5.4x, C 0.88-1.00x, D 0.94-1.01x, E 0.96-1.00x, F 0.91-0.96x. Slower than C in "50000 items, 100% above, ns per item" (compiled with AVX-512).
-- Anything else: **F** (`embree-012`), the best over all measured cases without special needs.
+- Anything else: **F** (`embree-012`), the best over all measured cases without special needs. Gain over A 1.04-48x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Tell a client which requests of a batch have failed: write the reply and read it.
 
+Search words: error, sparse, protocol, status
+
 ## Versions
 
 - **A**: a number of 4 bytes for each request, in order. Not if the reply has to be text.
@@ -19,7 +21,7 @@ Problem: Tell a client which requests of a batch have failed: write the reply an
   - If the reply has to be text: **D** (`memcached-125`). Gain over C 4.9-424x.
 - use: the bytes sent count; rate: half of the requests or more fail (fewest bytes per request): **A**. Gain over B 0.97-2.0x, C 2.8-3.7x, D 2.2-4.9x.
   - If the reply has to be text: **C**. Gain over D 0.76-1.33x. Slower than D in "batches of 10, half fail" (compiled for plain x86-64).
-- Anything else: **D** (`memcached-125`), the best over all measured cases without special needs.
+- Anything else: **D** (`memcached-125`), the best over all measured cases without special needs. Gain over A 0.03-2.2x. Slower than A in "batches of 8000, all fail (ns)" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Test keys against a Bloom filter, which says "surely absent" or "perhaps present".
 
+Search words: blocked, cache line, multiply-shift
+
 ## Versions
 
 - **A**: the bits of a key lie anywhere in the filter; each place is a remainder of a division
@@ -16,7 +18,7 @@ Problem: Test keys against a Bloom filter, which says "surely absent" or "perhap
   - On a processor without AVX2: **C** (`pebble-084`). Gain over A 1.72-3.7x, B 1.20-1.95x, D 0.75-1.55x. Slower than D in "200000 keys, 16 bits per key, 50% present" (compiled for plain x86-64).
 - size: filter far larger than the caches: **E** (`tigerbeetle-067`). Gain over A 4.1-7.6x, B 3.7-6.7x, C 1.79-3.3x, D 1.06-2.6x.
   - On a processor without AVX2: **D** (`tigerbeetle-067`). Gain over A 1.72-3.0x, B 1.56-2.6x, C 0.72-1.31x. Slower than C in "60000000 keys, 16 bits per key, 1% present" (compiled for plain x86-64).
-- Anything else: **D** (`tigerbeetle-067`), the best over all measured cases without special needs.
+- Anything else: **D** (`tigerbeetle-067`), the best over all measured cases without special needs. Gain over A 1.72-10x.
 
 ## Notes
 

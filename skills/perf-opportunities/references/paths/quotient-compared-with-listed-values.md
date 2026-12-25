@@ -2,6 +2,8 @@
 
 Problem: Test whether x / z modulo a large prime is one of a few listed values.
 
+Search words: projective, modular inverse, ecdsa, cross-multiply, verify
+
 ## Versions
 
 - **A**: the inverse of z as a power, one product, then a comparison with each value
@@ -17,7 +19,7 @@ Problem: Test whether x / z modulo a large prime is one of a few listed values.
     - If the input is secret:
       - Compiled for plain x86-64: **D** (`ffmpeg-117`). Gain over A 0.66-5.0x. Slower than A in "256 values" (compiled for plain x86-64).
       - Compiled with AVX-512 allowed: **A**. Gain over D 0.42-3.2x. Slower than D in "32 values" (compiled with AVX-512).
-- Anything else: **D** (`ffmpeg-117`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-117`), the best over all measured cases without special needs. Gain over A 0.31-92x. Slower than A in "256 values" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Set a flag of every element back to its default before the real values are computed.
 
+Search words: memset, epoch
+
 ## Versions
 
 - **A**: a loop writes flag and change stamp of each element

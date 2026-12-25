@@ -2,6 +2,8 @@
 
 Problem: Pick an entry of a fixed table by a key; unknown keys get a default.
 
+Search words: jump table, bounds check, clamp
+
 ## Versions
 
 - **A**: the key is compared with the table length first, with a branch to the default

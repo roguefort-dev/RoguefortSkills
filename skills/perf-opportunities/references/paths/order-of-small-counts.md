@@ -2,6 +2,8 @@
 
 Problem: Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used.
 
+Search words: counting sort, bucket sort, hamming
+
 ## Versions
 
 - **A**: a sort by comparison
@@ -20,7 +22,7 @@ Problem: Put candidates in the order of a small whole number (a count below 128 
 - use: the whole order is wanted: **D** (`astcenc-013`). Gain over A 3.4-15x, B 0.94-2.4x, C 0.93-1.25x, E 1.24-13x, F 2.2-9.5x, G 2.2-5.0x.
 - use: the first 8 of about 1,000 are wanted: **J**. Gain over A 4.8-23x, B 1.52-2.2x, C 1.47-2.2x, D 1.45-1.88x, H 1.43-2.0x, I 0.81-1.34x. Slower than I in "keys below 128, first 8 of 1024, nearly all large: ns per candidate" (compiled for plain x86-64).
 - use: the first 64 of about 1,000 or more are wanted: **D** (`astcenc-013`). Gain over A 3.4-15x, B 0.94-1.37x, C 0.93-1.24x, H 1.22-2.8x, I 1.51-4.1x, J 0.89-2.4x. Slower than J in "keys below 128, first 64 of 1024, around a middle: ns per candidate" (compiled for plain x86-64).
-- Anything else: **D** (`astcenc-013`), the best over all measured cases without special needs.
+- Anything else: **D** (`astcenc-013`), the best over all measured cases without special needs. Gain over A 3.3-15x.
 
 ## Notes
 

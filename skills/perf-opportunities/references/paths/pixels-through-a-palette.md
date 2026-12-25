@@ -2,6 +2,8 @@
 
 Problem: Draw pictures whose pixels are numbers in a palette of 5-bit colours that may change between pictures.
 
+Search words: sprite, invalidation
+
 ## Versions
 
 - **A**: the colour of each pixel is looked up and converted

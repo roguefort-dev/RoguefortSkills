@@ -2,6 +2,8 @@
 
 Problem: Group a list of items to draw by their state: item numbers in the order of the states, and one entry with start and count for each state.
 
+Search words: instancing, counting sort, sort key
+
 ## Versions
 
 - **A**: wide records are sorted by comparing three fields one after the other
@@ -17,7 +19,7 @@ Problem: Group a list of items to draw by their state: item numbers in the order
 - hits: nearly every item has its own state, in any order: **C** (`filament-003`). Gain over A 2.3-3.3x, B 1.00-1.36x, D 3.1-6.3x, E 1.71-4.9x, F 1.40-2.1x.
   - If the fields of a state do not fit into 64 bits together: **F** (`meshopt-078`). Gain over A 1.54-1.73x, D 2.2-3.1x, E 0.95-2.7x.
 - hits: a list holds only a part of hundreds of states, each in runs of about 20 items; size: up to about 3,000 items: **F** (`meshopt-078`). Gain over A 1.95-5.1x, B 1.11-3.0x, C 1.64-2.7x, D 1.97-2.4x, E 1.53-2.1x.
-- Anything else: **F** (`meshopt-078`), the best over all measured cases without special needs.
+- Anything else: **F** (`meshopt-078`), the best over all measured cases without special needs. Gain over A 1.54-12x.
 
 ## Notes
 

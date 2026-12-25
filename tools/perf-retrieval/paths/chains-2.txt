@@ -1,5 +1,6 @@
 == groups-that-have-all-keys
 P Find all groups (tables, documents, entities) that hold every one of a few wanted keys.
+K intersection, archetype, posting list, ecs
 S same
 A reuse | if each query is new
 0 every group is asked for each key
@@ -20,6 +21,7 @@ N F to I hold only while no old group is removed and none gains or loses a key; 
 N A query without keys matches every group: C, D and E need a case of their own for it.
 == hash-table-churn-deletions
 P Keep an open-addressing table fast while entries are added and deleted all the time.
+K tombstone, open addressing, backward shift, linear probing
 S same
 0 deleted slots are marked and not counted when the table decides to rebuild
 1 `capnp-011` deleted slots count as filled; the rebuild takes the size for the live entries
@@ -34,6 +36,7 @@ N D moves entries when one is deleted: keep no pointers into the table, and do n
 X holes-in-bucket-chains | if the table has buckets that are chained when full
 == hash-table-nearly-full
 P An open-addressing table that must be nearly full to save memory.
+K load factor, robin hood, cuckoo, swiss table, linear probing
 S same
 8 {memory} linear probing, kept half empty
 9 linear probing, nearly full
@@ -60,6 +63,7 @@ N One value marks a free slot: a real key with that value needs a place of its o
 == buckets-of-a-table-that-grows-in-steps
 M hash-table-nearly-full
 P A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow.
+K fingerprint, load factor
 S same
 0 one bucket of slots for each key
 1 `dragonfly-001` one bucket and a shared stash
@@ -74,6 +78,7 @@ X hash-table-nearly-full | if the speed of look-ups counts
 N Only memory was measured here, not time.
 == insert-into-a-long-sorted-list
 P Insert keys one at a time into a long sorted list.
+K b-tree, skip list, memmove
 S same
 0 one array: search, then move all entries behind the place
 1 `sqlite-005` the end is tried first
@@ -91,6 +96,7 @@ N C, D and E do not give the entry at a position directly.
 == insert-a-sorted-batch-into-a-sorted-list
 M insert-into-a-long-sorted-list
 P Put a sorted batch of keys into a long sorted array.
+K backward, gap buffer, galloping
 S same
 5 key by key, each with a search and a move of all entries behind it
 6 `croaring-009` a search for each key from the back, the block behind it moved once to its last place
@@ -102,6 +108,7 @@ X insert-into-a-long-sorted-list | if keys come one at a time
 N Each key may stand only once in the batch: B, C and D would enter repeats.
 == intersect-two-sorted-lists
 P Find the common entries of two sorted lists.
+K galloping, posting list
 S same
 A distinct | if a list may hold the same value twice
 0 one walk through both lists with branches
@@ -123,6 +130,7 @@ N A value that stands twice in the shorter list is given twice by C, E and F, bu
 N G, H and I write 8 entries at a time: leave room for 8 after the result.
 == inverses-modulo-a-prime
 P Inverses of numbers modulo a large prime.
+K batch inversion, modular exponentiation, gcd, montgomery
 S same
 0 the power p - 2, bit by bit, for each number
 1 `boringssl-002` the same, but starting from the number and not from one
@@ -138,6 +146,7 @@ N One zero in the batch makes every result zero: replace zeros by one and put th
 N Zero has no inverse: A, B, C and E give zero, but D never ends. Test for it first.
 == keys-of-a-table-that-is-filled-once
 P A table that is filled once and then only read.
+K perfect hash, linear probing, robin hood, load factor
 S same
 0 linear probing, an entry takes the first free slot
 1 `clickhouse-065` entries in the order of their hash, so a miss stops early
@@ -154,6 +163,7 @@ X hash-table-nearly-full | if entries are added all the time and memory is short
 N One value marks an empty slot: a real key with that value needs a place of its own.
 == lanes-that-a-mask-selects-in-memory
 P Read only those of a group of neighbouring values that a mask selects.
+K masked load, maskload, set bits, blend
 S same
 A readable | if the lanes that are not selected may lie in memory that is not mapped
 0 a test and an access for each lane
@@ -172,6 +182,7 @@ N C, D and E were measured with AVX2 registers for 32-bit lanes; they work the s
 == change-only-the-lanes-that-a-mask-selects
 M lanes-that-a-mask-selects-in-memory
 P Write only those of a group of neighbouring values that a mask selects.
+K masked store, maskmov, blend, conditional store
 S same
 A prefix | if the mask may select other lanes than the first ones
 A alone | if other threads may write the lanes that stay
@@ -186,6 +197,7 @@ X lanes-that-a-mask-selects-in-memory | if the values are only read
 N The full store also writes the lanes that stay, with their old value: that memory must be writable.
 == length-of-long-vector
 P The length (2-norm) of a vector without squares that leave the number range.
+K hypot, nrm2
 S within rounding (a billionth of the value); I only while no square leaves the number range
 0 hypot after hypot
 1 a scale checked for each item
@@ -205,6 +217,7 @@ N Infinity, NaN and subnormal numbers need a test first: the versions that scale
 == sizes-of-complex-numbers
 M length-of-long-vector
 P The sizes of many complex numbers, without squares that leave the number range.
+K hypot, magnitude
 S within a billionth of the sum of all sizes; in C a very small number beside ordinary ones can lose its digits or become 0
 9 a call of hypot for each number
 10 both parts divided by the larger one, a square root for each number
@@ -217,6 +230,7 @@ N C checks only the largest value. If each small size counts, check the smallest
 N If a part is infinite, B gives NaN.
 == lower-case-header-name
 P Check a short name for illegal bytes and make it lower case.
+K validation, tolower, swar
 S same
 0 a full test and conversion for each byte
 1 `curl-090` a table with 256 entries that gives the letter or "illegal"
@@ -231,6 +245,7 @@ N All versions stop at the first illegal byte: one must stand behind the name, s
 X end-of-header-value | if the end of a value is looked for
 == many-keys-searched-in-one-sorted-list
 P Find the places of many keys in one sorted list.
+K interleave, galloping
 S same
 0 a new binary search with branches for each key
 1 `folly-044` a binary search without branches for each key
@@ -243,10 +258,11 @@ S same
 8 the keys are sorted first, then doubled steps
 > order: rising keys, close together or in a small list | dense rising|^1000 items, (rising|nearly)
 > order: keys in any order, or rising keys far apart | random keys|keys in clusters|^(100000|16000000) items, (rising|nearly)
-X rising-keys-in-a-sorted-list | if the keys always rise: it also has the walk through both lists
+X rising-keys-in-a-sorted-list | if no key is ever smaller than the key before it: only there the walk through both lists is compared
 X both-ends-of-a-range | if each query asks for both ends of a range
 == map-from-small-codes
 P A map from small whole numbers to values.
+K dense array, direct address, sparse
 S same
 A range | if the largest code is not known
 0 a hash table
@@ -264,6 +280,7 @@ N B to E mark a missing entry with one value: if it can be a real value, keep a 
 N E is laid out when all pairs are known; pairs that come later go into the hash part.
 == mostly-zero-bytes-times-a-small-matrix
 P Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
+K sparse, nonzero, nnue, neural network, matrix vector
 S same
 A producer | if the code that makes the inputs cannot be changed
 A reorder | if the order of the inputs cannot be changed
@@ -280,6 +297,7 @@ A reorder | if the order of the inputs cannot be changed
 > hits: about 85% zeros or more, in any place | outputs, (85|97)% zeros
 > hits: half zeros or fewer | outputs, (5|50)% zeros$
 > hits: most inputs are zero, and the same groups of inputs are zero together | zeros by groups \(about 88%\)$
+X bytes-times-a-full-matrix | if few inputs are zero, so that there is nothing to skip
 X positions-of-matching-slots | if only the list of the places that are not zero is wanted
 N Putting inputs that are zero together side by side (`stockfish-099`) helps every version that skips blocks.
 N The timings are for inputs of 8 bits.
@@ -287,6 +305,7 @@ N Inputs above 127 give wrong results from C on: the zero test of C carries into
 X places-of-the-few-nonzero-values | if only the list of the places is wanted, for values of 16 bits
 == nearest-of-a-few-centres
 P Find the nearest of a few centres for each item.
+K k-means, centroid, euclidean, argmin, vector quantization
 S within rounding: with small whole numbers as coordinates all versions choose the same centre
 A small-coordinates | if small differences between large coordinates matter (the products lose those digits)
 0 item by item, centre by centre
@@ -302,6 +321,7 @@ N D to G write 8 labels at a time: round the arrays up to a multiple of 8.
 N If all distances of an item are NaN or infinite, its label means nothing: test for that.
 == nearest-pattern-of-a-grouping
 P Find the table entry whose grouping of items disagrees least with a given one.
+K hamming, xor, popcount, bc7
 S same
 0 label by label, for every order of the labels
 1 `ffmpeg-019` a table of label pairs counted once, orders scored from it
@@ -317,6 +337,7 @@ N One word as mask holds up to 64 items.
 N D to H are right only if each item is in exactly one group.
 == newest-symbol-to-the-front
 P A move-to-front list of up to 256 symbols.
+K permutation, bzip2, mtf
 S same
 0 entries moved back one by one
 1 `croaring-009` one block move

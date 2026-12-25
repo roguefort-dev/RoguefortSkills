@@ -2,6 +2,8 @@
 
 Problem: Make for some versions of a history a bitmap of all versions behind them.
 
+Search words: reachability, ancestor, commit graph, depth-first
+
 ## Versions
 
 - **A**: a full walk for each of the chosen versions
@@ -20,4 +22,5 @@ Problem: Make for some versions of a history a bitmap of all versions behind the
 
 - See the path `versions-ahead-and-behind` for what the bitmaps are good for.
 - See the path `objects-behind-some-but-not-others` for a question that uses them.
+- See the path `versions-behind-one-start` if the question is asked once, for one branch.
 - Take the version with the highest level first here too. With a stack, to take over finished bitmaps gained nothing when only 40 were made.

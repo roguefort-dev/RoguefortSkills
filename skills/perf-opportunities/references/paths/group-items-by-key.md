@@ -2,6 +2,8 @@
 
 Problem: Build, for each key, the list of its items.
 
+Search words: group by, csr, counting sort, multimap
+
 ## Versions
 
 - **A**: a growing list of its own for each key

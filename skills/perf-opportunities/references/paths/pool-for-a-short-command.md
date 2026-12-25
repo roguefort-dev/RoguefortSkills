@@ -2,6 +2,8 @@
 
 Problem: A command hands its jobs to a pool of threads, but often has no job or only a few short ones.
 
+Search words: thread pool, startup, spawn
+
 ## Versions
 
 - **A**: 8 threads are started when the command starts
@@ -21,7 +23,7 @@ Problem: A command hands its jobs to a pool of threads, but often has no job or 
 - size: about 4 jobs; use: a job takes 40 microseconds to a millisecond: **H** (`nats-108`). Gain over A 1.08-1.55x, B 0.89-1.49x, C 0.91-1.16x, D 1.14-1.80x, E 0.99-1.14x, F 1.06-1.87x, G 1.42-2.7x, I 1.17-3.3x. Slower than B in "4 jobs of 1 ms, per command" (compiled for plain x86-64).
 - size: hundreds of jobs; use: a job takes a few microseconds: **H** (`nats-108`). Gain over A 1.13x, B 1.19-1.20x, C 1.20-1.22x, D 1.65-1.75x, E 1.16x, F 1.89-1.92x, G 1.44-1.49x, I 2.7-2.8x.
 - size: hundreds of jobs; use: a job takes about 40 microseconds: **C**. Gain over A 1.11-1.19x, B 1.02-1.04x, D 3.6x, E 2.0x, F 3.8x, G 2.0-2.1x, H 1.62x, I 7.0-7.1x.
-- Anything else: **I**, the best over all measured cases without special needs.
+- Anything else: **I**, the best over all measured cases without special needs. Gain over A 0.16-162150x. Slower than A in "300 jobs of 40 us, per command" (compiled for plain x86-64).
 
 ## Notes
 

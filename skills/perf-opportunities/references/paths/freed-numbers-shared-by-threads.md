@@ -2,6 +2,8 @@
 
 Problem: Several threads take numbers of free objects from a common stock and give them back.
 
+Search words: free list, thread-local, lock-free
+
 ## Versions
 
 - **A**: one shared list with a lock for each number
@@ -26,11 +28,14 @@ Problem: Several threads take numbers of free objects from a common stock and gi
     - If the stock is so small that a thread must get the free numbers that wait at another one: **F**. Gain over A 1.84x.
   - Compiled with AVX-512 allowed: **E** (`jemalloc-021` + `jemalloc-048`). Gain over A 115x, B 1.84x, C 9.0x, D 1.11x, F 61x, G 1.46x, H 1.55x.
     - If the stock is so small that a thread must get the free numbers that wait at another one: **F**. Gain over A 1.89x.
-- Anything else: **F**, the best over all measured cases without special needs.
+- Anything else: **F**, the best over all measured cases without special needs. Gain over A 1.14-2.4x.
 
 ## Notes
 
 - See the path `slots-of-a-pool-for-all-threads` if each thread takes and returns one slot at a time and holds only a few.
+- See the path `buffers-borrowed-by-several-threads` if the threads borrow buffers of several sizes.
+- See the path `work-buffer-from-a-shared-table` if each job needs one buffer, only while it runs.
+- See the path `spare-object-pool` if a new object can be made at any time, but that is dear.
 - The atomic exchange in B and F needs a counter beside the head, or a number that came back in the meantime breaks the list.
 - Empty the own list when a thread ends.
 - H is for shared lists of whole blocks: a count that swings around the block size costs G a lock at nearly every number. The lists of C, D and E still hold a block after each exchange, so they need no second one.

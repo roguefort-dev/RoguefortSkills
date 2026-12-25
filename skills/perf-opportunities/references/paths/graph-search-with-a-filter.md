@@ -2,6 +2,8 @@
 
 Problem: Find the 10 nearest vectors that a filter allows, with a graph of all vectors.
 
+Search words: hnsw, knn, brute force
+
 ## Versions
 
 - **A**: the graph is walked, every node on the way gets a distance, and allowed ones are kept
@@ -30,6 +32,7 @@ Problem: Find the 10 nearest vectors that a filter allows, with a graph of all v
 
 ## Notes
 
+- See the path `index-or-scan-for-a-small-part` if the vectors are split into fixed parts, and each part could have a graph of its own.
 - Only 20,000 vectors were measured. A tenth of many millions is a long list: there take F, which compares the costs, or D or E, whose budget decides, and not C.
 - B misses more of the true results when few vectors are allowed, most of all if they lie far from the question.
 - In F count the cost in numbers read, not in distances: beside its distances the walk reads many links, the more the fewer vectors are allowed, and with short vectors these cost more than the distances. The fit used here for the walk is 400 x (length + 34 / allowed share); fit it to your own data.

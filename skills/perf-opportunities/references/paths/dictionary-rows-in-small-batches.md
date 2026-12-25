@@ -2,6 +2,8 @@
 
 Problem: Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
 
+Search words: distinct, dictionary vector
+
 ## Versions
 
 - **A**: the work is done for each row
@@ -17,7 +19,7 @@ Problem: Work out something for each row (a hash, a length) of a dictionary colu
 - size: far more words than rows in a batch; use: the same dictionary, all its words in use over time: **C** (`duckdb-067` + `duckdb-093`). Gain over A 16-24x, B 1128-1661x, D 1.96-4.2x, E 16-24x, F 27-46x.
 - size: far more words than rows in a batch; use: the same dictionary, only few of its words in use: **D** (`duckdb-093`). Gain over A 1.56-6.8x, B 127-706x, C 129-738x, E 1.58-6.8x, F 1.75-2.0x.
 - use: a new dictionary for each batch: **E** (`duckdb-093`). Gain over A 0.92-18x, B 0.99-66x, C 1.00-67x, D 0.97-2.2x, F 1.00-2.5x.
-- Anything else: **D** (`duckdb-093`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-093`), the best over all measured cases without special needs. Gain over A 0.70-12x. Slower than A in "100000 texts of about 12 bytes, a new dictionary for each batch" (compiled with AVX-512).
 
 ## Notes
 

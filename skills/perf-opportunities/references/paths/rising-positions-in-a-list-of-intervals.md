@@ -2,6 +2,8 @@
 
 Problem: Say for many positions, which mostly rise, whether an interval of a sorted list covers them.
 
+Search words: cursor, galloping
+
 ## Versions
 
 - **A**: the list is read from its beginning for each position
@@ -25,7 +27,7 @@ Problem: Say for many positions, which mostly rise, whether an interval of a sor
 - shape: most intervals touch the next one: **I** (`haproxy-013` + `haproxy-003`). Gain over A 2.8-107x, B 1.80-11x, C 2.0-3.0x, D 1.84-2.5x, E 1.78-2.6x, F 2.1-3.0x, G 1.83-2.9x, H 1.76-2.9x, J 0.81-8.8x. Slower than J in "12 intervals, 4 for each, 9 in 10 intervals touch" (compiled for plain x86-64).
   - If the answer must say which interval it is: **D** (`haproxy-003`). Gain over A 1.45-58x, B 0.94-5.5x, C 1.05-1.32x, E 0.96-1.04x, F 1.08-1.25x, G 0.95-1.12x, H 0.96-1.14x.
 - order: all positions lie close together, behind many intervals: **H** (`croaring-003` + `v8-036`). Gain over A 2.0-127x, B 2.8-15x, C 2.8-255x, D 1.24-7.2x, E 1.24-7.2x, F 1.93-14x, G 1.47-1.49x, I 1.24-7.3x, J 2.8-15x.
-- Anything else: **H** (`croaring-003` + `v8-036`), the best over all measured cases without special needs.
+- Anything else: **H** (`croaring-003` + `v8-036`), the best over all measured cases without special needs. Gain over A 1.20-520x.
 
 ## Notes
 

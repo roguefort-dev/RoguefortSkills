@@ -1,5 +1,6 @@
 == read-or-map-file
 P Go once through a whole file that is not open yet, from the first byte to the last.
+K sequential read, mmap, read-ahead, buffer size, fadvise
 S same
 0 the whole file is read into new memory with one call
 1 `aeron-124` one buffer of 64 KB is filled again and again, and each piece is worked on before the next is read
@@ -17,6 +18,7 @@ N If another program makes a mapped file shorter, reading it stops the program w
 == few-pages-of-a-file
 M read-or-map-file
 P Open a file and read about one page in a hundred, at known places.
+K mmap, pread, random access, page fault, madvise
 S same
 0 the whole file is read into new memory first
 4 one read call for each page
@@ -26,12 +28,14 @@ S same
 U , all of it once$|private copy|^random pages | whole files, private copies and files that stay open have pages of their own
 X read-or-map-file | if the whole file is needed
 X random-pages-of-an-open-file | if the file stays open and is asked again and again
+X cached-file-read-by-a-map | the file stays open, and its pages are mostly in memory
 N Measured on Windows with the file in the memory of the system. From a disk, a call can ask for several pages at once; a map waits for each page.
 N If another program makes a mapped file shorter, touching the missing part stops the program with a fault.
 
 == private-copy-of-a-file
 M read-or-map-file
 P Load a file into memory that the program may change, without changing the file.
+K mmap, copy-on-write, private mapping, read, page fault
 S same
 0 the file is read into new memory
 6 `mgba-025` the file is mapped privately: the system copies a page when it is written for the first time
@@ -45,6 +49,7 @@ N Pages of B that were not copied yet can still show later changes of the file b
 == random-pages-of-an-open-file
 M read-or-map-file
 P Read pages at random places of a large file that stays open.
+K pread, mmap, page cache, page fault, direct io
 S same
 A steady | if others can make the file shorter, or if a read error must come back as an error code
 7 a read call with its own position for each page
@@ -58,6 +63,7 @@ N Each thread opened the file for itself, because Windows lets only one read at 
 
 == read-through-page-table
 P Read a byte at an address of an emulated machine: find its page in a table, then read from memory or call a handler.
+K page table, memory map, emulation, mmio
 S same
 0 each entry holds a base, a mask and the number of a handler; the address is masked and added to the base
 1 `snes9x-107` each entry is one word: the address of the page, or a small number for a handler; the offset in the page is masked
@@ -65,12 +71,14 @@ S same
 3 `flycast-208` the low bits of the entry hold the number of offset bits, from which the mask is made; without an address above them they are the number of a handler
 4 `pcsx2-283` one word with the base minus the start of the page; the whole address is added, and a sum below zero means a handler
 > size: any | , (sequential|random|chain)$
+X handler-for-address | there is no table of pages yet; the handler is searched in a list of ranges
 N If each address depends on the byte that was just read, the versions differ less. B and E are close in most cases, and B was a little ahead there with few pages: take the one whose limit fits.
 N Measured with pages of 4 KB; up to one page in five had a handler. If the pages have different sizes, only A and D as they are can serve them.
 N B needs a limit below which no page of memory lies. E needs the emulated memory above the largest emulated address and below the middle of the address space, or the sign is wrong.
 
 == reader-restarted-by-a-queue
 P A reader in the background fills a queue of limited size and stops when it is full; decide when it starts again.
+K hysteresis, watermark, backpressure, pause, wakeup
 S same
 A thread-held | if the reader has to give its thread back while the queue is full
 0 it is started again as soon as one place is free
@@ -89,6 +97,7 @@ N E and F are only good while an item is used in less time than they wait. If us
 
 == reader-served-by-a-helper
 P A helper thread reads the input of a program and hands it over; decide how much it reads for each request.
+K read-ahead, buffer size, pipe
 S same
 A ahead | if the helper must not read on its own between two requests
 0 1 KB for each request
@@ -105,6 +114,7 @@ N For each source B needs up to 64 KB, D up to 256 KB and E up to 512 KB.
 
 == reads-for-a-server-with-an-empty-cache
 P Spread reads over servers that hold the same data, when one of them has just started and its cache is empty.
+K load balancing, two choices, warm up, replica
 S same
 A may-stay-cold | if the new server has to take its full share of the reads soon
 0 every server gets the same share
@@ -125,6 +135,7 @@ N A is the quickest way to a warm cache, but the reads that go to the cold serve
 X server-for-the-next-request | if all servers are warm, or one is slow or fails
 == reasons-that-repeat-close-together
 P Collect the reasons for a result while it is computed; the same reason comes again and again, and each one costs work later.
+K explanation
 S within repeats: every reason is kept at least once, but A to E can keep some more often
 A repeats-allowed | if each reason must be kept only once
 A any-order | if the reasons must stay in the order in which they came
@@ -147,6 +158,7 @@ N To empty a hash set costs time for all its places. After one long list, F pays
 
 == recent-values-in-parallel-parts
 P Code a long list of settings, where a setting costs less if a history of the settings before holds it; the list is cut into parts for several threads.
+K range coder
 S within the size: each version starts its parts with another history, so the coded size differs a little; whoever decodes must build the same history
 A one-side | if a decoder has to rebuild the history before it knows the part
 3 one thread goes through the whole list with one history
@@ -164,6 +176,7 @@ N With C a decoder needs the end of the part before, so it cannot decode the par
 
 == record-behind-its-length
 P Write records behind their length in four bytes; a record can hold records that stand behind their lengths, too.
+K backpatch, length prefix, serialize, nested
 S same
 A whole-batch | if records are handed on one by one, or if the output must begin at a fixed place
 0 `jolt-056` a first walk over the fields adds up the size, the length is written, and a second walk writes the fields; each level does this again
@@ -181,6 +194,7 @@ X reply-with-its-length-in-front | if a flat reply stands behind one length
 == record-behind-a-length-in-seven-bit-groups
 M record-behind-its-length
 P Write records behind their length, which is stored in groups of seven bits and so has no fixed width.
+K varint, protobuf, length prefix, backpatch, two pass
 S same
 A whole-batch | if records are handed on one by one, or if the output must begin at a fixed place
 0 `jolt-056` a first walk over the fields adds up the size, the length is written, and a second walk writes the fields; each level does this again
@@ -195,11 +209,13 @@ A whole-batch | if records are handed on one by one, or if the output must begin
 > size: 1 KB or more in each record; shape: records inside records, several levels deep | ^six levels with texts of 1 to 3 KB, length in seven-bit groups$
 U , length in four bytes$ | a length of four bytes has a page of its own
 X record-behind-its-length | if the length always has four bytes
+X records-behind-their-lengths | the records are read
 N D moves the content of long records once for each level around it.
 N E and F grow their buffer at the front: everything written so far moves when it is full.
 
 == record-starts-in-quoted-text
 P Cut a CSV text into chunks and find where the first record of each chunk begins; a line break inside quotes ends no record.
+K speculative
 S same
 0 one pass over the text, byte by byte, counts the quotes and takes the first line break behind an even number
 3 `simdjson-046` `simdjson-047` one pass with masks for 64 bytes: a running exclusive or of the quote bits marks what is inside quotes, and one bit goes on to the next block
@@ -214,6 +230,7 @@ N Measured with 8 chunks and 8 threads that wait for work without sleeping, each
 X separators-outside-quotes | if the places of all separators are wanted, not only the starts of the records
 == record-with-one-busy-field
 P A record holds a field that is written in each round and an input that rarely changes; whoever sees a new change stamp has to pass the input on.
+K false sharing, change detection, propagation, cache line
 S same
 0 one stamp for the record: every write of the busy field renews it
 1 `bevy-030` the input has a stamp of its own, and only that one is looked at
@@ -228,6 +245,7 @@ X flags-set-back-in-each-round | if the write only puts back a default
 == stamps-for-a-whole-column
 M record-with-one-busy-field
 P Change every element of a column and note a change stamp for each one.
+K change detection, ecs, iterator, component
 S same
 3 a loop asks for one element after the other through a function that is not inlined
 4 one loop with an index over the columns, in the same function
@@ -242,6 +260,7 @@ N A container that runs the loop itself and hands each element to an inlined bod
 == flags-set-back-in-each-round
 M record-with-one-busy-field
 P Set a flag of every element back to its default before the real values are computed.
+K memset, epoch
 S within the stamps: B stamps only flags that were set, C and D stamp nothing
 A silent | if somebody has to learn from the stamp that the flag was set back
 9 a loop writes flag and change stamp of each element
@@ -256,6 +275,7 @@ N With D, two threads must not write flags of the same word.
 
 == records-a-short-jump-apart
 P Read small records from a file; between two records some bytes are skipped.
+K seek, buffered read, pread
 S same
 A end-known | if the reader does not know beforehand how far it will go
 0 a buffered reader that empties its buffer at each jump
@@ -275,6 +295,7 @@ N B and C are close while the gaps are small. E needs a buffer as large as the w
 == small-records-written-to-a-new-file
 M records-a-short-jump-apart
 P Write many small records to a new file.
+K buffered write, mmap, preallocate
 S same
 5 a call of the system for each record
 6 `redis-153` a buffer of 8 KB, written when it is full and at the end
@@ -289,6 +310,7 @@ X records-a-short-jump-apart | if the small pieces are read
 X small-records-to-file | if records of several kilobytes are among them
 == records-built-in-uncached-memory
 P Build a list of records of 64 bytes, with a header that counts them, in memory that a device reads.
+K command buffer, write combining, staging, instance data
 S same
 0 fields are written one by one in place; bits are added to a word that was written already, and the count in the header is raised for each record
 1 `duckstation-012` each word is put together in registers and written once, in the order of the code; the count is written at the end
@@ -304,6 +326,7 @@ N Look for hidden reads of such memory: adding bits to a word, a counter, a comp
 
 == records-copied-into-a-new-file
 P Write a new file with a choice of the packed records of an old file; some records refer to an earlier one by its distance.
+K packfile, git, verbatim copy
 S same
 1 each record is unpacked and packed again
 2 `pebble-158` the packed bytes of each record are copied; only its head with the distance is made anew
@@ -320,6 +343,7 @@ N Records that are copied keep their old packing, good or bad, and errors in the
 == packed-records-for-a-receiver-with-the-old-ones
 M records-copied-into-a-new-file
 P Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others.
+K packfile, git, zero-copy
 S same
 1 each record is unpacked and packed again
 6 `pebble-158` the packed bytes of each record are copied, differences too, and only the head is made anew
@@ -332,6 +356,7 @@ N If the write call takes a list of pieces, hand it pieces of the old file and t
 
 == records-counted-before-reading
 P Read a file of records with different lengths into a new list, and reserve the right room for it.
+K size hint, untrusted, realloc
 S same
 A like-the-last | if the sizes of the files have nothing to do with each other
 0 the whole file is parsed once only to count the records, then again to read them
@@ -350,6 +375,7 @@ N A list in the time of each version is new, so the first touch of its memory is
 
 == records-from-a-small-read-buffer
 P Read numbers or records of fixed size from a source through a buffer of 4 or 64 KB.
+K buffered read, bounds check, refill
 S same
 0 a function returns the next byte; it takes a lock and tests the buffer each time
 1 a function returns the next byte and tests the buffer each time
@@ -369,6 +395,7 @@ N From 8 bytes on D, E and F take about the same time, and with large records C 
 
 == records-over-cache-lines
 P Read a few fields of records in an array, in random order.
+K struct layout, field order, cache line, alignment
 S same
 0 the records have 72 bytes, so most of them lie on two cache lines
 1 the records have 64 bytes, but the array starts in the middle of a cache line
@@ -384,6 +411,7 @@ N `haproxy-057` says how to align such records without making the type larger.
 
 == records-to-one-consumer
 P Several threads send small records with a text of up to 40 bytes to one thread, which reads those of each sender in their order.
+K logging, mpsc, spsc, per-thread, ring buffer
 S same
 A may-wait | if a sender must never wait for the reader
 0 each record is an object of its own in a queue behind one lock
@@ -405,6 +433,7 @@ N With 1 sender the time of B differed several times between runs; it always sta
 
 == records-visited-in-each-round
 P Go through all records in each round and work on those that have a certain fact set.
+K active list, sparse, tag, linked list, ecs
 S same
 A fact-kept-in-step | if the fact changes and nobody can find the pointers to the record
 0 the records are linked in a list, and the fact stands in the record
@@ -425,6 +454,7 @@ N F had a copy of all records of its own beside those of A to E. Whether this co
 X walk-a-table-of-cache-line-buckets | if every entry of a hash table is visited
 == records-with-four-fields
 P Work on all four float fields of each record, record after record.
+K aos, soa, transpose, aosoa
 S same
 0 one record at a time
 5 the same loop, but the compiler may make vectors of it
@@ -443,6 +473,7 @@ N The last records, if their number is no multiple of eight, need a loop of thei
 == one-field-of-records-with-four
 M records-with-four-fields
 P Add up one of the four float fields of all records.
+K soa, aos, struct of arrays
 S within rounding, because the numbers are added in another order; whole numbers give the same result
 0 one record at a time
 6 {avx2} the field of eight records is collected with a gather instruction
@@ -460,6 +491,7 @@ N Two sums of eight numbers were kept side by side in B to E.
 == listed-records-with-four-fields
 M records-with-four-fields
 P Work on all four float fields of records whose places stand in a list.
+K transpose, soa, aos, deinterleave
 S same
 0 one record at a time
 5 the same loop, but the compiler may make vectors of it
@@ -477,6 +509,7 @@ N With a million records the times differ by up to two times between two runs; D
 
 == records-with-mostly-empty-fields
 P Records have six yes/no fields, ten numbers of which most can be missing, and a rare block of settings; store many of them.
+K struct layout, optional, memory footprint, side table
 S same
 A free-value | if every value of a number can occur, so that none is left to say "missing"
 A built-once | if fields are set or removed after the record is made
@@ -502,6 +535,7 @@ N B and D copy the rare block whole, from the input or from an empty constant. A
 
 == records-written-by-their-type
 P Write records as JSON text; a description says which fields a type has.
+K serialize, reflection, code generation
 S same
 A build-time | if the types are known only when the program runs
 0 the description is walked for every value, and the names are quoted each time
@@ -520,6 +554,7 @@ N B finds each stored name through a hash table. Names kept in the description i
 
 == reference-fields-of-objects
 P A pass over many objects must find which fields of each object are references.
+K pointer bitmap, gc, tracing
 S same
 0 the description of the type is looked up in a hash table for each object
 1 {layout} `wasmtime-067` a bitmap in the header of the object marks its references; a flag there sends objects with too many fields to the description
@@ -532,6 +567,7 @@ N The hash of A was cheap already. A slower one makes A worse.
 
 == references-copied-with-a-record-of-changes
 P Copy references into an object or into local memory; for an object, a fence must come first and changed parts are marked for the collector.
+K write barrier, card mark, arraycopy
 S within the marks: C, D and E mark every part that was written, also without a young reference in it, so the collector looks at more
 A wide-marks | if only parts with a young reference may be marked
 0 a helper stores each reference and asks each time whether the target lies in an object
@@ -547,6 +583,7 @@ N If there is nothing to copy, C, D and E must return before they mark: the last
 
 == references-handed-to-another-thread
 P One thread takes a reference to a buffer for each piece of work and hands the work on; a second thread gives the references back.
+K reference count, command buffer, refcount
 S same
 A loose-count | if code tests the count for "only one user"
 A one-releaser | if several threads can give references back
@@ -569,6 +606,7 @@ N In H a buffer is free when the finished batch is not smaller than its number; 
 
 == references-held-in-variables
 P An interpreter copies counted references between variables, arguments and shared cells.
+K reference count, refcount, borrow
 S within the time of release: B and C release objects later
 A all-found | if not every variable that holds a reference can be found at any time
 0 every variable that gets or loses a reference changes the count in the object
@@ -577,6 +615,8 @@ A all-found | if not every variable that holds a reference can be found at any t
 3 `tokio-064` arguments are lent and not counted, as the caller keeps its reference; all other variables are counted
 > size: any | , per step$
 U : more places for objects | how many objects wait for their release, told in a note
+X object-shared-by-all-calls | functions of a compiled program get the object as an argument
+X handle-passed-to-a-call | the caller surely holds the object until the function returns
 N C let up to a few thousand objects wait for their release, B fewer than a hundred. If objects are large or hold other things open, that counts.
 N In B and C the table must grow when it stays full after a comparison, or each load starts another one.
 N In D an argument must not be overwritten by the function that got it.
@@ -584,6 +624,7 @@ N If not every variable can be found, compare A with D: D was a little ahead in 
 
 == region-from-sorted-pieces
 P Add many pieces [start, end) to a region that is kept as a sorted list without overlaps.
+K interval, dirty rectangle
 S same
 A sorted-apart | if pieces can overlap or come in another order
 0 each piece is merged into the region by a pass over both lists
@@ -603,6 +644,7 @@ N The region was empty at first. If it holds a long list already, join the new p
 
 == register-machine-that-checks-memory
 P An interpreter runs a program in which each access to memory adds an offset to an address and tests it against the size of the memory.
+K superinstruction, wasm, bounds check, opcode, guard page
 S same
 0 four instructions for an access: widen the address, add the offset, test, load or store; each operand has a byte or a word of its own
 1 `sqlite-129` one instruction does all four steps
@@ -613,12 +655,14 @@ S same
 > use: time; size: a loop of up to about 1,500 steps; rate: most steps use memory | ^a (short loop|loop of 1500 steps), 6 of 10 steps use memory, per step$
 > use: time; size: tens of thousands of steps in a row, or few steps use memory | (^60,000 steps in a row, .*|, 3 of 20 steps use memory), per step$
 > use: bytes of the program | : code$ | @bytes for each step
+X guard-zones-between-regions | the test of each access is to be replaced by pages that cannot be read
 N The sum of address and offset must be worked out in 64 bits, or it can wrap around and pass the test.
 N Packed operands need more shifts and masks for each instruction: they pay only where fewer instructions are run as well.
 N If the test fails, nothing may be written. Debuggers and error messages must know the joined instructions.
 
 == register-one-waiter
 P One task waits for one event: it asks whether the event has happened, and if not, leaves its handle to be woken.
+K waker, async, park, future
 S same
 A small-handle | if a handle does not fit into one word together with the "done" mark
 0 flag and handle lie behind one lock
@@ -636,6 +680,7 @@ N For "different times" one thread asked and finished by turns, so the way of th
 
 == registers-given-before-the-steps-are-ordered
 P A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits.
+K instruction scheduling, false dependency
 S within the choice of registers: the code computes the same, but with other registers and in another order of the steps
 0 a value gets the lowest free register
 1 `mesa-063` the search for a free register goes on behind the one that was given last, round and round
@@ -651,6 +696,7 @@ N B breaks the free registers into pieces: values that need several neighbours m
 
 == registers-needed-by-straight-code
 P Find how many values are needed at the same time at most in a list of instructions without branches.
+K register pressure, liveness, max live
 S same
 1 for each position, the rest of the list is searched for values that were made before it
 2 `luajit-084` one walk from the last instruction to the first: a value enters a hash set at its last use and leaves it where it is made

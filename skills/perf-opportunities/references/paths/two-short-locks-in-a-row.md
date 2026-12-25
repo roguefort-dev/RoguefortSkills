@@ -2,6 +2,8 @@
 
 Problem: At the end of a session, store it in a shared table, count it, and start a clean-up after every 255th.
 
+Search words: sharded, session cache, tls
+
 ## Versions
 
 - **A**: the lock is taken to store the session, released, and taken again to count and to see whether a clean-up is due
@@ -16,7 +18,7 @@ Problem: At the end of a session, store it in a shared table, count it, and star
 - threads: 4 or 8 that often wait for each other: **E** (`nats-036`). Gain over A 6.7-13x, B 4.6-8.6x, C 3.9-7.2x, D 3.4-6.3x.
   - If other threads must see each session at once: **D** (`memcached-090`). Gain over A 1.60-2.4x, B 0.99-1.64x, C 1.01-1.37x.
     - If the clean-up takes longer than a few microseconds, or itself waits for something: **C** (`memcached-090`). Gain over A 1.58-1.75x, B 0.98-1.21x.
-- Anything else: **C** (`memcached-090`), the best over all measured cases without special needs.
+- Anything else: **C** (`memcached-090`), the best over all measured cases without special needs. Gain over A 0.97-1.75x.
 
 ## Notes
 

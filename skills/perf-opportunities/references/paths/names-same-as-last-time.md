@@ -2,6 +2,8 @@
 
 Problem: A source sends a list of names with values again and again; count which names came and which vanished since the last time.
 
+Search words: staleness, mark, diff, scrape
+
 ## Versions
 
 - **A**: a set with own copies of the last names, a set of the new ones, both compared

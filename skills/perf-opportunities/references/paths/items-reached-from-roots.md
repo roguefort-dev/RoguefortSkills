@@ -2,6 +2,8 @@
 
 Problem: Mark all records that can be reached from some roots, and go through the references of each once.
 
+Search words: visited set, reachability, garbage collector, dead code
+
 ## Versions
 
 - **A**: the mark is in the record and is tested when a number leaves the work list; all marks are cleared before
@@ -27,5 +29,6 @@ Problem: Mark all records that can be reached from some roots, and go through th
 - See the path `check-of-types-with-shared-parts` if one node after the other is tested together with all that it refers to.
 - See the path `common-ancestors-in-a-history` if two marks spread through a history of versions.
 - See the path `objects-marked-through-a-graph` if the objects lie anywhere in a large memory and must be opened to see their references.
+- See the path `inputs-named-many-times` if a hash set of the nodes on the open path is kept against cycles.
 - When the number of the round wraps around, C and G must clear all marks once.
 - E and F need one bit for each record, D eight, the others 32 as written here.

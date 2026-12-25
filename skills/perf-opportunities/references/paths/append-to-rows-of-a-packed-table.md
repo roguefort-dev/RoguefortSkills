@@ -2,6 +2,8 @@
 
 Problem: Items arrive for rows in any order; collect them by row, then read the table row by row.
 
+Search words: csr, sparse matrix, counting sort, scatter
+
 ## Versions
 
 - **A**: all rows packed in one array; each append moves everything behind the row
@@ -18,4 +20,4 @@ Problem: Items arrive for rows in any order; collect them by row, then read the 
     - If the average length of a row is not known at the start: **B**. Gain over A 1.66-21x, C 0.69-5.4x, D 0.72-5.4x. Slower than C in "100 rows of 10, 1 readings" (compiled for plain x86-64), D in "100 rows of 10, 1 readings" (compiled for plain x86-64).
 - shape: a few rows get about half of all items: **F** (`meshopt-078`). Gain over A 127-313x, B 1.63-5.6x, C 4.2-22x, D 4.5-22x, E 2.8-7.3x.
   - If items still arrive after the first reading: **B**. Gain over A 45-58x, C 1.49-6.7x, D 1.59-6.8x, E 0.99-2.3x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.66-58x.

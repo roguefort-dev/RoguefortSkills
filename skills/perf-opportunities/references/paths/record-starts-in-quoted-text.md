@@ -2,6 +2,8 @@
 
 Problem: Cut a CSV text into chunks and find where the first record of each chunk begins; a line break inside quotes ends no record.
 
+Search words: speculative
+
 ## Versions
 
 - **A**: one pass over the text, byte by byte, counts the quotes and takes the first line break behind an even number
@@ -15,7 +17,7 @@ Problem: Cut a CSV text into chunks and find where the first record of each chun
   - On one thread: **B** (`simdjson-046` + `simdjson-047`). Gain over A 16-62x.
 - size: texts of 1 MB or more: **D** (`questdb-018` + `simdjson-046` + `simdjson-047`). Gain over A 95-320x, B 4.0-6.2x, C 12-43x.
   - On one thread: **B** (`simdjson-046` + `simdjson-047`). Gain over A 18-66x.
-- Anything else: **B** (`simdjson-046` + `simdjson-047`), the best over all measured cases without special needs.
+- Anything else: **B** (`simdjson-046` + `simdjson-047`), the best over all measured cases without special needs. Gain over A 16-66x.
 
 ## Notes
 

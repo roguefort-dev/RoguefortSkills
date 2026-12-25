@@ -2,6 +2,8 @@
 
 Problem: Compute the cube root of every float of a list.
 
+Search words: cbrt, newton, bit trick, exponent
+
 ## Versions
 
 - **A**: the general power function with the exponent 1/3

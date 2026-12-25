@@ -2,6 +2,8 @@
 
 Problem: Items are removed; remove also all names that belong to them from one long list of names. All removed items are known at once.
 
+Search words: bulk remove, compact, retain
+
 ## Versions
 
 - **A**: for each removed item a pass over all names
@@ -16,9 +18,10 @@ Problem: Items are removed; remove also all names that belong to them from one l
   - If the items have no small numbers of their own: **A**. Gain over B 1.48-1.63x, D 37-42x.
 - size: thousands of items, or a few hundred of which many are removed: **C** (`envoy-011` + `curl-015`). Gain over A 16-365x, B 2.2-5.6x, D 16-92x, E 1.63-6.3x.
   - If the items have no small numbers of their own: **B** (`envoy-011`). Gain over A 4.6-70x, D 5.8-42x.
-- Anything else: **B** (`envoy-011`), the best over all measured cases without special needs.
+- Anything else: **B** (`envoy-011`), the best over all measured cases without special needs. Gain over A 0.62-70x. Slower than A in "300 items, 3 removed at once" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `names-of-items-removed-one-at-a-time` if the names must be gone after each single removal.
+- See the path `remove-many-from-an-ordered-list` if each entry of the list is a removed item itself.
 - The time to make the set, the bits, the map or the links from the list is in the numbers. A program that keeps the map or the links all the time saves that time here, but pays with each new name.

@@ -2,6 +2,8 @@
 
 Problem: Say in the loop of an expression parser whether the next token is an operator that binds more tightly than a given strength.
 
+Search words: precedence, pratt
+
 ## Versions
 
 - **A**: the kind is compared with one operator after the other, and each hit returns its strength

@@ -2,6 +2,8 @@
 
 Problem: Two tasks answer each other in turn, while other tasks compute; decide where a scheduler puts the task that was just woken.
 
+Search words: wakeup, yield, run next, ping-pong
+
 ## Versions
 
 - **A**: at the end of the queue of its worker
@@ -18,7 +20,7 @@ Problem: Two tasks answer each other in turn, while other tasks compute; decide 
 - use: some workers are idle: **C** (`golang-181`). Gain over A 1.54-1.55x, B 1.54-1.55x, D 1.54-1.55x, E 1.00x, F 1.00x, G 1.54-1.55x, H 1.54-1.55x.
 - use: every worker has tasks that compute for long: **F**. Gain over A 3.8-201x, B 3.8-201x, C 1.50-4.0x, D 1.50-4.0x, E 1.50-4.0x, G 1.00x, H 1.00x.
   - If other tasks must get their turn: **C** (`golang-181`). Gain over A 2.5-51x, B 2.5-51x, D 1.00x, E 1.00x.
-- Anything else: **C** (`golang-181`), the best over all measured cases without special needs.
+- Anything else: **C** (`golang-181`), the best over all measured cases without special needs. Gain over A 1.54-51x.
 
 ## Notes
 

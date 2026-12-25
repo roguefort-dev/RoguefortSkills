@@ -2,6 +2,8 @@
 
 Problem: Find every place of a string in a text, where the string holds a run of equal bytes, such as four blanks and a word.
 
+Search words: memmem, substring search, memchr, rare byte, false positive
+
 ## Versions
 
 - **A**: the first two bytes are compared at one place after another, then the rest
@@ -17,7 +19,7 @@ Problem: Find every place of a string in a text, where the string holds a run of
 - size: 64 KB of text; order: the run stands at the start or inside the string, or the string has none: **D** (`memchr-001` + `memchr-002`). Gain over A 12-61x, B 1.07-57x, C 0.90-16x, E 0.98-1.85x, F 3.1-11x.
 - size: 64 KB of text; order: the rare byte comes first, the run behind it: **B** (`memchr-001`). Gain over A 13-14x, C 1.10-1.42x, D 1.19-1.37x, E 1.17-1.38x, F 13-14x.
 - size: 64 KB of text; shape: text and string are one byte only: **F** (`memchr-009`). Gain over A 4.7-5.9x, B 4.4-5.5x, C 4.4-5.4x, D 4.4-5.5x, E 4.4-5.5x.
-- Anything else: **D** (`memchr-001` + `memchr-002`), the best over all measured cases without special needs.
+- Anything else: **D** (`memchr-001` + `memchr-002`), the best over all measured cases without special needs. Gain over A 1.07-61x.
 
 ## Notes
 

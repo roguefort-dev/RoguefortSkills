@@ -2,6 +2,8 @@
 
 Problem: Choose the order of the steps of a block of code, when results that find no register must be stored and loaded again.
 
+Search words: instruction scheduling, register pressure, spill
+
 ## Versions
 
 - **A**: the order in which they were written
@@ -20,6 +22,7 @@ Problem: Choose the order of the steps of a block of code, when results that fin
 
 ## Notes
 
+- See the path `values-stored-until-the-rest-fits` if the order of the steps is settled, and values must be chosen that go to memory.
 - Cycles and results are counted in a model, and G is chosen by the same model; only the time to find the order was measured. Assumed: one step starts in each cycle, a load takes 20 cycles, a sum 1, a product 4, and each result that finds no register costs 8 more.
 - C and D give the same order.
 - Not exactly the same result: within the order of the steps; every result is the same.

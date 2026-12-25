@@ -2,6 +2,8 @@
 
 Problem: Run a feedback loop (output = input + factor * last output) whose sound fades out towards zero.
 
+Search words: denormal, flush to zero, iir, reverb, subnormal
+
 ## Versions
 
 - **A**: the plain loop
@@ -19,7 +21,7 @@ Problem: Run a feedback loop (output = input + factor * last output) whose sound
 - shape: the kept value stays below the normal number format for long; size: thousands of samples in a call: **H** (`kfr-023`). Gain over A 1.21-1.28x, B 1.50-1.51x, C 1.00-1.01x, D 1.67-2.0x, E 1.21-1.29x, F 1.21-1.28x, G 1.00x.
 - shape: the kept value stays below the normal number format for long; size: 64 samples in a call: **E**. Gain over A 1.56-1.70x, B 1.86-2.0x, C 1.25-1.38x, D 2.2-2.5x, F 1.31-1.43x, G 1.24-1.38x, H 1.24-1.37x.
 - use: one invalid input must not spoil all later output (fewest outputs): **F** (`supercollider-049`). Gain over A 21-2689x, E 21-2689x, G 21-2689x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.99-1.70x.
 
 ## Notes
 

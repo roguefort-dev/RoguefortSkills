@@ -2,6 +2,8 @@
 
 Problem: Turn codes of 1 to 15 bits around, so that the last bit comes first, for a list of codes with their lengths.
 
+Search words: bit reversal, huffman, canonical, deflate
+
 ## Versions
 
 - **A**: a loop moves one bit in each step
@@ -19,5 +21,6 @@ Problem: Turn codes of 1 to 15 bits around, so that the last bit comes first, fo
 ## Notes
 
 - See the path `codes-in-counting-order-turned-around` if the codes are being made from a list of lengths.
+- See the path `table-of-a-prefix-code-made-for-each-block` if the look-up table of a decoder is made from the lengths.
 - The turned code must be shifted right by 16 minus its length; a length of 0 needs a case of its own if it can occur.
 - E gets much of its speed from the instructions that the compiler may use. In a build for every x86-64 processor it is far behind F.

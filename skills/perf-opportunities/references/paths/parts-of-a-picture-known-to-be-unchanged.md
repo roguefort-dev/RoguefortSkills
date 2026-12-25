@@ -2,6 +2,8 @@
 
 Problem: Work on every tile of a picture that is mostly the same as the one before, and say which results changed.
 
+Search words: dirty rectangle, damage, memcmp, tile hash
+
 ## Versions
 
 - **A**: every tile is worked on

@@ -2,6 +2,8 @@
 
 Problem: Encrypt blocks of 16 bytes that do not depend on each other with the AES instructions of the processor.
 
+Search words: ctr, pipeline, latency
+
 ## Versions
 
 - **A**: one block after the other; the round instruction gets zero as its key and an XOR adds the key

@@ -2,6 +2,8 @@
 
 Problem: Test whether every text of a column, lying in one block of bytes with a list of borders, is valid UTF-8.
 
+Search words: validate, columnar, char boundary, ascii
+
 ## Versions
 
 - **A**: each text tested
@@ -13,7 +15,7 @@ Problem: Test whether every text of a column, lying in one block of bytes with a
 - hits: all bytes valid: **C** (`duckdb-110` + `polars-032`). Gain over A 1.02-250x, B 0.99-14x.
 - hits: often a wrong byte; size: texts of up to 40 bytes: **B** (`polars-032`). Gain over A 1.53-3.0x, C 0.98-1.03x.
 - hits: often a wrong byte; size: texts of hundreds of bytes: **A**. Gain over B 11x, C 8.4-8.6x. The test of single texts ends at the first wrong one.
-- Anything else: **C** (`duckdb-110` + `polars-032`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-110` + `polars-032`), the best over all measured cases without special needs. Gain over A 0.12-250x. Slower than A in "UTF-8 test, texts of 100 to 1000, one wrong byte, per text" (compiled with AVX-512).
 
 ## Notes
 

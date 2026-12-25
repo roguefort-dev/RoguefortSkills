@@ -2,6 +2,8 @@
 
 Problem: Work out whole read positions that grow by a broken step, not below zero and not above a limit.
 
+Search words: resample, nearest, clamp, fixed point, scaling
+
 ## Versions
 
 - **A**: each position is start + count * step in floats, limited and cut to a whole number

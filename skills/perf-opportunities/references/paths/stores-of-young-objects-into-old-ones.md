@@ -2,6 +2,8 @@
 
 Problem: A garbage collector with generations has to know which old objects refer to young ones, so each store of a reference may have to mark its place.
 
+Search words: write barrier, generational, card table, remembered set
+
 ## Versions
 
 - **A**: the place of the store and the target are both looked for in a list of address ranges, one after the other
@@ -22,6 +24,9 @@ Problem: A garbage collector with generations has to know which old objects refe
 
 - See the path `pointer-stores-reported-while-marking` if the collector marks while the program runs.
 - See the path `mark-set-by-many-threads` if many threads set the same few marks.
+- See the path `flags-of-changed-parts` if each store sets its mark, and the collecting of the marks counts too.
+- See the path `places-in-old-pages-to-look-at-again` if every store is noted, and the form of the notes is open.
+- See the path `links-of-consumed-nodes` if the program uses a collector and does not write one: a linked queue keeps dead nodes alive.
 - G is right only if the mark was made when the reference was first stored, and if marks are not cleared while the reference still leads to a young object.
 - Timed with one thread. When several threads write the same marks, F keeps the line of the cache shared; that was not timed.
 - The visits of the later pass are not in the times. A to D and G mark only places that are needed. Of the marks of E and F about 14 to 37 of 100 were needed when 5 of 100 targets were young, and up to 63 of 100 when half were.

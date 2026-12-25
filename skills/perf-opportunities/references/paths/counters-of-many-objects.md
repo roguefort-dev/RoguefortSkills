@@ -2,6 +2,8 @@
 
 Problem: Each of many objects has a counter that several threads raise; any object may become the busy one.
 
+Search words: contention, striped, cas, sharded
+
 ## Versions
 
 - **A**: one atomic counter for each object
@@ -18,7 +20,7 @@ Problem: Each of many objects has a counter that several threads raise; any obje
   - If memory is tight: **F** (`caffeine-061`). Gain over A 11-29x.
 - threads: 4 or more; shape: thousands of objects used alike: **B** (`haproxy-103`). Gain over A 1.40-4.1x, C 1.00-1.16x, D 0.88-1.34x, E 1.29-1.65x, F 2.5-7.9x. Slower than D in "4096 objects, 8 threads" (compiled for plain x86-64).
   - If memory is tight: **A**. Gain over F 1.75-2.0x.
-- Anything else: **F** (`caffeine-061`), the best over all measured cases without special needs.
+- Anything else: **F** (`caffeine-061`), the best over all measured cases without special needs. Gain over A 0.29-29x. Slower than A in "4096 objects, 1 threads" (compiled for plain x86-64).
 
 ## Notes
 

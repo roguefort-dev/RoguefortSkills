@@ -2,6 +2,8 @@
 
 Problem: The slots of a pool are used by one user after the other; the pages of a slot must be empty again before the next user gets it.
 
+Search words: madvise, decay, dirty pages, lazy cleanup, munmap
+
 ## Versions
 
 - **A**: the pages of a slot are given back to the system as soon as its user is done, one call for each slot

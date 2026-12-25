@@ -2,6 +2,8 @@
 
 Problem: Natural logarithm of each 32-bit float of a list in which zeros, negative numbers, infinity and NaN may occur.
 
+Search words: special case, denormal
+
 ## Versions
 
 - **A**: the function of the library, one number after the other

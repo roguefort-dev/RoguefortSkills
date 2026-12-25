@@ -2,6 +2,8 @@
 
 Problem: Turn an array of complex numbers into their power in decibels.
 
+Search words: log10, spectrogram, magnitude, log2
+
 ## Versions
 
 - **A**: one loop that calls the library's logarithm

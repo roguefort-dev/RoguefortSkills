@@ -2,6 +2,8 @@
 
 Problem: Find a letter in a text with 16 bits for each letter.
 
+Search words: memchr, utf-16, swar, movemask
+
 ## Versions
 
 - **A**: one letter after the other

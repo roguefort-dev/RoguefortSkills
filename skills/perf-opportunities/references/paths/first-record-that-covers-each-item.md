@@ -2,6 +2,8 @@
 
 Problem: For each item find the first range in a list that covers it.
 
+Search words: interval, sweep
+
 ## Versions
 
 - **A**: each item walks the ranges from the start

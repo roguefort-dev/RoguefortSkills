@@ -2,6 +2,8 @@
 
 Problem: Add two arrays into a third one, where each array has its own step between items (1, 2, -1, 0 for one repeated value, or any other).
 
+Search words: axpy, broadcast, contiguous
+
 ## Versions
 
 - **A**: one loop in which all three steps are variables
@@ -17,7 +19,7 @@ Problem: Add two arrays into a third one, where each array has its own step betw
 - shape: one input has step 2, or both run backwards: **C** (`highway-063`). Gain over A 0.95-3.0x, B 0.96-3.0x, D 1.01-6.6x, E 1.27-19x, F 1.28-19x.
 - shape: other steps, or a step in the output; size: up to some thousand items: **A**. Gain over B 0.96-1.05x, C 0.97-1.09x, D 0.98-4.9x, E 1.06-18x, F 1.07-18x.
 - shape: other steps, or a step in the output; size: millions of items: **D** (`fftw-027`). Gain over A 1.14-1.33x, B 1.14-1.33x, C 1.14-1.33x, E 1.14-1.34x, F 1.14-1.34x.
-- Anything else: **C** (`highway-063`), the best over all measured cases without special needs.
+- Anything else: **C** (`highway-063`), the best over all measured cases without special needs. Gain over A 0.83-4.9x. Slower than A in "10 items, in place" (compiled for plain x86-64).
 
 ## Notes
 

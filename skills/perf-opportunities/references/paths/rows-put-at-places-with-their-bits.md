@@ -2,6 +2,8 @@
 
 Problem: Copy the items of a column, some of which are missing, to other places, each with the bit that says whether it is there.
 
+Search words: null bitmap, validity bitmap, scatter, bit writer
+
 ## Versions
 
 - **A**: a branch tests the bit; the item is copied only if it is there, and the new bit is set or cleared
@@ -23,6 +25,8 @@ Problem: Copy the items of a column, some of which are missing, to other places,
 ## Notes
 
 - See the path `two-columns-with-missing-values` if two columns are joined by an operation and the rows stay in place.
+- See the path `column-built-value-by-value` if the values are appended one behind the other.
+- See the path `results-with-few-missing-values` if each result is computed and stays in its row.
 - C to G also copy what lies in the place of a missing item. It must be readable memory, and it must not be a secret or a value that has to be freed.
 - Two threads must not write bits of the same byte at once, in no version.
 - Not exactly the same result: within what a reader of the column can see: the bytes of a missing item may differ.

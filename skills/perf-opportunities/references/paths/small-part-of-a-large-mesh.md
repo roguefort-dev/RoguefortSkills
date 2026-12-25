@@ -2,6 +2,8 @@
 
 Problem: Count how many triangles of one part of a mesh use each vertex, with the vertices in the order of their numbers.
 
+Search words: dense
+
 ## Versions
 
 - **A**: an array for all vertices is cleared, the part is counted, and the whole array is searched for counts. Not if there is no room for an array with an entry for every vertex of the mesh, one for each thread.
@@ -18,7 +20,7 @@ Problem: Count how many triangles of one part of a mesh use each vertex, with th
   - If there is no room for an array with an entry for every vertex of the mesh, one for each thread: **C** (`bevy-025`). Gain over B 1.44-2.0x, G 1.14-1.77x.
 - size: a part with a fifth of the vertices or more: **A**. Gain over B 4.6-25x, C 3.0-18x, D 1.51-5.8x, E 2.4-8.9x, F 2.4-14x, G 5.1-23x.
   - If there is no room for an array with an entry for every vertex of the mesh, one for each thread: **C** (`bevy-025`). Gain over B 1.32-1.56x, G 1.24-1.86x.
-- Anything else: **C** (`bevy-025`), the best over all measured cases without special needs.
+- Anything else: **C** (`bevy-025`), the best over all measured cases without special needs. Gain over A 0.06-158x. Slower than A in "1000000 vertices, neighbours have near numbers, part of 1000000 triangles" (compiled for plain x86-64).
 
 ## Notes
 

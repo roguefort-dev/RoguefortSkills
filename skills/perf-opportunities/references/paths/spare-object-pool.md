@@ -2,6 +2,8 @@
 
 Problem: Many threads take an object of 4 KB that is costly to make, use it for a short time and give it back.
 
+Search words: object pool, thread-local, sharded, lock-free, scratch
+
 ## Versions
 
 - **A**: one list of spare objects under a lock
@@ -22,12 +24,15 @@ Problem: Many threads take an object of 4 KB that is costly to make, use it for 
     - If threads end after a few uses: **B** (`capnp-053`). Gain over A 2.2-25x, C 1.16-5.4x, E 5.3-44x.
   - Compiled with AVX-512 allowed: **B** (`capnp-053`). Gain over A 4.3-25x, C 1.50-6.3x, D 0.87-1.00x, E 9.6-46x. Slower than D in "two cores, 8 threads, 4 words used" (compiled with AVX-512).
 - threads: 4 to 8 that end after 20 uses, or more threads than cores; use: the number of objects made counts (fewest objects): **C** (`mimalloc-018`). Gain over A 0.91-1.18x, B 1.00-18x, D 4.0-282x.
-- Anything else: **B** (`capnp-053`), the best over all measured cases without special needs.
+- Anything else: **B** (`capnp-053`), the best over all measured cases without special needs. Gain over A 0.97-279x.
 
 ## Notes
 
 - See the path `slots-of-a-pool-for-all-threads` if the threads take numbers of slots from a fixed pool.
 - See the path `object-for-each-call` if the object costs no more than its memory.
+- See the path `freed-numbers-shared-by-threads` if the stock of numbers is fixed, and none can be made anew.
+- See the path `buffers-borrowed-by-several-threads` if there are buffers of several sizes.
+- See the path `work-buffer-from-a-shared-table` if each thread runs one job at a time and lives long.
 - The objects in D are lost when their thread ends, and memory grows with the number of threads.
 - In B a thread can be moved to another core between the look and the exchange. That is harmless, since the exchange itself is atomic.
 - Limit the locked list, or the pool keeps the memory of its busiest moment.

@@ -2,6 +2,8 @@
 
 Problem: Drop repeated pairs of parent and child from a list in which all children of a parent stand together; the first of each stays, in order.
 
+Search words: unique
+
 ## Versions
 
 - **A**: a hash set of the library holds all pairs
@@ -18,7 +20,7 @@ Problem: Drop repeated pairs of parent and child from a list in which all childr
 - size: a million pairs; shape: 30 children or more for each parent: **C** (`harfbuzz-037`). Gain over A 3.8-4.4x, B 3.1-3.5x, D 0.98-1.07x, E 1.01-1.40x.
 - shape: one parent has nearly all pairs: **E** (`meshopt-013`). Gain over A 3.2-9.4x, B 3.3-5.8x, C 2.8-4.2x, D 2.9-4.1x.
   - If the ids of the children are not small whole numbers with a known limit: **D** (`harfbuzz-037`). Gain over A 0.96-2.3x, B 1.01-1.49x, C 0.84-1.16x. Slower than C in "20000 edges, one list of nearly all, the rest short, ns per edge" (compiled with AVX-512).
-- Anything else: **D** (`harfbuzz-037`), the best over all measured cases without special needs.
+- Anything else: **D** (`harfbuzz-037`), the best over all measured cases without special needs. Gain over A 0.96-12x.
 
 ## Notes
 

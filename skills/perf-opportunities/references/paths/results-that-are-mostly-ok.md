@@ -2,6 +2,8 @@
 
 Problem: Give back the result of a function that nearly always says "ok", through several layers.
 
+Search words: error handling, exception, status
+
 ## Versions
 
 - **A**: a record with a code and a text

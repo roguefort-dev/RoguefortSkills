@@ -2,6 +2,8 @@
 
 Problem: Look up a state in a hash map by a key of about ten small settings.
 
+Search words: composite key, hash function, blend state, pipeline cache
+
 ## Versions
 
 - **A**: the settings are hashed and compared field by field

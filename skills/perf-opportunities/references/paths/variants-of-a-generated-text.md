@@ -2,6 +2,8 @@
 
 Problem: Keep hundreds of variants of a generated text that share most of their lines.
 
+Search words: shader variant, compression, permutation, intern
+
 ## Versions
 
 - **A**: every text is stored whole

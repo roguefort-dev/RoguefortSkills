@@ -2,6 +2,8 @@
 
 Problem: Several threads write the number of the present round into an entry at each hit, and mostly it stands there already.
 
+Search words: false sharing, test before set, epoch, contention
+
 ## Versions
 
 - **A**: the number is written at each hit
@@ -13,7 +15,7 @@ Problem: Several threads write the number of the present round into an entry at 
 - threads: one: **A**. Gain over B 0.99-1.20x, C 1.05-1.27x.
 - threads: several; rate: the entry mostly holds the number already: **B** (`haproxy-108`). Gain over A 2.6-18x, C 0.97-2.2x.
 - threads: several; rate: the number is another one each time: **A**. Gain over B 0.98-1.02x, C 1.34-1.80x.
-- Anything else: **B** (`haproxy-108`), the best over all measured cases without special needs.
+- Anything else: **B** (`haproxy-108`), the best over all measured cases without special needs. Gain over A 0.83-18x. Slower than A in "mark on a hit, 1 threads, 1,024 entries, new round after 20,000 hits" (compiled for plain x86-64).
 
 ## Notes
 

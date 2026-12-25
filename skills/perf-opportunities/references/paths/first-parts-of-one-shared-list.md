@@ -2,6 +2,8 @@
 
 Problem: Many owners share a list and each uses its first part; mark all entries that any owner uses.
 
+Search words: watermark
+
 ## Versions
 
 - **A**: each owner marks its whole part
@@ -13,7 +15,7 @@ Problem: Many owners share a list and each uses its first part; mark all entries
 
 - use: up to about 10 owners for each list: **D**. Gain over A 1.27-5.1x, B 1.49-6.1x, C 1.02-1.35x.
 - use: hundreds of owners for each list: **C** (`v8-027`). Gain over A 3.5-24x, B 4.0-27x, D 0.94-1.38x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.27-21x.
 
 ## Notes
 

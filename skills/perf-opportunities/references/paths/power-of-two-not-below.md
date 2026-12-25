@@ -2,6 +2,8 @@
 
 Problem: Find the smallest power of two that is not below a size, between a least and a largest value.
 
+Search words: round up, leading zeros, clz, clamp, capacity
+
 ## Versions
 
 - **A**: the least value is doubled in a loop until it is large enough
@@ -17,7 +19,7 @@ Problem: Find the smallest power of two that is not below a size, between a leas
 - use: each result alone; hits: nearly all sizes between the limits, or nearly all above: **B** (`netty-095`). Gain over A 1.12-7.0x, C 0.94-1.22x, D 1.02-1.43x, E 1.13-1.40x, F 1.51-1.97x.
 - use: the next size depends on the last result; hits: sizes that vary: **B** (`netty-095`). Gain over A 2.1-3.2x, C 0.92-1.62x, D 1.00-1.59x, E 1.37-3.7x, F 1.60-2.4x.
 - use: the next size depends on the last result; hits: the result is nearly always the same: **A**. Gain over B 1.65-1.72x, C 1.52-1.71x, D 1.71-2.0x, E 3.3-3.9x, F 3.4x.
-- Anything else: **C** (`netty-095`), the best over all measured cases without special needs.
+- Anything else: **C** (`netty-095`), the best over all measured cases without special needs. Gain over A 0.59-7.6x. Slower than A in "near 1,000, chained, ns per size" (compiled with AVX-512).
 
 ## Notes
 

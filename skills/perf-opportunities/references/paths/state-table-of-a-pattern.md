@@ -2,6 +2,8 @@
 
 Problem: Run an automaton over a text: for each byte find the next state.
 
+Search words: dfa, regex, utf-8, state machine, transition
+
 ## Versions
 
 - **A**: the ranges of the state are compared with the byte one after the other

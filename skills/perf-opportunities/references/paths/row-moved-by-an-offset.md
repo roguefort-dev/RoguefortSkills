@@ -2,6 +2,8 @@
 
 Problem: Move a row of floats by an offset with linear interpolation; places outside the row take the value at its end.
 
+Search words: clamp, resample, warp
+
 ## Versions
 
 - **A**: place, whole part, fraction and both limits are computed for each output
@@ -16,7 +18,7 @@ Problem: Move a row of floats by an offset with linear interpolation; places out
 - hits: no offset is whole: **E** (`dav1d-025`). Gain over A 2.5-25x, B 1.05-11x, C 2.5-25x, D 2.5-25x, F 1.00-1.08x.
 - hits: half of the offsets are whole: **F** (`dav1d-025` + `ppsspp-086`). Gain over A 2.6-29x, B 1.05-12x, C 1.87-17x, D 1.93-14x, E 1.01-1.36x.
 - hits: all offsets are whole: **D** (`ppsspp-086`). Gain over A 4.6-48x, B 1.89-19x, C 1.32-11x, E 1.09-2.5x, F 1.00-1.02x.
-- Anything else: **F** (`dav1d-025` + `ppsspp-086`), the best over all measured cases without special needs.
+- Anything else: **F** (`dav1d-025` + `ppsspp-086`), the best over all measured cases without special needs. Gain over A 2.4-48x.
 
 ## Notes
 

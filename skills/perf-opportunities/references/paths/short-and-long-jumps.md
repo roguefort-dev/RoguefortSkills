@@ -2,6 +2,8 @@
 
 Problem: Write machine code in which a jump has a short form with a small reach and a long form, and every jump must reach its target.
 
+Search words: branch relaxation, assembler, jump encoding, fixpoint
+
 ## Versions
 
 - **A**: all jumps begin short; the code is laid out, those that do not reach become long, and this repeats until all fit
@@ -19,7 +21,7 @@ Problem: Write machine code in which a jump has a short form with a small reach 
 - size: 1,000 blocks or more; shape: half of the targets lie anywhere: **E**. Gain over A 2.3-3.0x, B 1.77-1.79x, C 1.78-1.83x, D 1.96-2.0x.
   - If the code must be as small as possible: **B** (`wasmtime-011`). Gain over A 1.26-1.67x, C 0.99-1.03x, D 1.09-1.13x.
 - use: the length of the code counts (fewest bytes for each block): **A**. Gain over B 1.00-1.02x, C 1.00-1.02x, D 1.00x, E 1.05-1.15x.
-- Anything else: **C** (`wasmtime-011`), the best over all measured cases without special needs.
+- Anything else: **C** (`wasmtime-011`), the best over all measured cases without special needs. Gain over A 0.77-1.62x. Slower than A in "1000 blocks, targets close by, per block" (compiled for plain x86-64).
 
 ## Notes
 

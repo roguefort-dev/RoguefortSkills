@@ -2,6 +2,8 @@
 
 Problem: Choose which of many weighted streams on one connection may send the next piece.
 
+Search words: http/2, priority, weighted fair, scheduler
+
 ## Versions
 
 - **A**: all streams are looked at, and the one with the least data for its weight is taken
@@ -14,7 +16,7 @@ Problem: Choose which of many weighted streams on one connection may send the ne
 - size: a hundred streams; hits: 2 of them have data: **B** (`netty-166`). Gain over A 5.0-5.2x, C 2.6-2.7x.
 - size: a hundred streams or more; hits: a hundred of them or more have data: **C** (`kafka-165`). Gain over A 4.0-361x, B 1.21-3.5x.
   - If the stream that is furthest behind its share must always come next: **B** (`netty-166`). Gain over A 1.99-102x.
-- Anything else: **B** (`netty-166`), the best over all measured cases without special needs.
+- Anything else: **B** (`netty-166`), the best over all measured cases without special needs. Gain over A 0.66-102x. Slower than A in "4 streams, 4 with data" (compiled with AVX-512).
 
 ## Notes
 

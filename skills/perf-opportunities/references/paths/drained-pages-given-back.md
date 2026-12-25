@@ -2,6 +2,8 @@
 
 Problem: Read a table of many megabytes once from front to back, and give its memory back to the system.
 
+Search words: madvise, page table, mmap
+
 ## Versions
 
 - **A**: one call at the end frees all of it
@@ -18,7 +20,7 @@ Problem: Read a table of many megabytes once from front to back, and give its me
 - use: the time of the whole pass counts: **E** (`redis-141`). Gain over A 1.30-1.44x, B 2.4-2.8x, C 1.67-1.94x, D 1.60-1.85x, F 1.67-1.91x.
   - On one thread: **A**. Gain over B 1.81-1.96x, C 1.26-1.35x, D 1.21-1.28x.
 - use: the most memory counts, while a new table is filled (fewest MB): **B** (`valkey-084`). Gain over A 1.50x, C 1.00x, D 1.00-1.02x, E 1.50x.
-- Anything else: **C** (`valkey-084`), the best over all measured cases without special needs.
+- Anything else: **C** (`valkey-084`), the best over all measured cases without special needs. Gain over A 0.74-8.2x. Slower than A in "512 MB, all time" (compiled with AVX-512).
 
 ## Notes
 

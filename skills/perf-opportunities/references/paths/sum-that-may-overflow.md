@@ -2,6 +2,8 @@
 
 Problem: Add up signed whole numbers and report an overflow.
 
+Search words: overflow check, builtin, saturating, widen, wrap
+
 ## Versions
 
 - **A**: a comparison and a branch after each addition
@@ -28,7 +30,7 @@ Problem: Add up signed whole numbers and report an overflow.
   - Compiled for plain x86-64: **B** (`duckstation-225`). Gain over A 2.0-2.1x, C 2.9-5.6x, D 1.75-3.0x, G 1.23-1.88x, I 1.32-1.89x.
   - Compiled with AVX-512 allowed: **I** (`arrow-081`). Gain over A 1.91-3.2x, B 0.97-1.58x, C 3.8-6.4x, D 4.0-6.4x, G 1.60-2.1x.
     - If an overflow of a partial sum must be reported as well: **B** (`duckstation-225`). Gain over A 1.97-2.3x, C 3.1-5.3x.
-- Anything else: **B** (`duckstation-225`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckstation-225`), the best over all measured cases without special needs. Gain over A 1.41-2.3x.
 
 ## Notes
 

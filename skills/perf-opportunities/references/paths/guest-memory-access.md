@@ -2,6 +2,8 @@
 
 Problem: Read memory of an emulated machine at an address that the emulated program worked out.
 
+Search words: address translation, mmu, page table, fastmem, tlb
+
 ## Versions
 
 - **A**: a general function: look up the page in a table, then read the memory, or call the device if the page has none

@@ -2,6 +2,8 @@
 
 Problem: Count the set bits in a part of a bitmap.
 
+Search words: rank, popcount, bit range
+
 ## Versions
 
 - **A**: bit by bit
@@ -18,7 +20,7 @@ Problem: Count the set bits in a part of a bitmap.
 - size: a bitmap of 65,000 bits or more, all but 200 bits counted: **D** (`croaring-007`). Gain over B 123-123613x, C 3.9-15039x, E 1.17-1.74x.
   - If the exact number of all set bits is not known: **E** (`rocksdb-088`). Gain over B 98-70839x, C 3.3-8887x.
     - If bits change between most of the questions: **C**. Gain over B 4.0-44x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 6.9-47x.
 
 ## Notes
 

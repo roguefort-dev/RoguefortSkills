@@ -2,6 +2,8 @@
 
 Problem: Put the blocks of a function into an order in which few jumps are taken.
 
+Search words: block layout, branch probability, profile guided
+
 ## Versions
 
 - **A**: the order of the source

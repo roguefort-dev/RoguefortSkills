@@ -2,6 +2,8 @@
 
 Problem: Join two tables on an integer key.
 
+Search words: hash join, radix
+
 ## Versions
 
 - **A**: a hash map from each key to a list of row numbers
@@ -22,7 +24,7 @@ Problem: Join two tables on an integer key.
 - shape: unique keys that lie close together in value; hits: most rows find a partner: **J** (`duckdb-001`). Gain over A 8.1-30x, B 0.88-1.69x, C 0.92-2.7x, D 1.18-2.2x, E 1.44-2.7x, F 1.21-2.3x, G 0.67-2.1x, H 1.99-3.7x, I 6.2-18x. Slower than B in "20000 x 20000, unique dense, 100% match" (compiled with AVX-512), G in "20000 x 20000, unique dense, 100% match" (compiled with AVX-512).
 - shape: unique keys far apart; hits: most rows find a partner; size: up to tens of thousands of rows to build from, or many more to look up: **G** (`brotli-002` + `duckdb-012`). Gain over A 6.1-29x, B 1.15-1.70x, C 0.95-2.5x, D 1.36-2.2x, E 1.45-3.3x, F 1.12-2.0x, H 1.77-3.7x, I 0.85-10x. Slower than I in "100 x 2000, unique sorted, 100% match" (compiled with AVX-512).
 - shape: unique keys far apart; hits: most rows find a partner; size: hundreds of thousands of rows on both sides: **B** (`brotli-002`). Gain over A 13x, C 1.59-1.76x, D 1.13-1.19x, E 1.69-1.79x, F 1.44-1.48x, G 1.35-1.41x, H 2.3-2.4x, I 3.5-3.7x.
-- Anything else: **G** (`brotli-002` + `duckdb-012`), the best over all measured cases without special needs.
+- Anything else: **G** (`brotli-002` + `duckdb-012`), the best over all measured cases without special needs. Gain over A 0.97-40x.
 
 ## Notes
 

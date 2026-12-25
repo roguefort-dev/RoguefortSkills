@@ -2,6 +2,8 @@
 
 Problem: Write the digits of a whole number with exactly 16 digits, without the zeros at the end.
 
+Search words: itoa, swar, trailing zeros, float formatting
+
 ## Versions
 
 - **A**: zeros at the end are removed by division, then one digit at a time, and the digits are turned around

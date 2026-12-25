@@ -2,6 +2,8 @@
 
 Problem: No free block of memory is large enough; decide which pages to clean of dead objects before the program goes on.
 
+Search words: lazy sweep, garbage collector, compaction, fragmentation
+
 ## Versions
 
 - **A**: all pages are cleaned at the first miss
@@ -25,6 +27,10 @@ Problem: No free block of memory is large enough; decide which pages to clean of
 
 ## Notes
 
+- See the path `dead-objects-swept-into-free-lists` if all blocks of the heap are to be cleaned after the marking, in the pause or later.
+- See the path `pages-to-fill-after-a-clean-up` if the pages are cleaned already, and one is chosen for new objects.
+- See the path `longest-pause-of-a-collector` if the marking itself makes the program wait.
+- See the path `cleaning-paid-by-those-who-take` if the question is when to clean: at a request, in a pause or behind a reserve.
 - Nothing was timed: a model counted this, with 1 unit to clean a page and 0.3 units for a new page. If a new page costs more in your system, E and F lose some of their lead.
 - C and F need the number of living words for each page. One in five of these numbers was old in the model.
 - The pages that are left must be cleaned later in the background, or the memory grows.

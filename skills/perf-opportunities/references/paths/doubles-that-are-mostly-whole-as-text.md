@@ -2,6 +2,8 @@
 
 Problem: Write 64-bit floats as the shortest text that gives the same number again.
 
+Search words: floating point, itoa, ryu, dtoa
+
 ## Versions
 
 - **A**: the general search for the shortest digits for every number
@@ -20,10 +22,11 @@ Problem: Write 64-bit floats as the shortest text that gives the same number aga
 - hits: a few hundred numbers with fractions, again and again: **E** (`caffeine-032`). Gain over A 11x, B 11x, C 11x, D 11x, F 1.05x.
 - hits: a few hundred numbers again and again, and long passes over new ones between them: **G** (`caffeine-032` + `rocksdb-097`). Gain over A 1.45-1.46x, B 1.47-1.48x, C 1.46-1.47x, D 1.46x, E 1.15-1.17x, F 1.12-1.17x.
   - If the program cannot tell a long pass over new numbers from normal use: **E** (`caffeine-032`). Gain over A 1.25-1.26x, B 1.27x, C 1.26-1.27x, D 1.25-1.27x, F 0.96-1.02x.
-- Anything else: **F** (`yyjson-029` + `caffeine-032`), the best over all measured cases without special needs.
+- Anything else: **F** (`yyjson-029` + `caffeine-032`), the best over all measured cases without special needs. Gain over A 0.96-10x.
 
 ## Notes
 
+- See the path `shortest-text-of-a-double` if the numbers have fractions and are ever new, or the code tries one digit more each time.
 - All versions write minus zero as "0". If the sign counts, test for it before the turn into an integer.
 - One place of the kept texts holds the bits and the text; compare all 64 bits before the text is used. An empty place needs a mark that no input can have.
 - In C and C++ the turn of a number outside the range of the integer, or of NaN, is undefined: test the range first.

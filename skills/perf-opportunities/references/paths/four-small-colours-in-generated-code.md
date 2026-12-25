@@ -2,6 +2,8 @@
 
 Problem: Generated code spreads four colours of 4 bits each over the four bytes of a register.
 
+Search words: pdep, nibble, expand, unpack
+
 ## Versions
 
 - **A**: a shift and a mask for each colour, joined by OR

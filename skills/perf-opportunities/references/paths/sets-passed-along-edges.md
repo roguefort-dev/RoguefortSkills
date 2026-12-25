@@ -2,6 +2,8 @@
 
 Problem: Pass sets of small whole numbers along the edges of a graph; each node joins the sets of the nodes before it and adds its own.
 
+Search words: dataflow, worklist, small set, union
+
 ## Versions
 
 - **A**: an ordered set (a balanced tree)
@@ -21,10 +23,11 @@ Problem: Pass sets of small whole numbers along the edges of a graph; each node 
 - use: memory counts; size: 256 possible numbers, sets of about 100 (fewest bytes per set): **C** (`duckdb-101`). Gain over A 16x, B 40x, D 13x, E 1.74x.
   - If nodes times possible numbers would take too much memory: **E** (`lucene-101`). Gain over A 9.3x, B 23x, D 7.4x.
 - use: memory counts; size: 4,096 to 100,000 possible numbers, sets of about 100 to 300 (fewest bytes per set): **D** (`rocksdb-004`). Gain over A 1.25-1.26x, B 2.9-3.1x, C 1.28-12x, E 1.22-5.7x.
-- Anything else: **E** (`lucene-101`), the best over all measured cases without special needs.
+- Anything else: **E** (`lucene-101`), the best over all measured cases without special needs. Gain over A 0.93-44x.
 
 ## Notes
 
+- See the path `facts-spread-over-a-flow-graph` if the order in which the nodes are visited is open.
 - The bits need nodes times possible numbers. Set a limit before the numbers grow with the input.
 - The bits lie in memory that is kept from call to call and cleared; fresh memory from the system costs more.
 - The bytes of A and B are estimates, not counted. B used a cheap hash.

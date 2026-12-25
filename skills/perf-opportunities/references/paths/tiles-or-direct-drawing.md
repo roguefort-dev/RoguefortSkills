@@ -2,6 +2,8 @@
 
 Problem: Choose for every pass of a frame between a mode with a fixed cost and cheap pixels (tiles) and one without the fixed cost and with dear pixels (direct), before the number of pixels is known.
 
+Search words: heuristic, previous frame, render pass, least-loaded
+
 ## Versions
 
 - **A**: tiles if the pass has more than a fixed number of draw calls

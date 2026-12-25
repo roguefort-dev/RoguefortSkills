@@ -2,6 +2,8 @@
 
 Problem: Build a table of sums of one point whose entries all have scale one.
 
+Search words: batch inversion, affine, elliptic curve, inversion, comb
+
 ## Versions
 
 - **A** `boringssl-037`: each entry is divided by its scale with an inversion of its own

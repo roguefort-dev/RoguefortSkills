@@ -2,6 +2,8 @@
 
 Problem: Find the first byte above 127 in a text that begins at any address.
 
+Search words: movemask, utf-8, alignment
+
 ## Versions
 
 - **A**: byte by byte up to an address that divides by 8, then 8 bytes at a time, then byte by byte for the rest
@@ -16,7 +18,7 @@ Problem: Find the first byte above 127 in a text that begins at any address.
 
 - size: texts of up to about 80 bytes: **F** (`folly-060`). Gain over A 2.4-3.4x, B 1.67-2.4x, C 1.15-2.5x, D 1.07-2.2x, E 1.01-1.37x, G 1.10-1.56x.
 - size: thousands of bytes: **G** (`ppsspp-104` + `folly-060`). Gain over A 4.3-4.4x, B 18-19x, C 3.6-3.8x, D 4.1-4.8x, E 4.1-4.3x, F 4.1-4.3x.
-- Anything else: **G** (`ppsspp-104` + `folly-060`), the best over all measured cases without special needs.
+- Anything else: **G** (`ppsspp-104` + `folly-060`), the best over all measured cases without special needs. Gain over A 1.83-4.4x.
 
 ## Notes
 

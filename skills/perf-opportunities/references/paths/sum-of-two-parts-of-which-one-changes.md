@@ -2,6 +2,8 @@
 
 Problem: Keep a sum of two parts, of which only one becomes invalid when the table of weights changes; the sum is read after each step.
 
+Search words: nnue, accumulator, incremental update, neural network
+
 ## Versions
 
 - **A**: only one sum is kept; if the table changes, the other part is added up again too
@@ -15,5 +17,8 @@ Problem: Keep a sum of two parts, of which only one becomes invalid when the tab
 ## Notes
 
 - See the path `sums-after-the-table-changed` if the whole sum depends on the table.
+- See the path `sums-along-a-walk-through-a-tree` if the items change by a few at each step, and not every state is asked for.
+- See the path `rows-added-to-and-taken-from-a-sum` if no part becomes invalid; some rows go out and others come in.
+- See the path `two-updates-of-a-sum-in-a-row` if two updates follow each other and nobody reads the sum between them.
 - B needs the old value of the part that becomes invalid, so keep it or compute it before the change.
 - Whole numbers only: with floats, taking a part off leaves errors behind. If a part is limited or rounded before the addition, both arrays are needed.

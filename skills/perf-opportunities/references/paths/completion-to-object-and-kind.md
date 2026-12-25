@@ -2,6 +2,8 @@
 
 Problem: A completion brings back one 64-bit number: find the object and the kind of operation that belong to it.
 
+Search words: io_uring, tagged pointer, user data, handle, epoll
+
 ## Versions
 
 - **A**: a hash table from the number to object and kind

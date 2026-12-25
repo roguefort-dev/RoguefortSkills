@@ -2,6 +2,8 @@
 
 Problem: Replace one element of a packed list (length byte and text for each element) that others may still hold in its old state.
 
+Search words: listpack, copy-on-write, in-place, memmove, reference count
+
 ## Versions
 
 - **A**: the whole list is copied, then the old element is cut out and the new one put in, with two moves of the rest
@@ -15,7 +17,7 @@ Problem: Replace one element of a packed list (length byte and text for each ele
 
 - use: nobody else holds the list, or only now and then: **F** (`mgba-117` + `redis-090`). Gain over A 1.80-9.5x, B 1.24-8.5x, C 1.12-2.8x, D 1.00-1.38x, E 0.89-1.24x. Slower than E in "16 elements, 0% same length, held by others 0%, ns per change" (compiled for plain x86-64).
 - use: somebody holds the old list at nearly every change: **B**. Gain over A 1.17-1.86x, C 1.18-1.87x, D 0.99-1.85x, E 0.99-1.77x, F 0.99-1.02x.
-- Anything else: **F** (`mgba-117` + `redis-090`), the best over all measured cases without special needs.
+- Anything else: **F** (`mgba-117` + `redis-090`), the best over all measured cases without special needs. Gain over A 1.14-9.5x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Delay a signal by D samples; D is at least 1 and stays the same.
 
+Search words: ring buffer, circular buffer, modulo, wrap
+
 ## Versions
 
 - **A**: the last D values lie in order of age and all move by one place for each sample
@@ -24,7 +26,7 @@ Problem: Delay a signal by D samples; D is at least 1 and stays the same.
 - size: delay of hundreds of samples or more: **I** (`kfr-043`). Gain over A 69-13624x, B 69-13557x, D 3.2-17x, E 1.55-3.9x, F 1.48-4.0x, G 1.56-5.7x, H 0.99-1.39x, J 1.79-6.6x.
 - size: delay of 1 to 20, blocks of about 1,000 samples: **H** (`liquiddsp-023`). Gain over A 3.2-40x, B 14-40x, C 1.72-2.7x, D 13-19x, E 3.2-3.8x, F 3.7-4.0x, G 4.8-5.5x, I 1.36-12x, J 5.1-6.4x.
   - If memory is tight: **E** (`pcsx2-052`). Gain over A 1.00-11x, B 4.2-11x, C 0.54-0.81x, D 3.5-5.5x, F 1.01-1.16x, G 1.45-1.49x, I 0.37-3.1x. Slower than C in "delay of 1, blocks of 1024" (compiled for plain x86-64), I in "delay of 20, blocks of 1024" (compiled with AVX-512).
-- Anything else: **I** (`kfr-043`), the best over all measured cases without special needs.
+- Anything else: **I** (`kfr-043`), the best over all measured cases without special needs. Gain over A 0.31-13624x. Slower than A in "delay of 1, blocks of 64" (compiled with AVX-512).
 
 ## Notes
 

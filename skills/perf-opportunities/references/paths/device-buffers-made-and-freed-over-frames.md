@@ -2,6 +2,8 @@
 
 Problem: Give a program the device buffers that it makes and frees in every frame.
 
+Search words: transient, free list, upload, suballocation
+
 ## Versions
 
 - **A**: an allocation of the system for each buffer

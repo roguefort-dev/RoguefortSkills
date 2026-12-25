@@ -2,6 +2,8 @@
 
 Problem: Bring a range of memory that was just written out of the caches, so that a device that does not look into them sees it.
 
+Search words: cache flush, clwb, clflush, dma, coherence
+
 ## Versions
 
 - **A**: the old, ordered flush instruction (CLFLUSH) for each line of the range, then a fence

@@ -2,6 +2,8 @@
 
 Problem: A thread waits for items that another thread puts into a list.
 
+Search words: condition variable, spin, futex, wakeup, polling
+
 ## Versions
 
 - **A**: the thread looks, and sleeps 1 ms if nothing is there
@@ -23,6 +25,7 @@ Problem: A thread waits for items that another thread puts into a list.
 
 - See the path `wait-for-other-thread` if two threads take turns and each waits for the other.
 - See the path `signal-for-a-waiting-reader` for the way the writer finds out whether the reader sleeps.
+- See the path `submit-tasks-to-sleeping-workers` if several workers wait for tasks.
 - All versions hand over the same items in the same order; what differs is how late, and what the waiting costs.
 - Middle item, in microseconds: A 740 to 900 always. With an item every 3 us B, C, E and F 0.13 to 0.16, D 0.6 to 1. With one every 30 us or 1,000 us C 0.15, D to F 3.9 to 4.6; B 0.2 and 480 to 550. With one every 20,000 us C 0.2, D to F 19, B 2,900 to 3,200.
 - Share of a core with an item every 3, 30, 1,000 and 20,000 us: D 65 to 85, 12, 0.4, 0.03%; E 97 to 99, 78, 2.4, 0.1%; F 99, 12 to 14, 0.4, 0.04%; B 98, 99, 17, 1.7%; A 0.4 to 0.6% always.

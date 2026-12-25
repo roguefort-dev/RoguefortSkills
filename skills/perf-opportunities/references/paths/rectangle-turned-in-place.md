@@ -2,6 +2,8 @@
 
 Problem: Swap the rows and columns of a matrix of 32-bit numbers that is not square, with the result in the same memory.
 
+Search words: cycle, transpose, permutation, non-square
+
 ## Versions
 
 - **A**: the result is written to a second matrix, item by item, and copied back. Takes more memory.
@@ -21,7 +23,7 @@ Problem: Swap the rows and columns of a matrix of 32-bit numbers that is not squ
 - size: 2,048 x 1,024: **C** (`kfr-014`). Gain over A 13x, B 7.0-7.4x, D 4.1x, E 1.63-1.67x.
   - If memory is tight: **E** (`fftw-006` + `kfr-014`). Gain over D 2.5x.
     - If neither side is a multiple of the other: **D** (`kfr-044`).
-- Anything else: **D** (`kfr-044`), the best over all measured cases without special needs.
+- Anything else: **D** (`kfr-044`), the best over all measured cases without special needs. Gain over A 0.29-3.9x. Slower than A in "64 x 16 in place" (compiled with AVX-512).
 
 ## Notes
 

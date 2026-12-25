@@ -2,6 +2,8 @@
 
 Problem: A function needs three buffers of known size in each call.
 
+Search words: arena, scratch, single allocation
+
 ## Versions
 
 - **A**: three blocks from the heap in each call

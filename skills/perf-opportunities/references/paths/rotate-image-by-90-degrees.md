@@ -2,6 +2,8 @@
 
 Problem: Turn an image by 90 degrees.
 
+Search words: transpose, tile, cache blocking, rotation
+
 ## Versions
 
 - **A**: line by line, with an inner loop over the bytes of each pixel
@@ -22,7 +24,7 @@ Problem: Turn an image by 90 degrees.
   - Compiled for plain x86-64: **C** (`libvips-043` + `duckdb-102`). Gain over A 2.9x, B 1.53x, D 1.52x, E 1.33x, F 1.11x.
   - Compiled with AVX-512 allowed: **E** (`fftw-029`). Gain over A 3.7x, B 1.69x, C 1.15x, D 1.29x, F 1.25x.
 - shape: pixels of 1 or 3 bytes; size: a small image, or 3 bytes at 1,920 x 1,080: **B** (`duckdb-102`). Gain over A 3.0-5.3x, C 1.20-1.35x, D 1.34-2.1x, E 1.11-1.80x, F 1.11-1.37x.
-- Anything else: **E** (`fftw-029`), the best over all measured cases without special needs.
+- Anything else: **E** (`fftw-029`), the best over all measured cases without special needs. Gain over A 1.62-15x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Smooth values by fitting a polynomial to each window by least squares and taking its value in the middle.
 
+Search words: savitzky-golay, convolution, fir, symmetric, coefficient
+
 ## Versions
 
 - **A**: the equations of the fit are solved for each window

@@ -2,6 +2,8 @@
 
 Problem: Replace the characters & < > " ' of a text by names such as &amp; and hand the text on; most texts hold none of them.
 
+Search words: html escape, memchr, borrow, copy-on-write
+
 ## Versions
 
 - **A**: always a new text that grows character by character
@@ -21,7 +23,7 @@ Problem: Replace the characters & < > " ' of a text by names such as &amp; and h
   - If the caller always needs a new text and cannot take the old one instead: **C** (`postgresql-125`). Gain over A 1.70-12x, B 1.41-11x.
 - size: 150 bytes and more; hits: 1 character in 8 is special: **F** (`nginx-093`). Gain over A 1.20-1.45x, B 1.15-1.25x, C 1.12-1.23x, D 1.16-1.25x, E 1.08-1.09x, G 1.14-1.23x, H 1.15-1.23x.
   - If the caller always needs a new text and cannot take the old one instead: **C** (`postgresql-125`). Gain over A 1.00-1.23x, B 0.93-1.10x.
-- Anything else: **C** (`postgresql-125`), the best over all measured cases without special needs.
+- Anything else: **C** (`postgresql-125`), the best over all measured cases without special needs. Gain over A 1.00-12x.
 
 ## Notes
 

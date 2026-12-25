@@ -2,6 +2,8 @@
 
 Problem: Run a second-order recursive filter (biquad) over one signal.
 
+Search words: iir, direct form, look-ahead, state space
+
 ## Versions
 
 - **A**: the last inputs and outputs are written to an object in memory at each sample

@@ -2,6 +2,8 @@
 
 Problem: A few workers serve jobs of very different length, and short jobs should not wait behind long ones.
 
+Search words: shortest job first, size-aware, scheduling, tail latency
+
 ## Versions
 
 - **A**: one queue for all jobs, in the order of arrival

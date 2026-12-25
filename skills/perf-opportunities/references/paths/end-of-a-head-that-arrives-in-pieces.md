@@ -2,6 +2,8 @@
 
 Problem: Find the empty line that ends the head of a message while the message arrives in pieces.
 
+Search words: http, crlf, resume scan, terminator
+
 ## Versions
 
 - **A**: the whole buffer is searched again byte by byte after each piece
@@ -17,7 +19,7 @@ Problem: Find the empty line that ends the head of a message while the message a
 - size: pieces of 100 bytes or more: **E** (`nginx-020` + `kafka-013` + `haproxy-003`). Gain over A 4.5-278x, B 3.0-9.5x, C 2.9-9.6x, D 1.01-32x, F 4.4-22x, G 0.99-1.95x.
 - size: pieces of 1 to 16 bytes: **G** (`ffmpeg-034`). Gain over A 25-120x, B 1.45-3.2x, C 0.93-2.9x, D 4.1-15x, E 1.52-1.89x, F 1.32-5.4x.
   - If the end must be noticed as soon as it arrives: **C**. Gain over A 25-43x, B 1.11-1.55x, D 4.1-6.0x, E 0.66-1.81x. Slower than E in "2000 bytes in pieces of 16" (compiled for plain x86-64).
-- Anything else: **E** (`nginx-020` + `kafka-013` + `haproxy-003`), the best over all measured cases without special needs.
+- Anything else: **E** (`nginx-020` + `kafka-013` + `haproxy-003`), the best over all measured cases without special needs. Gain over A 4.5-278x.
 
 ## Notes
 

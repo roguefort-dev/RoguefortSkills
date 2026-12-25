@@ -2,6 +2,8 @@
 
 Problem: Tell for keys that often come again whether a table of ranges has a value for them.
 
+Search words: negative cache, bloom filter, interval
+
 ## Versions
 
 - **A**: a binary search for every key
@@ -20,7 +22,7 @@ Problem: Tell for keys that often come again whether a table of ranges has a val
   - If the memory for answers must have a limit, or strangers can choose the keys: **G** (`harfbuzz-068` + `dolphin-023`). Gain over A 1.01-3.1x, C 1.10-2.6x, D 1.08-2.6x, E 1.06-1.72x, F 1.08-2.8x.
 - hits: a thousand different keys or more; size: keys of 21 bits: **B** (`dolphin-023`). Gain over A 4.9-9.1x, C 5.1-7.7x, D 5.0-7.6x, E 5.0-6.7x, F 5.0-9.0x, G 5.0-8.8x.
   - If the memory for answers must have a limit, or strangers can choose the keys: **E** (`harfbuzz-068` + `dolphin-023`). Gain over A 0.96-1.42x, C 1.01-1.20x, D 0.99-1.19x, F 0.98-1.41x, G 0.97-1.39x.
-- Anything else: **E** (`harfbuzz-068` + `dolphin-023`), the best over all measured cases without special needs.
+- Anything else: **E** (`harfbuzz-068` + `dolphin-023`), the best over all measured cases without special needs. Gain over A 0.95-21x.
 
 ## Notes
 

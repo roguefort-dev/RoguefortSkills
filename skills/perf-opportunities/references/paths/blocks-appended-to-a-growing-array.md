@@ -2,6 +2,8 @@
 
 Problem: Threads make blocks of data and append them to one array that grows.
 
+Search words: thread-local, concurrent append, concatenate
+
 ## Versions
 
 - **A**: each block appended under one lock
@@ -13,7 +15,7 @@ Problem: Threads make blocks of data and append them to one array that grows.
 
 - size: blocks of about 64 bytes: **B** (`varnish-031`). Gain over A 3.5-6.2x, C 1.50-2.1x, D 1.71-2.4x.
 - size: blocks of 4 KB or more: **C** (`rayon-038`). Gain over A 0.96-2.1x, B 0.93-1.88x, D 0.96-1.66x.
-- Anything else: **B** (`varnish-031`), the best over all measured cases without special needs.
+- Anything else: **B** (`varnish-031`), the best over all measured cases without special needs. Gain over A 0.95-6.2x.
 
 ## Notes
 

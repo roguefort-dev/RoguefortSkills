@@ -2,6 +2,8 @@
 
 Problem: For each of many scales, round the scaled values and add up the squared rounding error of all, of those in the lowest and of those in the highest bucket.
 
+Search words: quantization
+
 ## Versions
 
 - **A**: lowest and highest are followed while reading; a branch restarts the sum at each new extreme

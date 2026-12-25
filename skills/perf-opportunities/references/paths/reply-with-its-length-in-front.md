@@ -2,6 +2,8 @@
 
 Problem: Write a reply of many numbers and short texts whose total length stands in front of it.
 
+Search words: length prefix, backpatch, serialize
+
 ## Versions
 
 - **A**: a string for each value, appended to a body, which is appended to the reply

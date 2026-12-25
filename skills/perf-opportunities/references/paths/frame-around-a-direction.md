@@ -2,6 +2,8 @@
 
 Problem: Find two unit vectors at right angles to a unit vector and to each other.
 
+Search words: cross product, orthonormal basis, tangent frame, reciprocal
+
 ## Versions
 
 - **A**: cross product with a helper axis, or with another axis if both are nearly parallel, divided by its length; then a second cross product

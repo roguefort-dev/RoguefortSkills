@@ -2,6 +2,8 @@
 
 Problem: Results of parallel work arrive in any order, each with its number, and must leave in the order of the numbers.
 
+Search words: reorder buffer, ring buffer, sequence number, tcp
+
 ## Versions
 
 - **A**: early results wait in a list that is sorted again at each arrival

@@ -2,6 +2,8 @@
 
 Problem: Multiply a symmetric sparse matrix by a vector, often and with the same matrix.
 
+Search words: spmv, access pattern, csr, random access
+
 ## Versions
 
 - **A**: only one half is stored; each item is used for its own row and for the mirrored one, which is written at a far place

@@ -2,6 +2,8 @@
 
 Problem: A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result.
 
+Search words: set bits, lower bound, sad, pruning
+
 ## Versions
 
 - **A**: every candidate of the mask gets the exact test
@@ -17,7 +19,7 @@ Problem: A cheap test of a block leaves several candidates; each gets an exact t
 - use: cheap exact test; order: each candidate improves the result:
   - Compiled for plain x86-64: **A**. Gain over B 1.04-4.1x, C 0.86-1.23x, D 2.1-2.9x. Slower than C in "256 blocks, exact test of 3 steps, near bounds, falling, ns per block" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **C** (`faiss-059`). Gain over A 0.80-1.93x, B 0.96-2.7x, D 1.41-2.8x. Slower than A in "4 blocks, exact test of 3 steps, near bounds, falling, ns per block" (compiled with AVX-512).
-- Anything else: **C** (`faiss-059`), the best over all measured cases without special needs.
+- Anything else: **C** (`faiss-059`), the best over all measured cases without special needs. Gain over A 0.57-3.3x. Slower than A in "4 blocks, exact test of 20 steps, near bounds, falling, ns per block" (compiled with AVX-512).
 
 ## Notes
 

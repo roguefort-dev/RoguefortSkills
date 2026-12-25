@@ -2,6 +2,8 @@
 
 Problem: Work out a Fourier transform whose length is a power of two.
 
+Search words: fft, radix-4, split radix, twiddle, recursion
+
 ## Versions
 
 - **A**: a function calls itself for the even and the odd samples and joins the halves
@@ -16,7 +18,7 @@ Problem: Work out a Fourier transform whose length is a power of two.
 - size: up to about 1,000 numbers: **D**. Gain over A 2.2-2.4x, B 1.05-1.28x, C 1.45-1.95x, E 1.18-1.24x, F 1.45-1.82x.
 - size: about 16,000 numbers: **E** (`kfr-052`). Gain over A 1.69-1.90x, B 1.22-1.41x, C 1.22-1.43x, D 1.11-1.12x, F 1.41-1.45x.
 - size: a million numbers: **E** (`kfr-052`). Gain over A 1.74-2.0x, B 1.52-1.97x, C 1.43-1.63x, D 1.70-1.91x, F 1.52-1.90x.
-- Anything else: **E** (`kfr-052`), the best over all measured cases without special needs.
+- Anything else: **E** (`kfr-052`), the best over all measured cases without special needs. Gain over A 1.69-2.0x.
 
 ## Notes
 

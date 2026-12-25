@@ -2,6 +2,8 @@
 
 Problem: Tell again and again how many lines end before a cut in a text, while the cut moves.
 
+Search words: line index, newline, memchr
+
 ## Versions
 
 - **A**: the places of all line ends before the cut are collected anew for each new cut
@@ -19,7 +21,7 @@ Problem: Tell again and again how many lines end before a cut in a text, while t
 - order: cuts anywhere; size: a text of a few KB, about ten questions: **E** (`nginx-020`). Gain over A 3.0-6.0x, B 0.97-1.34x, C 1.72-3.5x, D 1.04-1.06x, F 1.74-3.2x, G 1.06-1.11x.
 - order: the cut also moves back; size: a text of a few KB, hundreds of questions: **F** (`v8-018`). Gain over A 7.9-8.5x, B 3.5-10x, C 1.23-2.4x, D 1.38-7.6x, E 2.7-7.2x, G 3.3-8.4x.
 - order: cuts anywhere, or hundreds that also move back; size: a text of hundreds of KB: **G** (`oxc-090`). Gain over A 7.9-156x, B 3.4-71x, C 3.6-24x, D 2.9-42x, E 2.8-43x, F 2.6-12x.
-- Anything else: **G** (`oxc-090`), the best over all measured cases without special needs.
+- Anything else: **G** (`oxc-090`), the best over all measured cases without special needs. Gain over A 0.96-156x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area?
 
+Search words: tlab, bump allocator, waste, garbage collection
+
 ## Versions
 
 - **A**: the rest is thrown away and a new buffer taken

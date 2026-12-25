@@ -2,6 +2,8 @@
 
 Problem: The main loop of an interpreter meets a call: arguments go to the called function, which needs room for its values.
 
+Search words: stack frame, coroutine, free list, bytecode
+
 ## Versions
 
 - **A**: arguments are packed into a new list, a new record is made, and the main loop calls itself

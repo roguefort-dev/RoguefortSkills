@@ -2,6 +2,8 @@
 
 Problem: Put the result of a comparison into a register as 0 or 1 in translated x86-64 code.
 
+Search words: setcc, flags, xor, movzx
+
 ## Versions
 
 - **A**: two registers get the constants 0 and 1, and a conditional move takes one of them

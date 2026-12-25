@@ -2,6 +2,8 @@
 
 Problem: Look up keys in a search tree whose nodes refer to each other.
 
+Search words: arena, pointer compression, node size, b-tree
+
 ## Versions
 
 - **A**: pointers of 8 bytes

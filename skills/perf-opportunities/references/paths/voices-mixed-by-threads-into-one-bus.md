@@ -2,6 +2,8 @@
 
 Problem: Several threads make 64 notes for each block and add them to one output.
 
+Search words: polyphony, audio, reduction, per-thread, lock-free
+
 ## Versions
 
 - **A**: a lock is taken for every sample that is added
@@ -19,7 +21,7 @@ Problem: Several threads make 64 notes for each block and add them to one output
 - threads: 8; rate: a sample costs about 20 ns before it is added: **F** (`duckdb-137`). Gain over A 37-40x, B 1.89-4.4x, C 1.03-3.1x, D 1.04-2.4x, E 0.97-0.99x, G 0.96-0.99x.
 - threads: 2 or 4; rate: a sample costs about 1 ns before it is added: **F** (`duckdb-137`). Gain over A 55-448x, B 2.8-29x, C 1.04-4.6x, D 1.02-4.0x, E 0.92-0.99x, G 0.91-0.99x.
 - threads: 8; rate: a sample costs about 1 ns before it is added: **G** (`duckdb-137` + `rocksdb-162`). Gain over A 94-880x, B 11-39x, C 6.5-9.7x, D 4.8-5.7x, E 0.99-1.17x, F 1.06-1.30x.
-- Anything else: **F** (`duckdb-137`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-137`), the best over all measured cases without special needs. Gain over A 1.14-693x.
 
 ## Notes
 

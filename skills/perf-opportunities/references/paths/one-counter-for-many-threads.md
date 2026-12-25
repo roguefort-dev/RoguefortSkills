@@ -2,6 +2,8 @@
 
 Problem: Count events in one counter or in a few hundred, which several threads raise.
 
+Search words: per-cpu, sharded, metrics, false sharing
+
 ## Versions
 
 - **A**: an atomic addition for each event

@@ -2,6 +2,8 @@
 
 Problem: Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free.
 
+Search words: deallocate, destructor, thread pool
+
 ## Versions
 
 - **A**: one thread frees all parts

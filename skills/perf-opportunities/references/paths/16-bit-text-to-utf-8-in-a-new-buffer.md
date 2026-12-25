@@ -2,6 +2,8 @@
 
 Problem: Turn 16-bit text into UTF-8 in a new buffer of the right size.
 
+Search words: utf-16, transcode, ascii, surrogate
+
 ## Versions
 
 - **A**: the bytes are appended to a growing buffer, which is cut to size at the end
@@ -22,9 +24,10 @@ Problem: Turn 16-bit text into UTF-8 in a new buffer of the right size.
 - size: 200 characters or more; hits: all or nearly all ASCII: **J** (`varnish-054` + `capnp-035` + `v8-087`). Gain over A 23-41x, B 7.1-22x, C 6.9-20x, D 6.6-15x, E 5.2-15x, F 3.6-9.3x, G 3.2-9.3x, H 1.06-11x, I 1.97-4.7x.
   - If the result must have a buffer of its own: **I** (`simdutf-006` + `capnp-035` + `v8-087`). Gain over A 7.0-18x, B 2.1-10x, C 2.1-10x, D 2.0-7.0x, E 1.57-7.4x, F 1.10-4.7x, G 0.97-4.7x, H 0.52-2.4x. Slower than H in "one accent near the end, about 100000 units" (compiled with AVX-512).
 - size: 200 characters or more; hits: accents, other scripts or emoji all over the text: **D** (`duckdb-084` + `fmt-007`). Gain over A 1.54-3.1x, B 1.03-1.70x, C 0.98-1.31x, E 1.17-1.72x, F 1.18-1.46x, G 1.15-1.45x, H 0.91-1.43x, I 0.97-1.46x, J 0.80-1.24x. Slower than J in "French, about 200 units" (compiled for plain x86-64).
-- Anything else: **D** (`duckdb-084` + `fmt-007`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-084` + `fmt-007`), the best over all measured cases without special needs. Gain over A 1.54-3.7x.
 
 ## Notes
 
+- See the path `utf-8-to-utf-16-on-windows` if the way is from UTF-8 to 16-bit text.
 - The text must be valid: a first half of a pair at the very end would be read past the end. Test it before, or put in the replacement character.
 - The parts of I must not cut a pair in two. J needs free room for 3 bytes a unit in the arena before it writes.

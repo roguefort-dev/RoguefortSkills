@@ -2,6 +2,8 @@
 
 Problem: Run a bank of resonators on one input and add their outputs.
 
+Search words: biquad, iir, modal
+
 ## Versions
 
 - **A**: one resonator after the other over the block
@@ -18,7 +20,7 @@ Problem: Run a bank of resonators on one input and add their outputs.
   - If the storage order is given: **C** (`opus-070`). Gain over A 2.0x, B 1.38-1.40x.
 - size: 64 resonators or more: **F** (`ffmpeg-174`). Gain over A 12x, B 7.9-8.4x, C 4.7-5.0x, D 2.5-2.6x, E 1.39-1.69x, G 1.34-1.45x.
   - If the storage order is given: **C** (`opus-070`). Gain over A 2.5x, B 1.68-1.71x.
-- Anything else: **C** (`opus-070`), the best over all measured cases without special needs.
+- Anything else: **C** (`opus-070`), the best over all measured cases without special needs. Gain over A 2.0-2.5x.
 
 ## Notes
 

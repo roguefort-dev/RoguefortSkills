@@ -2,6 +2,8 @@
 
 Problem: Add ids that come in rising order to a set that is stored as pages of 512 bits.
 
+Search words: roaring, cached cursor
+
 ## Versions
 
 - **A**: the page of each id is found with a binary search
@@ -17,7 +19,7 @@ Problem: Add ids that come in rising order to a set that is stored as pages of 5
   - If the ids have no small known upper bound: **C** (`harfbuzz-014`). Gain over A 1.54-3.4x, B 1.25-1.54x, D 1.90-2.4x.
 - order: steps so large that nearly every id has a page of its own: **E** (`dolphin-286`). Gain over A 3.2-7.1x, B 3.0-7.0x, C 3.1-5.9x, D 3.3-6.5x.
   - If the ids have no small known upper bound: **C** (`harfbuzz-014`). Gain over A 1.03-1.23x, B 0.91-1.21x, D 1.04-1.11x.
-- Anything else: **C** (`harfbuzz-014`), the best over all measured cases without special needs.
+- Anything else: **C** (`harfbuzz-014`), the best over all measured cases without special needs. Gain over A 1.03-3.9x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find operations in a list of straight code that were worked out before with the same inputs, and turn them into copies.
 
+Search words: value numbering, common subexpression, cse, hash table
+
 ## Versions
 
 - **A** `sqlite-138`: a list of the known operations is searched for each new one, and entries whose variables are written again are taken out
@@ -13,7 +15,7 @@ Problem: Find operations in a list of straight code that were worked out before 
 
 - size: 20 operations: **C** (`sqlite-052`). Gain over A 3.5-7.4x, B 1.17-1.61x, D 1.03-2.1x.
 - size: 300 or 5,000 operations: **C** (`sqlite-052`). Gain over A 3.5-446x, B 0.98-17x, D 1.14-2.4x.
-- Anything else: **C** (`sqlite-052`), the best over all measured cases without special needs.
+- Anything else: **C** (`sqlite-052`), the best over all measured cases without special needs. Gain over A 3.5-446x.
 
 ## Notes
 

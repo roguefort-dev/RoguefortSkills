@@ -2,6 +2,8 @@
 
 Problem: Sort the rows of a table by a small whole number, then a 32-bit float, then a text of at most 8 bytes without zero bytes; missing floats (NaN) come last. The result is a list of row numbers.
 
+Search words: normalized key, memcmp, argsort, row format
+
 ## Versions
 
 - **A**: row numbers are sorted; a comparison reads the columns one after the other until two values differ
@@ -22,7 +24,7 @@ Problem: Sort the rows of a table by a small whole number, then a 32-bit float, 
   - Compiled for plain x86-64: **F** (`duckdb-005` + `postgresql-011`). Gain over A 1.76x, B 1.12x, C 1.27x, D 1.27x, E 1.24x, G 1.15x, H 1.07x.
   - Compiled with AVX-512 allowed: **B** (`postgresql-011`). Gain over A 1.57x, C 1.07x, D 1.07x, E 1.03x, F 0.95x, G 1.00x, H 0.92x.
 - size: 50,000 rows; shape: 60,000 different values in the first column: **B** (`postgresql-011`). Gain over A 1.81x, C 1.79-1.90x, D 1.82-1.90x, E 1.73-1.86x, F 1.51-1.60x, G 1.69-1.73x, H 1.57-1.61x.
-- Anything else: **G** (`dolphin-125` + `meshopt-015`), the best over all measured cases without special needs.
+- Anything else: **G** (`dolphin-125` + `meshopt-015`), the best over all measured cases without special needs. Gain over A 0.81-4.9x. Slower than A in "1,000 rows, 60,000 values in the first column, many different floats" (compiled for plain x86-64).
 
 ## Notes
 

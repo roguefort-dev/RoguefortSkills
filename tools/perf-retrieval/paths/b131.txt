@@ -1,5 +1,6 @@
 == vertices-named-by-a-scattered-index-list
 P Copy to a device the vertices that a list of 3,000 numbers names in a large array.
+K index buffer, deindex, upload
 S same
 A repeats | if the device must reuse its work for a vertex that the list names again
 0 `tigerbeetle-054` one pass finds the smallest and the largest number; this range of the array is copied, and the smallest number is subtracted from every number
@@ -19,6 +20,7 @@ N E: its counter of 32 bits must clear the table when it wraps.
 
 == very-wide-blur
 P Smooth a row of 4,096 bytes with a bell curve of a given width (sigma), however wide.
+K gaussian blur, recursive filter, box blur, separable, iir
 S within the errors that the notes give
 0 each output is the sum over a window of 6 sigma + 1 inputs, each times its weight
 1 `x264-017` the same, but with a sigma below 0.2 the input is copied
@@ -37,6 +39,7 @@ X blur-both-ways | if a picture is smoothed along its lines and its columns
 
 == voices-added-into-one-output
 P Add the blocks of many voices into one output; each voice is called through a pointer.
+K polyphony, mixer, audio, virtual call
 S within the rounding of real numbers: C adds four voices to each other before it adds them to the output, the others add one after the other
 A form | if the code of a voice can only write a block, not add to one
 1 each voice writes into a buffer of its own; at the end all buffers are added
@@ -54,6 +57,7 @@ X voices-mixed-by-threads-into-one-bus | if several threads make the voices
 
 == voices-mixed-by-threads-into-one-bus
 P Several threads make 64 notes for each block and add them to one output.
+K polyphony, audio, reduction, per-thread, lock-free
 S within the rounding of real numbers, which depends on the order of the additions
 0 a lock is taken for every sample that is added
 3 an atomic compare-and-swap for every sample
@@ -74,6 +78,7 @@ X voices-added-into-one-output | if one thread makes all voices
 X blocks-kept-in-a-list-by-the-allocator | if the threads change one linked list
 == volume-filled-by-many-small-jobs
 P Run a small job for each place of a volume with width, height and depth.
+K loop collapse, tile, wavefront, grid, parallel for
 S same
 0 the depth runs in the innermost loop
 1 `liquiddsp-069` one slice after the other: the width in the innermost loop, the depth in the outermost
@@ -89,6 +94,7 @@ N D is for a program with both kinds of jobs; if all of them write, B does the s
 
 == wait-for-next-item
 P A thread waits for items that another thread puts into a list.
+K condition variable, spin, futex, wakeup, polling
 S same
 A core | if no whole core can be given to the waiting
 0 the thread looks, and sleeps 1 ms if nothing is there
@@ -108,8 +114,10 @@ N Share of a core with an item every 3, 30, 1,000 and 20,000 us: D 65 to 85, 12,
 N F keeps both ends: as quick as looking all the time while items come fast, and as cheap as D when they are rare.
 X wait-for-other-thread | if two threads take turns and each waits for the other
 X signal-for-a-waiting-reader | for the way the writer finds out whether the reader sleeps
+X submit-tasks-to-sleeping-workers | several workers wait for tasks
 == wait-for-other-thread
 P Two threads take turns; each waits until the other one has finished its part.
+K semaphore, handoff, futex, ping-pong, condition variable
 S same
 A core | if no core can be given to a waiting thread
 3 the loop sleeps for 1 ns between two looks
@@ -130,6 +138,7 @@ X wait-for-next-item | if one thread waits for items of another one
 X signal-to-one-waiting-thread | for the kinds of signals on Windows
 == waiters-for-many-keys
 P Keep the threads that wait for many locks, and find the next waiter of one certain lock.
+K parking lot, futex, hash table, bucket, intrusive
 S same
 0 one linked list of all waiters; a search passes the waiters of other locks
 1 one array of all waiters, searched from the start; those behind the one that is taken move up
@@ -150,6 +159,7 @@ N Which case applies is seldom known beforehand: D is the quickest with many loc
 X wait-for-own-condition | if the threads wait for conditions on one shared state
 == waiting-versions-by-date
 P Take the newest of many waiting versions again and again, and put its parent in at the place of its date.
+K git, priority queue, revision walk, linked list, commit
 S same
 A equal | if equal dates must come out in the order in which they went in
 0 a linked list in the order of the dates; a walk finds the place of each new one
@@ -170,6 +180,7 @@ N If equal dates must keep their order, put a running number into the lower half
 X implicit-heap-layout | if the heap holds plain numbers and its layout in memory is the question
 == walk-a-table-of-cache-line-buckets
 P Visit every entry of a hash table; the buckets of 64 bytes lie side by side, the entries anywhere.
+K iteration, memory-level parallelism
 S same
 0 bucket after bucket, without any request in advance
 1 on entering a bucket all its entries are requested, then visited
@@ -192,6 +203,7 @@ X records-visited-in-each-round | if only the records with a certain mark are wa
 == scan-of-a-table-in-small-calls
 M walk-a-table-of-cache-line-buckets
 P Visit a hash table one bucket for each call; the caller keeps a cursor and works between two calls.
+K incremental
 S same
 A leaves | if callers often stop after one call
 7 `redis-014` the cursor counts in reversed bit order; a call visits the entries of its bucket and returns the next cursor
@@ -205,6 +217,7 @@ X walk-a-table-of-cache-line-buckets | if one call visits the whole table
 
 == walk-every-chain
 P Visit all nodes of a hash table with chains; the nodes of 64 bytes lie in random places.
+K linked list, iteration, pointer chasing, cache miss
 S same
 A order | if the nodes must be visited chain by chain
 0 one chain after the other, node by node
@@ -224,6 +237,7 @@ X walk-a-table-of-cache-line-buckets | if a bucket holds several pointers side b
 
 == walk-with-clamped-ends
 P Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row.
+K gradient, fixed point, scanline, palette
 S same
 0 each place is limited to 0 and 255, then the colour is read
 2 `dav1d-025` the first and the last pixel inside the table are worked out; three loops, the outer two as in A, the middle one without limits
@@ -237,6 +251,7 @@ N It works only if the place moves by the same step for each pixel. Steps below 
 
 == wall-clock-asked-often
 P Note the time of day in microseconds at every event.
+K rdtsc, clock_gettime, cached, vdso, calibration
 S within the errors that the notes give
 A coarse | if a time may not be up to 16 ms old
 A ticks | if the ticks of the processor do not run evenly (old processors, some virtual machines, sleep)
@@ -257,6 +272,7 @@ X clock-for-each-item | if one reading can serve a whole batch
 == time-between-two-events
 M wall-clock-asked-often
 P Take a reading of a clock at every event that later only serves for the time between two events.
+K rdtsc, clock_gettime, monotonic, vdso, profiling
 S within the unit of the clock
 A ticks | if the ticks of the processor do not run evenly (old processors, some virtual machines, sleep)
 0 the system is asked for the time of day
@@ -273,6 +289,7 @@ X one-reading-of-a-clock | for more clocks of Windows and their steps
 == ticks-to-microseconds
 M wall-clock-asked-often
 P Turn a number of processor ticks into microseconds; the rate, about 4,700 ticks for each, is known only at run time.
+K rdtsc, tsc, fixed point, multiply-high, multiply-shift
 S within the errors that the notes give
 A day | if the result may not be off by seconds after a day
 8 {day} a division by the rate as a whole number
@@ -289,6 +306,7 @@ X wall-clock-asked-often | for the reading of the clock
 
 == wanted-keys-in-one-request
 P Answer a request for several keys: return those found in a cache, make values for the absent ones, and count hits and misses.
+K multi get, lock
 S same
 A twice | if a key can stand twice in one request
 0 a map of the found ones and a second one for the results; for each absent key a closure and three small objects on the heap; an atomic addition for each hit and each miss
@@ -308,6 +326,7 @@ N One thread; with several the additions to the shared numbers cost more. The bo
 
 == wanted-members-of-a-set
 P Go through those members of a set of bits that an operation is interested in.
+K ctz, clear lowest bit, bitmask, bit scan, blsr
 S same
 0 `dolphin-173` a loop over the set bits; the record of each member is asked whether it is wanted
 3 a list of the wanted numbers; each is tested in the set
@@ -321,6 +340,7 @@ N The mask and the lists must be made anew when a member becomes wanted or is re
 X members-of-some-kinds-only | if the members are split into a few classes
 == watched-objects-mostly-not-due
 P In each pass open those of many objects whose time for the next check has come.
+K polling, time slicing, stagger, backoff, bucket
 S same
 A order | if the due objects must be opened in the order of the list
 0 the time of the last check and the interval are fields of the object; the pass opens every object to compare them
@@ -342,6 +362,7 @@ X take-expired-fields | if every item must be taken in exactly its millisecond
 X timeouts-by-coarse-ticks | if a coarse tick is enough and the timeouts fit into one byte
 == wave-read-at-a-moving-phase
 P Read one stored cycle of a wave at a place that moves by a constant step for each sample, and blend the two neighbours.
+K wavetable, phase accumulator, linear interpolation
 S within the errors that the notes give
 0 the place is a 32-bit real number; after each step a test whether it has passed the end of the table; place and fraction are split by a conversion
 1 the same with a 64-bit real number
@@ -359,6 +380,7 @@ N Without the fitted fraction, with the fraction made from the bits but plain sa
 X signal-moved-to-another-frequency | if the wave is a cosine and sine that a signal is multiplied by
 == way-to-handle-a-type
 P At a place in the program, find out how to handle an object of a type that is known only at run time.
+K inline cache, polymorphic, type id, virtual call, vtable
 S same
 A number | if no number can be stored with each type
 0 a search each time: the interfaces of the place are compared with the methods of the type
@@ -377,6 +399,7 @@ N E: an array is as long as the highest number of a type that the place has seen
 
 == ways-to-choose-a-few
 P Compute the number of ways to choose k of n things, also if it does not fit a word.
+K binomial, factorial, pascal triangle, saturating
 S same
 0 long numbers from the first step on: times n - i, divided by i + 1
 1 `ffmpeg-129` a small table says for each k up to which n all products fit a 64-bit word; up to there the loop uses words, else as in A
@@ -391,6 +414,7 @@ N Up to 67 every result fits a word. With n up to 2,000 nearly all results need 
 
 == weak-lights-tested-by-chance
 P Add up the light of many lamps at a point; for each lamp a costly test tells whether it can be seen.
+K light sampling, shadow ray, reservoir, many lights
 S within the loss or the scatter that the notes give
 A dark | if the sum may not be too small for good
 A noise | if the result may not scatter, or must be repeatable
@@ -409,6 +433,7 @@ N Both limits are assumed. A test took about 27 or 280 ns; E is ahead of D only 
 X one-of-many-lights-by-importance | if one light is chosen for each point
 == weight-that-is-only-0-or-1
 P Hold the last input for which a gate was open; the gate is 0 or 1 for each sample.
+K sample and hold, latch, audio, blend
 S within the sign of a zero, for finite numbers
 0 a blend: y = x * g + y * (1 - g)
 2 a branch: if the gate is open, y = x
@@ -425,6 +450,7 @@ X value-held-until-the-next-event | if the time of the next change is known befo
 == one-of-two-signals-by-a-gate
 M weight-that-is-only-0-or-1
 P Write one of two signals for each sample; a gate of 0 or 1 chooses.
+K blend, select
 S within the sign of a zero, for finite numbers
 0 a blend of both: a * (1 - g) + b * g
 5 `aeron-017` a branch: only the signal that is wanted is computed
@@ -441,6 +467,7 @@ X weight-that-is-only-0-or-1 | if the last value is held while the gate is close
 
 == weighted-quantile-of-a-list
 P Find the value at which the running sum of the weights, in the order of the values, reaches a target.
+K weighted median, quickselect, weighted percentile
 S same
 A trusted | if the values can hold NaN, or can be chosen by somebody who wants to slow the program down
 0 the row numbers are sorted by value with a stable sort; then the weights are added in this order
@@ -460,6 +487,7 @@ X several-quantiles-of-one-list | if several quantiles of one list are wanted, o
 X value-at-sorted-position | if there are no weights
 == weighted-target-pick
 P Pick the next target of a list again and again, each in proportion to its weight.
+K weighted round-robin, alias method, smooth, scheduling
 S within the order: each target gets its share, but A, B and F deal them out evenly, C, D and E by chance
 A fixed | if the weights change so often that a table for them never pays off
 A chance | if one target may not be picked several times in a row by chance
@@ -478,6 +506,7 @@ N The array of F has as many entries as the sum of all weights: divide them by a
 
 == weights-for-any-fraction
 P Read a signal between its samples: a sum of 16 or 32 samples whose weights depend on the fraction, for example to change the rate.
+K sinc, resample, polyphase, fir, interpolation
 S within a largest error of 1e-5, 1e-7 or 1e-9; each version has as many rows as it needs for this
 4 sine and window are worked out for every weight of every output
 5 {memory} `liquiddsp-016` thousands of stored rows of weights; the nearest one is taken
@@ -496,8 +525,10 @@ S within a largest error of 1e-5, 1e-7 or 1e-9; each version has as many rows as
 N Sums of 64-bit real numbers. The nearest row needs 16 to 32 MB for an error of 1e-5 and was not tried below that.
 N Memory of the rows for 1e-5, 1e-7 and 1e-9 with 16 weights: C and D 32 KB, 0.5 MB, 4 MB; E 4, 8 and 32 KB; F to J 12, 48 and 192 KB; K 20 KB at any error.
 X rate-raised-by-a-broken-factor | if a whole signal changes its rate, in one step or in several
+X row-made-longer-with-mirrored-weights | the factor is 2, 4 or 8, so that few fractions occur
 == weights-of-four-corners
 P Take a pixel at a place between four pixels of a turned or scaled picture, in whole numbers.
+K bilinear interpolation, texture sampling, affine
 S same
 0 for each pixel four products of x, y and their complements; then one weighted sum for each channel
 1 `libvips-049` one product x * y; the other three weights come from it by subtraction
@@ -517,6 +548,7 @@ X smooth-filter-inside-an-average | if each sample comes from 4 x 4 pixels
 == logger-or-counter-looked-up-by-name
 M what-telemetry-costs
 P Use a logger or a counter again and again that a registry knows by its name.
+K handle, metrics
 S same
 0 each use looks the name up in a table, under a lock
 1 `kafka-172` `jemalloc-161` the name is looked up once; the pointer is kept, for a logger once for each class, and each use goes through it
@@ -528,6 +560,7 @@ X metric-kept-under-a-name | if the program raises the counter itself
 == costly-part-made-with-each-object
 M what-telemetry-costs
 P Make many objects, each with a part that costs time or room and that may never be used, such as a text that describes a metric, or a block of counters.
+K lazy initialization
 S same
 2 the part is made together with its object
 3 `kafka-175` `envoy-162` the object keeps an empty place and what the part is made of; the part is made when it is used for the first time
@@ -541,6 +574,7 @@ N The memory came from lists of free blocks. With the heap of the system the sam
 == place-of-an-event-noted
 M what-telemetry-costs
 P Note for each event at which place of the program it happened, 20 calls deep, for a report that is rarely made.
+K stack trace, unwind
 S within what the report can say: A and B name all callers, C only the place itself
 A callers | if the report must name the callers
 4 the stack is walked and turned into names and lines at once
@@ -552,6 +586,7 @@ N The report itself was not timed: with B it costs then what A costs at each eve
 == three-counters-for-each-event
 M what-telemetry-costs
 P Several threads raise three shared counters at each short event of about 10 ns.
+K false sharing, sharded, per-cpu, statistics, cache line
 S same
 A late | if a reader must see every event at once
 7 three atomic additions to shared counters for each event
@@ -566,6 +601,7 @@ X one-counter-for-many-threads | if there is only one number
 == records-of-a-log-in-memory
 M what-telemetry-costs
 P Read a log in shared memory and count the values of one tag out of six.
+K ring buffer, zero-copy
 S same
 A wraps | if the writer can overwrite a record while it is read
 11 for each record the state is asked under a lock, and the record is copied into a new string
@@ -578,6 +614,7 @@ N Test the tag before the rest of the record is checked or cut: 5 of 6 records e
 == counters-behind-a-pointer
 M what-telemetry-costs
 P Raise four counters of one of 20,000 objects while its lock is held.
+K cache line, false sharing
 S same
 A layout | if the fields of the object cannot be moved
 14 the object holds the lock and a pointer to its counters
@@ -587,6 +624,7 @@ N One thread. If many threads read the counters, or fight for the lock, the shar
 
 == when-to-flush-messages
 P Send small messages of 100 bytes to another machine over a stream.
+K tcp, nagle, coalesce, buffered write
 S same
 A wait | if no message may be held back on purpose
 A answer | if the receiver sends no answer that the sender can wait for
@@ -609,6 +647,7 @@ X single-loads-of-a-slow-source | if callers wait for answers that one call can 
 
 == wide-decimal-text-to-a-number
 P Turn a text of up to 38 decimal digits into a number of 128 bits.
+K uint128, swar, atoi
 S same
 0 for each digit all four 32-bit words of the number times ten, plus the digit
 1 a 128-bit number times ten plus the digit, for each digit
@@ -625,6 +664,7 @@ X long-number-from-hex-text | if the text is hexadecimal
 == decimal-text-with-an-overflow-test
 M wide-decimal-text-to-a-number
 P Turn a decimal text into a number of 32 or 64 bits, and refuse texts that are wrong or too large.
+K atoi, integer parsing, overflow check, swar
 S same
 5 for each digit the largest number that still fits is worked out as (largest value - digit) / 10
 6 for each digit a comparison with a tenth of the limit, which the compiler knows
@@ -635,9 +675,11 @@ S same
 N With short numbers all versions lie within 1.3 times of each other.
 N D: 20 digits need the first digit and the wrapped value together; with 32 bits the sum is kept in 64.
 X wide-decimal-text-to-a-number | if the number has 128 bits
+X number-field-of-a-request | the field is known to be short enough for the type, and only other characters must be refused
 
 == wide-floats-in-order
 P Bring floating-point numbers of 128 bits, which the processor cannot compare itself, into order: in pairs, in a sort or in a binary search.
+K quad precision, integer compare, total order, soft float
 S same
 0 tests for zero and for the two signs, then the sizes are compared; a sort asks twice, for less and for greater
 3 `sqlite-125` both patterns are joined to see whether both have a sign; then they are compared as whole numbers, one way or the other
@@ -657,6 +699,7 @@ N Why E is so much faster in a search among numbers of any size is not known.
 
 == wide-letter-found-by-one-byte
 P Find a letter in a text with 16 bits for each letter.
+K memchr, utf-16, swar, movemask
 S same
 0 one letter after the other
 4 `haproxy-086` four letters as one 64-bit word; arithmetic marks a lane that is equal

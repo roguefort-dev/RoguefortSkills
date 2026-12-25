@@ -2,6 +2,8 @@
 
 Problem: Tell for each reference whether its object is one of the permanent ones, which never move and never die.
 
+Search words: immortal, garbage collector, address range, tag bit
+
 ## Versions
 
 - **A**: the flag in the header of the page that holds the object
@@ -19,7 +21,7 @@ Problem: Tell for each reference whether its object is one of the permanent ones
 - use: other flags of the page are read right after, for the objects that are not permanent: **B** (`v8-152`). Gain over C 0.96-1.09x, D 1.04-1.41x, F 0.98-1.40x.
   - If permanent objects can lie anywhere in the heap: **C** (`nginx-039`). Gain over D 1.02-1.31x, F 0.97-1.35x.
     - If the storage order is given: **F**. Gain over D 0.96-1.09x.
-- Anything else: **D** (`sqlite-061`), the best over all measured cases without special needs.
+- Anything else: **D** (`sqlite-061`), the best over all measured cases without special needs. Gain over A 1.63-7.7x.
 
 ## Notes
 

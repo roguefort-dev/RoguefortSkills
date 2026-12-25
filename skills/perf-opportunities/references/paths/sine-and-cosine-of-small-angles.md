@@ -2,6 +2,8 @@
 
 Problem: The sine and the cosine of angles in 64-bit floats that nearly always lie within an eighth of a turn.
 
+Search words: sincos, small angle, trigonometry
+
 ## Versions
 
 - **A**: two calls of the library for each angle
@@ -31,13 +33,14 @@ Problem: The sine and the cosine of angles in 64-bit floats that nearly always l
     - If all digits of a 64-bit float are needed:
       - Compiled for plain x86-64: **D** (`volk-004`). Gain over A 1.16x.
       - Compiled with AVX-512 allowed: **A**. Gain over D 1.05x.
-- Anything else: **D** (`volk-004`), the best over all measured cases without special needs.
+- Anything else: **D** (`volk-004`), the best over all measured cases without special needs. Gain over A 0.57-6.6x. Slower than A in "each waits for the one before, all small" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `sine-and-cosine-of-every-angle` if angles of any size are the normal case.
 - See the path `sine-and-cosine-of-angles` if the angles are 32-bit floats.
 - See the path `sines-with-rare-large-angles` if only the sine is needed, in 32-bit floats.
+- See the path `cosine-of-every-angle` if only the cosine is wanted, or the angles have any size.
 - Put the library call of B and C into a function of its own that is not inlined. In earlier runs, where it stood in the loop, B was no faster than A with AVX-512 allowed.
 - C works on groups of 8; the last angles of a list go the way of B.
 - D is for moderate angles: the number of quarter turns must fit into 32 bits, and the error grows with it. E and F give wrong numbers for infinite and missing angles, and F also below minus 16 turns.

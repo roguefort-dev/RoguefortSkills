@@ -2,6 +2,8 @@
 
 Problem: Mark every row of a sorted table that differs from the row before it in one of the key columns.
 
+Search words: group by, adjacent
+
 ## Versions
 
 - **A**: the columns of each pair of rows are compared in their order, and the first difference ends the comparison

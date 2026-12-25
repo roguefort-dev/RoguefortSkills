@@ -2,6 +2,8 @@
 
 Problem: Store the files of many packages; many files are equal, above all between versions of a package.
 
+Search words: content-addressed, hard link, content hash
+
 ## Versions
 
 - **A**: each file gets a new place

@@ -2,6 +2,8 @@
 
 Problem: Divide by a number to the power 1.5, as in the angle function of a haze.
 
+Search words: rsqrt, square root, henyey-greenstein, powf, reciprocal
+
 ## Versions
 
 - **A**: the general power function
@@ -17,7 +19,7 @@ Problem: Divide by a number to the power 1.5, as in the angle function of a haze
 - use: one value at a time, and none needs the last one: **D** (`ffx-019`). Gain over A 7.7-7.9x, B 4.6-4.7x, C 1.19-1.22x, E 1.67-1.76x.
   - If the result must be exact: **C** (`dolphin-048`). Gain over A 6.4-6.5x, B 3.9x.
 - use: each value needs the last one: **C** (`dolphin-048`). Gain over A 3.1-3.2x, B 2.4x, D 1.01-1.05x, E 1.16-1.34x.
-- Anything else: **C** (`dolphin-048`), the best over all measured cases without special needs.
+- Anything else: **C** (`dolphin-048`), the best over all measured cases without special needs. Gain over A 3.1-40x.
 
 ## Notes
 

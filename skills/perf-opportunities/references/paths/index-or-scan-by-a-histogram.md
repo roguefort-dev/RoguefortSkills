@@ -2,6 +2,8 @@
 
 Problem: Add up the rows of a range, through an index or with a scan of the whole table.
 
+Search words: full scan, index scan, query plan, cost model, selectivity
+
 ## Versions
 
 - **A**: always through the index

@@ -2,6 +2,8 @@
 
 Problem: Copy each text of a column into a slot of 16 bytes: its length, then up to 12 bytes of text with zeros behind them; longer texts keep their first 4 bytes and their place.
 
+Search words: german string, string view, masked load, umbra
+
 ## Versions
 
 - **A**: a loop copies byte by byte
@@ -21,5 +23,6 @@ Problem: Copy each text of a column into a slot of 16 bytes: its length, then up
 ## Notes
 
 - See the path `equality-of-short-texts` to compare such slots.
+- See the path `order-of-short-texts` if the views are there and are compared or sorted.
 - F and G are equally fast; F is simpler.
 - The mask must clear the bytes of the next text, or slots of equal texts will not be equal.

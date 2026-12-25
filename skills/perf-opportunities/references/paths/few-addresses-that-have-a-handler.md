@@ -2,6 +2,8 @@
 
 Problem: Ask at every read whether its address has a handler (a patch, a watch, a device), when only a few addresses have one.
 
+Search words: breakpoint, page table, watchpoint, bloom filter
+
 ## Versions
 
 - **A**: a hash map from address to handler is asked at each read
@@ -19,7 +21,7 @@ Problem: Ask at every read whether its address has a handler (a patch, a watch, 
     - If memory is tight: **E** (`melonds-092`). Gain over A 1.68-1.76x, B 1.85-1.96x.
 - shape: handlers all over the addresses (2,000 in 16 million); order: random addresses: **F** (`dolphin-116`). Gain over A 1.09-1.38x, B 1.50-1.83x, C 1.70-2.6x, D 1.68-2.5x, E 2.1-4.0x.
   - If memory is tight: **A**. Gain over B 1.09-1.60x, C 1.37-2.1x, E 1.71-2.9x.
-- Anything else: **B** (`mesen2-049`), the best over all measured cases without special needs.
+- Anything else: **B** (`mesen2-049`), the best over all measured cases without special needs. Gain over A 0.63-2.4x. Slower than A in "2,000 handlers anywhere, any addresses" (compiled with AVX-512).
 
 ## Notes
 

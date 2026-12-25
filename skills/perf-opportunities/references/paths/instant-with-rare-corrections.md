@@ -2,6 +2,8 @@
 
 Problem: Add to each instant of a raw clock a correction that changes only a few times a year, such as leap seconds and summer time.
 
+Search words: time zone, transition
+
 ## Versions
 
 - **A**: the rules are worked out for each value
@@ -25,7 +27,7 @@ Problem: Add to each instant of a raw clock a correction that changes only a few
   - If the instant of the next change cannot be asked for: **A**. Gain over B 1.03-1.04x, G 1.04x.
 - order: any order over many years: **H**. Gain over A 7.2-7.4x, B 7.5-7.6x, C 8.6-8.8x, D 8.4-8.5x, E 13x, F 8.2-8.3x, G 7.6-7.7x, I 1.86-1.88x.
   - If the instant of the next change cannot be asked for: **A**. Gain over B 1.03-1.04x, G 1.05x.
-- Anything else: **B** (`haproxy-082`), the best over all measured cases without special needs.
+- Anything else: **B** (`haproxy-082`), the best over all measured cases without special needs. Gain over A 0.96-37x.
 
 ## Notes
 

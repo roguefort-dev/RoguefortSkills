@@ -2,6 +2,8 @@
 
 Problem: Keep an open-addressing table fast while entries are added and deleted all the time.
 
+Search words: tombstone, open addressing, backward shift, linear probing
+
 ## Versions
 
 - **A**: deleted slots are marked and not counted when the table decides to rebuild

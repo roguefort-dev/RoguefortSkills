@@ -2,6 +2,8 @@
 
 Problem: Turn the digits of a hexadecimal literal such as `0xFF_FF`, which are known to be valid, into a number.
 
+Search words: lexer, swar
+
 ## Versions
 
 - **A**: the literal is copied without its separators; a float is multiplied by 16 and each digit is added
@@ -16,7 +18,7 @@ Problem: Turn the digits of a hexadecimal literal such as `0xFF_FF`, which are k
 - shape: no separators, or in 1 literal of 10: **F** (`oxc-060` + `simdjson-089`). Gain over A 12-20x, B 3.8-8.7x, C 9.2-15x, D 1.75-3.0x, E 1.53-2.3x.
   - If the 16 bytes in front of the end of the literal may not be read: **E** (`oxc-060` + `curl-090`). Gain over A 7.3-9.5x, B 2.2-4.3x, C 5.6-7.0x, D 1.04-1.34x.
 - shape: separators in every literal: **D** (`oxc-060`). Gain over A 5.7-6.6x, B 1.97-3.0x, C 4.5-5.9x, E 0.99-1.20x, F 1.04-1.30x.
-- Anything else: **E** (`oxc-060` + `curl-090`), the best over all measured cases without special needs.
+- Anything else: **E** (`oxc-060` + `curl-090`), the best over all measured cases without special needs. Gain over A 5.4-9.5x.
 
 ## Notes
 

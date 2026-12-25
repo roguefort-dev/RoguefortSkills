@@ -2,6 +2,8 @@
 
 Problem: Work out where a compressor looks up the next bytes in its table of earlier positions.
 
+Search words: hash function, multiply-shift, lz4, crc, match finder
+
 ## Versions
 
 - **A** `zlibng-031`: four bytes times a constant, shifted right by an amount that depends on the size of the table
@@ -23,6 +25,7 @@ Problem: Work out where a compressor looks up the next bytes in its table of ear
 ## Notes
 
 - See the path `search-that-finds-few-matches` for the step to the next place after a try without success.
+- See the path `table-of-recent-positions` if what the table holds is open.
 - F and G miss matches of exactly four bytes.
 - F and G load 8 bytes: there must be room to read behind the last place.
 - None of these is safe against input that is made to collide; here that costs matches, not correctness.

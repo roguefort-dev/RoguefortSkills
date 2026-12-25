@@ -2,6 +2,8 @@
 
 Problem: In a program with many uses of values, replace some values by others, pair after pair.
 
+Search words: replace all uses, union-find, forwarding, ssa
+
 ## Versions
 
 - **A**: all uses are looked at for each pair
@@ -27,10 +29,11 @@ Problem: In a program with many uses of values, replace some values by others, p
     - If the storage order is given: **D** (`kafka-067`). Gain over A 14-106x, B 4.2-48x.
 - rate: one pair for about 20 uses; shape: about 1 in 10 uses stands far away: **E** (`box2d-011`). Gain over A 30-306x, B 42-1629x, C 8.0-774x, D 3.0-6.0x.
   - If the program is read between two replacements, or a value that was replaced comes back as the new value of a later pair: **D** (`kafka-067`). Gain over A 9.5-101x, B 14-271x, C 2.6-129x.
-- Anything else: **D** (`kafka-067`), the best over all measured cases without special needs.
+- Anything else: **D** (`kafka-067`), the best over all measured cases without special needs. Gain over A 0.46-106x. Slower than A in "1000 uses, 30 pairs, 0% of the uses far away" (compiled with AVX-512).
 
 ## Notes
 
+- See the path `uses-moved-to-another-value` if the number of uses of the new value is asked after each replacement.
 - After a pair, the range of the new value must cover both ranges, or later pairs miss uses.
 - The time to make the lists of D is counted. It pays off sooner if the lists are there anyway.
 - Chains of pairs (a becomes b, b becomes c) need the table of E to be followed to its end.

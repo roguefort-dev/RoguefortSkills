@@ -2,6 +2,8 @@
 
 Problem: Draw the soft shadow of a box: a filled box of one colour, blurred by the mean over a window of 2r + 1 pixels each way.
 
+Search words: box blur, rounded rectangle, nine-patch, separable
+
 ## Versions
 
 - **A** `ffmpeg-015`: the box is filled into an empty picture, then one pass along the rows and one along the columns add up the whole window for each pixel
@@ -20,7 +22,7 @@ Problem: Draw the soft shadow of a box: a filled box of one colour, blurred by t
     - Compiled with AVX-512 allowed: **C** (`skia-013`). Gain over A 27-67x, B 8.0-9.1x, D 0.94-1.13x, E 2.9-6.9x.
 - shape: a box of 2r + 1 pixels or more each way; size: 400 x 300 pixels and more: **F** (`skia-039`). Gain over A 123-743x, B 35-73x, C 3.1-24x, D 1.36-5.0x, E 1.14-2.3x.
   - If the radius changes from one box to the next: **E** (`skia-039`). Gain over A 108-327x, B 25-36x, C 2.2-12x, D 0.85-2.2x. Slower than D in "box of 700 x 500, r 20, ns per pixel" (compiled with AVX-512).
-- Anything else: **D** (`skia-013` + `pcsx2-235`), the best over all measured cases without special needs.
+- Anything else: **D** (`skia-013` + `pcsx2-235`), the best over all measured cases without special needs. Gain over A 11-256x.
 
 ## Notes
 

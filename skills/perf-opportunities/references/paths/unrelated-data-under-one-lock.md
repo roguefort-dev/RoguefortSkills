@@ -2,6 +2,8 @@
 
 Problem: Guard a queue, a table of statistics and a list of free buffers that have nothing to do with each other.
 
+Search words: lock splitting, fine-grained, mutex, false sharing
+
 ## Versions
 
 - **A**: one lock for all three

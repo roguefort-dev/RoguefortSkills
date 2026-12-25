@@ -2,6 +2,8 @@
 
 Problem: Hand out the free slots of a page one after the other; a bitmap from the last clean-up says which slots are in use.
 
+Search words: ctz, slab, span, allocator
+
 ## Versions
 
 - **A**: the marks are tested one after the other, from the slot that was given out last
@@ -15,7 +17,7 @@ Problem: Hand out the free slots of a page one after the other; a bitmap from th
 
 - rate: up to half of the slots are free: **C** (`jemalloc-002`). Gain over A 1.15-3.3x, B 0.97-1.13x, D 1.03-1.37x, E 0.90-1.21x, F 0.86-1.13x. Slower than E in "in cache, 5% free, single" (compiled for plain x86-64), F in "in cache, 5% free, single" (compiled with AVX-512).
 - rate: nearly all slots are free: **A**. Gain over B 0.96-1.13x, C 0.98-1.06x, D 1.06-1.11x, E 1.19-1.20x, F 1.00-1.18x.
-- Anything else: **C** (`jemalloc-002`), the best over all measured cases without special needs.
+- Anything else: **C** (`jemalloc-002`), the best over all measured cases without special needs. Gain over A 0.95-3.3x.
 
 ## Notes
 

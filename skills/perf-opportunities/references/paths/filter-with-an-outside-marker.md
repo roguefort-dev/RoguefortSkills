@@ -2,6 +2,8 @@
 
 Problem: Filter an 8-bit picture; each sample looks at neighbours two steps away, and those outside the picture must not count.
 
+Search words: cdef, dav1d, clamp, deringing
+
 ## Versions
 
 - **A**: the picture is copied into 16-bit lanes with a border that holds a marker; each neighbour is compared with the marker

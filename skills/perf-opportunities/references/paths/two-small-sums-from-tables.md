@@ -2,6 +2,8 @@
 
 Problem: For each of many steps, two small table values are added up over a list of numbers.
 
+Search words: loop interchange, fold
+
 ## Versions
 
 - **A**: two tables, two sums

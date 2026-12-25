@@ -2,6 +2,8 @@
 
 Problem: Find the leaf of a decision tree for each sample of a row, where some inputs of the tests are the same for the whole row.
 
+Search words: predicate, random forest, gradient boosting
+
 ## Versions
 
 - **A**: one test for each step, with a branch
@@ -24,7 +26,7 @@ Problem: Find the leaf of a decision tree for each sample of a row, where some i
 - shape: one input besides the fixed ones, hundreds of tests left; size: rows of about 64: **E** (`embree-020`). Gain over A 1.29-1.33x, B 1.32-1.36x, C 1.25-1.27x, D 1.36-1.37x, F 3.2-3.4x, G 5.2-5.4x, H 5.2-5.3x, I 3.9-4.0x.
 - shape: one input besides the fixed ones, hundreds of tests left; size: rows of about 1,000: **H** (`libjxl-026` + `libjxl-032`). Gain over A 3.4-3.7x, B 3.6-3.7x, C 3.4-3.5x, D 3.7x, E 2.7x, F 3.9-4.1x, G 4.3-4.4x, I 1.78-2.3x.
   - If more than one input changes inside a row: **E** (`embree-020`). Gain over A 1.27-1.34x, B 1.34-1.35x, C 1.25-1.28x, D 1.36x, F 1.43-1.49x, G 1.58-1.60x.
-- Anything else: **E** (`embree-020`), the best over all measured cases without special needs.
+- Anything else: **E** (`embree-020`), the best over all measured cases without special needs. Gain over A 1.03-1.82x.
 
 ## Notes
 

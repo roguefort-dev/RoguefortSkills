@@ -2,6 +2,8 @@
 
 Problem: Multiply a query of 4-bit numbers with many stored vectors that have one bit for each number.
 
+Search words: bit plane, hamming, binary quantization, vector search
+
 ## Versions
 
 - **A**: each stored bit has a byte of its own; products are added in 32 bits. Takes more memory.
@@ -14,7 +16,7 @@ Problem: Multiply a query of 4-bit numbers with many stored vectors that have on
 - size: vectors of 64 bits: **B** (`highway-073`). Gain over A 1.16-1.88x, C 0.99-1.68x, D 1.59-2.1x.
   - If memory is tight: **C** (`faiss-104`). Gain over D 1.24-1.60x.
 - size: vectors of 256 bits or more: **C** (`faiss-104`). Gain over A 1.18-3.6x, B 1.05-3.5x, D 0.88-3.2x. Slower than D in "100000 stored vectors of 1024 bits, query of 4 bits, ns per vector" (compiled for plain x86-64).
-- Anything else: **C** (`faiss-104`), the best over all measured cases without special needs.
+- Anything else: **C** (`faiss-104`), the best over all measured cases without special needs. Gain over A 1.12-3.6x.
 
 ## Notes
 

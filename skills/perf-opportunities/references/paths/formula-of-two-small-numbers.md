@@ -2,6 +2,8 @@
 
 Problem: Compute a formula with two logarithms from two whole numbers, 1 to 63 and 1 to 255.
 
+Search words: log2
+
 ## Versions
 
 - **A**: computed at each use
@@ -13,7 +15,7 @@ Problem: Compute a formula with two logarithms from two whole numbers, 1 to 63 a
 
 - use: again and again in a loop: **C** (`redis-111`). Gain over A 14-28x, B 1.53-1.54x, D 3.6-28x.
 - use: with much other data read in between: **B**. Gain over A 1.27-1.56x, C 1.00-1.01x, D 1.31-1.55x.
-- Anything else: **C** (`redis-111`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-111`), the best over all measured cases without special needs. Gain over A 1.26-28x.
 
 ## Notes
 

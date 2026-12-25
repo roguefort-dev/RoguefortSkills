@@ -2,6 +2,8 @@
 
 Problem: Move forward in a long sorted list of numbers, stored in blocks, to the first number that is not below a target.
 
+Search words: galloping, skip list, block max, posting list, advance
+
 ## Versions
 
 - **A**: a table apart from the blocks holds the last number of each block; it is read entry after entry
@@ -15,7 +17,7 @@ Problem: Move forward in a long sorted list of numbers, stored in blocks, to the
   - If the storage order is given: **A**. Gain over B 0.97-1.04x.
 - order: the target is a few blocks ahead: **A**. Gain over B 0.93-1.05x, C 1.18-1.42x, D 1.08-1.42x.
 - order: the target is hundreds of blocks ahead: **B** (`croaring-003`). Gain over A 5.0x, C 55-58x, D 2.3x.
-- Anything else: **B** (`croaring-003`), the best over all measured cases without special needs.
+- Anything else: **B** (`croaring-003`), the best over all measured cases without special needs. Gain over A 0.95-5.0x.
 
 ## Notes
 

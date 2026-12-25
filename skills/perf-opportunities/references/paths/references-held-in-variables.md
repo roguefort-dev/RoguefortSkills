@@ -2,6 +2,8 @@
 
 Problem: An interpreter copies counted references between variables, arguments and shared cells.
 
+Search words: reference count, refcount, borrow
+
 ## Versions
 
 - **A**: every variable that gets or loses a reference changes the count in the object
@@ -16,6 +18,8 @@ Problem: An interpreter copies counted references between variables, arguments a
 
 ## Notes
 
+- See the path `object-shared-by-all-calls` if functions of a compiled program get the object as an argument.
+- See the path `handle-passed-to-a-call` if the caller surely holds the object until the function returns.
 - C let up to a few thousand objects wait for their release, B fewer than a hundred. If objects are large or hold other things open, that counts.
 - In B and C the table must grow when it stays full after a comparison, or each load starts another one.
 - In D an argument must not be overwritten by the function that got it.

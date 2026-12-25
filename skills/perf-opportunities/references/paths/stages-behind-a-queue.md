@@ -2,6 +2,8 @@
 
 Problem: Send every item through two stages, in order; the second stage may run on another thread.
 
+Search words: spsc, ring buffer
+
 ## Versions
 
 - **A**: one thread does both stages of an item, then takes the next one
@@ -27,6 +29,7 @@ Problem: Send every item through two stages, in order; the second stage may run 
 
 ## Notes
 
+- See the path `small-messages-through-a-ring` if the second thread is settled, and the form of the messages in the ring is open.
 - With even stages of 2 us C to G are equally fast: take the simplest queue.
 - G waits in a loop, which keeps a core busy while there is nothing to do; the queues put a waiting thread to sleep. How much of the gain of G comes from that was not measured.
 - More places cost memory, and an item waits longer in the queue. A queue without a limit grows as long as the second stage is slower.

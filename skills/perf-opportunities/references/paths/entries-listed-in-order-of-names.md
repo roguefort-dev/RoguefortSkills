@@ -2,6 +2,8 @@
 
 Problem: List the entries of a hash table in the order of their names.
 
+Search words: iterate, ordered, compact
+
 ## Versions
 
 - **A**: the text of each name is made, then the texts are sorted and each is looked up

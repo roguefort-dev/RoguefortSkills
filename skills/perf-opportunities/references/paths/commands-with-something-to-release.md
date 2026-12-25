@@ -2,6 +2,8 @@
 
 Problem: Go over a list of commands and release what they own, although only a few kinds own anything.
 
+Search words: function pointer, indirect call, virtual call, destructor
+
 ## Versions
 
 - **A**: a table of functions for each kind; kinds that own nothing have an empty function, which is called

@@ -2,6 +2,8 @@
 
 Problem: Two parts of a program take turns after every small step, each with its own loop and its own local values.
 
+Search words: coroutine, fiber, context switch, emulation
+
 ## Versions
 
 - **A**: two threads; each sleeps until the other wakes it. Needs several free threads.

@@ -2,6 +2,8 @@
 
 Problem: Go through a sequence of records and replace those that pass a filter by none, one or several others.
 
+Search words: splice, in-place, flat map
+
 ## Versions
 
 - **A**: each record is tested and appended to a second list, which tests its room each time
@@ -22,7 +24,7 @@ Problem: Go through a sequence of records and replace those that pass a filter b
   - If the input is still needed afterwards: **B** (`meshopt-086`). Gain over A 1.35-2.2x, C 1.03-1.79x, D 1.00-1.76x, G 1.52-2.9x.
 - rate: 1 in 5 records passes; size: 3,000 records or more: **B** (`meshopt-086`). Gain over A 1.09-1.33x, C 1.02-1.26x, D 1.00-1.24x, E 0.91-1.31x, F 0.94-1.23x, G 1.00-1.23x.
 - rate: nearly all records pass; shape: each one is replaced by one: **B** (`meshopt-086`). Gain over A 1.16-1.32x, C 1.46-1.72x, D 1.43-1.68x, E 0.96-1.30x, F 1.37-1.77x, G 1.46-1.90x.
-- Anything else: **B** (`meshopt-086`), the best over all measured cases without special needs.
+- Anything else: **B** (`meshopt-086`), the best over all measured cases without special needs. Gain over A 1.09-2.2x.
 
 ## Notes
 

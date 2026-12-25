@@ -2,6 +2,8 @@
 
 Problem: A reader in the background fills a queue of limited size and stops when it is full; decide when it starts again.
 
+Search words: hysteresis, watermark, backpressure, pause, wakeup
+
 ## Versions
 
 - **A**: it is started again as soon as one place is free

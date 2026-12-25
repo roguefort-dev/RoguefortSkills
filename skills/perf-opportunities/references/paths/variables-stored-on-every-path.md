@@ -2,6 +2,8 @@
 
 Problem: Find the reads of a variable that are certain to come after a store, on every path that leads to them.
 
+Search words: definite assignment, dataflow, dominator, ssa
+
 ## Versions
 
 - **A**: one walk over the graph for each variable
@@ -15,7 +17,7 @@ Problem: Find the reads of a variable that are certain to come after a store, on
 - size: about 50 variables, 150 blocks: **C** (`cpython-001` + `curl-015`). Gain over A 1.76-1.94x, B 1.29-1.35x, D 0.97-1.00x.
 - size: hundreds of variables or more, 1,500 blocks or more: **D** (`cpython-001`). Gain over A 6.9-71x, B 7.8-59x, C 4.7-35x.
   - If with more than 64 variables every read that can be proved must be proved: **C** (`cpython-001` + `curl-015`). Gain over A 1.37-2.0x, B 1.34-1.69x.
-- Anything else: **C** (`cpython-001` + `curl-015`), the best over all measured cases without special needs.
+- Anything else: **C** (`cpython-001` + `curl-015`), the best over all measured cases without special needs. Gain over A 0.70-2.0x. Slower than A in "12 blocks, 10 variables" (compiled for plain x86-64).
 
 ## Notes
 

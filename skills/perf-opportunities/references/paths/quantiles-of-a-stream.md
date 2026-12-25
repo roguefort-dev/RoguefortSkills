@@ -2,6 +2,8 @@
 
 Problem: Find the 50%, 99% and 99.9% quantile of a stream of numbers.
 
+Search words: percentile, t-digest, sketch
+
 ## Versions
 
 - **A**: all numbers are kept and sorted
@@ -19,7 +21,7 @@ Problem: Find the 50%, 99% and 99.9% quantile of a stream of numbers.
   - If the result must be exact: **A**. Gain over B 2.1-2.4x, C 2.7-3.4x.
 - order: any other: **H** (`tigerbeetle-164`). Gain over A 4.7-36x, B 2.9-3.8x, C 3.6-5.9x, D 18-35x, E 9.0-32x, F 110-129x, G 18-40x.
   - If the result must be exact: **B** (`sqlite-008`). Gain over A 1.64-10x, C 1.14-1.77x.
-- Anything else: **B** (`sqlite-008`), the best over all measured cases without special needs.
+- Anything else: **B** (`sqlite-008`), the best over all measured cases without special needs. Gain over A 0.42-10x. Slower than A in "1500000 numbers, rising" (compiled for plain x86-64).
 
 ## Notes
 

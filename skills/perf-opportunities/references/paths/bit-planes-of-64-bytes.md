@@ -2,6 +2,8 @@
 
 Problem: Turn blocks of 64 bytes into 8 planes of 64 bits.
 
+Search words: bit matrix, transpose, bitslice, movemask
+
 ## Versions
 
 - **A**: three loops that move each bit on its own
@@ -13,7 +15,7 @@ Problem: Turn blocks of 64 bytes into 8 planes of 64 bits.
 
 - use: one way only: **B** (`libsodium-065`). Gain over A 8.7-15x, C 3.7-7.3x, D 1.77-3.3x.
 - use: into planes, a calculation on them, and back: **B** (`libsodium-065`). Gain over A 7.0-12x, C 3.9-6.1x.
-- Anything else: **B** (`libsodium-065`), the best over all measured cases without special needs.
+- Anything else: **B** (`libsodium-065`), the best over all measured cases without special needs. Gain over A 7.0-15x.
 
 ## Notes
 

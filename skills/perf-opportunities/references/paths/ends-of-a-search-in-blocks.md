@@ -2,6 +2,8 @@
 
 Problem: Search a byte in a text with vectors, and deal with the parts at both ends that do not fill a vector.
 
+Search words: memchr, unaligned, alignment
+
 ## Versions
 
 - **A**: byte by byte up to an aligned address, aligned blocks, then byte by byte
@@ -24,7 +26,7 @@ Problem: Search a byte in a text with vectors, and deal with the parts at both e
 - size: about 20,000 bytes or more:
   - Compiled for plain x86-64: **E** (`cmsisdsp-025`). Gain over A 1.05x, B 7.9x, C 1.02x, D 1.63x, F 0.94x, G 1.00x, H 1.00x, I 1.03x.
   - Compiled with AVX-512 allowed: **A**. Gain over B 7.6x, C 1.00x, D 1.56x, E 1.00x, F 1.00x, G 0.99x, H 0.98x, I 0.99x.
-- Anything else: **F** (`ffmpeg-171` + `xxhash-005`), the best over all measured cases without special needs.
+- Anything else: **F** (`ffmpeg-171` + `xxhash-005`), the best over all measured cases without special needs. Gain over A 1.00-4.1x.
 
 ## Notes
 

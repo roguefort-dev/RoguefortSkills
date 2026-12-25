@@ -2,6 +2,8 @@
 
 Problem: Add up a value for each time bucket, such as a minute or a month, over rows with a time stamp.
 
+Search words: group by, run, date_trunc, time series, sorted
+
 ## Versions
 
 - **A**: the bucket is computed for each row and looked up in a hash table
@@ -17,7 +19,7 @@ Problem: Add up a value for each time bucket, such as a minute or a month, over 
   - If the times do not rise from row to row: **D** (`questdb-042` + `duckdb-094`). Gain over A 1.13-18x, B 1.03-16x, C 1.02-2.3x.
 - order: nearly rising, about one row in 20 comes a little too late: **D** (`questdb-042` + `duckdb-094`). Gain over A 1.03-2.2x, B 1.30-2.1x, C 1.14-1.33x.
 - order: any (measured with random times): **A**. Gain over B 1.00-1.04x, C 1.02-1.13x, D 1.14-1.59x.
-- Anything else: **D** (`questdb-042` + `duckdb-094`), the best over all measured cases without special needs.
+- Anything else: **D** (`questdb-042` + `duckdb-094`), the best over all measured cases without special needs. Gain over A 0.63-18x. Slower than A in "50000 rows, minutes, 10 in each, random" (compiled with AVX-512).
 
 ## Notes
 

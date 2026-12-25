@@ -2,6 +2,8 @@
 
 Problem: Take a range of rows out of a column that is stored as runs of equal values, and hand it on in the same form.
 
+Search words: run-end, rle, zero-copy
+
 ## Versions
 
 - **A**: the whole column is decoded and cut, and the rows are encoded again

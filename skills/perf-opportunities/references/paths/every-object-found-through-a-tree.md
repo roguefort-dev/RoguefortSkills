@@ -2,6 +2,8 @@
 
 Problem: Objects are found by key through a tree, and now and then a pass needs all of them.
 
+Search words: iterate, linked list, b-tree, side list
+
 ## Versions
 
 - **A**: the pass walks the whole tree
@@ -14,7 +16,7 @@ Problem: Objects are found by key through a tree, and now and then a pass needs 
 - rate: many passes between two removals; size: 300,000 objects: **B** (`croaring-073`). Gain over A 4.5-5.0x, C 1.32-1.36x.
 - rate: a removal before each pass: **B** (`croaring-073`). Gain over A 4.0-9.3x, C 3.9-9.5x.
 - use: objects come and go, hardly ever a pass: **A**. Gain over B 1.51-2.6x, C 0.98-1.10x.
-- Anything else: **B** (`croaring-073`), the best over all measured cases without special needs.
+- Anything else: **B** (`croaring-073`), the best over all measured cases without special needs. Gain over A 0.38-9.5x. Slower than A in "300,000 objects: only remove and put back, no pass" (compiled for plain x86-64).
 
 ## Notes
 

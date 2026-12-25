@@ -2,6 +2,8 @@
 
 Problem: Two conditions each cut the line of versions into ranges that are true or false. Tell whether some version makes both true.
 
+Search words: bisect, intersection, monotonic, version range
+
 ## Versions
 
 - **A**: all pairs of ranges are intersected, the common true parts are collected, then their number is tested
@@ -18,7 +20,7 @@ Problem: Two conditions each cut the line of versions into ranges that are true 
 - size: 64 ranges or more; hits: nearly all ranges are true:
   - Compiled for plain x86-64: **D** (`kafka-011` + `nats-024`). Gain over A 909-1167x, B 3.3-3.5x, C 1.94-2.2x, E 0.71-1.24x, F 0.96-1.17x. Slower than E in "lists, 64 ranges, 90% true, any" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **E** (`kafka-011` + `redis-038` + `nats-024`). Gain over A 777-1864x, B 2.8-5.3x, C 1.81-2.8x, D 0.81-1.56x, F 0.98-1.42x. Slower than D in "numbers, 64 ranges, 90% true, any" (compiled with AVX-512).
-- Anything else: **F** (`embree-003` + `kafka-011` + `redis-038` + `nats-024`), the best over all measured cases without special needs.
+- Anything else: **F** (`embree-003` + `kafka-011` + `redis-038` + `nats-024`), the best over all measured cases without special needs. Gain over A 2.9-1314x.
 
 ## Notes
 

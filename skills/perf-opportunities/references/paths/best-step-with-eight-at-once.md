@@ -2,6 +2,8 @@
 
 Problem: Find the best of 64 steps of one parameter, with the cost of eight steps computed in one pass, one in each lane.
 
+Search words: grid, grid search, brute force
+
 ## Versions
 
 - **A**: all 64 steps in eight passes

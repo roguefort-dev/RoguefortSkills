@@ -2,6 +2,8 @@
 
 Problem: Are two vectors of 8 lanes, each lane all ones or zero, the same?
 
+Search words: movemask, ptest, xor
+
 ## Versions
 
 - **A**: lane by lane, with an exit at the first difference

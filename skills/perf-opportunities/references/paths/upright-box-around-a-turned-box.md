@@ -2,6 +2,8 @@
 
 Problem: Find the upright box around a box that was turned, scaled and shifted by a matrix.
 
+Search words: aabb, transform, absolute value, arvo, corner
+
 ## Versions
 
 - **A**: all eight corners through the matrix, then the least and greatest values

@@ -2,6 +2,8 @@
 
 Problem: Add up a long list of whole numbers: bytes with or without a sign, or numbers of 32 bits.
 
+Search words: widen, psadbw, accumulator, reduction, vpdpbusd
+
 ## Versions
 
 - **A**: one after the other, in a loop that the compiler does not put into lanes
@@ -23,7 +25,7 @@ Problem: Add up a long list of whole numbers: bytes with or without a sign, or n
   - Compiled for plain x86-64: **H** (`redis-116`). Gain over A 2.6-8.0x, B 1.35-3.8x, G 1.05-2.0x, I 0.95-1.31x, J 1.00-1.02x.
     - On a processor without AVX2: **B** (`polars-070`). Gain over A 1.93-2.1x.
   - Compiled with AVX-512 allowed: **B** (`polars-070`). Gain over A 2.9-6.5x, G 1.06-1.77x, H 0.94-0.95x, I 0.95-1.08x, J 0.89-0.95x. Slower than J in "32 numbers of 32 bits: ns per number" (compiled with AVX-512).
-- Anything else: **B** (`polars-070`), the best over all measured cases without special needs.
+- Anything else: **B** (`polars-070`), the best over all measured cases without special needs. Gain over A 1.34-8.1x.
 
 ## Notes
 

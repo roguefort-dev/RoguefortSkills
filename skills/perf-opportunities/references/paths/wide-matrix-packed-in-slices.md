@@ -2,6 +2,8 @@
 
 Problem: Multiply by a wide matrix that must be packed into panels first.
 
+Search words: gemm, matrix multiply, blas
+
 ## Versions
 
 - **A**: the whole block is packed, then all panels are used
@@ -16,4 +18,5 @@ Problem: Multiply by a wide matrix that must be packed into panels first.
 ## Notes
 
 - See the path `packing-of-a-product-in-blocks` if the same matrix is packed again and again.
+- See the path `threads-on-a-wide-or-square-product` if the product is shared among threads.
 - The one small buffer saves the memory of the packed block, but with few rows it was a little slower in every run. Apart from that the versions take nearly the same time, so choose by memory.

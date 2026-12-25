@@ -2,6 +2,8 @@
 
 Problem: Find out whether a block of sound samples holds a single value, before the best of the simple predictors is taken.
 
+Search words: silence, rle, flac
+
 ## Versions
 
 - **A**: a pass of its own compares the samples with the first one and stops at the first that differs
@@ -13,7 +15,7 @@ Problem: Find out whether a block of sound samples holds a single value, before 
 
 - rate: blocks are constant, or differ early: **D**. Gain over A 1.00-1.65x, B 1.07-1.15x, C 0.99-1.76x.
 - rate: blocks differ only near their end: **C** (`flac-007`). Gain over A 1.36-2.3x, B 1.07-1.18x, D 1.06-1.17x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.00-1.98x.
 
 ## Notes
 

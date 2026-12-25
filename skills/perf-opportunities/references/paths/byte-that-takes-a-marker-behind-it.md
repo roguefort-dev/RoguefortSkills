@@ -2,6 +2,8 @@
 
 Problem: Copy bytes to an output in which a zero must follow each byte 255.
 
+Search words: byte stuffing, escaping, jpeg, bit writer
+
 ## Versions
 
 - **A**: each byte is stored and tested

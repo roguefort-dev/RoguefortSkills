@@ -2,6 +2,8 @@
 
 Problem: An interpreter calls a method of an object with a few arguments.
 
+Search words: calling convention, method call
+
 ## Versions
 
 - **A**: an object is made that holds the function and its receiver, and the arguments go into a new list

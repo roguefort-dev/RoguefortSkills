@@ -2,6 +2,8 @@
 
 Problem: A decoder of a packed stream (as in Snappy) appends short runs and copies to its output; several conditions decide whether it may copy a fixed 16 bytes.
 
+Search words: decompress, lz77, wild copy, literal, slop
+
 ## Versions
 
 - **A**: long runs are asked for first, then room in the output, bytes in the input and the length of the run
@@ -17,5 +19,7 @@ Problem: A decoder of a packed stream (as in Snappy) appends short runs and copi
 
 ## Notes
 
+- See the path `fields-of-a-tag-byte` if the time goes into the fields of the tag.
+- See the path `literals-and-copies-decoded` if the whole loop of the decoder can change.
 - The order of the tests decides little here. D and E were about a tenth faster than A when half of the items are short runs and the input comes in pieces of 300 bytes or more, a few hundredths in most other cases, and slower than A with pieces of about 30 bytes. F was slower than E everywhere.
 - The copy of 16 bytes needs 16 bytes of room in the output and 16 readable bytes in the input. The tests for both must stay.

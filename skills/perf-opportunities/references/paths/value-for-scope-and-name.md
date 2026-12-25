@@ -2,6 +2,8 @@
 
 Problem: Store and find values that belong to a pair of a scope and a name.
 
+Search words: composite key, nested map, intern, symbol table
+
 ## Versions
 
 - **A**: a hash map of scopes, which holds a hash map of names for each scope
@@ -18,7 +20,7 @@ Problem: Store and find values that belong to a pair of a scope and a name.
 - use: filling; size: 10 or 60 names for each scope, up to 2,000 scopes: **E** (`tantivy-013` + `duckdb-001`). Gain over A 2.6-17x, B 1.29-13x, C 1.96-15x, D 1.01-8.0x.
   - If scopes or names are not small numbers without large gaps: **D**. Gain over A 1.57-2.7x, B 1.04-2.1x, C 1.27-2.4x.
 - use: filling; size: 2 names for each scope, up to 2,000 scopes: **D**. Gain over A 3.0-3.4x, B 1.64-2.1x, C 1.27-1.62x, E 2.4-4.0x.
-- Anything else: **B** (`dolphin-125`), the best over all measured cases without special needs.
+- Anything else: **B** (`dolphin-125`), the best over all measured cases without special needs. Gain over A 1.21-2.5x.
 
 ## Notes
 

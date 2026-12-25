@@ -2,6 +2,8 @@
 
 Problem: Show the frame that an emulator or a decoder has made: 16-bit pixels in rows that are longer than the picture.
 
+Search words: texture upload, pitch, row length, framebuffer
+
 ## Versions
 
 - **A**: each frame is converted into a new image object

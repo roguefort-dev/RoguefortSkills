@@ -2,6 +2,8 @@
 
 Problem: A state machine reads a text; in most states only one or two byte values lead on, and a fast search could find the next one.
 
+Search words: dfa, memchr, acceleration, regex, prefilter
+
 ## Versions
 
 - **A**: each byte goes through the table of the state machine
@@ -15,7 +17,7 @@ Problem: A state machine reads a text; in most states only one or two byte value
 - use: the search is compiled into the loop: **B** (`re2-056`). Gain over A 1.02-12x, C 1.03-1.47x, D 0.97-2.4x, E 1.05-1.86x.
 - use: the search stands behind a call; rate: a stop about every 2 bytes: **A**. Gain over B 1.08-1.15x, C 1.21-1.25x, D 1.01-1.07x, E 1.07-1.18x.
 - use: the search stands behind a call; rate: a stop every 6 bytes or more on average: **B** (`re2-056`). Gain over A 1.07-21x, C 0.98-1.39x, D 0.96-2.3x, E 1.04-2.1x.
-- Anything else: **B** (`re2-056`), the best over all measured cases without special needs.
+- Anything else: **B** (`re2-056`), the best over all measured cases without special needs. Gain over A 0.87-21x. Slower than A in "search behind a call, a stop every 2 bytes, 150 B" (compiled with AVX-512).
 
 ## Notes
 

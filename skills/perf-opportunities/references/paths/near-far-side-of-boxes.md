@@ -2,6 +2,8 @@
 
 Problem: Find where a ray enters and leaves each of many boxes, or that it misses.
 
+Search words: nan, reciprocal, ray-box, slab test, aabb
+
 ## Versions
 
 - **A**: one box at a time; both sides of each axis, then minimum and maximum

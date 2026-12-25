@@ -1,5 +1,6 @@
 == value-in-constant-list
 P Mark the rows of a column whose value is in a list of constants that is known only at run time.
+K in list, membership, perfect hash, sql
 S same
 5 for each row a loop over the constants, which ends at the first hit
 0 the same loop without an early end: all comparisons are joined with OR
@@ -27,6 +28,7 @@ N 16-bit values with 5 to 63 constants were not measured; compare the byte table
 
 == value-limited-in-a-loop
 P In a loop choose between two cheap numbers by a comparison, such as a value and its upper limit.
+K conditional move, min/max, mispredict, cmov
 S same
 0 a branch: `if x > limit { x = limit }`
 4 `simdjson-059` a branch, where the number taken is the address of the next load
@@ -45,6 +47,7 @@ N The version with vectors compared as signed numbers: values of 2^31 or more ne
 X sums-limited-to-a-byte | if a sum is limited at both ends to the range of a byte
 == value-missing-in-a-shared-cache
 P Look values up in a cache that several threads share, and compute a value that is missing.
+K concurrent map, lock, read-through, cache stampede
 S same
 A twice | if no value may be computed more than once
 A word | if a value does not fit into one atomic word
@@ -66,6 +69,7 @@ N In the versions with atomic words 0 marks an empty slot. If 0 can be a value, 
 
 == value-of-a-graph-with-shared-parts
 P Compute a value for one node of a graph without cycles from the values of the nodes below it, where several nodes can share a part.
+K dag, common subexpression, recursion, topological sort
 S same
 A field | if no value and no number can be kept for each node between questions, or several threads ask at the same time
 0 a recursive function that visits a shared part once for each path that leads to it
@@ -86,9 +90,12 @@ N Every version but the loop over all nodes calls itself. A long chain needs a d
 X folders-left-empty | if a node goes when all below it have gone
 X starts-that-reach-a-version | if the question is which starting points lead to a node
 X questions-that-overlap-in-a-shared-graph | if many questions are asked about the same graph and their answers can be kept
+X facts-about-a-deep-tree | each node has one parent, and every node of the tree gets its fact
+X cheapest-form-of-shared-values | all values are wanted, each the cheaper one of several forms
 
 == value-of-a-hex-literal
 P Turn the digits of a hexadecimal literal such as `0xFF_FF`, which are known to be valid, into a number.
+K lexer, swar
 S same
 A front | if the 16 bytes in front of the end of the literal may not be read
 0 the literal is copied without its separators; a float is multiplied by 16 and each digit is added
@@ -105,6 +112,7 @@ X hexadecimal-text-to-bytes | if the digits stand for bytes
 
 == values-alive-at-each-block
 P Find out which values of a program are alive at the start of each block, by joining sets until nothing changes.
+K liveness, reaching definitions, dataflow, ssa, sparse
 S same
 0 a set of bits with a place for every value, for each block
 3 `pebble-041` the same, with one summary bit for each word, so that only words in use are visited
@@ -121,6 +129,7 @@ X variables-stored-on-every-path | if the question is what has surely been store
 
 == values-at-nearby-places
 P Compute an expensive value for a place in space, where many queries fall into the same small cell.
+K spatial hashing, irradiance, hash table, quantize, radiance
 S within what the value changes inside a cell: every version but the first computes it for the centre of the cell
 A mixed | if two cells may never be mixed up
 A word | if a value does not fit into one atomic word
@@ -141,6 +150,7 @@ X value-missing-in-a-shared-cache | if a missing value must be computed only onc
 
 == values-counted-in-equal-bins
 P Count how many values fall into each of many bins of equal width.
+K multiplication, reciprocal, bucket, clamp
 S within one bin: the version without a correction puts a value on or next to an edge into the neighbour now and then; all others count alike
 0 for each value a binary search in the list of edges, with a branch at each step
 1 `folly-044` the same search without a branch
@@ -161,6 +171,7 @@ N Take out NaN and values outside the range first. The upper edge belongs to the
 
 == values-in-few-registers
 P Turn straight code into code for few registers: when none is free, choose the value that leaves its register.
+K spill, belady, linear scan, furthest next use
 S within the number of loads and stores in the code that is made; that code gives the same results
 0 the register that was filled first; its value is stored if memory has no copy yet, even if nobody needs it any more
 1 `luajit-031` the same, but a constant is never stored; it is made again
@@ -183,6 +194,7 @@ X registers-needed-by-straight-code | if the question is how many registers woul
 
 == values-needed-behind-a-block
 P Find out which values are still needed at the start and at the end of each block, by going through the blocks until nothing changes.
+K liveness, dataflow, worklist, postorder
 S same
 0 all blocks from the first to the last, again and again; each word of a set is tested with a branch
 1 `zstd-079` the same order; the changes of all words are joined with OR and tested once
@@ -203,6 +215,7 @@ X functions-that-call-a-marked-function | if one mark travels along calls
 
 == values-of-a-query-with-percent-signs
 P Cut a query such as `a=x%20y&b=1+2` at the `&` and decode its values.
+K url decode, query string, parser, memchr
 S same
 A own | if the text of the query is still needed or may not be written to
 0 the next `&` is searched; then the value is read again and appended byte by byte, with branches for `%`, `+` and the kinds of hex digits
@@ -223,6 +236,7 @@ X far-letters-behind-percent-signs | if the question is only whether a byte abov
 
 == values-of-letters-in-a-secret-text
 P Turn each letter of a secret base64 text into its 6 bits without showing the letters through time or memory.
+K constant time, side channel, range compare
 S same
 A look | if nobody looks at the machine code after each change of the compiler
 A shuffle | if the processor cannot shuffle bytes in a register (SSSE3)
@@ -244,6 +258,7 @@ X characters-of-a-set-in-16-bit-text | if the text is not secret and the questio
 
 == values-on-few-pages-filtered
 P Keep those addresses of a list that lie on a marked page.
+K page fault, write tracking, watch
 S same
 A map | if nobody can keep the map right when a page changes
 0 the header of the page is read for each address
@@ -263,6 +278,7 @@ N With another page at each address, a few dozen pages and half of them marked, 
 
 == values-stored-until-the-rest-fits
 P Too many values are alive at once: choose values to be stored in memory, the one with the largest gain for its cost first, until the rest fits into the registers.
+K spill, register pressure, linear scan, register allocation
 S within the cost of the stored values: the start and the version that changes only counts choose alike, the groups choose a little worse
 A best | if the stored values must be as cheap as those the start chooses
 0 after each choice the gain of every value is computed anew
@@ -277,9 +293,11 @@ U full computations$ | the number of full computations is part of the time
 N The groups choose dearer values than the start, and larger groups dearer ones than small groups. Groups of 64 were hardly faster than groups of 16 and chose worse.
 N The version that changes only counts needs a list of the values alive at each place. Making it is in the time.
 X values-in-few-registers | if the choice is made while the code is written, one instruction after the other
+X order-of-steps-with-few-registers | the steps can still change places
 
 == values-that-live-with-their-keys
 P Mark what is alive when the value of a pair lives only if its key lives, as in a table with weak keys.
+K ephemeron, weak map, garbage collector, fixpoint, worklist
 S same
 0 all pairs of all tables are looked at again and again until nothing changes
 1 `faiss-020` only pairs whose key was not alive in the last round are looked at again; two lists take turns
@@ -294,6 +312,7 @@ N What is alive from the roots was marked before. That is not in the times.
 
 == values-under-one-of-two-rules
 P Compute for each number of a list one of two formulas; a comparison decides which.
+K loop unswitching, blend
 S same
 A pure | if a side may trap, or does more than compute a number
 A alike | if the two formulas differ in more than their constants
@@ -315,6 +334,7 @@ N Without AVX2, if both formulas take one step and both sides come about equally
 
 == variables-stored-on-every-path
 P Find the reads of a variable that are certain to come after a store, on every path that leads to them.
+K definite assignment, dataflow, dominator, ssa
 S within the number of reads that are proved: the version that follows only 64 variables proves fewer, the others the same
 A all | if with more than 64 variables every read that can be proved must be proved
 1 one walk over the graph for each variable
@@ -331,6 +351,7 @@ X facts-spread-over-a-flow-graph | if another kind of fact is spread along the f
 
 == variance-of-array
 P Compute the variance of a column of floats.
+K standard deviation, welford, two pass, statistics
 S within rounding; the errors are in the notes
 A twice | if the data can be read only once
 0 one loop that updates mean and sum with a division for each value
@@ -349,6 +370,7 @@ X variance-of-whole-numbers | if the values are whole numbers
 
 == variance-of-whole-numbers
 P Compute the variance of a column of 32-bit whole numbers.
+K standard deviation, welford, sum of squares, integer sum
 S within rounding; the errors are in the notes
 A twice | if the data can be read only once
 A small | if the numbers may be large against their spread, such as dates or ids
@@ -369,6 +391,7 @@ N The guess was the first number. It helps only if that is near the others.
 
 == vector-loop-tail
 P A loop with vectors over numbers of 32 bits leaves some items at the end that do not fill a vector.
+K masked load, overlapping, remainder, avx-512, scalar loop
 S same
 A again | if the operation may not be done twice on the same item
 0 a loop with one item at a time for the rest
@@ -398,6 +421,7 @@ N Into another list, with another length of 9 to 40 items in every call: the las
 == last-bytes-of-a-vector-loop
 M vector-loop-tail
 P A loop with vectors of 32 bytes over a text or a buffer leaves up to 31 bytes at the end.
+K remainder, masked load
 S same
 0 a loop with one byte at a time for the rest
 8 the same loop, which stops at the first hit
@@ -421,6 +445,7 @@ X ends-of-a-search-in-blocks | if a byte is searched and the search can stop at 
 == filter-length-that-fills-no-vector
 M vector-loop-tail
 P Compute a filter whose number of taps is not a multiple of the vector width.
+K fir, convolution, inner product, remainder loop
 S within rounding: the sums are added in another order
 0 full vectors, then a loop for the remaining taps one by one
 6 {avx2} `cmsisdsp-025` full vectors, then one step with a mask; compiled for plain x86-64 it is a full load with an AND, which also reads behind the end
@@ -433,6 +458,7 @@ X short-filter-over-an-array | if the question is how to compute a short filter 
 
 == vectors-of-almost-length-one
 P Bring directions that have drifted a little back to length 1.
+K renormalize, newton, reciprocal square root, quaternion
 S within an error that depends on the drift; the notes name it
 A near | if a length can be off by more than about 1 in 100
 4 each vector is divided by its length
@@ -450,6 +476,7 @@ X one-over-the-root-of-many-numbers | if the numbers can have any size
 
 == version-numbers-in-order
 P Compare or sort versions that are lists of one to five numbers; a missing number counts as zero.
+K semver, sort key, normalized key, package manager, tuple
 S same
 0 the shorter list is thought to end in zeros; number by number
 1 lists of equal length take a loop of their own first
@@ -469,6 +496,7 @@ X sort-long-byte-keys | if the keys are long texts
 
 == version-texts-read
 P Turn a version text such as `1.2.3` or `2.0rc1` into numbers.
+K semver, parser, regex, package manager, pep 440
 S same
 A list | if the code behind it needs the parts as a list
 1 the end of the numbers is searched; then the text is cut at the dots into new texts, and each is parsed
@@ -488,6 +516,7 @@ X version-written-as-text | for the way back
 
 == version-written-as-text
 P Append a version such as `1.26.4rc1` to a text that grows.
+K itoa, formatting, semver, digit
 S same
 0 each number becomes a text; the texts are collected, joined and appended
 1 everything is formatted into one new text, which is appended
@@ -501,6 +530,7 @@ X version-texts-read | for the way back
 
 == versions-ahead-and-behind
 P Count for each of many branches the versions that only the branch has and those that only the main line has.
+K ahead/behind, commit graph, git, reachability
 S same
 A stored | if no bitmaps can be stored next to the history
 2 two full sets for each branch, and their differences
@@ -526,6 +556,7 @@ X objects-behind-some-but-not-others | if the versions are to be listed for a fe
 == bitmaps-of-chosen-versions
 M versions-ahead-and-behind
 P Make for some versions of a history a bitmap of all versions behind them.
+K reachability, ancestor, commit graph, depth-first
 S same
 7 a full walk for each of the chosen versions
 8 `box2d-001` the oldest chosen version comes first; a walk with a stack that meets a version whose bitmap is finished takes over all its bits and does not go further there
@@ -537,10 +568,12 @@ S same
 N Take the version with the highest level first here too. With a stack, to take over finished bitmaps gained nothing when only 40 were made.
 X versions-ahead-and-behind | for what the bitmaps are good for
 X objects-behind-some-but-not-others | for a question that uses them
+X versions-behind-one-start | the question is asked once, for one branch
 9 `box2d-001` the same, but each walk takes the version with the highest level first
 
 == versions-behind-one-start
 P Find out which of up to 64 marked versions lie behind a branch.
+K reachability, commit graph, generation number, git, ancestor
 S same
 0 a full search from the branch for each marked version
 1 `git-020` `meshopt-013` a search for each, which does not go below the level of the marked version; a mark is the number of the question
@@ -556,10 +589,14 @@ U visited$ | the number of visited versions is part of the time
 N The numbers of the levels must be stored with the versions, and the number of the question can wrap around: clear the marks then.
 X versions-ahead-and-behind | if the versions behind a branch are to be counted
 X starts-that-reach-a-version | if one version is given and the branches are asked
+X halving-point-of-a-history | a version is wanted that splits the open ones into halves
+X bitmaps-of-chosen-versions | the same questions come again and again, so that stored sets of versions pay
+X objects-behind-some-but-not-others | a list of objects is wanted, not a yes or no for versions
 N With an old marked version that does not lie behind the branch, no walk with a stack was clearly ahead of another: each must see nearly everything.
 
 == versions-inside-rejected-ranges
 P Mark those of the sorted versions of a package that lie in a sorted list of separate ranges.
+K semver, two pointers, package manager
 S same
 0 for each version a binary search in the ranges
 1 `redis-018` one walk through both lists, version by version
@@ -574,11 +611,13 @@ X any-version-inside-rejected-ranges | if only yes or no is wanted
 X rejected-versions-of-a-package | if a search rejects one version after another and asks for the newest that is left
 X ranges-of-one-set-without-another | if both lists are ranges
 X take-excluded-ids-out | if both lists hold single numbers
+X newest-version-inside-a-range | only the newest usable version is wanted
 > size: more than 1 range for 15 versions, up to about as many ranges as versions | ^(8 versions, 2|60 versions, 40|800 versions, 200) ranges, .*[a-z]$
 
 == any-version-inside-rejected-ranges
 M versions-inside-rejected-ranges
 P Is any version of a sorted list inside one of the sorted, separate ranges?
+K interval, range tombstone, mvcc
 S same
 6 the list of all versions inside is made, by a binary search for each; then its length is looked at
 7 `redis-018` the list is made by one walk through both lists; then its length is looked at
@@ -591,6 +630,7 @@ X versions-inside-rejected-ranges | if the versions themselves are wanted
 
 == versions-stored-as-differences
 P Store hundreds of versions of a file, most of them as differences to another version, and rebuild any of them.
+K delta chain, packfile, git, compression, depth
 S same
 0 {memory} every version is stored whole
 1 each version is a difference to the one before it, without a limit
@@ -613,6 +653,7 @@ N To read a version that is stored whole is one copy. That was not timed.
 
 == versions-that-changed-a-path
 P Find the versions of a folder tree in which a given path changed.
+K git log, bloom filter, commit graph, tree diff, blame
 S same
 A lists | if no list for every path can be made and kept up to date
 4 the path is looked up from the top folder in every version and in the one before; the two hashes are compared
@@ -627,12 +668,14 @@ A lists | if no list for every path can be made and kept up to date
 > use: any path, also a folder or one that does not exist | ^(files that hardly change|files that change often|folders|paths that do not exist)$
 U folders read$ | the number of folders read is part of the time
 > use: room for the index | ^size of the index$ | @MB
+X last-change-of-every-file | the last change of all files of a folder is wanted at once
 N Asking for the folders above needs a filter that holds them. A version with very many changes has no filter and is always looked at.
 N The hashes must be so wide that two different folders never have the same one.
 N The blocks took about twice the room of the filters.
 
 == vertical-filter-over-rows
 P Compute each 8-bit pixel of a line as the weighted sum of the pixels above and below it.
+K convolution, deblocking, fixed point
 S within 2 steps for each tap: the version with narrow weights rounds, all others give the same pixels
 A narrow | if a weight does not fit into 16 bits
 0 pixel by pixel: all taps of one pixel, then the next

@@ -2,6 +2,8 @@
 
 Problem: Tell whether two names are equal, when both are mostly the very same piece of memory.
 
+Search words: intern, pointer comparison, memcmp, string compare
+
 ## Versions
 
 - **A**: the lengths are compared, then the bytes
@@ -16,6 +18,7 @@ Problem: Tell whether two names are equal, when both are mostly the very same pi
 ## Notes
 
 - See the path `same-name-in-a-short-list` to find a name in a list.
+- See the path `lists-that-share-their-objects` if whole lists are compared, or many of the texts differ or are equal copies.
 - Without pairs that have the same address the test of the addresses gains nothing.
 - The bytes behind an address must not have changed since the name was made.
 - All pairs were equal names here: four in five had the same address, the others the same text at another place. Names that differ were not measured.

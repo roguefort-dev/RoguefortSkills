@@ -2,6 +2,8 @@
 
 Problem: Decode symbols of an entropy coder (rANS) with an alias table: each row covers 16 slots and holds two candidates; the class of each symbol is known.
 
+Search words: entropy coding, conditional move
+
 ## Versions
 
 - **A**: a branch to one of the two candidates, and a branch for the refill

@@ -2,6 +2,8 @@
 
 Problem: Compute the differences of two channels and tell whether all of them fit the width of a sample.
 
+Search words: side channel, min/max, magnitude, flac
+
 ## Versions
 
 - **A**: each difference is compared with both limits; the first that does not fit ends the loop
@@ -19,7 +21,7 @@ Problem: Compute the differences of two channels and tell whether all of them fi
     - If the format has no room for one more bit: **D** (`opus-065`). Gain over A 7.7x, B 7.7x, C 5.9x, E 1.74x, F 1.20x.
   - Compiled with AVX-512 allowed: **D** (`opus-065`). Gain over A 8.5x, B 8.5x, C 6.2x, E 1.05x, F 1.13x, G 1.16x.
 - rate: many blocks do not fit: **F** (`ffmpeg-085` + `memchr-021`). Gain over A 2.6-5.7x, B 3.0-6.4x, C 7.0-225x, D 1.18-40x, E 1.20-64x, G 1.14-39x.
-- Anything else: **F** (`ffmpeg-085` + `memchr-021`), the best over all measured cases without special needs.
+- Anything else: **F** (`ffmpeg-085` + `memchr-021`), the best over all measured cases without special needs. Gain over A 2.6-7.5x.
 
 ## Notes
 

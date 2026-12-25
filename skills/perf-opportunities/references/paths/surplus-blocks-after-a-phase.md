@@ -2,6 +2,8 @@
 
 Problem: A program works in phases, each with its own need of memory in blocks of 1 MB; decide after each phase which free blocks go back to the system.
 
+Search words: madvise, purge, hysteresis, high water, page fault
+
 ## Versions
 
 - **A**: after each phase all free blocks go back, with one call for each
@@ -18,7 +20,7 @@ Problem: A program works in phases, each with its own need of memory in blocks o
 - use: the work in all counts; shape: the need goes up and down every 20 phases: **C**. Gain over A 103x, B 103x, D 58x, E 57x, F 89x.
   - If memory that is no longer needed must go back to the system: **D** (`jemalloc-120`). Gain over A 1.79x, B 1.78x, E 0.99x, F 1.54x.
 - use: the memory held beyond the need counts (fewest MB): **A**.
-- Anything else: **F** (`haproxy-074`), the best over all measured cases without special needs.
+- Anything else: **F** (`haproxy-074`), the best over all measured cases without special needs. Gain over A 1.16-44x.
 
 ## Notes
 

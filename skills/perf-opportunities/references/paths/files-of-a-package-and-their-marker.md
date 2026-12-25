@@ -2,6 +2,8 @@
 
 Problem: Write the files of a package; a marker file, which says that the package is complete, must not exist before the others.
 
+Search words: fsync, rename, durability
+
 ## Versions
 
 - **A**: all files are written one after another, the marker in its place

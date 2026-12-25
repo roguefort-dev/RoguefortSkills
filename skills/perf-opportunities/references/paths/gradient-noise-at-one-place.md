@@ -2,6 +2,8 @@
 
 Problem: Compute gradient noise in three dimensions: eight corners with a hash and a product, then seven mixes.
 
+Search words: perlin, lerp, permutation
+
 ## Versions
 
 - **A**: one corner after the other, each with its own hash and products

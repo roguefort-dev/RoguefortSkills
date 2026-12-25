@@ -2,6 +2,8 @@
 
 Problem: Turn linear light, as 32-bit numbers from 0 to 1, into bytes with the curve of a display (sRGB).
 
+Search words: gamma, power
+
 ## Versions
 
 - **A**: the power function for each value

@@ -2,6 +2,8 @@
 
 Problem: Empty a full area for new objects: move the living ones, first to a spare area or directly to the area for old objects.
 
+Search words: scavenge, nursery, young generation, copying collector
+
 ## Versions
 
 - **A**: an object is copied to the spare area first and to the old area when it survives a second time
@@ -23,7 +25,7 @@ Problem: Empty a full area for new objects: move the living ones, first to a spa
     - If memory is tight: **D** (`v8-170`). Gain over A 1.21x, C 1.20x, E 0.99-1.00x.
       - If the area for new objects cannot consist of separate pages: **A**. Gain over C 0.99x.
 - use: dead data in the old area counts (fewest MB): **A**. Gain over B 1.18-49x, C 0.96-1.69x, D 1.19-15x, E 1.19-15x, F 1.03x.
-- Anything else: **C** (`v8-169`), the best over all measured cases without special needs.
+- Anything else: **C** (`v8-169`), the best over all measured cases without special needs. Gain over A 1.00-1.38x.
 
 ## Notes
 

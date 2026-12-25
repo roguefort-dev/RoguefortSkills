@@ -2,6 +2,7 @@
 == one-value-for-a-function-that-takes-a-list
 M steps-that-repeat
 P A function takes a list, and the caller has one value to pass.
+K span, initializer list, singleton, varargs
 S same
 0 a list with room for one value is allocated for the call
 1 `seastar-054` the function gets a view (address and length 1) of the value itself
@@ -12,6 +13,7 @@ X value-behind-an-interface-for-one-call | if the function takes a value of any 
 == value-behind-an-interface-for-one-call
 M steps-that-repeat
 P Pass a small value to a function that takes any type behind an interface (a table of functions).
+K boxing, escape analysis, virtual call, generic
 S same
 2 the value is copied into a block of its own on the heap, and the function gets that block
 3 `pebble-055` the function gets a pointer to the value where it lies
@@ -23,6 +25,7 @@ X one-value-for-a-function-that-takes-a-list | if the function takes a list
 == message-through-stages-that-rarely-change-it
 M steps-that-repeat
 P A message goes through four stages; each one looks at some bytes, and one of them changes one message in ten.
+K copy-on-write, zero-copy, proxy, middleware
 S same
 4 each stage makes its own copy of the message
 5 `nginx-059` the stages hand on a view of the message; it is copied only by the stage that changes it
@@ -33,6 +36,7 @@ N If every message is changed, one copy remains for each message. That was not t
 == picture-stored-as-two-fields
 M steps-that-repeat
 P Copy an interlaced picture; the rows of both fields (even rows and odd rows) already lie in turn, without a gap, in one block of memory.
+K memcpy, contiguous, video
 S same
 6 the rows of the first field are copied one by one, then those of the second
 7 `flycast-130` the whole picture is copied as one block
@@ -43,6 +47,7 @@ N This holds only if no gap lies between the rows. Two fields that stand in memo
 == variable-of-each-thread
 M steps-that-repeat
 P Read and change a variable of which each thread has its own copy.
+K tls, base pointer, cached, local copy
 S same
 8 the system is asked for the address at each use, with the number of the slot
 9 `pcsx2-039` the variable is declared as local to the thread, so the compiler knows its place
@@ -52,6 +57,7 @@ N Measured in one program file on Windows. In a library that is loaded later the
 == commands-with-a-common-run
 M steps-that-repeat
 P Carry out a list of commands in which the same run often comes back: twelve loads that fill a matrix, and the end of it.
+K display list, superinstruction, peephole, fusion, macro
 S same
 12 each command goes through the function for its kind
 13 `ppsspp-071` at a load the next commands are looked at; if the whole run is there, all twelve values are copied at once
@@ -62,6 +68,7 @@ N Lists in which the run is rare were not timed; the look ahead is then wasted a
 == inner-loop-that-stops-at-events
 M steps-that-repeat
 P A loop works step by step; every now and then an event comes, which has to be handled before the next step. The steps are counted.
+K scheduler, countdown, interrupt, polling
 S same
 14 the inner loop ends at each event; the outer loop handles the event and starts the inner loop again
 15 `ppsspp-064` the event is handled and the new budget set inside the inner loop, which goes on
@@ -72,16 +79,19 @@ N The inner loop still needs a way out, for example when the program has to stop
 == transfer-to-memory-or-a-register
 M steps-that-repeat
 P Copy a block of 64 to 2,000 bytes to an address that is either plain memory or a register of a device.
+K mmio, memcpy, emulation
 S same
 18 the address is looked at for each byte, and the byte goes through the function for that range
 19 `snes9x-139` the range is tested once; then memory gets one copy, and a register a loop of its own
 > size: 64 to 2,000 bytes | ^transfers of 64 to 2000 bytes
+X handler-for-address | single bytes or words are read at changing addresses
 N If the block runs over the border of a range, the loop for each byte is still needed.
 N Writes that change what lies behind an address during the transfer need that loop too.
 
 == tools-made-at-the-start
 M steps-that-repeat
 P A program has 50 tools, each with a table of 256 numbers, and a run uses some of them.
+K binary size, startup, rodata, constexpr
 S same
 A spread | if the first use of a tool must not take longer than the next ones
 20 all tools are built at the start
@@ -93,6 +103,7 @@ X table-made-at-first-use | if the question is how to see that a table is ready
 X table-of-functions-mostly-unread | if the entries of one table are addresses that follow from a plan
 == stop-a-running-job
 P Let other threads stop a job that works block by block, and let the job ask whether it should stop.
+K cancellation, relaxed, polling, stop token
 S within the time until a stop is seen: E asks only every 16 blocks, the others before each block
 A late-request | if a request to stop an old job can arrive after the next one has begun, or if several jobs run at once
 1 each job gets an object with a flag, which is entered into a table under a lock and taken out at the end
@@ -109,6 +120,7 @@ X group-of-threads-told-to-stop | if threads that wait are told to end
 
 == stored-files-asked-for-again
 P A program needs the same files from servers in every run and keeps copies; decide when a copy has to be asked for again.
+K package manager, etag, stale-while-revalidate, revalidate
 S within the age of an answer: A to C use a copy without asking for the set time (10 minutes here), D for a day; after that a change on the server is seen
 A day-old | if a copy must not be up to a day older than the one on the server
 0 a copy is used for a set time, then the file is fetched again
@@ -126,6 +138,7 @@ N C trusts the promise of the server. If a file is changed under the same name a
 
 == stored-files-without-a-reader
 P Find the stored entries to which no link refers; the links are texts, and each names its target.
+K garbage collection, content-addressed, mark and sweep
 S same
 A numbers | if the links do not carry the number of their target
 A trusted | if somebody else can choose the names
@@ -147,6 +160,7 @@ X one-of-many-allowed-combinations | if several parts of a name together must be
 
 == stored-queries-for-each-document
 P Many queries are stored; tell for each new document which of them match. A query is a list of groups, some with a word that must not occur; a document matches if it holds a word of every group and not that word.
+K percolator, inverted index, reverse search, alerts
 S same
 A frequencies | if it is not known how often each word occurs
 0 every query is run on the document
@@ -165,6 +179,7 @@ N With 300 words and only 200 queries D was somewhat ahead of E in every run; wi
 
 == stores-of-young-objects-into-old-ones
 P A garbage collector with generations has to know which old objects refer to young ones, so each store of a reference may have to mark its place.
+K write barrier, generational, card table, remembered set
 S within extra marks: E, F and H mark places that need no mark, which a later pass visits for nothing
 A extra-marks | if a visit to a place that needs no mark is expensive
 0 the place of the store and the target are both looked for in a list of address ranges, one after the other
@@ -181,12 +196,16 @@ N Timed with one thread. When several threads write the same marks, F keeps the 
 N The visits of the later pass are not in the times. A to D and G mark only places that are needed. Of the marks of E and F about 14 to 37 of 100 were needed when 5 of 100 targets were young, and up to 63 of 100 when half were.
 X pointer-stores-reported-while-marking | if the collector marks while the program runs
 X mark-set-by-many-threads | if many threads set the same few marks
+X flags-of-changed-parts | each store sets its mark, and the collecting of the marks counts too
+X places-in-old-pages-to-look-at-again | every store is noted, and the form of the notes is open
+X links-of-consumed-nodes | the program uses a collector and does not write one: a linked queue keeps dead nodes alive
 N G was not clearly ahead of C, not even when 9 of 10 stores wrote the reference that already stood there.
 U ^256 MB, (8|2000) ranges, 5% young$ | in the build without AVX2 the order of E and C changed between the runs
 N With 256 MB, few young targets and few repeated stores, E was ahead of C in the build with AVX-512; without AVX2 the two changed their order between runs.
 
 == stream-behind-a-partial-byte
 P Append a row of bytes to a bit stream whose last byte is only partly used, lowest bit first.
+K bit writer, unaligned, memcpy, concatenate
 S same
 0 byte by byte: each byte is shifted and split over two bytes of the output
 1 words of 64 bits; the bits that fall out of one word are kept in a register for the next
@@ -204,6 +223,7 @@ U ^1048576 bytes behind | the times of B to E changed their order between three 
 
 == stream-with-few-changed-places
 P Write a text again in which some calls get a new value and everything else stays the same.
+K splice, substitution, source map
 S same
 A same-length | if a new value can be longer or shorter than the old one
 0 the text is cut into tokens that own their bytes; all tokens are written
@@ -219,6 +239,7 @@ X rewrite-a-sequence-with-few-changes | if records are replaced instead of parts
 X text-with-many-places-replaced | if the places are known and sorted beforehand
 == string-that-begins-with-a-run
 P Find every place of a string in a text, where the string holds a run of equal bytes, such as four blanks and a word.
+K memmem, substring search, memchr, rare byte, false positive
 S same
 0 the first two bytes are compared at one place after another, then the rest
 1 `memchr-001` the first two bytes are compared at 16 places at once, then the rest at each hit
@@ -242,6 +263,7 @@ X word-in-16-bit-text-any-case | if the text is stored in units of 16 bits and c
 == strings-of-a-column-equal-to-a-text
 M strings-equal-or-start-with
 P Find the strings of a column that are equal to a given text.
+K string equality, dictionary, memcmp, string view
 S same
 A stored-hash | if no hash is stored with each string
 0 byte by byte until a difference
@@ -259,6 +281,7 @@ X equality-of-short-texts | if two single texts are compared
 == strings-of-a-column-that-start-with-a-text
 M strings-equal-or-start-with
 P Find the strings of a column that begin with a given text.
+K starts with, like, string view
 S same
 4 the bytes of each string are found through a list of positions and compared
 5 {layout} each string has an entry of 16 bytes; the bytes are compared where they lie, and the first four in the entry are not used
@@ -271,6 +294,7 @@ N The given texts had 6 or 11 bytes.
 
 == strings-shared-out-among-buckets
 P A filter for many strings has eight buckets and looks at the last four bytes; share the strings out so that few places pass the filter by chance.
+K teddy, cost model, balance, greedy, bin packing
 S within the order of the reports at one place
 0 equal shares, in any order
 1 equal shares after sorting by length
@@ -289,6 +313,7 @@ N If all strings have four bytes or more, D makes the same or nearly the same sh
 == best-split-of-a-list-by-a-costly-score
 M strings-shared-out-among-buckets
 P Find the cuts of a sorted list into eight parts with the smallest total cost; the cost of a part holds powers of its size and of a length.
+K dynamic programming, cost model, sah
 S same
 4 the powers are worked out for each part that is tried
 5 `filament-022` the powers of all sizes and of all lengths stand in two tables
@@ -300,6 +325,7 @@ X strings-shared-out-among-buckets | if the question is which split is good for 
 
 == strings-that-end-alike
 P A filter gives places in a text and the strings that may end there; test them when some strings are the ends of others.
+K multi-pattern, suffix, verify, literal, bucket
 S within the order of the reports at one place
 0 each string is compared for itself
 1 after a match the strings that it contains are reported without a test
@@ -313,6 +339,7 @@ X many-strings-in-a-text | if the filter itself is still to be chosen
 
 == strong-image-reduction
 P Reduce a picture to a quarter of its side or less with a good filter (Lanczos with three lobes).
+K box filter, reducing gap, resample, convolution
 S within a small difference: A to E differ by one step of brightness at most, F by one step and G by four steps in the pictures of the test
 0 each new pixel is the sum over its whole window, and the weights are worked out each time
 1 `ares-140` the same, with the weights worked out once for each column and row
@@ -328,6 +355,7 @@ N G needs a factor of 4 or more, else no whole block is left. If the sides are n
 
 == structure-of-json-text
 P Visit the brackets, commas, colons and starts of values in a JSON text in order.
+K simdjson, structural index, tokenizer, set bits
 S same
 0 byte by byte, with a branch on the kind of each byte
 1 the same, but the end of a string is looked for at 16 places at once
@@ -348,6 +376,7 @@ N The texts were valid JSON. For broken texts the versions were not compared.
 
 == submit-tasks-to-sleeping-workers
 P One thread puts tasks into a shared queue, and seven workers wait for them.
+K semaphore, condition variable, wakeup, thread pool, spin
 S same
 A cores | if other work needs the cores while there is no task
 0 a signal is sent for each task
@@ -369,8 +398,11 @@ N C, D and G looked for about 20 us. If the next task comes later, they sleep li
 N The work that H, C, D and G take from other programs was not timed. Each thread had a core of its own.
 X short-job-for-a-waiting-team | if one job is cut into shares and the caller waits for all of them
 X threads-for-short-runs | if a few blocking tasks come now and then and threads can be started or kept
+X queue-place-of-a-running-task | the workers are busy and the ring is full
+X wait-for-next-item | a single thread waits for the items
 == sum-as-value-and-address
 P Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added.
+K addressing mode, lea, instruction selection, displacement
 S same
 0 the sum is made for the value, and a second one with the distance for the address
 1 `wasmtime-044` the load uses the register of the first sum, with the distance in its address; if the sum had to be stored, it is read back
@@ -384,6 +416,7 @@ N The address must be made with the same width and the same overflow as the valu
 
 == sum-of-a-column-in-any-form
 P Add up a column that can be stored as 64-bit or 32-bit floats or whole numbers, with either byte order and at any address.
+K numpy, specialization, unaligned
 S within rounding: G adds in another order than the others, and F does so for the last few numbers
 0 1,024 numbers at a time are converted into a buffer of 64-bit floats, and the buffer is added up
 1 the same, but the bytes of a number with the high byte first are turned one by one
@@ -402,6 +435,7 @@ N All versions but G keep eight running sums.
 == sum-of-a-list-of-whole-numbers
 M sum-of-a-list-of-bytes
 P Add up a long list of whole numbers: bytes with or without a sign, or numbers of 32 bits.
+K widen, psadbw, accumulator, reduction, vpdpbusd
 S same
 A small-total | if the sum of a lane can pass 32 bits
 0 one after the other, in a loop that the compiler does not put into lanes
@@ -422,6 +456,7 @@ X aggregate-with-missing-values | if some values are missing
 X smallest-of-a-column-with-missing-values | if the smallest value is wanted
 == sum-of-complex-products
 P Add up the products of two lists of complex numbers that are stored as pairs (real, imaginary) of 32-bit floats.
+K complex multiply, dot product, fma, interleave
 S within rounding: the products are added in another order
 8 one by one: each product is formed and added to the sum
 9 `volk-022` a vector at a time: the parts of one number are doubled, the other is swapped, then an instruction or a sign change that subtracts and adds in turn; one running vector
@@ -444,6 +479,7 @@ X product-of-complex-matrices | if whole matrices are multiplied
 == sum-of-complex-products-with-parts-apart
 M sum-of-complex-products
 P Add up the products of two lists of complex numbers whose real and imaginary parts stand in lists of their own (32-bit floats).
+K complex multiply, dot product, soa, fma
 S within rounding: the products are added in another order
 0 one by one: each product is formed and added to the sum
 1 `volk-023` one by one; both parts of a product are added to the sum one after the other, so that both steps can be fused
@@ -458,11 +494,13 @@ N With one running vector the folded form (D) was far behind at 2,000 numbers in
 N With fused multiply-add and lists in the caches H was the fastest, without it E.
 X sum-of-complex-products | if the numbers are stored as pairs
 X complex-multiply-with-parts-in-two-arrays | if the products are stored and not added up
+X complex-array-multiply | each product is stored, and the two parts of a number stand side by side
 > size: 128 numbers or more | ^parts apart, (128|2048|32768|1000000)$
 N G and H take 32 numbers in each round and add the rest one by one, so with 16 numbers they were slower than A.
 
 == sum-of-many-long-numbers
 P Add up a list of whole numbers of 256 bits; the sum fits into 256 bits.
+K bignum, decimal, limb, addition, adc
 S same
 0 four words of 64 bits; each carry is taken from an addition with 128 bits
 1 four words of 64 bits with the carry flag of the processor, by the function of the compiler for it
@@ -474,10 +512,12 @@ S same
 N Leaving the carries for later was not clearly ahead of B in any size.
 X products-and-sums-for-curve25519 | if products are formed between the sums
 X difference-that-needs-one-more-bit | if long numbers are subtracted
+X two-long-numbers-added | two numbers of any length give a new number, and the question is how much room it gets
 
 == products-and-sums-for-curve25519
 M sum-of-many-long-numbers
 P Work modulo 2^255 - 19, as signatures and key exchange do: products with some sums and differences between them.
+K field arithmetic, limb, reduction
 S same
 0 four words of 64 bits; each sum has its carries and is brought below the modulus
 6 {layout} `boringssl-059` five pieces of 51 bits; sums leave their carries to the next product
@@ -489,9 +529,14 @@ N Only a few sums may follow each other before a product, or the pieces overflow
 N Change to four words at the end and bring the number below the modulus before it is compared or stored.
 X products-modulo-a-prime-in-a-chain | if there are only products
 X sum-of-many-long-numbers | if there are only sums
+X chain-of-loose-differences | only differences follow each other
+X differences-in-loose-words | the form of 51 bits is settled, and the differences between two products carry too often
+X sum-of-loose-differences | many differences are added up before a single product
+X polynomial-check-sum-of-a-message | the modulus is 2^130 - 5, for a check sum
 
 == sum-of-many-sine-components
 P Make a sound out of many sine waves with their own frequency and strength, block by block.
+K additive synthesis, oscillator, inverse fft, voice, phase
 S within the error of each way, which the program prints: C is the most exact; versions that leave out quiet waves lose at most their limit for each wave (1 of 10,000)
 A quiet | if quiet waves must not be left out
 0 the sine of the library for each wave and each value
@@ -514,6 +559,7 @@ X tone-of-many-equal-harmonics | if all waves are equally strong and lie at whol
 X signal-moved-to-another-frequency | if a signal is multiplied by one wave
 == sum-of-multiples-of-points
 P Add up multiples of several points on a curve, with factors that everybody may know.
+K multi-scalar multiplication, straus, shamir
 S same
 A ready | if the points are new each time
 0 {varies-time} each multiple on its own, bit by bit, then the sum
@@ -533,6 +579,7 @@ N Factors of 64 bits and those with 1 bit in 16 set were timed with 2 and 8 poin
 
 == sum-of-products-modulo-a-prime
 P Add up the products of two lists of numbers modulo a prime of 12, 23 or 61 bits.
+K lazy reduction, mersenne, modular, inner product
 S same
 0 {known} the remainder after each product; the compiler knows the prime
 1 the same, but the prime is known only when the program runs
@@ -561,6 +608,7 @@ N The shift works only for primes just below a power of two. At the end the sum 
 
 == sum-of-products-of-polynomials
 P Add up products of polynomials with 256 coefficients modulo 3,329, as in a product of a matrix and a vector; one factor of each product is given in transformed form.
+K ntt, kyber, lazy reduction, ml-kem, modular
 S same
 0 no transform: every coefficient is multiplied with every other one
 1 each product is made in transformed form and transformed back alone
@@ -576,6 +624,7 @@ X power-modulo-a-long-number | if the modulus has several words
 
 == sum-of-terms-with-products-as-weights
 P Work out many values, each a base plus some terms; a term belongs to one of 200 regions, and its weight is the product of one factor for each setting, as in fonts with variations.
+K variable font, opentype, variation store
 S same
 A steady | if the settings change after a few values
 0 all factors of the weight are multiplied for each term
@@ -600,6 +649,7 @@ N Each region was used by about 16 terms. I also works out the regions that no t
 == weight-as-a-product-with-many-ones
 M sum-of-terms-with-products-as-weights
 P Work out the weight of one region: a product with one factor for each setting, of which most are one and some are zero.
+K variable font, opentype, sparse, scalar
 S same
 0 all factors are multiplied
 1 `croaring-025` the product stops at the first factor that is zero
@@ -615,6 +665,7 @@ X sum-of-terms-with-products-as-weights | if many terms use the same regions
 
 == sum-over-a-tree-that-may-be-deep
 P Add up all numbers in a tree of nested lists; an input can be nested so deeply that plain recursion runs out of stack.
+K explicit stack, iterator, traversal, flatten
 S same
 A any-order | if the children must be visited from first to last
 0 a stack of open lists on the heap, made new for each tree
@@ -632,6 +683,7 @@ X stack-of-halving-search | if the depth has a small known limit
 
 == sum-per-hashed-key
 P Add up a value for each 64-bit key with a hash table on one thread.
+K hash aggregation, group by, open addressing, linear probing
 S within the order of the groups; the sums are the same
 A trusted | if somebody else can choose the keys
 0 the map of the library with its safe hash
@@ -659,6 +711,7 @@ N I was not timed with 2 million rows.
 
 == sum-per-small-code
 P Add up a value for each group, where the group is a small whole number (a code below a known limit).
+K group by, direct array, aggregate, low cardinality
 S within rounding for floats: C to G add in another order than A and B; whole numbers are the same
 0 the map of the library
 1 `duckdb-001` the code is the index into an array of sums
@@ -676,11 +729,13 @@ N For whole numbers in sorted order D was ahead only in the build without AVX2; 
 N The four arrays are joined at the end, which costs one step for each code. With many codes and few rows this can be more than the sums.
 X groups-by-two-small-keys | if the group comes from two columns
 X count-dense-keys-in-threads | if several threads count
+X totals-by-a-short-key | if the keys are raw values of 2 or 4 bytes without a known limit below that
 X sum-per-hashed-key | if the keys are not small numbers
 N F keeps four sums for each code and E at least 64 sums in all, which are cleared and joined in every call.
 
 == sum-that-is-compared-with-a-limit
 P Tell whether a sum of many terms is above a limit, where some terms are cheap and the others expensive.
+K pruning, bounding
 S within wrong answers: A to C are exact; D and E gave 0.02 to 0.47 wrong ones in 100
 A bound | if no proven bound for the expensive terms is known
 2 the whole sum is made, then compared
@@ -702,6 +757,7 @@ X error-sum-with-a-limit | if the limit is the best sum so far
 == best-of-a-list-by-a-costly-score
 M sum-that-is-compared-with-a-limit
 P Choose the best of 32 candidates by a score that has a cheap and an expensive part.
+K satd, rate-distortion, lower bound
 S within the choice: B can miss the best one
 6 the whole score of all candidates
 7 {approximate} `speexdsp-005` the cheap part of all; the expensive part only for the four that are best by it
@@ -714,6 +770,7 @@ X sum-that-is-compared-with-a-limit | if one sum is compared with a fixed limit
 
 == sum-under-a-mask-word
 P Add up the values of a column whose bit is set; the bits stand in words of 32 or 64.
+K selection vector, set bits, null bitmap
 S within rounding for floats: D and E add in eight lanes; whole numbers are the same
 0 for each value a mask is made from its bit by a shift with its number; the value is added under the mask
 1 the same, but the mask with one bit is moved on by one place for each value

@@ -2,6 +2,8 @@
 
 Problem: Send a picture through three steps in a row (blur of 3 x 3, sharpen, tone curve), each of which needs the rows around a pixel.
 
+Search words: stencil, line buffer, overlapped tiling, halide
+
 ## Versions
 
 - **A**: each step runs over the whole picture; the row is looked up for every sample
@@ -19,7 +21,7 @@ Problem: Send a picture through three steps in a row (blur of 3 x 3, sharpen, to
 - size: up to 1920 x 1080: **D** (`dav1d-061`). Gain over A 2.7-5.9x, B 2.2-4.7x, C 0.99-1.03x, E 1.00x, F 1.01-1.03x, G 1.06-1.11x, H 1.11-1.46x, I 1.13-1.43x.
 - size: 8000 x 1000: **D** (`dav1d-061`). Gain over A 2.9-6.0x, B 2.3-4.8x, C 1.01-1.11x, E 0.99-1.00x, F 1.00-1.03x, G 1.06-1.08x, H 1.38-1.97x, I 1.22-1.65x.
 - use: the memory between the steps counts (fewest samples): **I** (`ffmpeg-186`). Gain over A 43-360x, B 43-360x, C 43-360x, D 1.33x, E 1.00x, F 43-360x, G 6.0x, H 0.75-24x. Slower than H in "8000 x 1000: samples kept between the steps" (compiled for plain x86-64).
-- Anything else: **D** (`dav1d-061`), the best over all measured cases without special needs.
+- Anything else: **D** (`dav1d-061`), the best over all measured cases without special needs. Gain over A 2.7-6.0x.
 
 ## Notes
 

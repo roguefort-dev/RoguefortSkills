@@ -2,6 +2,8 @@
 
 Problem: Return the rows whose value is above the average of their own group.
 
+Search words: decorrelate, window function, correlated subquery, aggregate
+
 ## Versions
 
 - **A**: for each row a subquery scans the table for the average of its group

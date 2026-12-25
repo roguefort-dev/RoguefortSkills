@@ -2,6 +2,8 @@
 
 Problem: Several threads read entries that are already cached: find the entry, take a reference, use it, give it back.
 
+Search words: lock-free, reference count, pin, buffer pool
+
 ## Versions
 
 - **A**: the reader is taken out of a slot under a lock and put back; each part of the entry is looked up apart
@@ -16,7 +18,7 @@ Problem: Several threads read entries that are already cached: find the entry, t
 - threads: 1: **E** (`pebble-092`). Gain over A 3.8x, B 1.94-1.95x, C 1.93-1.94x, D 1.10-1.11x, F 1.02x.
 - threads: 4 to 12: **F**. Gain over A 3.2-3.4x, B 2.0-2.1x, C 1.94-2.2x, D 1.83-2.0x, E 1.83-1.96x.
   - If a good part of the uses finds the entry by its key: each of them must then take the lock of the entry, as in C: **E** (`pebble-092`). Gain over A 1.62-1.86x, B 1.03-1.15x, C 0.99-1.19x, D 1.00-1.04x.
-- Anything else: **E** (`pebble-092`), the best over all measured cases without special needs.
+- Anything else: **E** (`pebble-092`), the best over all measured cases without special needs. Gain over A 1.62-3.8x.
 
 ## Notes
 

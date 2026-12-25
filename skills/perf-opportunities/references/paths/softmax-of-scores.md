@@ -2,6 +2,8 @@
 
 Problem: Turn scores into shares that add up to 1: scale them, find the largest, take exponentials, divide by the sum.
 
+Search words: neural network, normalize
+
 ## Versions
 
 - **A**: a new array for each pass

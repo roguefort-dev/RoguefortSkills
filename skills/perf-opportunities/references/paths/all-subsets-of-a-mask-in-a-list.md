@@ -2,6 +2,8 @@
 
 Problem: Write down all subsets of the set bits of a 64-bit mask, in rising order.
 
+Search words: enumerate, submask, bit trick
+
 ## Versions
 
 - **A**: for each number from 0 up, its bits are put one by one into the places of the mask
@@ -14,7 +16,7 @@ Problem: Write down all subsets of the set bits of a 64-bit mask, in rising orde
 - size: masks of about 6 bits: **D**. Gain over A 12x, B 1.58-2.0x, C 1.23-1.42x.
   - On a processor without BMI2: **C** (`faiss-037`). Gain over A 8.2-9.7x, B 1.29-1.43x.
 - size: masks of 10 to 14 bits: **C** (`faiss-037`). Gain over A 31-49x, B 2.6-3.1x, D 1.29-1.48x.
-- Anything else: **C** (`faiss-037`), the best over all measured cases without special needs.
+- Anything else: **C** (`faiss-037`), the best over all measured cases without special needs. Gain over A 8.2-49x.
 
 ## Notes
 

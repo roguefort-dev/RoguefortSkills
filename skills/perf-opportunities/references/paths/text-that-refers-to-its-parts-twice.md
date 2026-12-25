@@ -2,6 +2,8 @@
 
 Problem: Write out a text that is stored as a tree of joined parts, in which the same part can be used several times.
 
+Search words: rope, flatten, dag, concatenation
+
 ## Versions
 
 - **A**: every use of a part is visited, by a function that calls itself
@@ -18,7 +20,7 @@ Problem: Write out a text that is stored as a tree of joined parts, in which the
 - shape: parts are used again, but never side by side: **D**. Gain over A 28-31x, B 38-41x, C 31-33x.
   - If memory is tight: **A**. Gain over B 1.33-1.37x, C 1.06-1.12x.
 - shape: no part is used twice: **A**. Gain over B 1.30-1.40x, C 1.00-1.01x, D 1.26-1.36x.
-- Anything else: **C** (`v8-017`), the best over all measured cases without special needs.
+- Anything else: **C** (`v8-017`), the best over all measured cases without special needs. Gain over A 0.89-38x. Slower than A in "parts used again, but never as neighbours (Fibonacci), about 71831 bytes" (compiled with AVX-512).
 
 ## Notes
 

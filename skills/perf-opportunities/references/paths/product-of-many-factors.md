@@ -2,6 +2,8 @@
 
 Problem: The product of many positive numbers that leaves the number range on the way.
 
+Search words: determinant, frexp, logarithm, mantissa
+
 ## Versions
 
 - **A**: a sum of logarithms
@@ -18,7 +20,7 @@ Problem: The product of many positive numbers that leaves the number range on th
   - On a processor without AVX2: **C** (`sleef-027`). Gain over A 3.3-10x, B 0.60-2.1x, E 0.73-2.2x, F 0.61-2.6x. Slower than B in "100 factors, shares from 1e-6 to 1: ns per factor" (compiled for plain x86-64), E in "100 factors, shares from 1e-6 to 1: ns per factor" (compiled for plain x86-64), F in "100 factors, shares from 1e-6 to 1: ns per factor" (compiled for plain x86-64).
 - use: factors of any size: **D** (`sleef-027`). Gain over A 5.3-46x, B 0.98-9.1x, C 1.24-3.9x.
   - On a processor without AVX2: **C** (`sleef-027`). Gain over A 3.2-10x, B 0.60-2.2x. Slower than B in "100 factors, sizes from 1e-290 to 1e290: ns per factor" (compiled for plain x86-64).
-- Anything else: **C** (`sleef-027`), the best over all measured cases without special needs.
+- Anything else: **C** (`sleef-027`), the best over all measured cases without special needs. Gain over A 3.2-30x.
 
 ## Notes
 

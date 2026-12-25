@@ -2,6 +2,8 @@
 
 Problem: A program asks for single samples of a file by their position; a buffer holds a part of the file.
 
+Search words: buffered read, read-ahead, seek
+
 ## Versions
 
 - **A**: a miss loads the buffer from the asked position on
@@ -22,7 +24,7 @@ Problem: A program asks for single samples of a file by their position; a buffer
   - If memory is tight: **D** (`duckdb-119`). Gain over A 59-697x, B 59-692x, C 59-701x.
 - order: any place: **E**. Gain over A 3238-6900x, B 3050-6369x, C 3232-6925x, D 2937-3413x.
   - If memory is tight: **D** (`duckdb-119`). Gain over A 1.08-2.0x, B 1.03-1.89x, C 1.08-2.1x.
-- Anything else: **D** (`duckdb-119`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-119`), the best over all measured cases without special needs. Gain over A 0.17-701x. Slower than A in "buffer of 1024, forwards" (compiled for plain x86-64).
 
 ## Notes
 

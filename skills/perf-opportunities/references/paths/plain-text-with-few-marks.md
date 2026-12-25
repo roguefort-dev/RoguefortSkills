@@ -2,6 +2,8 @@
 
 Problem: Copy a text, drop each backslash and turn each line end into a space.
 
+Search words: unescape, memchr, attribute
+
 ## Versions
 
 - **A**: each character is looked at and appended on its own
@@ -15,7 +17,7 @@ Problem: Copy a text, drop each backslash and turn each line end into a space.
 
 - hits: about every second character is a mark: **B**. Gain over A 2.4-3.3x, C 7.8-12x, D 8.0-12x, E 2.0-5.2x, F 1.10-1.68x.
 - hits: marks are rare or absent, or nearly all of them are line ends: **F** (`fmt-008` + `postgresql-125`). Gain over A 1.93-22x, B 1.31-16x, C 1.50-52x, D 0.96-58x, E 0.94-61x.
-- Anything else: **F** (`fmt-008` + `postgresql-125`), the best over all measured cases without special needs.
+- Anything else: **F** (`fmt-008` + `postgresql-125`), the best over all measured cases without special needs. Gain over A 1.59-22x.
 
 ## Notes
 

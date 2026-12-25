@@ -2,6 +2,8 @@
 
 Problem: Search in many parts that hold a few items each, with a tree over all parts.
 
+Search words: forest, brute force
+
 ## Versions
 
 - **A**: every part has a tree of its own below the tree over the parts
@@ -13,7 +15,7 @@ Problem: Search in many parts that hold a few items each, with a tree over all p
 - size: many parts of 1 to 4 items; shape: the items of a part lie far apart: **B** (`embree-017`). Gain over A 13x.
 - size: parts of about 200 items: **A**. Gain over B 1.00x.
 - use: the time to build the trees counts: **A**. Gain over B 1.00-1.52x.
-- Anything else: **B** (`embree-017`), the best over all measured cases without special needs.
+- Anything else: **B** (`embree-017`), the best over all measured cases without special needs. Gain over A 0.66-13x. Slower than A in "50000 parts of 1-4 items, build, ns per part" (compiled for plain x86-64).
 
 ## Notes
 

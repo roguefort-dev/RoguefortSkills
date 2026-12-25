@@ -2,6 +2,8 @@
 
 Problem: Hand out all keys of a hash table in small steps, while the table may change and grow between the steps.
 
+Search words: reverse binary, cursor, rehash, redis
+
 ## Versions
 
 - **A**: the first step copies all keys, and the next steps read the copy. Not if the program cannot hold a copy of all keys for each open scan, or cannot stop to make it.
@@ -16,7 +18,7 @@ Problem: Hand out all keys of a hash table in small steps, while the table may c
 - size: millions of keys: **A**. Gain over B 1.75-4.7x, C 0.86-1.15x. Slower than C in "8388608 keys, packed buckets" (compiled for plain x86-64).
   - If the program cannot hold a copy of all keys for each open scan, or cannot stop to make it: **C** (`dragonfly-005`). Gain over B 1.53-5.5x.
     - If the bucket must come from the low bits of the hash: **B** (`redis-014`).
-- Anything else: **B** (`redis-014`), the best over all measured cases without special needs.
+- Anything else: **B** (`redis-014`), the best over all measured cases without special needs. Gain over A 0.21-0.75x. Slower than A in "8388608 keys, packed buckets" (compiled for plain x86-64).
 
 ## Notes
 

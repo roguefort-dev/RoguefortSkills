@@ -2,6 +2,8 @@
 
 Problem: Start a group of small tasks on a pool of threads and wait until all are done.
 
+Search words: fork-join, latch, wait group, condition variable
+
 ## Versions
 
 - **A**: for each task: take the lock, copy the arguments, wake a thread; the caller sleeps until the end
@@ -17,7 +19,7 @@ Problem: Start a group of small tasks on a pool of threads and wait until all ar
 - size: a single task: **B** (`filament-060`). Gain over A 1.60-9.1x, C 1.63-9.2x, D 1.61-9.2x, E 0.97-1.07x, F 1.59-8.9x, G 0.98-1.18x.
 - size: 16 tasks or more; use: tasks of about 2 us or less: **G** (`ffmpeg-211` + `filament-060`). Gain over A 1.97-27x, B 1.83-26x, C 1.66-9.7x, D 1.40-7.8x, E 1.16-7.0x, F 1.18-2.7x.
 - size: 16 tasks or more; use: tasks of about 20 us: **B** (`filament-060`). Gain over A 1.12-1.19x, C 1.15-1.24x, D 1.12-1.21x, E 0.93-1.00x, F 1.11-1.20x, G 0.95-0.99x.
-- Anything else: **G** (`ffmpeg-211` + `filament-060`), the best over all measured cases without special needs.
+- Anything else: **G** (`ffmpeg-211` + `filament-060`), the best over all measured cases without special needs. Gain over A 1.14-27x.
 
 ## Notes
 

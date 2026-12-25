@@ -2,6 +2,8 @@
 
 Problem: Find the number of the block size that a request of n bytes gets, if the sizes are powers of two and 24 bytes.
 
+Search words: size class, malloc, clz, tcmalloc
+
 ## Versions
 
 - **A** `postgresql-097`: a test for the added size, then the power of two

@@ -2,6 +2,8 @@
 
 Problem: Reduce a picture to a quarter of its side or less with a good filter (Lanczos with three lobes).
 
+Search words: box filter, reducing gap, resample, convolution
+
 ## Versions
 
 - **A**: each new pixel is the sum over its whole window, and the weights are worked out each time

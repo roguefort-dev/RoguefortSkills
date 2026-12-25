@@ -2,6 +2,8 @@
 
 Problem: Many columns come with a buffer that holds only zeros, for example "no value is missing".
 
+Search words: null bitmap, allocation
+
 ## Versions
 
 - **A**: each column gets memory of its own that is cleared
@@ -15,7 +17,7 @@ Problem: Many columns come with a buffer that holds only zeros, for example "no 
   - If readers need the address of a buffer: **B** (`polars-089`). Gain over A 1.05-995x, C 1.00-1.33x.
 - size: buffers of 16 MB: **D** (`pebble-040`). Gain over A 468062-749249x, B 441240-775194x, C 229767-365449x.
   - If readers need the address of a buffer: **C** (`filament-050`). Gain over A 2.0-2.1x, B 1.92-2.1x.
-- Anything else: **B** (`polars-089`), the best over all measured cases without special needs.
+- Anything else: **B** (`polars-089`), the best over all measured cases without special needs. Gain over A 0.97-995x.
 
 ## Notes
 

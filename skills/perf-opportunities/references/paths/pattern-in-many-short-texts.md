@@ -2,6 +2,8 @@
 
 Problem: Find the first place in a text where one of a few alternatives begins; an alternative is a list of sets of characters.
 
+Search words: multi-pattern, prefilter, first byte, regex
+
 ## Versions
 
 - **A**: at every place each alternative is tried character by character, up to the end of the text
@@ -27,7 +29,7 @@ Problem: Find the first place in a text where one of a few alternatives begins; 
   - Compiled with AVX-512 allowed: **C** (`v8-032` + `v8-086`). Gain over A 2.2-2.5x, B 2.4-3.2x, D 1.10-1.18x, E 0.99-1.06x, F 0.96-1.00x.
     - If an alternative has fewer than four characters: **D** (`v8-032` + `memchr-006`). Gain over A 1.91-2.2x, B 2.1-2.9x.
 - size: texts of 40 characters or more; hits: sets of common letters, so a match comes soon: **D** (`v8-032` + `memchr-006`). Gain over A 1.51-4.0x, B 1.42-3.8x, C 0.95-1.52x, E 0.99-1.26x.
-- Anything else: **D** (`v8-032` + `memchr-006`), the best over all measured cases without special needs.
+- Anything else: **D** (`v8-032` + `memchr-006`), the best over all measured cases without special needs. Gain over A 1.42-4.0x.
 
 ## Notes
 

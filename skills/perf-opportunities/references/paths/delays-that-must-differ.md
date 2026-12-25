@@ -2,6 +2,8 @@
 
 Problem: Give each waiting thread a delay from a small range, so that they do not all wake up together.
 
+Search words: jitter, random, thundering herd, backoff
+
 ## Versions
 
 - **A**: one random generator behind a lock
@@ -18,7 +20,7 @@ Problem: Give each waiting thread a delay from a small range, so that they do no
 - threads: many draw at once; use: the time of a draw counts: **E** (`haproxy-132`). Gain over A 68-71x, B 14-15x, C 14-17x, D 14-16x, F 93-101x, G 1.35-2.2x.
 - use: few wake-ups in the same millisecond count; hits: every draw is waited for (fewest waiters): **B** (`envoy-098`). Gain over A 2.1-3.7x, C 2.1-3.7x, D 1.21-2.0x, E 2.1-3.7x, F 2.1-3.7x, G 2.1-3.7x.
 - use: few wake-ups in the same millisecond count; hits: many draws are not waited for (fewest waiters): **D** (`envoy-098`). Gain over A 1.22-1.25x, B 2.7-4.8x, C 1.22-1.25x, E 1.22-1.25x, F 1.21-1.25x, G 1.22-1.25x.
-- Anything else: **E** (`haproxy-132`), the best over all measured cases without special needs.
+- Anything else: **E** (`haproxy-132`), the best over all measured cases without special needs. Gain over A 1.46-71x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
 
+Search words: transpose, dct
+
 ## Versions
 
 - **A**: all outputs computed, the result turned, then the corner cut out and the rest added up

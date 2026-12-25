@@ -2,6 +2,8 @@
 
 Problem: Run a set of jobs on several threads again and again; two jobs that use the same resource, and one of them writes it, must not overlap.
 
+Search words: dependency graph, scheduler, read-write, ecs
+
 ## Versions
 
 - **A**: a scheduler thread compares the resources of each waiting job with those of all running ones. Needs several free threads.

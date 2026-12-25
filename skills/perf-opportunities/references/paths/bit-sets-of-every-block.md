@@ -2,6 +2,8 @@
 
 Problem: Give every block of a program three sets of bits of one size, all cleared.
 
+Search words: allocator, dataflow, liveness
+
 ## Versions
 
 - **A**: three allocations for each block
@@ -16,7 +18,7 @@ Problem: Give every block of a program three sets of bits of one size, all clear
 - size: up to about 1 MB for all sets; shape: sets of about 100 words: **D** (`jpegturbo-072`). Gain over A 3.3-4.7x, B 1.52-1.77x, C 1.09-1.26x, E 1.00-1.05x.
 - size: more than 1 MB for all sets: **C** (`jpegturbo-072`). Gain over A 2.8-8.8x, B 1.74-3.5x, D 2.8-7.3x, E 2.7-7.4x.
 - use: the number of calls of the allocator counts (fewest calls): **D** (`jpegturbo-072`). Gain over A 61-60000x, B 21-20000x, C 3.0-120x, E 2.0x.
-- Anything else: **C** (`jpegturbo-072`), the best over all measured cases without special needs.
+- Anything else: **C** (`jpegturbo-072`), the best over all measured cases without special needs. Gain over A 2.8-17x.
 
 ## Notes
 

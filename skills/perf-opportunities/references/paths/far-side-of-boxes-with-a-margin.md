@@ -2,6 +2,8 @@
 
 Problem: Test a ray against boxes so that rounding never makes it miss one: the far distance is made a little larger.
 
+Search words: nan, ray tracing, aabb, slab test
+
 ## Versions
 
 - **A**: minimum and maximum for each axis, then the far distance times the margin

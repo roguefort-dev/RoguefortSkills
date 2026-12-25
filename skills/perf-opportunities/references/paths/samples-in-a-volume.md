@@ -2,6 +2,8 @@
 
 Problem: Eight rays walk through a grid of densities; at each step every ray mixes the eight corners of its cell.
 
+Search words: trilinear, soa, ray march
+
 ## Versions
 
 - **A**: one ray after the other, one load for each corner

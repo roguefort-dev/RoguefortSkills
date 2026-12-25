@@ -2,6 +2,8 @@
 
 Problem: Check that no id occurs in two of many small sets, and name the first set that shares an id with an earlier one.
 
+Search words: disjoint
+
 ## Versions
 
 - **A**: each set is compared with each earlier set, id by id
@@ -18,7 +20,7 @@ Problem: Check that no id occurs in two of many small sets, and name the first s
   - If the ids do not lie in a small known range: **C** (`bevy-004`). Gain over A 3.7-4.1x, B 3.8-4.5x, E 2.4-2.6x, F 3.9-4.4x.
 - size: 256 sets or more: **D** (`duckdb-001`). Gain over A 91-1909x, B 93-1908x, C 28-1896x, E 5.3-11x, F 15-29x.
   - If the ids do not lie in a small known range: **E**. Gain over A 17-233x, B 18-233x, C 5.2-231x, F 2.7-3.6x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.14-233x. Slower than A in "4 sets, last hits" (compiled for plain x86-64).
 
 ## Notes
 

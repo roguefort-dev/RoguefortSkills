@@ -2,6 +2,8 @@
 
 Problem: Compute a rough logarithm of numbers from 1 to 7 with 16 bits behind the point.
 
+Search words: log2, bit scan, fixed point
+
 ## Versions
 
 - **A**: the logarithm of the library in 64 bits

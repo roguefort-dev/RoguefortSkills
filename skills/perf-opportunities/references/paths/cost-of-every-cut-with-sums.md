@@ -2,6 +2,8 @@
 
 Problem: Find the best place to cut a row of bins in two, where the cost of a side comes from sums over its bins.
 
+Search words: sah, gradient, decision tree
+
 ## Versions
 
 - **A**: for each cut, both sides are added up from all their bins

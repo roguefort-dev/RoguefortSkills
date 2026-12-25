@@ -2,6 +2,8 @@
 
 Problem: Look values up in a cache that several threads share, and compute a value that is missing.
 
+Search words: concurrent map, lock, read-through, cache stampede
+
 ## Versions
 
 - **A**: one lock for the whole cache; it is held while a missing value is computed
@@ -19,7 +21,7 @@ Problem: Look values up in a cache that several threads share, and compute a val
     - If a value does not fit into one atomic word: **C** (`sqlite-176`). Gain over A 4.2-6.7x.
 - threads: 4 to 8; size: a small cache that all threads ask at once; use: a value costs 10 to 20 microseconds; hits: about 1 lookup in 40 misses: **C** (`sqlite-176`). Gain over A 3.1-9.1x, B 1.03-1.34x, D 0.95-1.02x, E 1.52-2.4x, F 0.94-1.00x.
 - threads: 4 to 8; size: thousands of entries; hits: more than a third of the lookups miss: **C** (`sqlite-176`). Gain over A 3.9-12x, B 0.97-8.1x, D 0.99-1.01x, E 0.98-1.02x, F 0.96-1.03x.
-- Anything else: **C** (`sqlite-176`), the best over all measured cases without special needs.
+- Anything else: **C** (`sqlite-176`), the best over all measured cases without special needs. Gain over A 1.00-12x.
 
 ## Notes
 

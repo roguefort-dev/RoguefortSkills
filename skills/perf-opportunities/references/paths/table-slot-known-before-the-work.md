@@ -2,6 +2,8 @@
 
 Problem: In each step some work of 100 to 400 ns is done, then one slot of a large table is read whose number was known before the work.
 
+Search words: cache miss, pointer chasing
+
 ## Versions
 
 - **A**: no prefetch
@@ -15,7 +17,7 @@ Problem: In each step some work of 100 to 400 ns is done, then one slot of a lar
 
 - size: a table of 16 MB or more: **B** (`rocksdb-134`). Gain over A 1.07-1.80x, C 1.00-1.02x, D 1.00x, E 1.02-1.24x, F 1.00x.
 - size: a table that fits into the first caches (32 KB): **A**. Gain over B 1.00x, C 1.00x, D 1.00x, E 1.00-1.02x, F 1.00-1.01x.
-- Anything else: **B** (`rocksdb-134`), the best over all measured cases without special needs.
+- Anything else: **B** (`rocksdb-134`), the best over all measured cases without special needs. Gain over A 1.00-1.80x.
 
 ## Notes
 

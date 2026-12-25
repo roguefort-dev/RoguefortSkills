@@ -2,6 +2,8 @@
 
 Problem: Put many folder trees into one target folder.
 
+Search words: reflink, copy-on-write, sendfile, hard link, copy file
+
 ## Versions
 
 - **A**: each folder is made and listed, each file is opened, read and written
@@ -18,5 +20,7 @@ Problem: Put many folder trees into one target folder.
 
 ## Notes
 
+- See the path `pass-file-on` if a single file is copied.
+- See the path `many-small-files-put-into-a-tree` if the files are copied one by one, and each one must appear whole or not at all.
 - Counted calls to the system, no times. A clone of a folder fails if the target exists.
 - On some systems the clone of a file fails too if the target exists; it then needs one more call to remove the old file. The count leaves this out.

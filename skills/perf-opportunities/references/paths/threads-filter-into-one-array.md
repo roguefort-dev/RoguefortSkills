@@ -2,6 +2,8 @@
 
 Problem: Threads test the items of an input and write the converted valid ones into one array without gaps.
 
+Search words: compaction, atomic counter, per-thread
+
 ## Versions
 
 - **A**: each valid item takes the next place from a shared counter. Not if the order of the input must be kept.
@@ -19,7 +21,7 @@ Problem: Threads test the items of an input and write the converted valid ones i
     - If the order of the input must be kept: **F**. Gain over C 1.04-1.77x, D 1.58-2.3x, E 0.88-2.1x. Slower than E in "1 threads, 4000000 items, all valid" (compiled with AVX-512).
 - threads: 4 or 8; hits: every item is valid nearly always: **E** (`embree-013`). Gain over A 76-258x, B 1.02-2.1x, C 1.14-1.85x, D 1.74-2.0x, F 0.86-1.13x. Slower than F in "8 threads, 4000000 items, all valid" (compiled for plain x86-64).
 - threads: 4 or 8; hits: some or many items are not valid: **C** (`filament-055`). Gain over A 12-140x, B 0.64-1.43x, D 1.00-1.85x, E 0.93-2.1x, F 0.64-6.4x. Slower than B in "4 threads, 20000 items, 10% valid" (compiled with AVX-512), F in "4 threads, 20000 items, 10% valid" (compiled with AVX-512).
-- Anything else: **C** (`filament-055`), the best over all measured cases without special needs.
+- Anything else: **C** (`filament-055`), the best over all measured cases without special needs. Gain over A 0.82-141x. Slower than A in "1 threads, 4000000 items, 10% valid" (compiled with AVX-512).
 
 ## Notes
 

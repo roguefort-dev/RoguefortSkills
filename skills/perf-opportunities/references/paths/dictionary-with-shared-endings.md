@@ -2,6 +2,8 @@
 
 Problem: Store a sorted list of words in few bytes and answer whether a word is in it.
 
+Search words: trie, dawg, prefix compression, front coding, automaton
+
 ## Versions
 
 - **A**: a tree with a node for every beginning, nothing else shared
@@ -21,11 +23,12 @@ Problem: Store a sorted list of words in few bytes and answer whether a word is 
 - use: speed of searching counts; shape: words of a language: **A**. Gain over B 0.90-0.96x, C 0.91-0.95x, F 1.09-1.12x, G 2.0-2.2x.
 - use: speed of searching counts; shape: many keys with the same few endings: **B** (`re2-016`). Gain over A 1.40-1.69x, C 1.00x, F 1.27-1.31x, G 2.1x.
   - If each word has a value of its own in the tree: **F** (`envoy-013`). Gain over A 1.11-1.29x, G 1.58-1.65x.
-- Anything else: **G** (`rocksdb-059`), the best over all measured cases without special needs.
+- Anything else: **G** (`rocksdb-059`), the best over all measured cases without special needs. Gain over A 0.45-17x. Slower than A in "200000 words, ns per search" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `number-inside-sorted-keys` if the keys hold numbers.
 - See the path `saved-list-of-many-paths-loaded` if each path has a record of its own and all are loaded.
+- See the path `texts-that-share-a-beginning` if the packed list is given and all its texts are unpacked.
 - The table of all nodes (B) grows with the dictionary while it is built; C, D and E bound it and miss some equal endings.
 - As measured, G holds words of up to 255 bytes, and A to F addresses of 3 bytes, so up to 16 MB: take wider fields for more.

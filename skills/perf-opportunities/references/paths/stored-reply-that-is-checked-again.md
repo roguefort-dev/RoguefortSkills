@@ -2,6 +2,8 @@
 
 Problem: A stored reply is a large body and a small record; when the server says "not changed", only the record gets new values.
 
+Search words: http, revalidation, 304, etag, metadata
+
 ## Versions
 
 - **A**: body and record written again into the same file. Not if a reader or a crash must never meet a half-written file.

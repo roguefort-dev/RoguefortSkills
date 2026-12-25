@@ -2,6 +2,8 @@
 
 Problem: Find the deepest node that is above both of two nodes of a tree.
 
+Search words: ancestor, sparse table, lca
+
 ## Versions
 
 - **A**: the deeper node climbs to the depth of the other, then both climb together
@@ -18,7 +20,7 @@ Problem: Find the deepest node that is above both of two nodes of a tree.
   - If memory is tight: **D** (`duckdb-015`). Gain over A 7.2-327x, B 6.7-307x.
 - size: thousands of nodes; shape: bushy, with paths of some ten to thirty steps: **C** (`mesa-012`). Gain over A 1.52-11x, B 1.30-11x, D 2.2-17x, E 2.2-7.6x.
   - If memory is tight: **B**. Gain over A 1.03-1.26x, D 1.49-1.75x.
-- Anything else: **D** (`duckdb-015`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-015`), the best over all measured cases without special needs. Gain over A 0.60-327x. Slower than A in "3000 nodes, bushy, few questions: ns per question with building" (compiled for plain x86-64).
 
 ## Notes
 

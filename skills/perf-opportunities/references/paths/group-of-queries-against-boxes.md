@@ -2,6 +2,8 @@
 
 Problem: Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array.
 
+Search words: tile, narrow phase, broadphase, aabb, culling
+
 ## Versions
 
 - **A**: every query against every rectangle, four comparisons
@@ -15,7 +17,7 @@ Problem: Find which of a group of query rectangles touch which of many rectangle
 
 - shape: queries close together: **F** (`embree-003` + `meshopt-005` + `box2d-044`). Gain over A 7.1-318x, B 5.0-224x, C 1.59-16x, D 1.08-13x, E 2.7-13x.
 - shape: queries spread over the whole area: **E** (`meshopt-005` + `box2d-044`). Gain over A 2.4-36x, B 1.37-31x, C 2.0-37x, D 1.28-29x, F 1.05-29x.
-- Anything else: **E** (`meshopt-005` + `box2d-044`), the best over all measured cases without special needs.
+- Anything else: **E** (`meshopt-005` + `box2d-044`), the best over all measured cases without special needs. Gain over A 2.4-36x.
 
 ## Notes
 

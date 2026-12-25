@@ -2,6 +2,8 @@
 
 Problem: Add up a block of 16-bit words so that every carry comes back in at the low end (the check sum of Internet packets).
 
+Search words: internet checksum, ones complement, adc, tcp
+
 ## Versions
 
 - **A**: the sum has 16 bits, and the carry is added back after each word
@@ -15,7 +17,7 @@ Problem: Add up a block of 16-bit words so that every carry comes back in at the
 
 - size: about 20 to 60 bytes: **C** (`seastar-085`). Gain over A 1.20-3.0x, B 1.00-1.21x, D 0.96-1.11x, E 1.24-1.42x, F 1.25-1.49x.
 - size: about 1,500 bytes or more: **F**. Gain over A 16-42x, B 1.21-3.4x, C 0.80-1.69x, D 0.82-1.14x, E 2.5-7.1x. Slower than C in "1460 bytes, ns per block" (compiled with AVX-512), D in "1460 bytes, ns per block" (compiled with AVX-512).
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.15-38x.
 
 ## Notes
 

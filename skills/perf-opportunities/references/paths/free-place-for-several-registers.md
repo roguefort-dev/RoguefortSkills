@@ -2,6 +2,8 @@
 
 Problem: Find the first free place for a value of one to eight registers with an alignment.
 
+Search words: register allocation, bitmask, set bits
+
 ## Versions
 
 - **A**: every start is tested against all taken ranges
@@ -19,7 +21,7 @@ Problem: Find the first free place for a value of one to eight registers with an
   - If only a list of the taken ranges exists: **B** (`mimalloc-004`). Gain over A 1.08-1.85x, C 1.16-1.45x, D 2.0-8.5x, E 0.93-1.47x.
 - rate: file full up to a gap near the end: **F** (`dolphin-173`). Gain over A 99-3145x, B 18-1075x, C 28-2423x, D 10-52x, E 4.1-8.7x.
   - If only a list of the taken ranges exists: **E** (`dolphin-173`). Gain over A 23-371x, B 4.1-128x, C 6.4-304x, D 2.4-6.5x.
-- Anything else: **E** (`dolphin-173`), the best over all measured cases without special needs.
+- Anything else: **E** (`dolphin-173`), the best over all measured cases without special needs. Gain over A 0.36-371x. Slower than A in "128 places, nearly empty: ns per question" (compiled for plain x86-64).
 
 ## Notes
 

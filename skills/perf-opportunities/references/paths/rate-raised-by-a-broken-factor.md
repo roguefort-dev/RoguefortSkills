@@ -2,6 +2,8 @@
 
 Problem: Raise the sample rate by a factor that is not a whole number, such as 44,100 to 192,000.
 
+Search words: resampler, polyphase, sinc, interpolation, upsample
+
 ## Versions
 
 - **A** `r8brain-011`: one doubling, then a filter for each output whose weights are worked out from stored curves, at the high rate
@@ -17,11 +19,12 @@ Problem: Raise the sample rate by a factor that is not a whole number, such as 4
   - If the two rates have no small common ratio, or the ratio changes while it runs: **B** (`r8brain-002` + `r8brain-011`). Gain over A 0.99-1.42x.
 - rate: up by about 8 or more (two or more doublings fit behind it): **F** (`r8brain-002` + `kfr-056`). Gain over A 2.4-5.9x, B 1.20-2.0x, C 1.26-1.75x, D 2.9-8.3x, E 1.13-2.0x.
   - If the two rates have no small common ratio, or the ratio changes while it runs: **B** (`r8brain-002` + `r8brain-011`). Gain over A 1.63-3.9x.
-- Anything else: **B** (`r8brain-002` + `r8brain-011`), the best over all measured cases without special needs.
+- Anything else: **B** (`r8brain-002` + `r8brain-011`), the best over all measured cases without special needs. Gain over A 0.99-3.9x.
 
 ## Notes
 
 - See the path `rate-raised-by-a-power-of-two` if the factor is 2, 4, 8 and so on.
 - See the path `weights-for-any-fraction` for the way the weights for each fraction are stored.
+- See the path `row-made-longer-with-mirrored-weights` if the factor is 2, 4 or 8 and each output needs only 5 inputs.
 - Where no doubling fits behind the uneven step, the first two versions are the same, and so are the two with a doubling and stored filters.
 - Not exactly the same result: within what the filters leave of wrong tones: at least 102 dB below the tone, a little different for each version.

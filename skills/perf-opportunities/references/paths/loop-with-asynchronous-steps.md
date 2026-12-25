@@ -2,6 +2,8 @@
 
 Problem: Run a loop of a few hundred turns, some of which must wait for a result.
 
+Search words: await, suspend, event loop, coroutine
+
 ## Versions
 
 - **A**: a new continuation is allocated for each turn

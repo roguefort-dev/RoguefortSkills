@@ -2,6 +2,8 @@
 
 Problem: Turn straight code into code for few registers: when none is free, choose the value that leaves its register.
 
+Search words: spill, belady, linear scan, furthest next use
+
 ## Versions
 
 - **A**: the register that was filled first; its value is stored if memory has no copy yet, even if nobody needs it any more

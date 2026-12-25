@@ -2,6 +2,8 @@
 
 Problem: Draw spans of pixels when half a dozen mode flags decide what is done for each pixel, and the flags are the same for a whole span.
 
+Search words: scanline, specialization, rasterizer
+
 ## Versions
 
 - **A**: the flags are read from the state and tested for each pixel
@@ -16,7 +18,7 @@ Problem: Draw spans of pixels when half a dozen mode flags decide what is done f
 - size: spans of about 4 pixels: **E** (`duckstation-281`). Gain over A 1.21-1.45x, B 1.20-1.37x, C 1.92-3.1x, D 0.92-1.06x, F 0.98-1.26x.
 - size: spans of about 32 to 256 pixels: **E** (`duckstation-281`). Gain over A 1.69-5.7x, B 0.80-1.78x, C 1.32-3.2x, D 0.92-1.13x, F 0.84-1.77x. Slower than B in "spans of ~32, one mode, ns per pixel" (compiled with AVX-512), F in "spans of ~32, 64 modes at random, ns per pixel" (compiled with AVX-512).
 - size: spans of thousands of pixels: **E** (`duckstation-281`). Gain over A 1.96-5.8x, B 1.18-2.6x, C 1.31-2.3x, D 1.00-1.34x, F 1.00-1.90x.
-- Anything else: **E** (`duckstation-281`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckstation-281`), the best over all measured cases without special needs. Gain over A 1.21-5.8x.
 
 ## Notes
 

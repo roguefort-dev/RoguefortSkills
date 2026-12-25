@@ -2,6 +2,8 @@
 
 Problem: Update a small table that only one thread uses.
 
+Search words: thread-local, lock-free, non-atomic
+
 ## Versions
 
 - **A**: a lock around each update

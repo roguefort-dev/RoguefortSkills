@@ -2,6 +2,8 @@
 
 Problem: Join two pieces of bitmaps with AND into a third one, where each piece may begin at any bit; the bits around the output stay as they are.
 
+Search words: bit offset, unaligned, validity bitmap
+
 ## Versions
 
 - **A**: one bit after the other
@@ -13,7 +15,7 @@ Problem: Join two pieces of bitmaps with AND into a third one, where each piece 
 
 - size: about 20 bits: **C** (`duckdb-101`). Gain over A 4.5-6.7x, B 1.58-2.3x, D 1.04-1.59x.
 - size: about 200 bits or more: **D** (`duckdb-101` + `zlibng-025`). Gain over A 19-156x, B 2.2-11x, C 1.25-6.6x.
-- Anything else: **D** (`duckdb-101` + `zlibng-025`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-101` + `zlibng-025`), the best over all measured cases without special needs. Gain over A 2.8-156x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Give each different text in a column a number, in the order of first appearance.
 
+Search words: intern, dictionary encoding, symbol
+
 ## Versions
 
 - **A**: three searches in a hash table (is it there, read its number, put it in), and an allocation for each entry
@@ -17,7 +19,7 @@ Problem: Give each different text in a column a number, in the order of first ap
 - size: 10,000 to 300,000 different texts among a million rows: **E** (`tigerbeetle-001` + `duckdb-007`). Gain over A 1.86-2.4x, B 1.33-2.2x, C 1.03-1.34x, D 1.01-1.32x, F 1.00-1.20x.
 - size: a million rows, all texts different: **F** (`tigerbeetle-001` + `duckdb-007` + `h2o-039`). Gain over A 7.4-7.6x, B 7.3-7.5x, C 2.1-3.5x, D 1.82-3.2x, E 1.23-1.50x.
   - If the source texts are freed or changed while the numbers are in use: **E** (`tigerbeetle-001` + `duckdb-007`). Gain over A 5.1-6.0x, B 4.9-5.9x, C 1.72-2.4x, D 1.46-2.1x.
-- Anything else: **E** (`tigerbeetle-001` + `duckdb-007`), the best over all measured cases without special needs.
+- Anything else: **E** (`tigerbeetle-001` + `duckdb-007`), the best over all measured cases without special needs. Gain over A 1.40-6.0x.
 
 ## Notes
 

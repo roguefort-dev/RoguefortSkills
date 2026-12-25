@@ -2,6 +2,8 @@
 
 Problem: Memory is divided into equal pools, one for each processor; choose the pool for each request.
 
+Search words: numa, arena, round-robin, sharding, home
+
 ## Versions
 
 - **A**: all pools are looked at, and the one with the most room is taken
@@ -17,7 +19,7 @@ Problem: Memory is divided into equal pools, one for each processor; choose the 
 
 - rate: all processors ask, equally or some of them far more often: **D** (`dotnet-228`). Gain over A 1.27-1.43x, B 1.00-1.03x, C 1.09-1.16x, E 1.27-1.43x, F 1.26-1.42x, G 1.11x, H 1.06-2.2x.
 - rate: only one processor asks: **A**. Gain over B 1.15x, C 1.06x, D 1.06x, E 1.00x, F 0.99x, G 1.03x, H 4.9x.
-- Anything else: **D** (`dotnet-228`), the best over all measured cases without special needs.
+- Anything else: **D** (`dotnet-228`), the best over all measured cases without special needs. Gain over A 0.94-1.43x.
 
 ## Notes
 

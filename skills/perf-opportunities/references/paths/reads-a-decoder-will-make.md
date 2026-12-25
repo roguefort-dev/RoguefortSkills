@@ -2,6 +2,8 @@
 
 Problem: A decoder needs some buffers of a file that lies behind slow requests; load them.
 
+Search words: coalesce, range request, object store, tensor
+
 ## Versions
 
 - **A**: the whole file is loaded with one request

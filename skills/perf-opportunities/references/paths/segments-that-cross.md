@@ -2,6 +2,8 @@
 
 Problem: Find all pairs of line segments that cross or touch.
 
+Search words: sweep line, bounding box, grid, computational geometry
+
 ## Versions
 
 - **A**: each segment is tested against all others
@@ -19,7 +21,7 @@ Problem: Find all pairs of line segments that cross or touch.
 - size: 60 to 1,500 segments; shape: short ones, or long ones that stand upright: **F** (`skia-011`). Gain over A 2.8-70x, B 1.29-3.9x, C 1.30-4.0x, D 1.09-4.1x, E 0.91-225x.
   - If the size of the area is unknown or the coordinates have no limit: **D** (`duckdb-013`). Gain over A 2.6-17x, B 0.93-1.54x, C 0.98-1.54x.
 - size: 600 segments; shape: long ones in all directions: **D** (`duckdb-013`). Gain over A 1.72-1.76x, B 1.09-1.10x, C 1.09-1.10x, E 23-24x, F 8.6-8.8x.
-- Anything else: **D** (`duckdb-013`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-013`), the best over all measured cases without special needs. Gain over A 1.07-17x.
 
 ## Notes
 

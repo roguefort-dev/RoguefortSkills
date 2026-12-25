@@ -2,6 +2,8 @@
 
 Problem: Find the stored pattern that is closest to a short piece of a signal, in a set that holds the negative of each pattern too.
 
+Search words: codebook, vector quantization, dot product, nearest
+
 ## Versions
 
 - **A**: the squared distance to every pattern
@@ -17,7 +19,7 @@ Problem: Find the stored pattern that is closest to a short piece of a signal, i
   - Compiled with AVX-512 allowed: **A**. Gain over B 1.03-1.07x, C 1.00-1.25x.
 - size: pieces of 10 samples, about 1,000 patterns with their negatives: **C** (`speexdsp-004` + `speexdsp-003`). Gain over A 1.39-1.85x, B 1.45-1.81x.
 - size: pieces of 20 samples: **C** (`speexdsp-004` + `speexdsp-003`). Gain over A 0.98-4.9x, B 0.95-1.84x.
-- Anything else: **C** (`speexdsp-004` + `speexdsp-003`), the best over all measured cases without special needs.
+- Anything else: **C** (`speexdsp-004` + `speexdsp-003`), the best over all measured cases without special needs. Gain over A 0.70-4.9x. Slower than A in "pieces of 5 samples, 32 patterns with their negatives" (compiled with AVX-512).
 
 ## Notes
 

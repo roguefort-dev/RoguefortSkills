@@ -2,6 +2,8 @@
 
 Problem: Find how often all numbers of a block can be multiplied by ten before one leaves 63 bits.
 
+Search words: leading zeros, decimal, clz
+
 ## Versions
 
 - **A**: the largest number is divided by each number of the block, then the quotient is compared with powers of ten

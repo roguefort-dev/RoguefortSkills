@@ -2,6 +2,8 @@
 
 Problem: Several threads take many small objects at the same time, and all are given up together.
 
+Search words: arena, thread-local, bump allocator, per-thread, contention
+
 ## Versions
 
 - **A**: one pool with one lock, taken for each object
@@ -15,7 +17,7 @@ Problem: Several threads take many small objects at the same time, and all are g
 
 - threads: one: **E** (`mold-064`). Gain over A 2.3-2.4x, B 1.69-1.73x, C 21-28x, D 2.1-2.2x, F 0.98-1.02x.
 - threads: 4 or 8: **F** (`mold-064`). Gain over A 80-135x, B 26-34x, C 10-53x, D 29-34x, E 1.36-1.56x.
-- Anything else: **F** (`mold-064`), the best over all measured cases without special needs.
+- Anything else: **F** (`mold-064`), the best over all measured cases without special needs. Gain over A 2.3-135x.
 
 ## Notes
 

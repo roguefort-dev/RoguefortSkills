@@ -2,6 +2,8 @@
 
 Problem: Carry out an instruction in translated code that needs a helper function, while registers of the program are kept in registers of the processor.
 
+Search words: register allocation, calling convention, spill
+
 ## Versions
 
 - **A**: all kept registers are written back before the call and loaded again when they are needed
@@ -17,4 +19,6 @@ Problem: Carry out an instruction in translated code that needs a helper functio
 ## Notes
 
 - See the path `translated-loop-in-machine-code` for the way the rest of the program is translated.
+- See the path `values-in-registers-during-calls` if the helper cannot be written into the block, and several calls follow each other.
+- See the path `more-values-than-kept-registers` if calls are rare, and there are too few registers for all values.
 - The helper was short. For a long one the difference between the versions matters less, and E makes the code much larger.

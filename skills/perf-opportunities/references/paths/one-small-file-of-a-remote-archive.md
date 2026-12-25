@@ -2,6 +2,8 @@
 
 Problem: A program needs one small file out of an archive that lies on a server; the directory of the archive stands at its end.
 
+Search words: zip, range request, http, central directory, partial read
+
 ## Versions
 
 - **A**: the whole archive is fetched
@@ -19,7 +21,7 @@ Problem: A program needs one small file out of an archive that lies on a server;
 - size: a megabyte or more; order: the file stands in the middle or near the end, or nobody knows: **G** (`rocksdb-046`). Gain over A 2.6-34x, B 2.4-4.1x, C 1.42-3.1x, D 1.21-2.2x, E 2.6-3.7x, F 1.81-34x.
   - If the server does not offer the small file beside the archive: **D** (`polars-112`). Gain over A 1.19-28x, B 1.36-3.4x, C 0.91-2.5x, E 1.19-2.3x, F 0.82-28x. Slower than F in "1 MB, file in the middle: time".
     - If the server cannot send a part of a file: **F** (`aeron-024` + `kafka-023`). Gain over A 1.00-1.96x.
-- Anything else: **F** (`aeron-024` + `kafka-023`), the best over all measured cases without special needs.
+- Anything else: **F** (`aeron-024` + `kafka-023`), the best over all measured cases without special needs. Gain over A 1.00-34x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Apply a chain of steps to a spectrum. Some change only the size of each value and leave its angle, others multiply by a complex number.
 
+Search words: magnitude, phase vocoder, polar, complex multiply, sincos
+
 ## Versions
 
 - **A**: each step on sizes turns the spectrum into size and angle and back into real and imaginary parts

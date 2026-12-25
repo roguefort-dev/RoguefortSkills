@@ -2,6 +2,8 @@
 
 Problem: For each node, in the order of the text, find the comments before it, inside it and right behind it that were not taken yet.
 
+Search words: ast, printer, attach, trivia
+
 ## Versions
 
 - **A**: three binary searches in the list of all comments for each node
@@ -14,7 +16,7 @@ Problem: For each node, in the order of the text, find the comments before it, i
 
 - hits: at most about one comment for 20 nodes, or all comments at the front: **E** (`oxc-049` + `kafka-011`). Gain over A 2.9-65x, B 2.4-43x, C 1.72-3.2x, D 0.96-3.1x.
 - hits: about one comment for two nodes: **C** (`kafka-011`). Gain over A 9.6-11x, B 12-14x, D 5.2-6.0x, E 0.78-1.16x. Slower than E in "1000 nodes, one for 2 nodes" (compiled with AVX-512).
-- Anything else: **E** (`oxc-049` + `kafka-011`), the best over all measured cases without special needs.
+- Anything else: **E** (`oxc-049` + `kafka-011`), the best over all measured cases without special needs. Gain over A 2.9-65x.
 
 ## Notes
 

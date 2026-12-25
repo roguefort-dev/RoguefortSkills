@@ -2,6 +2,8 @@
 
 Problem: Count the different values of one group after the other with a hash set that is used again for each group.
 
+Search words: distinct, group by
+
 ## Versions
 
 - **A**: all slots are cleared before each group
@@ -18,7 +20,7 @@ Problem: Count the different values of one group after the other with a hash set
 - shape: a group with up to about 50,000 items but few different values, then small ones: **D** (`sqlite-052`). Gain over A 0.95-1.40x, B 0.93-1.42x, C 1.74-6.9x, E 0.98-1.67x, F 1.25-1.65x.
   - If memory is tight: **A**. Gain over B 0.97-1.02x, C 1.83-4.9x, E 1.00-1.19x, F 0.90-1.60x. Slower than F in "2,000 values in the largest group: large with few values, then small" (compiled for plain x86-64).
 - shape: a group with about a million items but few different values, then small ones: **C**. Gain over A 1.71-1.87x, B 1.74-1.76x, D 2.0-2.1x, E 1.80-1.89x, F 2.6-2.8x.
-- Anything else: **F**, the best over all measured cases without special needs.
+- Anything else: **F**, the best over all measured cases without special needs. Gain over A 0.62-46x. Slower than A in "1,000,000 values in the largest group: large with few values, then small" (compiled for plain x86-64).
 
 ## Notes
 

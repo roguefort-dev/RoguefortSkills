@@ -2,6 +2,8 @@
 
 Problem: A hash table grows: every entry is put into a table of twice the size, and its hash is made from a key that lies elsewhere.
 
+Search words: rehash, stored hash, pointer chasing
+
 ## Versions
 
 - **A**: one entry after the other: read the key, hash it, put it into its new bucket

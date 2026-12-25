@@ -2,6 +2,8 @@
 
 Problem: Mark what is alive when the value of a pair lives only if its key lives, as in a table with weak keys.
 
+Search words: ephemeron, weak map, garbage collector, fixpoint, worklist
+
 ## Versions
 
 - **A**: all pairs of all tables are looked at again and again until nothing changes
@@ -14,7 +16,7 @@ Problem: Mark what is alive when the value of a pair lives only if its key lives
 
 - shape: a value hardly ever leads to the key of another pair, or up to 4 times in a row among 100,000 pairs: **C** (`faiss-020`). Gain over A 1.18-1.80x, B 0.99-1.17x, D 0.95-1.30x, E 1.00-1.26x.
 - shape: values lead to keys of other pairs, 50 times in a row or more, or 4 times among 1,000 pairs: **D** (`ffmpeg-022`). Gain over A 1.47-34x, B 1.72-29x, C 1.40-22x, E 1.28-1.91x.
-- Anything else: **D** (`ffmpeg-022`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-022`), the best over all measured cases without special needs. Gain over A 1.07-34x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Run a filter (a weighted sum of neighbouring samples) over a stream that arrives in blocks; the first outputs of a block need samples of the block before.
 
+Search words: history, delay line, resampler
+
 ## Versions
 
 - **A**: the last samples of the old block and the new block are copied into a new buffer each time
@@ -16,7 +18,7 @@ Problem: Run a filter (a weighted sum of neighbouring samples) over a stream tha
 - shape: up to about 15 weights; size: blocks of thousands of samples or more: **E** (`r8brain-023`). Gain over A 0.98-1.27x, B 1.00-2.6x, C 1.08-1.87x, D 1.07-1.40x.
 - shape: 63 weights or more; size: blocks of about 64 samples: **B** (`duckstation-066`). Gain over A 1.05-1.23x, C 1.06-1.15x, D 1.06-1.11x, E 0.99-1.15x.
 - shape: 63 weights or more; size: blocks of about 500 samples or more: **A**. Gain over B 0.95-1.02x, C 1.02-1.22x, D 1.04-1.15x, E 1.01-1.12x.
-- Anything else: **B** (`duckstation-066`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckstation-066`), the best over all measured cases without special needs. Gain over A 0.39-2.4x. Slower than A in "7 weights, blocks of 65536, input from the memory" (compiled with AVX-512).
 
 ## Notes
 

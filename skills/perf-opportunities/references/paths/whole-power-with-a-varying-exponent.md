@@ -2,6 +2,8 @@
 
 Problem: A whole number raised to a small power that differs from value to value.
 
+Search words: exponentiation, square and multiply, addition chain
+
 ## Versions
 
 - **A**: squaring with a test for each bit, out when none is left
@@ -20,7 +22,7 @@ Problem: A whole number raised to a small power that differs from value to value
   - Compiled for plain x86-64: **E** (`ppsspp-156`). Gain over A 2.3-11x, B 2.9-3.0x, C 1.29-9.3x, D 3.5-12x.
   - Compiled with AVX-512 allowed: **B** (`faust-031`). Gain over A 5.7-26x, C 3.0-22x, D 7.9-29x, E 2.1-2.2x.
 - use: each result goes into the next base: **C** (`cpython-015`). Gain over A 0.83-2.6x, B 0.87-9.5x, D 1.03-3.5x. Slower than A in "the same exponent for all, each result is part of the next base" (compiled for plain x86-64), B in "exponents spread evenly, each result is part of the next base" (compiled for plain x86-64).
-- Anything else: **B** (`faust-031`), the best over all measured cases without special needs.
+- Anything else: **B** (`faust-031`), the best over all measured cases without special needs. Gain over A 0.21-26x. Slower than A in "nearly always 1, each result is part of the next base" (compiled with AVX-512).
 
 ## Notes
 

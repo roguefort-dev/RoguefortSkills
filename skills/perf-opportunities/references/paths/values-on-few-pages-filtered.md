@@ -2,6 +2,8 @@
 
 Problem: Keep those addresses of a list that lie on a marked page.
 
+Search words: page fault, write tracking, watch
+
 ## Versions
 
 - **A**: the header of the page is read for each address

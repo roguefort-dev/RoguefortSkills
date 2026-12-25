@@ -2,6 +2,8 @@
 
 Problem: Visit the members of seven classes, each class kept as a set of bits; for the present kind of work some classes do not count.
 
+Search words: movegen, bitboard, hoist, loop
+
 ## Versions
 
 - **A**: all members are visited, and the class of each one is tested
@@ -13,7 +15,7 @@ Problem: Visit the members of seven classes, each class kept as a set of bits; f
 
 - hits: 10 to 50 of 100 members do not count: **D** (`ppsspp-067`). Gain over A 1.05-3.6x, B 1.06-3.7x, C 0.97-1.11x.
 - hits: about 90 of 100 members do not count: **D** (`ppsspp-067`). Gain over A 1.87-2.7x, B 1.91-2.2x, C 1.39-1.97x.
-- Anything else: **D** (`ppsspp-067`), the best over all measured cases without special needs.
+- Anything else: **D** (`ppsspp-067`), the best over all measured cases without special needs. Gain over A 1.05-3.6x.
 
 ## Notes
 

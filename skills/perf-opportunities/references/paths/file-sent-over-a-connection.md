@@ -2,6 +2,8 @@
 
 Problem: Send a whole file over a connection.
 
+Search words: sendfile, zero-copy, kernel tls, splice, http
+
 ## Versions
 
 - **A**: read and send with a buffer of 64 KB

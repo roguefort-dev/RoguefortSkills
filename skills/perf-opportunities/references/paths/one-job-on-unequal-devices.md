@@ -2,6 +2,8 @@
 
 Problem: Share one job between a fast and a slow worker so that it ends as early as possible.
 
+Search words: heterogeneous, hybrid, load balance, big.little
+
 ## Versions
 
 - **A**: the job is cut into 16 equal pieces, and each worker takes the next one when it is free

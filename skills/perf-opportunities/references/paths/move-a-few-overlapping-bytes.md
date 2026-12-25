@@ -2,6 +2,8 @@
 
 Problem: Move a short piece of memory whose source and target may overlap.
 
+Search words: memmove, memcpy
+
 ## Versions
 
 - **A**: byte by byte, in the direction that is safe

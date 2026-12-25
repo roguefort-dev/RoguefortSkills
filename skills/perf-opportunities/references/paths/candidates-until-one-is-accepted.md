@@ -2,6 +2,8 @@
 
 Problem: Make the candidates of a state, score them, and try them from the best down until one is accepted.
 
+Search words: lazy sort, quickselect, partial sort
+
 ## Versions
 
 - **A**: all candidates are made and scored, the library sorts them, then they are tried
@@ -22,7 +24,7 @@ Problem: Make the candidates of a state, score them, and try them from the best 
 - hits: a mixture of all these:
   - Compiled for plain x86-64: **I** (`stockfish-028` + `sqlite-008` + `embree-012`). Gain over A 1.89-2.2x, B 2.0-3.2x, C 1.21-1.88x, D 1.18-1.94x, E 1.08-1.41x, F 1.08-1.41x, G 1.08-1.14x, H 1.22-2.0x.
   - Compiled with AVX-512 allowed: **G** (`stockfish-028` + `dav1d-004`). Gain over A 1.83-1.94x, B 2.0-2.9x, C 1.12-1.52x, D 1.19-1.88x, E 1.05-1.27x, F 1.08-1.23x, H 1.16-1.76x, I 0.89-0.99x. Slower than I in "mixture, a trial of 4 ns" (compiled with AVX-512).
-- Anything else: **G** (`stockfish-028` + `dav1d-004`), the best over all measured cases without special needs.
+- Anything else: **G** (`stockfish-028` + `dav1d-004`), the best over all measured cases without special needs. Gain over A 0.78-100x. Slower than A in "none accepted, a trial of 4 ns" (compiled for plain x86-64).
 
 ## Notes
 

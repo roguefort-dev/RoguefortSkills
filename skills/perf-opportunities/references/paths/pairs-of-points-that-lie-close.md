@@ -2,6 +2,8 @@
 
 Problem: Find all pairs of points that differ by no more than a small tolerance on each axis.
 
+Search words: spatial hash, grid, weld, sweep, epsilon
+
 ## Versions
 
 - **A**: all pairs are compared

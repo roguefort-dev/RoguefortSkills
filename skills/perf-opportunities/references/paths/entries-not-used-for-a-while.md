@@ -2,6 +2,8 @@
 
 Problem: A cache drops the entries that were not used for some time.
 
+Search words: ttl, clock, expire, sweep, second chance
+
 ## Versions
 
 - **A**: a time in each entry, set at each use; a pass over all entries looks for old ones

@@ -2,6 +2,8 @@
 
 Problem: Visit every entry of a hash table; the buckets of 64 bytes lie side by side, the entries anywhere.
 
+Search words: iteration, memory-level parallelism
+
 ## Versions
 
 - **A**: bucket after bucket, without any request in advance

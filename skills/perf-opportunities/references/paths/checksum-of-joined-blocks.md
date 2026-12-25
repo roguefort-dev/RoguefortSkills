@@ -2,6 +2,8 @@
 
 Problem: Two blocks have a CRC-32 each; find the CRC-32 of both together without reading the bytes.
 
+Search words: carry-less, matrix, concatenate
+
 ## Versions
 
 - **A**: a matrix for one zero bit is made in each call and squared for each bit of the length (older zlib)
@@ -20,7 +22,7 @@ Problem: Two blocks have a CRC-32 each; find the CRC-32 of both together without
       - If the processor has no instruction for products without carries: **B** (`zlibng-010`). Gain over A 31-45x.
     - Compiled with AVX-512 allowed: **D** (`zlibng-010`). Gain over A 140-207x, B 3.8x, C 1.74x.
       - If the processor has no instruction for products without carries: **B** (`zlibng-010`). Gain over A 37-54x.
-- Anything else: **B** (`zlibng-010`), the best over all measured cases without special needs.
+- Anything else: **B** (`zlibng-010`), the best over all measured cases without special needs. Gain over A 31-585x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Make several marks visible to other threads, then look at something that another thread may have set.
 
+Search words: memory barrier, fence, dekker, store-load
+
 ## Versions
 
 - **A**: every mark is a store with full order
@@ -15,7 +17,7 @@ Problem: Make several marks visible to other threads, then look at something tha
 - size: groups of about 4 marks: **C** (`haproxy-113` + `crossbeam-018`). Gain over A 1.92x, B 3.1x, D 1.67-1.68x.
   - If the code must be right by the rules of the language, or on processors other than x86-64: **D** (`haproxy-113`). Gain over A 1.14-1.15x, B 1.82-1.85x.
 - size: groups of 16 marks or more: **D** (`haproxy-113`). Gain over A 2.5-6.9x, B 2.9-7.0x, C 0.88-1.40x. Slower than C in "groups of 16, one thread" (compiled for plain x86-64).
-- Anything else: **D** (`haproxy-113`), the best over all measured cases without special needs.
+- Anything else: **D** (`haproxy-113`), the best over all measured cases without special needs. Gain over A 0.35-6.9x. Slower than A in "groups of 1, one thread" (compiled with AVX-512).
 
 ## Notes
 

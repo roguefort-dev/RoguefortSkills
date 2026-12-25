@@ -2,6 +2,8 @@
 
 Problem: Compute the Cholesky factor of a symmetric matrix that is stored by rows.
 
+Search words: factorization, blocking, triangular solve, linear algebra
+
 ## Versions
 
 - **A**: column by column; after each column everything to the right of it is corrected
@@ -18,7 +20,7 @@ Problem: Compute the Cholesky factor of a symmetric matrix that is stored by row
 
 - size: up to a dozen rows: **A**. Gain over B 0.95-1.17x, C 1.12-1.30x, D 1.12-1.29x, E 1.12-1.30x, F 1.13-1.29x, G 1.13-1.30x, H 1.04-1.31x, I 1.06-1.27x.
 - size: about 30 rows or more: **H** (`openblas-005`). Gain over A 1.24-12x, B 1.10-2.4x, C 1.12-1.37x, D 1.01-1.44x, E 1.02-1.43x, F 1.01-1.44x, G 1.02-1.44x, I 1.04-1.38x.
-- Anything else: **H** (`openblas-005`), the best over all measured cases without special needs.
+- Anything else: **H** (`openblas-005`), the best over all measured cases without special needs. Gain over A 0.76-12x. Slower than A in "12 rows" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Give every pixel inside a triangle a number; the edges are whole numbers, and the box around the triangle is known.
 
+Search words: barycentric, edge function, texture filtering, bounding box
+
 ## Versions
 
 - **A**: every pixel of the box is tested with two products for each edge
@@ -18,7 +20,7 @@ Problem: Give every pixel inside a triangle a number; the edges are whole number
   - Compiled for plain x86-64: **D** (`bevy-017`). Gain over A 6.8-11x, B 3.9-5.7x, C 1.31-2.8x, E 3.7-4.0x, F 6.4-9.2x.
   - Compiled with AVX-512 allowed: **C** (`ppsspp-239`). Gain over A 9.9-13x, B 1.02x, D 1.05-2.4x, E 2.0-4.2x, F 3.7-6.1x.
 - size: boxes of about 256 pixels: **D** (`bevy-017`). Gain over A 14-38x, B 1.22-18x, C 1.10-9.1x, E 2.9-3.8x, F 5.5-11x.
-- Anything else: **D** (`bevy-017`), the best over all measured cases without special needs.
+- Anything else: **D** (`bevy-017`), the best over all measured cases without special needs. Gain over A 1.12-38x.
 
 ## Notes
 

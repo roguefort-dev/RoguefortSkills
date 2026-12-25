@@ -2,6 +2,8 @@
 
 Problem: Add up what comes back over many levels of a recursion whose terms get smaller; stop early with a small error.
 
+Search words: ambient occlusion, path tracing, russian roulette
+
 ## Versions
 
 - **A**: nothing is added behind the last level

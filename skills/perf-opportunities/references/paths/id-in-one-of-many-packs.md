@@ -2,6 +2,8 @@
 
 Problem: Find in which of many immutable files an id stands; each file has a sorted list of its ids.
 
+Search words: multi index, git, fanout
+
 ## Versions
 
 - **A**: the lists of all files are searched in a fixed order
@@ -26,7 +28,7 @@ Problem: Find in which of many immutable files an id stands; each file has a sor
     - If files come and go too often to join their lists each time: **E** (`tigerbeetle-067`). Gain over A 4.9x, B 5.2x, C 5.0x, D 2.6x, F 2.1x.
 - hits: more than half of the ids do not exist; size: 50 files and more: **K** (`dragonfly-013` + `nginx-009` + `tigerbeetle-067`). Gain over A 24-101x, B 24-105x, C 23-104x, D 11-46x, E 2.1-10x, F 1.87-2.1x, G 1.84-2.0x, H 1.16-1.30x, I 1.36-1.50x, J 1.83-2.0x.
   - If files come and go too often to join their lists each time: **F** (`sqlite-048`). Gain over A 12-49x, B 13-52x, C 12-51x, D 5.8-23x, E 1.05-5.2x.
-- Anything else: **F** (`sqlite-048`), the best over all measured cases without special needs.
+- Anything else: **F** (`sqlite-048`), the best over all measured cases without special needs. Gain over A 2.2-49x.
 
 ## Notes
 

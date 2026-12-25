@@ -2,6 +2,8 @@
 
 Problem: Every session keeps the certificate of the other side to recognise it when it comes back.
 
+Search words: intern, tls
+
 ## Versions
 
 - **A**: a copy of its own for each session
@@ -18,4 +20,4 @@ Problem: Every session keeps the certificate of the other side to recognise it w
 - use: memory for each session counts; hits: a few dozen certificates (fewest bytes): **B** (`nginx-044`). Gain over A 113x, C 1.00x, D 1.00x, E 2.9x, F 1.00x.
 - use: memory for each session counts; hits: thousands of certificates or more (fewest bytes): **E** (`boringssl-088`). Gain over A 42x, B 4.3-38x, C 4.3-38x, D 4.3-38x, F 4.3-38x.
   - If the certificate itself is needed later: **B** (`nginx-044`). Gain over A 1.10-9.9x, C 1.00x, D 1.00x, F 1.00x.
-- Anything else: **D** (`nginx-044` + `ppsspp-214`), the best over all measured cases without special needs.
+- Anything else: **D** (`nginx-044` + `ppsspp-214`), the best over all measured cases without special needs. Gain over A 0.73-8.1x. Slower than A in "60,000 senders, nearly all different, a connection" (compiled for plain x86-64).

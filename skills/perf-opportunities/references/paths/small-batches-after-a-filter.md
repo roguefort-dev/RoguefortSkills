@@ -2,6 +2,8 @@
 
 Problem: A filter cuts batches of 1,024 rows down to the rows that pass and hands them to the next step.
 
+Search words: coalesce, compact, selection vector, concat
+
 ## Versions
 
 - **A**: each batch gets a new output with the rows that pass, and it is handed on, also if it is empty or has few rows

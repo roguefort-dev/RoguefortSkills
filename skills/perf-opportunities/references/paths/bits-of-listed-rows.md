@@ -2,6 +2,8 @@
 
 Problem: Build a bitmap from another one: bit i of the result is the bit of row index[i] of the source.
 
+Search words: selection vector, permute
+
 ## Versions
 
 - **A**: a branch for each row that sets or clears the bit in the result in memory
@@ -18,7 +20,7 @@ Problem: Build a bitmap from another one: bit i of the result is the bit of row 
 - order: rising, in unbroken runs of a few hundred rows: **F** (`ffmpeg-260` + `duckdb-101`). Gain over A 5.4-22x, B 6.0-7.2x, C 2.8-3.0x, D 2.9-3.4x, E 1.93-2.1x.
   - If the list may fall or hold a row twice: **E** (`ffmpeg-260`). Gain over A 2.7-11x, B 2.9-3.7x, C 1.41-1.45x, D 1.49-1.61x.
     - On a processor without AVX2: **C** (`ffmpeg-260`). Gain over A 1.91-7.4x, B 2.0-2.1x, D 1.13x.
-- Anything else: **C** (`ffmpeg-260`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffmpeg-260`), the best over all measured cases without special needs. Gain over A 1.05-7.5x.
 
 ## Notes
 

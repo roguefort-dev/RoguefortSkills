@@ -2,6 +2,8 @@
 
 Problem: One thread owns the data; each piece of work has to be sure that no other one holds the keys that it uses.
 
+Search words: conflict, lock table, transaction, fingerprint
+
 ## Versions
 
 - **A**: a list of holders for each key, in a map; each piece of work enters and leaves
@@ -15,7 +17,7 @@ Problem: One thread owns the data; each piece of work has to be sure that no oth
 
 - use: pieces of work pause while they hold their keys: **C** (`dragonfly-082`). Gain over A 8.7-23x, B 3.4-9.7x.
 - use: each piece of work runs to its end before the next one starts: **D** (`dragonfly-020`). Gain over A 37-189x, C 4.0-11x, E 3.4-14x, F 3.8-14x.
-- Anything else: **C** (`dragonfly-082`), the best over all measured cases without special needs.
+- Anything else: **C** (`dragonfly-082`), the best over all measured cases without special needs. Gain over A 8.7-23x.
 
 ## Notes
 

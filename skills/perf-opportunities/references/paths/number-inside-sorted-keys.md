@@ -2,6 +2,8 @@
 
 Problem: Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings.
 
+Search words: sort key, varint, order preserving
+
 ## Versions
 
 - **A**: the lowest 7 bits first

@@ -2,6 +2,8 @@
 
 Problem: List the files below a folder of a remote store that answers in pages.
 
+Search words: object store, s3, pagination, concurrency
+
 ## Versions
 
 - **A**: folder by folder, one request after the other

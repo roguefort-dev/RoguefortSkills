@@ -2,6 +2,8 @@
 
 Problem: Starting from a few roots, mark every object that can be reached through references, as a garbage collector does.
 
+Search words: cache miss, mark stack, garbage collection
+
 ## Versions
 
 - **A**: the mark is a bit in the head of the object; all marks are cleared, then a stack of objects is worked off
@@ -17,7 +19,7 @@ Problem: Starting from a few roots, mark every object that can be reached throug
 - size: a few thousand objects, which fit into the cache: **A**. Gain over B 1.04-1.05x, C 1.20-1.23x, D 1.02-1.04x, E 1.09-1.11x, F 0.98-1.01x, G 0.99-1.02x.
 - size: a million objects, far more than the cache holds: **G** (`golang-127` + `duckdb-116`). Gain over A 2.3-2.5x, B 2.3-2.5x, C 3.3-3.5x, D 1.13-1.18x, E 2.3-2.6x, F 1.98-2.1x.
   - If it is not known, when an object gets its memory, whether it can hold references: **D** (`duckdb-116`). Gain over A 2.1x, B 2.1x, C 2.9-3.0x.
-- Anything else: **D** (`duckdb-116`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-116`), the best over all measured cases without special needs. Gain over A 0.96-2.1x.
 
 ## Notes
 

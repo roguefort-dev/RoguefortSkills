@@ -2,6 +2,8 @@
 
 Problem: Take a few dead entries out of lists whose order does not matter.
 
+Search words: swap-remove, erase, unordered, compact, linked list
+
 ## Versions
 
 - **A**: each dead entry is searched in the list of its owner and cut out, and the rest moves up

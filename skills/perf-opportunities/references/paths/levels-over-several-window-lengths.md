@@ -2,6 +2,8 @@
 
 Problem: Give the mean energy of the last samples for several window lengths, again and again at a fixed distance (a level meter).
 
+Search words: moving average, rms, loudness, sliding window
+
 ## Versions
 
 - **A**: for each reading the squares of all samples of each window are added up again

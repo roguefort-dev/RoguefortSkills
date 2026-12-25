@@ -2,6 +2,8 @@
 
 Problem: Visit all nodes of a hash table with chains; the nodes of 64 bytes lie in random places.
 
+Search words: linked list, iteration, pointer chasing, cache miss
+
 ## Versions
 
 - **A**: one chain after the other, node by node
@@ -27,7 +29,7 @@ Problem: Visit all nodes of a hash table with chains; the nodes of 64 bytes lie 
 - size: 4 million nodes: **F** (`pcsx2-289`). Gain over A 2.8-17x, B 2.9-13x, C 2.4-9.5x, D 3.1-8.9x, E 1.87-5.0x.
   - If the storage order is given: **E** (`folly-058`). Gain over A 1.31-7.3x, B 1.37-5.6x, C 1.14-4.1x, D 1.44-2.1x.
     - If the nodes must be visited chain by chain: **C** (`redis-137`). Gain over A 1.14-2.5x, B 1.20-2.2x.
-- Anything else: **C** (`redis-137`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-137`), the best over all measured cases without special needs. Gain over A 0.70-2.5x. Slower than A in "4096 nodes, 1 per bucket, short visit" (compiled with AVX-512).
 
 ## Notes
 

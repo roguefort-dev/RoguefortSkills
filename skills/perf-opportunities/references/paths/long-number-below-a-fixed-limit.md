@@ -2,6 +2,8 @@
 
 Problem: Test whether a number of 32 bytes, lowest byte first, is below a fixed limit just above a power of two.
 
+Search words: constant time, canonical
+
 ## Versions
 
 - **A**: every byte is compared under masks, from the top to the bottom
@@ -22,7 +24,7 @@ Problem: Test whether a number of 32 bytes, lowest byte first, is below a fixed 
   - Compiled for plain x86-64: **B**. Gain over A 30x, C 3.5-4.3x, D 0.99-1.00x, E 30-33x, F 1.58-2.5x, G 31-33x.
   - Compiled with AVX-512 allowed: **D** (`netty-088`). Gain over A 26-28x, B 1.12-1.19x, C 3.4-4.6x, E 28-29x, F 1.36-3.2x, G 28-29x.
     - If the input is secret: **B**. Gain over A 23x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 23-30x.
 
 ## Notes
 

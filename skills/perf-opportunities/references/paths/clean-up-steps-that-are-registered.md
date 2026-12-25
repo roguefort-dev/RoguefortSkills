@@ -2,6 +2,8 @@
 
 Problem: A function registers a few clean-up steps on its way and runs them in reverse order at each exit.
 
+Search words: defer, destructor, unwind, exception
+
 ## Versions
 
 - **A**: a growing list of closures

@@ -2,6 +2,8 @@
 
 Problem: A function that is called very often needs some working memory for numbers in each call.
 
+Search words: thread-local, alloca, small buffer
+
 ## Versions
 
 - **A**: memory from the heap in each call
@@ -17,7 +19,7 @@ Problem: A function that is called very often needs some working memory for numb
 - size: some calls need more than fits on the stack: **E** (`haproxy-067`). Gain over A 1.04-4.2x, B 1.31-5.1x, C 1.05-4.4x, D 1.04-4.1x, F 0.91-1.17x.
   - If the function can be called again while it still uses the memory: **F** (`duckdb-078`). Gain over A 1.03-3.6x, B 1.30-4.4x, C 1.04-3.8x, D 1.03-3.5x.
     - If the callers cannot hand the memory in: **A**. Gain over B 1.20-1.26x, C 0.92-1.04x, D 0.93-1.00x.
-- Anything else: **D** (`abseil-107`), the best over all measured cases without special needs.
+- Anything else: **D** (`abseil-107`), the best over all measured cases without special needs. Gain over A 1.00-4.1x.
 
 ## Notes
 

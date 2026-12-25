@@ -2,6 +2,8 @@
 
 Problem: Multiply each float of a block by a power of ten, round it, test whether it comes back bit for bit, and store it as a whole number or in a list of exceptions.
 
+Search words: nan, alp, lossless
+
 ## Versions
 
 - **A**: rounded with floor and tests of the rest
@@ -16,6 +18,7 @@ Problem: Multiply each float of a block by a power of ten, round it, test whethe
 ## Notes
 
 - See the path `scale-of-decimal-floats` to choose the powers of ten.
+- See the path `decimal-floats-in-few-bits` if it is open in which form the column is stored.
 - The constant works for sizes below 2^52. Larger values, infinity and NaN fail the test for the way back and go to the exceptions.
 - Options that let the compiler reorder floating point sums remove the constant.
 - Test for -0 as well if A or B is kept.

@@ -2,6 +2,8 @@
 
 Problem: Work out the square root of a number that is held as a pair of 64-bit floats, with about 32 digits.
 
+Search words: double-double, newton, fma, precision, karp
+
 ## Versions
 
 - **A**: a guess from the bits, then five steps of Newton, all in pairs. Not if the number can be zero, negative, infinite or close to the ends of the range.
@@ -21,6 +23,7 @@ Problem: Work out the square root of a number that is held as a pair of 64-bit f
 
 ## Notes
 
+- See the path `polynomial-with-twice-the-digits` if a polynomial is worked out, not a root.
 - Zero gives NaN in C, because the remainder is divided by the root. Test for it.
 - The versions in 4 lanes also use fused multiply-add. The compiler must not reorder float operations in this code.
 - Not exactly the same result: within a few units of the last of about 32 digits.

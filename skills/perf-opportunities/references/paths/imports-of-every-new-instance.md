@@ -2,6 +2,8 @@
 
 Problem: Find the functions that a module imports by their two names and compare their types, each time an instance of the module starts.
 
+Search words: linking, wasm, intern, signature
+
 ## Versions
 
 - **A**: every start looks each import up by its names and compares the whole type, list by list
@@ -14,7 +16,7 @@ Problem: Find the functions that a module imports by their two names and compare
 - use: each module is started again and again, definitions stay: **D** (`mgba-084`). Gain over A 4.6-54x, B 0.94-1.01x, C 3.8-27x.
 - use: each module is started again and again; rate: a definition changes after 2 to 10 starts of each module: **D** (`mgba-084`). Gain over A 1.62-8.5x, C 0.99-5.3x.
 - use: each module is started once: **C** (`luajit-022`). Gain over A 1.23-1.95x, B 1.21-1.96x, D 1.23-1.95x.
-- Anything else: **D** (`mgba-084`), the best over all measured cases without special needs.
+- Anything else: **D** (`mgba-084`), the best over all measured cases without special needs. Gain over A 1.00-54x.
 
 ## Notes
 

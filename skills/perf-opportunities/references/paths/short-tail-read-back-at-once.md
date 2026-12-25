@@ -2,6 +2,8 @@
 
 Problem: Write three of four 32-bit lanes to memory, and soon afterwards load the same place.
 
+Search words: store forwarding, stall, vec3, blend
+
 ## Versions
 
 - **A**: a masked store of AVX, which needs a processor with AVX
@@ -18,7 +20,7 @@ Problem: Write three of four 32-bit lanes to memory, and soon afterwards load th
     - Compiled with AVX-512 allowed: **A**. Gain over B 1.00x, C 1.04-1.06x, D 1.04-1.06x.
 - use: the lanes are loaded one by one at once: **D** (`eigen-054`). Gain over A 1.79-2.0x, B 1.79-1.80x, C 1.00x, E 1.07x.
 - use: the place is read much later: **D** (`eigen-054`). Gain over A 0.95-2.1x, B 0.95-1.01x, C 1.00-1.01x, E 0.94-1.00x.
-- Anything else: **D** (`eigen-054`), the best over all measured cases without special needs.
+- Anything else: **D** (`eigen-054`), the best over all measured cases without special needs. Gain over A 0.94-2.1x.
 
 ## Notes
 

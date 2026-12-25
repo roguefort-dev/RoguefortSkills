@@ -2,6 +2,8 @@
 
 Problem: Link the free blocks of a memory region in an order that an attacker cannot foresee.
 
+Search words: freelist, hardening, random number
+
 ## Versions
 
 - **A**: a full shuffle of all blocks

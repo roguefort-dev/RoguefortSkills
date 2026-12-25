@@ -2,6 +2,8 @@
 
 Problem: Add two images of 5-6-5 bit pixels, where each channel stops at its largest value.
 
+Search words: rgb565, saturating, swar, blend
+
 ## Versions
 
 - **A**: three channels are unpacked, added with a limit and packed again, in a loop that the compiler vectorizes

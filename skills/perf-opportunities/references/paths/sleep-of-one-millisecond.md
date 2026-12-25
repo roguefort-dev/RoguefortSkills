@@ -2,6 +2,8 @@
 
 Problem: A program on Windows sleeps for 1 ms again and again.
 
+Search words: timer resolution, timebeginperiod, waitable timer
+
 ## Versions
 
 - **A**: sleep is called with the timer steps that the system has by default

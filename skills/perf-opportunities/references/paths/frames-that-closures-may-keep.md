@@ -2,6 +2,8 @@
 
 Problem: In an interpreter give each call a frame for its values, which a closure may keep after the call.
 
+Search words: escape analysis, activation record
+
 ## Versions
 
 - **A**: every frame comes from the collected heap, and the collector finds the dead ones later

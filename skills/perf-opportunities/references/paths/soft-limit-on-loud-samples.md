@@ -2,6 +2,8 @@
 
 Problem: Bend loud samples of a signal: up to a knee they stay, above it a curve bends them, and above a limit they get a fixed level.
 
+Search words: compressor, soft clip, waveshaper
+
 ## Versions
 
 - **A**: two branches for each sample, then the sign is put back by a third one
@@ -15,7 +17,7 @@ Problem: Bend loud samples of a signal: up to a knee they stay, above it a curve
 
 - rate: at most 5% of the samples are above the knee, and these stand close together: **E** (`ffmpeg-075` + `ppsspp-086`). Gain over A 1.73-8.4x, B 1.29-4.4x, C 1.29-3.8x, D 1.25-4.2x, F 8.5-33x.
 - rate: half of the samples or more are above the knee: **C** (`ffmpeg-075`). Gain over A 1.34-14x, B 1.00-1.14x, D 0.91-1.11x, E 1.07-1.17x, F 4.6-13x.
-- Anything else: **E** (`ffmpeg-075` + `ppsspp-086`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffmpeg-075` + `ppsspp-086`), the best over all measured cases without special needs. Gain over A 1.16-12x.
 
 ## Notes
 

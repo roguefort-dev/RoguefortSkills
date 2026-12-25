@@ -2,6 +2,8 @@
 
 Problem: Send each key to one of n servers so that few keys move when a server is added.
 
+Search words: consistent hashing, jump hash, rendezvous, sharding
+
 ## Versions
 
 - **A**: a ring: many sorted points for each server, a search by halves for the next point
@@ -23,7 +25,7 @@ Problem: Send each key to one of n servers so that few keys move when a server i
 - use: the load of the fullest server counts (fewest times): **B** (`envoy-147`). Gain over A 1.07-1.11x, C 0.99-1.01x, D 0.99-1.01x, E 0.99-1.03x, F 0.99-1.03x.
 - use: a change of the servers for each 100,000 lookups: **F**. Gain over A 9.4-925x, B 7.1-60x, C 70-655x, D 16-232x, E 4.2-1287x.
   - If keys must stay where they are when the number of servers changes: **B** (`envoy-147`). Gain over A 1.33-15x, C 9.9-11x, D 2.2-3.9x, E 0.60-102x. Slower than E in "5 servers, 100,000 lookups for each change" (compiled for plain x86-64).
-- Anything else: **B** (`envoy-147`), the best over all measured cases without special needs.
+- Anything else: **B** (`envoy-147`), the best over all measured cases without special needs. Gain over A 0.05-46x. Slower than A in "5 servers, 1,000 lookups for each change" (compiled for plain x86-64).
 
 ## Notes
 

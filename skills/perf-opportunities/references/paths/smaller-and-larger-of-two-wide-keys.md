@@ -2,6 +2,8 @@
 
 Problem: Put the smaller of two keys of two 64-bit words into one list and the larger into another.
 
+Search words: min/max, sorting network, conditional move
+
 ## Versions
 
 - **A**: a branch on the first words, and one on the second words if the first are equal
@@ -16,7 +18,7 @@ Problem: Put the smaller of two keys of two 64-bit words into one list and the l
   - On a processor without AVX2: **B** (`jemalloc-081`). Gain over A 3.4-5.9x, C 1.70-1.90x.
 - shape: the smaller key is nearly always on the same side: **D** (`highway-085`). Gain over A 1.14-1.41x, B 1.30-1.65x, C 2.2-3.1x, E 1.08-1.24x.
   - On a processor without AVX2: **A**. Gain over B 1.13-1.17x, C 1.94-2.2x.
-- Anything else: **B** (`jemalloc-081`), the best over all measured cases without special needs.
+- Anything else: **B** (`jemalloc-081`), the best over all measured cases without special needs. Gain over A 0.86-6.2x. Slower than A in "smaller key nearly always left, in the cache" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find a module by name in a list of folders, each with five possible endings.
 
+Search words: module resolution, import, negative cache, stat, directory
+
 ## Versions
 
 - **A**: each possible file is asked for with a call to the system
@@ -15,7 +17,7 @@ Problem: Find a module by name in a list of folders, each with five possible end
   - If a file that is added or deleted must be noticed at once: **B** (`ripgrep-060`). Gain over A 2.7-3.1x, D 0.66-1.27x. Slower than D in "10 folders with 40 files" (compiled with AVX-512).
 - size: about 1,000 files in a folder: **D** (`nginx-075`). Gain over A 3.6-5.1x, B 1.22-1.67x, C 2.1-3.5x.
   - If a file with the same name can appear in an earlier folder or with an earlier ending: **B** (`ripgrep-060`). Gain over A 2.9-3.0x, C 1.73-2.1x.
-- Anything else: **B** (`ripgrep-060`), the best over all measured cases without special needs.
+- Anything else: **B** (`ripgrep-060`), the best over all measured cases without special needs. Gain over A 2.7-3.1x.
 
 ## Notes
 

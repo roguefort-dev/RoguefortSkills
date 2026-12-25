@@ -2,6 +2,8 @@
 
 Problem: Choose for each block of floats that were decimal numbers the two powers of ten that turn most of them into small whole numbers.
 
+Search words: alp, sampling, lossless, exponent, compression
+
 ## Versions
 
 - **A**: all 190 pairs are tried on all values of the block, one value after the other

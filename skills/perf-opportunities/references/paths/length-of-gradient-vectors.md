@@ -2,6 +2,8 @@
 
 Problem: Give the length of many small vectors with x and y in 8 bits as a rounded number.
 
+Search words: square root, magnitude, norm, squared
+
 ## Versions
 
 - **A**: the square root of the sum of squares, x and y in arrays of their own

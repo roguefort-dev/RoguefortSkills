@@ -2,6 +2,8 @@
 
 Problem: A function needs a large work array that must be empty at the start, but short inputs touch few entries of it.
 
+Search words: zeroing
+
 ## Versions
 
 - **A**: an array on the stack, cleared at each call

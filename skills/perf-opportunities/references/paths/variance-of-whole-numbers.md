@@ -2,6 +2,8 @@
 
 Problem: Compute the variance of a column of 32-bit whole numbers.
 
+Search words: standard deviation, welford, sum of squares, integer sum
+
 ## Versions
 
 - **A**: two loops over floats, one value after the other: mean, then squares of the differences. Not if the data can be read only once.
@@ -21,7 +23,7 @@ Problem: Compute the variance of a column of 32-bit whole numbers.
     - If the numbers may be large against their spread, such as dates or ids: **B**. Gain over A 3.6x, C 1.13-1.15x, E 1.12-1.13x, F 1.07-1.15x, G 1.42-1.45x.
       - If the data can be read only once: **F** (`arrow-081`). Gain over C 0.99-1.07x, E 0.98-1.05x, G 1.25-1.35x.
   - Compiled with AVX-512 allowed: **G** (`arrow-081`). Gain over A 9.2-9.6x, B 1.71-1.75x, C 2.8-2.9x, D 2.0-2.2x, E 2.9-3.0x, F 2.4x.
-- Anything else: **G** (`arrow-081`), the best over all measured cases without special needs.
+- Anything else: **G** (`arrow-081`), the best over all measured cases without special needs. Gain over A 1.56-9.6x.
 
 ## Notes
 

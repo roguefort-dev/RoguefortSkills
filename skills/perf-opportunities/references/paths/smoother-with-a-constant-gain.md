@@ -2,6 +2,8 @@
 
 Problem: Smooth a control value sample by sample toward a target that changes once for a block, and multiply it with a constant gain.
 
+Search words: one-pole, ramp, fader, automation
+
 ## Versions
 
 - **A**: y = y + w * (target - y), the gain applied to each output
@@ -17,5 +19,6 @@ Problem: Smooth a control value sample by sample toward a target that changes on
 ## Notes
 
 - See the path `smoother-of-a-control-value` if there is no gain.
+- See the path `glide-along-a-parabola` if the control follows a parabola.
 - If the gain can change while the value moves, a state that holds the gain (B, D, E) must be scaled with it.
 - Not exactly the same result: within a ten-thousandth of full scale for weights w of 0.001 or more; the error grows as w falls.

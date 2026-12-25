@@ -2,6 +2,8 @@
 
 Problem: For every two neighbours of a sequence, find the value that belongs to this pair of ids; most ids have a list of second ids with values, and most pairs have none.
 
+Search words: kerning, font, opentype, bloom filter, digest
+
 ## Versions
 
 - **A**: each first id has its own list; it is walked from the start
@@ -22,7 +24,7 @@ Problem: For every two neighbours of a sequence, find the value that belongs to 
   - If there are more than some hundred first or second ids, or their numbers have large gaps: **H** (`dolphin-125`). Gain over A 1.17-2.9x, B 1.72-2.9x, C 4.9-6.9x, D 3.9-7.3x, E 0.49-2.9x, F 0.59-2.9x, G 0.39-2.8x, I 0.61-7.0x. Slower than E in "5 of 500 second ids in a list, 2% follow a list, ns per pair" (compiled for plain x86-64), F in "5 of 500 second ids in a list, 2% follow a list, ns per pair" (compiled for plain x86-64), G in "5 of 500 second ids in a list, 2% follow a list, ns per pair" (compiled for plain x86-64), I in "5 of 500 second ids in a list, 2% follow a list, ns per pair" (compiled for plain x86-64).
 - shape: 60,000 second ids; hits: 2 of 100 pairs have a value: **I** (`sqlite-033`). Gain over A 2.5x, B 1.86-3.3x, C 8.0-11x, D 7.4-13x, E 1.56-1.61x, F 1.28-3.2x, G 0.80-3.1x, H 1.36-1.68x. Slower than G in "12 of 60,000 in a list, 2% follow a list, ns per pair" (compiled with AVX-512).
 - shape: 60,000 second ids; hits: 30 to 90 of 100 pairs have a value: **H** (`dolphin-125`). Gain over A 1.29-1.82x, B 1.19-4.4x, C 4.3-9.2x, D 4.2-9.7x, E 1.07-1.84x, F 1.09-4.3x, G 0.98-4.5x, I 1.87-8.6x.
-- Anything else: **G** (`harfbuzz-003`), the best over all measured cases without special needs.
+- Anything else: **G** (`harfbuzz-003`), the best over all measured cases without special needs. Gain over A 0.85-3.5x. Slower than A in "12 of 60,000 in a list, 90% follow a list, ns per pair" (compiled for plain x86-64).
 
 ## Notes
 

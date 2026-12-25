@@ -2,6 +2,8 @@
 
 Problem: Give each nested call a context that depends on all its callers, although hardly any call reads it.
 
+Search words: per-thread, tls, linked list
+
 ## Versions
 
 - **A**: a full context made and entered in a table at the start of each call, taken out at its end
@@ -16,7 +18,7 @@ Problem: Give each nested call a context that depends on all its callers, althou
 - hits: about 1 call in 100 asks; shape: flat calls: **D** (`wasmtime-016`). Gain over A 11x, B 5.6x, C 1.68-2.4x, E 1.14-1.15x.
 - hits: about 1 call in 100 asks; shape: deeply nested calls: **C** (`memcached-039`). Gain over A 4.7-5.6x, B 2.5-3.1x, D 2.5-3.0x, E 2.4-2.8x.
 - hits: 1 call in 5 or more asks: **C** (`memcached-039`). Gain over A 4.4-5.7x, B 2.6-5.7x, D 1.58-5.8x, E 1.62-6.0x.
-- Anything else: **C** (`memcached-039`), the best over all measured cases without special needs.
+- Anything else: **C** (`memcached-039`), the best over all measured cases without special needs. Gain over A 4.4-6.3x.
 
 ## Notes
 

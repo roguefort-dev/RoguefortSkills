@@ -2,6 +2,8 @@
 
 Problem: Check the functions of a module by rules, and translate them into another form.
 
+Search words: validation, single pass, bytecode, wasm
+
 ## Versions
 
 - **A**: one pass checks everything, a second one decodes again and translates
@@ -15,7 +17,7 @@ Problem: Check the functions of a module by rules, and translate them into anoth
 - threads: one; hits: the code is right: **C** (`sqlite-014`). Gain over A 1.54-1.90x, B 1.50-1.79x.
 - threads: one; hits: there is a mistake somewhere: **A**. Gain over B 0.98-0.99x, C 1.32-1.67x.
 - threads: 4: **C** (`sqlite-014`). Gain over D 2.1-3.3x, E 1.23-1.91x.
-- Anything else: **C** (`sqlite-014`), the best over all measured cases without special needs.
+- Anything else: **C** (`sqlite-014`), the best over all measured cases without special needs. Gain over A 0.60-1.90x. Slower than A in "40 functions, one wrong in the middle, 1 thread, per byte" (compiled for plain x86-64).
 
 ## Notes
 

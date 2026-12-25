@@ -2,6 +2,8 @@
 
 Problem: Turn a decimal text with many digits into the nearest double when it lies almost exactly between two of them.
 
+Search words: strtod, float parsing, big integer, halfway
+
 ## Versions
 
 - **A**: the digits are kept as a decimal number that is shifted until the double can be read off (as in the standard library)

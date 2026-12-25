@@ -2,6 +2,8 @@
 
 Problem: The larger of two floats, pair by pair, where NaN stands for a missing value and the other number is wanted.
 
+Search words: fmax
+
 ## Versions
 
 - **A**: two tests for NaN before each comparison
@@ -19,7 +21,7 @@ Problem: The larger of two floats, pair by pair, where NaN stands for a missing 
 - size: lists of a million pairs:
   - Compiled for plain x86-64: **A**. Gain over B 0.99-1.04x, C 0.98-1.07x, D 0.94x, E 0.93-0.96x, F 0.91-0.95x, G 0.83x. Slower than G in "pairs, lists of 1048576, no NaN: ns per pair" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **C** (`sleef-036`). Gain over A 0.97-1.23x, B 1.08-1.15x, D 1.02x, E 1.05-1.29x, F 0.99-1.26x, G 0.96x.
-- Anything else: **C** (`sleef-036`), the best over all measured cases without special needs.
+- Anything else: **C** (`sleef-036`), the best over all measured cases without special needs. Gain over A 0.93-5.1x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Gather items in a list and hand each full batch to a consumer that takes the items over.
 
+Search words: allocator, flush
+
 ## Versions
 
 - **A**: the whole list is given away, and an empty one is begun

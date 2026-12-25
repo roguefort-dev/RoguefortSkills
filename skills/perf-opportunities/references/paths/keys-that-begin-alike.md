@@ -2,6 +2,8 @@
 
 Problem: Find the first key that is not below a wanted one in a sorted block of texts that may all begin with the same bytes.
 
+Search words: prefix compression, byte swap, common prefix, b-tree
+
 ## Versions
 
 - **A**: a binary search; every step compares the whole keys from their first byte with the compare of the library
@@ -15,7 +17,7 @@ Problem: Find the first key that is not below a wanted one in a sorted block of 
 
 - shape: the keys share no start: **E** (`pebble-047`). Gain over A 1.56-1.66x, B 1.60-1.78x, C 1.49-2.3x, D 1.31-2.7x, F 1.04-1.10x.
 - shape: all keys share a start of 8 bytes or more: **F** (`victoriametrics-001` + `pebble-047`). Gain over A 1.58-2.1x, B 1.52-1.93x, C 1.48-2.9x, D 1.36-3.5x, E 1.53-2.1x.
-- Anything else: **F** (`victoriametrics-001` + `pebble-047`), the best over all measured cases without special needs.
+- Anything else: **F** (`victoriametrics-001` + `pebble-047`), the best over all measured cases without special needs. Gain over A 1.44-2.1x.
 
 ## Notes
 

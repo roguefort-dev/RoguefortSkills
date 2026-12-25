@@ -2,6 +2,8 @@
 
 Problem: Take the upper 32 bits of the product of two signed 32-bit numbers.
 
+Search words: mulhi, multiply-high, widen, emulation
+
 ## Versions
 
 - **A**: the product of the absolute values is put together from four products of 16-bit halves; the sign is mended at the end

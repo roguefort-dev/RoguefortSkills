@@ -2,6 +2,8 @@
 
 Problem: Collect all files of a tree that match one of a few patterns such as src/*/tests/*.py.
 
+Search words: wildcard, glob, readdir, directory walk, pathspec
+
 ## Versions
 
 - **A**: all folders are walked and each whole path is compared with each pattern
@@ -16,4 +18,5 @@ Problem: Collect all files of a tree that match one of a few patterns such as sr
 ## Notes
 
 - See the path `one-known-path-against-patterns` if the path is known and only has to be tested.
+- See the path `names-under-any-number-of-folders` if a pattern holds "**", which stands for any number of folders.
 - With a pattern that ends in **, such as src/**, A and B also take a file named src, C does not.

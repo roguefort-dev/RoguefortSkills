@@ -2,6 +2,8 @@
 
 Problem: Compare many references with one well-known object, such as the value true.
 
+Search words: pointer comparison
+
 ## Versions
 
 - **A**: the address is read again from a table of roots for each comparison

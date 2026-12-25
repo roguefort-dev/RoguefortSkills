@@ -2,6 +2,8 @@
 
 Problem: Compute the SHA-256 digests of a group of messages.
 
+Search words: multi-buffer, lanes, transpose
+
 ## Versions
 
 - **A**: one message after the other, plain code

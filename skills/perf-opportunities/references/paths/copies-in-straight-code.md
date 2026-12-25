@@ -2,6 +2,8 @@
 
 Problem: Remove needless copies from a piece of code without branches that was translated one for one from a stack machine.
 
+Search words: copy propagation, coalescing, ssa, bytecode
+
 ## Versions
 
 - **A**: every copy is carried out

@@ -2,6 +2,8 @@
 
 Problem: Apply a row of updates to a symmetric matrix, each of which is made from the current state of one column.
 
+Search words: rank update, cholesky, blas, blocking
+
 ## Versions
 
 - **A**: each update changes the whole matrix at once

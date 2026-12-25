@@ -2,6 +2,8 @@
 
 Problem: Put records of 32 to 512 bytes with a 32-bit key into a second array in sorted order.
 
+Search words: argsort, radix sort, permutation
+
 ## Versions
 
 - **A**: the records themselves are sorted, then copied
@@ -17,6 +19,7 @@ Problem: Put records of 32 to 512 bytes with a 32-bit key into a second array in
 
 - See the path `sort-wide-records-in-place` if the records must end in the array they came from.
 - See the path `sort-long-byte-keys` if the key itself is 16 bytes long or more.
+- See the path `radix-sort-row-numbers` if only the row numbers in order are wanted.
 - All keys were different here.
 - The packed form has room for keys of 32 bits and an index of 32 bits. Longer keys need a number of 128 bits.
 - Each time holds the making of a new input too, so the gains in sorting alone are larger, most of all with wide records.

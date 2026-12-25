@@ -2,6 +2,8 @@
 
 Problem: Each of many nodes has a part of its data for every other node; exchange all parts.
 
+Search words: all-to-all, transpose
+
 ## Versions
 
 - **A**: each node sends all its messages at once and has a buffer for each one that comes in
@@ -13,7 +15,7 @@ Problem: Each of many nodes has a part of its data for every other node; exchang
 - size: parts of 8 bytes to 1 KB; use: the time counts: **C** (`fftw-038`). Gain over A 2.1-30x, B 2.0-30x.
 - size: parts of 16 KB or more; use: the time counts: **B** (`fftw-039`). Gain over A 1.39-1.98x, C 1.01-3.9x.
 - use: the memory for incoming parts counts (fewest KB of receive buffers): **B** (`fftw-039`). Gain over A 7.0-255x, C 4.0-128x.
-- Anything else: **C** (`fftw-038`), the best over all measured cases without special needs.
+- Anything else: **C** (`fftw-038`), the best over all measured cases without special needs. Gain over A 0.50-30x. Slower than A in "256 nodes, parts of 1 MB".
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A list holds live entries and others that are only remembered. When there are too many of the latter, drop the oldest.
 
+Search words: lazy deletion, ghost, purge, compact
+
 ## Versions
 
 - **A**: a walk from the old end over live entries to the first remembered one
@@ -13,7 +15,7 @@ Problem: A list holds live entries and others that are only remembered. When the
 
 - hits: up to about 5% of the entries are only remembered: **B** (`caffeine-006`). Gain over A 35-12234x, C 1.63-9.0x, D 10-3192x.
 - hits: about half of the entries are only remembered: **A**. Gain over B 0.99-1.13x, C 1.12-1.50x, D 0.99-1.06x.
-- Anything else: **B** (`caffeine-006`), the best over all measured cases without special needs.
+- Anything else: **B** (`caffeine-006`), the best over all measured cases without special needs. Gain over A 0.88-12234x. Slower than A in "200000 entries, half only remembered" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Multiply a sparse matrix, stored by rows as lists of column and value, by a vector of 64-bit floats.
 
+Search words: spmv, csr
+
 ## Versions
 
 - **A**: an iterator goes over the items of a row; it asks at each step whether the rows are stored with gaps

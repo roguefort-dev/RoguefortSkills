@@ -2,6 +2,8 @@
 
 Problem: Send the changed ones of 32 settings to a device before each draw.
 
+Search words: dirty bit, render state, redundant state, shadow, uniform
+
 ## Versions
 
 - **A**: each setting is sent at once when it is set

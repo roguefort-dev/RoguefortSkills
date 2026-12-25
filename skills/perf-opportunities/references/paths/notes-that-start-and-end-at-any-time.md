@@ -2,6 +2,8 @@
 
 Problem: Get memory for the state of a note when it starts and give it back when the note ends, in a synthesiser that must never be late.
 
+Search words: voice, real-time, preallocate
+
 ## Versions
 
 - **A**: the allocator is asked for each note
@@ -17,7 +19,7 @@ Problem: Get memory for the state of a note when it starts and give it back when
 - use: memory counts (fewest bytes): **A**. Gain over B 1.00x, C 1.12-1.21x, D 1.12-1.21x, E 1.88-3.6x.
 - use: the slowest block of sound counts, from the first note on: **C** (`nginx-051`). Gain over A 31-36x, B 31-44x, D 33-43x, E 36-56x.
   - If the highest number of notes of an instrument is not known: **A**. Gain over B 0.98-1.21x, D 1.08-1.32x, E 1.12-1.73x.
-- Anything else: **D** (`flycast-137`), the best over all measured cases without special needs.
+- Anything else: **D** (`flycast-137`), the best over all measured cases without special needs. Gain over A 0.76-14x. Slower than A in "about 700 notes, worst block of the first second" (compiled with AVX-512).
 
 ## Notes
 

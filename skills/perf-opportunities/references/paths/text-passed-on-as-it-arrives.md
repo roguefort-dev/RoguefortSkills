@@ -2,6 +2,8 @@
 
 Problem: Read a stream of messages and pass their text on in parts, as the reads bring it.
 
+Search words: websocket, decoder, zero-copy, utf-8
+
 ## Versions
 
 - **A**: the saved rest and each new read are joined in a new buffer

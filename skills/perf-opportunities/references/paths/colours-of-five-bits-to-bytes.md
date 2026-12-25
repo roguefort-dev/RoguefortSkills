@@ -2,6 +2,8 @@
 
 Problem: Turn pixels with 5 bits for each channel into pixels with a byte for each channel.
 
+Search words: rgb565, palette, rgb555
+
 ## Versions
 
 - **A**: value * 255 / 31 for each channel of each pixel

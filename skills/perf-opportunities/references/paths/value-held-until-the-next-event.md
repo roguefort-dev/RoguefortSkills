@@ -2,6 +2,8 @@
 
 Problem: Hold a random value for a random number of samples, then draw the next one; write it, or multiply an input by it, in blocks of 64 samples.
 
+Search words: sample and hold, noise, lfo, audio, countdown
+
 ## Versions
 
 - **A**: for each sample a test whether the time is over, and a countdown
@@ -15,7 +17,7 @@ Problem: Hold a random value for a random number of samples, then draw the next 
   - If the 7 places behind the end of the output, and of the input that is read, may not be touched: **A**. Gain over B 0.87-4.3x, C 0.87-1.32x. Slower than B in "an event for every 1.3 samples, value written, 200 voices" (compiled with AVX-512), C in "an event for every 40 samples, gain of an input, 1 voices" (compiled for plain x86-64).
 - rate: an event for every 2,000 samples: **D** (`ppsspp-170`). Gain over A 4.8-6.4x, B 25-30x, C 1.11-1.25x.
   - If the 7 places behind the end of the output, and of the input that is read, may not be touched: **C** (`ffmpeg-025` + `mesen2-047`). Gain over A 4.3-5.4x, B 22-26x.
-- Anything else: **C** (`ffmpeg-025` + `mesen2-047`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffmpeg-025` + `mesen2-047`), the best over all measured cases without special needs. Gain over A 0.76-5.4x. Slower than A in "an event for every 1.3 samples, value written, 1 voices" (compiled with AVX-512).
 
 ## Notes
 

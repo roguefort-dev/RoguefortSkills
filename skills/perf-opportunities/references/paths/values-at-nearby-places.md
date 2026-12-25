@@ -2,6 +2,8 @@
 
 Problem: Compute an expensive value for a place in space, where many queries fall into the same small cell.
 
+Search words: spatial hashing, irradiance, hash table, quantize, radiance
+
 ## Versions
 
 - **A**: the value is computed for each query

@@ -2,6 +2,8 @@
 
 Problem: The cosine of every angle of a list of 64-bit floats.
 
+Search words: trigonometry, range reduction, sincos
+
 ## Versions
 
 - **A**: the function of the library
@@ -29,10 +31,12 @@ Problem: The cosine of every angle of a list of 64-bit floats.
     - If an error of a millionth is too large: **F** (`sleef-002`). Gain over A 14-17x, B 7.7-11x, C 1.30-1.34x, D 1.35-1.37x, E 1.35-1.40x, G 1.17-1.19x, I 1.66-1.73x, J 1.75-1.79x, K 1.74-1.77x, L 1.37-1.39x, M 1.46-1.47x.
 - shape: each angle depends on the result before: **H** (`ffmpeg-035`). Gain over A 1.50-1.91x, B 1.41-1.60x, C 1.49-1.62x, D 1.57-1.79x, E 1.35-1.36x, F 1.85-1.89x, G 1.37-1.49x.
   - If an error of a millionth is too large: **E** (`volk-049` + `highway-039`). Gain over A 1.11-1.42x, B 1.05-1.18x, C 1.10-1.19x, D 1.16-1.32x, F 1.37-1.40x, G 1.01-1.10x.
-- Anything else: **F** (`sleef-002`), the best over all measured cases without special needs.
+- Anything else: **F** (`sleef-002`), the best over all measured cases without special needs. Gain over A 0.81-17x. Slower than A in "each waits for the one before, angles within one turn: ns per number" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `sine-and-cosine-of-every-angle` if the sine is needed too.
+- See the path `sine-and-cosine-of-angles` if both the sine and the cosine are wanted, in 32-bit floats.
+- See the path `sine-and-cosine-of-small-angles` if the sine is wanted too, and nearly all angles lie within an eighth of a turn.
 - The reductions were checked for angles up to about 1,000 turns; the error grows for far larger ones, where the library is right.
 - Not exactly the same result: within two or three units in the last place; H and N are off by up to a millionth.

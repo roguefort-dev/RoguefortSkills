@@ -2,6 +2,8 @@
 
 Problem: Many places in a program use the same routine, whose code is now and then replaced by another one.
 
+Search words: code patching, trampoline, inline cache, indirect call
+
 ## Versions
 
 - **A**: each place points to a record, and the record points to the present code

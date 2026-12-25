@@ -2,6 +2,8 @@
 
 Problem: Count how many values fall into each of many bins of equal width.
 
+Search words: multiplication, reciprocal, bucket, clamp
+
 ## Versions
 
 - **A**: for each value a binary search in the list of edges, with a branch at each step
@@ -21,7 +23,7 @@ Problem: Count how many values fall into each of many bins of equal width.
 - size: 1,000 bins or more; shape: many values exactly on an edge, such as whole numbers: **F** (`numpy-003`). Gain over A 23-35x, B 5.4-12x, C 7.5-46x, D 2.5-3.9x, E 1.13-1.44x, G 2.8-3.8x.
 - size: any; use: a value on an edge may be counted in the bin next to it: **H**. Gain over D 1.10-5.7x.
   - If the result must be exact: **D** (`numpy-003`).
-- Anything else: **D** (`numpy-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`numpy-003`), the best over all measured cases without special needs. Gain over A 0.84-42x. Slower than A in "10 bins, nearly all in one bin" (compiled for plain x86-64).
 
 ## Notes
 

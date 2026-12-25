@@ -2,6 +2,8 @@
 
 Problem: Load a program text with many functions and translate those that are called.
 
+Search words: lazy compilation, lazy initialization
+
 ## Versions
 
 - **A**: everything is translated when the text is loaded

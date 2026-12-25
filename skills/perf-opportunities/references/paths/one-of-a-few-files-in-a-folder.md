@@ -2,6 +2,8 @@
 
 Problem: Find which of a few possible file names exists in a folder, for example a file with settings.
 
+Search words: open, readdir, syscall, file system, listing
+
 ## Versions
 
 - **A**: the folder is listed, and each entry is compared with the names
@@ -16,7 +18,7 @@ Problem: Find which of a few possible file names exists in a folder, for example
 - size: up to some dozen files in the folder; shape: about ten possible names; hits: none is there, or only the last one: **A**. Gain over B 2.9-4.5x, C 2.8-3.6x.
 - size: a thousand files or more in the folder: **C** (`oxc-116`). Gain over A 2.8-150x, B 1.00-2.2x.
   - If the file system ignores upper and lower case and the exact spelling matters: **B** (`oxc-116`). Gain over A 2.2-143x.
-- Anything else: **B** (`oxc-116`), the best over all measured cases without special needs.
+- Anything else: **B** (`oxc-116`), the best over all measured cases without special needs. Gain over A 0.22-143x. Slower than A in "3 files, 10 names, the last is there" (compiled with AVX-512).
 
 ## Notes
 

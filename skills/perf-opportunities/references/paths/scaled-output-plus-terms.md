@@ -2,6 +2,8 @@
 
 Problem: Work out c = beta * c + alpha * (sum of several lists), item by item.
 
+Search words: gemm, blas, axpy, output factor, accumulate
+
 ## Versions
 
 - **A**: one loop over the items with an inner loop over the lists
@@ -14,7 +16,7 @@ Problem: Work out c = beta * c + alpha * (sum of several lists), item by item.
 
 - shape: one list: **C**. Gain over A 2.7-7.2x, B 0.93-1.74x, D 0.90-1.71x, E 0.96-1.91x.
 - shape: four lists or more: **D** (`openblas-020` + `eigen-008`). Gain over A 2.8-7.3x, B 1.09-1.81x, C 1.09-1.81x, E 0.90-1.32x. Slower than E in "256000 items, 4 lists, beta 0.5" (compiled with AVX-512).
-- Anything else: **D** (`openblas-020` + `eigen-008`), the best over all measured cases without special needs.
+- Anything else: **D** (`openblas-020` + `eigen-008`), the best over all measured cases without special needs. Gain over A 2.2-7.3x.
 
 ## Notes
 

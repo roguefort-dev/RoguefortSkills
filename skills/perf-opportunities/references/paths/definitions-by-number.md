@@ -2,6 +2,8 @@
 
 Problem: Keep one record for each value of a program (kind, type, two numbers) and find it by the number of the value.
 
+Search words: arena, struct of arrays, ssa, packed
+
 ## Versions
 
 - **A**: 16 bytes: four fields of 32 bits

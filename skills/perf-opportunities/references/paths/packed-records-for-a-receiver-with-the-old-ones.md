@@ -2,6 +2,8 @@
 
 Problem: Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others.
 
+Search words: packfile, git, zero-copy
+
 ## Versions
 
 - **A**: each record is unpacked and packed again

@@ -1,5 +1,6 @@
 == bits-added-to-a-buffer-in-place
 P Pack small fields of bits into a buffer that is used again for each message.
+K bit writer, bit stream, bit field, encoder
 S same
 0 the whole buffer is cleared before each message; a loop adds the field with OR, one bit at a time
 1 `speexdsp-015` no clearing in front; each byte is set to zero when the loop over the bits reaches it
@@ -15,10 +16,12 @@ X residuals-into-a-bit-stream | if the fields are codes for small differences
 N F and G write up to 8 bytes at a time: the buffer needs that much room behind its end, and nothing valid may lie there.
 N The rest of the register must be written at the end of the message.
 X codes-of-zeros-and-low-bits-written | if each number is written as a run of zeros, a one and k low bits
+X pack-groups-with-shared-codes | several fields always come together, so that they can be merged before the write
 N A field must have no bits above its width, or they spoil the fields before it: mask it if it can.
 
 == bits-changed-in-a-shared-word
 P Several threads count in a shared word or change bits in it.
+K fetch-add, compare-and-swap, contention
 S same
 0 a loop: load, work out the new value, compare-and-swap, again if another thread was faster
 1 `haproxy-112` one atomic addition
@@ -36,6 +39,7 @@ N In E a bit that is already set is only read. If the bit tells another thread t
 
 == bits-in-another-fixed-order
 P Send the bits of a 32-bit word to other places by a plan that is known when the program is written.
+K permutation, pext, bit shuffle
 S same
 0 a loop over the bits: take one out, shift it to its place
 1 `snes9x-144` four tables of 256 words, one for each byte, joined by OR
@@ -58,6 +62,7 @@ X reach-along-the-lines-of-a-board | if the bits are the squares of a board and 
 X pixels-in-interleaved-order-to-rows | if the words are the places of pixels, taken row by row
 == blocks-given-back-to-their-owner
 P Threads give memory blocks or messages back to the one thread that owns them.
+K compare-and-swap, splice, lock-free, mpsc
 S within the order of the blocks
 A later | if each block must reach the owner at once
 0 a list behind a lock; the owner takes the lock again for each block that it takes out
@@ -72,6 +77,7 @@ N A list from which single blocks are taken without a lock (C) needs the count o
 
 == bodies-that-turn-a-little
 P Move many bodies on by a small turn in each step and turn their corners.
+K sine, tangent, sincos, rotation matrix
 S within 0.00012 radians after 1,000 steps for A, B and D; C lags behind, 0.0015 radians after 1,000 steps with turns of up to 1/60 radian in a step
 A slow | if bodies can turn by much more than 1/60 radian in a step, or the angle must stay exact
 0 each body keeps its angle; cosine and sine come from the library in every step
@@ -86,6 +92,7 @@ N The short series of D were tested for turns of up to 1/3 radian in a step. For
 
 == candidate-with-the-best-quotient
 P Find the candidate with the largest quotient of two numbers; the first one wins among equals.
+K cross-multiply, argmax, ratio, fraction
 S within rounding: if the products are not exact, two quotients that are nearly equal may be ranked otherwise
 0 a division for each candidate, compared with the best quotient so far
 1 all quotients go to an array first; then the largest is searched
@@ -104,6 +111,7 @@ N If a quotient can be below zero, begin with the first candidate as the best on
 
 == check-sum-made-of-two-running-sums
 P Work out a check sum of two running sums (a += byte, b += a, both modulo 65,521), as in Adler-32.
+K checksum, deferred reduction
 S same
 0 both remainders are taken after each byte
 1 the plain loop, with the remainders only after as many bytes as the sums can hold (5,552)
@@ -117,6 +125,7 @@ N With 16 bytes D and E have no whole group of 32 and run only their rest loop: 
 
 == colours-of-five-bits-to-bytes
 P Turn pixels with 5 bits for each channel into pixels with a byte for each channel.
+K rgb565, palette, rgb555
 S within one step of a channel
 A copied | if the bytes must be those of the division rounded down
 0 value * 255 / 31 for each channel of each pixel
@@ -131,6 +140,7 @@ N A quotient rounded down is not the nearest byte for 15 of the 32 values; the c
 == pixels-through-a-palette
 M colours-of-five-bits-to-bytes
 P Draw pictures whose pixels are numbers in a palette of 5-bit colours that may change between pictures.
+K sprite, invalidation
 S same
 A one-place | if the palette is written at many places in the code
 5 the colour of each pixel is looked up and converted
@@ -144,6 +154,7 @@ N A palette that changes within a picture, between two rows, must be converted a
 
 == columns-that-are-all-zero
 P Many columns come with a buffer that holds only zeros, for example "no value is missing".
+K null bitmap, allocation
 S same
 A tag | if readers need the address of a buffer
 0 each column gets memory of its own that is cleared
@@ -159,6 +170,7 @@ N Every reader has to know the tag. One that does not reads a buffer that is not
 
 == cost-of-many-equal-decisions
 P Add up what a number written as a run of ones and a zero costs under a chance that adapts after each bit.
+K rate-distortion, cabac, unary, entropy
 S same
 0 the state of the chance and the likely bit are two fields; a loop looks up cost and next state for each bit
 1 `x264-034` state and likely bit are one number, with one table for the cost and one for the next state; still bit by bit
@@ -169,6 +181,7 @@ N The chances must follow a fixed table of states.
 
 == counters-that-seldom-reach-their-target
 P Move several counters on after each small step, and act when one reaches its target or overflows.
+K event, countdown, emulation, timer
 S same
 0 every counter is moved on and checked for target, overflow and signals after each step
 1 `duckstation-312` for each counter: store the new value and leave if neither target nor overflow is crossed
@@ -182,6 +195,7 @@ N The dear work of the program finds the most urgent of 32 signal sources. A doe
 
 == counts-that-give-a-vector-its-number
 P Give a vector of n whole numbers, whose magnitudes add up to k, its number among all such vectors.
+K pvq, combinatorial number, enumeration, binomial, opus
 S same
 A bounded | if no small limit is known for n and k
 0 for each place the count of vectors is worked out from its recurrence in a new list
@@ -194,6 +208,7 @@ N The counts grow fast: check the largest one against the type.
 
 == even-or-odd-number-of-bits
 P Tell whether the number of set bits of a masked 32-bit word is even or odd.
+K parity, popcount, xor, simulation
 S same
 0 a general function counts all bits with four table loads; the result is taken modulo two
 1 `liquiddsp-027` only the two or three bytes that can hold a bit are looked up, in a table of parities
@@ -207,6 +222,7 @@ N B gives a wrong answer without a warning if a bit lies outside the bytes that 
 
 == every-object-found-through-a-tree
 P Objects are found by key through a tree, and now and then a pass needs all of them.
+K iterate, linked list, b-tree, side list
 S same
 0 the pass walks the whole tree
 1 `croaring-073` the objects also stand in a flat array of slots with their kinds; leaves hold the slot number, freed slots stay empty
@@ -221,6 +237,7 @@ N Appending an object to the list of C while the list is there was not timed.
 
 == facts-about-the-names-of-many-files
 P Count facts about names that are numbered within each file, for many files.
+K dense array, symbol
 S same
 2 a hash map for each file with the key (file, number); the maps are joined at the end
 0 `esbuild-035` arrays by file, then by number; every file makes the whole outer array and fills only its own place
@@ -232,6 +249,7 @@ N The numbers must be dense within a file. With only 2 of 100 names in use the a
 
 == few-addresses-that-have-a-handler
 P Ask at every read whether its address has a handler (a patch, a watch, a device), when only a few addresses have one.
+K breakpoint, page table, watchpoint, bloom filter
 S same
 A reserve | if a table for all addresses cannot be reserved and given memory block by block
 0 a hash map from address to handler is asked at each read
@@ -252,6 +270,7 @@ N With handlers all over the addresses and reads at mostly rising addresses, B a
 X translated-code-for-an-address | if nearly every address asked for has an entry, such as translated code
 == few-filled-cells-of-a-grid
 P Keep records for the cells of a grid of which only some hold anything.
+K spatial hash, sparse grid, voxel
 S same
 A once | if cells are added after the table was made
 0 a record of 32 bytes in every cell
@@ -271,6 +290,7 @@ N A cell that is added later moves the records behind it, in C those of its row 
 
 == filter-answer-to-shifted-inputs
 P Send the past signal from each of many delays on through a recursive filter that starts at rest, and compare each answer with a wanted signal.
+K convolution, correlation, codebook, celp, impulse response
 S within 1% of the largest energy; D can choose another delay
 1 the filter runs anew for every delay
 2 `speexdsp-001` the filter runs once on a single impulse; each answer is a sum of shifted copies of that response
@@ -282,6 +302,7 @@ N With 40 samples D chose another delay in 2 to 14% of the searches, with 160 sa
 
 == fixed-set-of-numbers-asked-often
 P Look up the value of a 32-bit number in a set that never changes.
+K perfect hash, frozen, phf
 S same
 0 the hash map of the library with a cheap hash
 1 open addressing in one array, half full, with a multiplicative hash
@@ -305,6 +326,7 @@ N With half of the numbers absent the mask of F brought nothing over E in the bu
 
 == format-shared-by-many-calls
 P Write many numbers with a parsed format that is kept, when the width may come from the call.
+K format string, printf
 S same
 0 each call copies the format, sets the width and hands on the copy
 1 `fmt-012` the format is copied only if it takes its width from the call
@@ -319,6 +341,7 @@ N The two functions of C must give the same text for a format in which nothing i
 
 == four-steps-down-every-column
 P Run four steps down all columns of a picture of floats, each adding a weighted sum of the upper and lower neighbour, as in a wavelet transform.
+K lifting, dwt
 S same
 0 each column is copied into a line, worked on and written back
 1 `ffmpeg-290` 16 columns are packed into a small buffer; each step runs over its rows
@@ -334,6 +357,7 @@ N Rows of up to 4,096 floats were measured. The wave keeps about six rows in the
 
 == free-blocks-in-an-order-nobody-can-guess
 P Link the free blocks of a memory region in an order that an attacker cannot foresee.
+K freelist, hardening, random number
 S within the protection: see the conditions of each version
 A four | if a chance of 1 in 4 to guess the next block is too high
 A many | if a chance of 1 in 64 to guess the next block is too high
@@ -351,6 +375,7 @@ N Against an attacker the random numbers must be secret and hard to work out fro
 
 == grey-from-colours
 P Turn pixels of three bytes into grey: 0.299 r + 0.587 g + 0.114 b, rounded to a byte.
+K luma, grayscale, rgb, fixed point
 S within one step of the grey value
 0 the sum in floats
 1 weights as whole numbers, 32-bit products in a plain loop, a shift
@@ -364,6 +389,7 @@ N In rows of 16 pixels the lanes of D take only the first 8 pixels, and E, which
 
 == groups-joined-by-links
 P Links between items arrive one after the other, and in between comes the question whether two items belong to the same group.
+K disjoint set, path compression, connected component
 S same
 0 each item holds the number of its group; a link runs over all items and renames the second group
 1 each group has a list of its members; a link renames and moves the second group
@@ -379,6 +405,7 @@ N For links that come from several threads at once there is `jolt-067`, atomic p
 
 == history-moved-in-a-buffer
 P Keep the last W bytes of a stream in a buffer for a search for repeats, together with a table of positions.
+K sliding window, ring buffer, lz77, deflate, match finder
 S same
 0 `liquiddsp-023` a buffer of two windows; when it is full, the last window moves to the front and the whole table is lowered
 1 `zlibng-011` the same with at least 32 KB, also for a small window
@@ -393,6 +420,7 @@ N Pointers into the buffer are no longer valid after a move.
 
 == ids-that-carry-a-marker
 P Mark objects by id, ask for the mark, take it away, and visit all marked ones.
+K sparse set, visited set
 S same
 0 a hash map from id to yes
 1 `entt-049` an index by id into a packed list of ids, and beside it a packed list with a value of 1 byte that says nothing
@@ -409,6 +437,7 @@ N A visit in F passes the bits of all possible ids: it is far behind if 1% or fe
 
 == jumps-back-in-a-packed-stream
 P Read a file that can only be unpacked from front to back, with jumps to earlier places.
+K seek, checkpoint, gzip, decompress, snapshot
 S same
 0 a jump back starts again at the beginning
 1 `lz4-022` starts of blocks are noted while reading, at least 64 KB apart; a jump goes to the closest note before the target
@@ -422,6 +451,7 @@ N Notes also help jumps forward over ground that was read before.
 
 == key-looked-up-in-sorted-records
 P Find a key by halving in a sorted list of records, and read a counter or the whole value behind it.
+K struct of arrays, value separation
 S same
 0 an array of records, each with key and value
 1 {layout} `rocksdb-058` all keys in one array, all values in another
@@ -438,6 +468,7 @@ N In C the cold part keeps 8 unused bytes for each record here, which costs it a
 
 == last-merge-of-a-parallel-sort
 P Merge the last two sorted runs of a parallel sort; equal keys keep their order.
+K merge path, parallel merge, merge sort
 S same
 0 one thread merges while the others wait
 1 {threads} `faiss-085` the first run is cut into equal pieces, and the places of the cuts are searched in the second run
@@ -450,6 +481,7 @@ N The threads were awake already. The output needs memory of its own.
 X keys-sorted-on-threads-and-used-in-order | if the question is whether to sort on threads at all
 == level-against-a-limit-in-decibels
 P Decide for samples or blocks of samples whether their level is above a limit given in decibels.
+K log, envelope, compressor
 S within the rounding of the limit
 0 magnitude and 20 * log10 for each sample, then the comparison
 1 power and 10 * log10 for each sample

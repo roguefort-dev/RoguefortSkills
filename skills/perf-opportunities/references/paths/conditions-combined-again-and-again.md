@@ -2,6 +2,8 @@
 
 Problem: Combine conditions over yes/no inputs with "and", "or" and "not", and ask whether two are equal or can both be true.
 
+Search words: bdd, truth table, satisfiability, canonical, hash consing
+
 ## Versions
 
 - **A**: a decision tree of its own for each condition; equality walks both trees
@@ -17,7 +19,7 @@ Problem: Combine conditions over yes/no inputs with "and", "or" and "not", and a
 - size: about 8 inputs; hits: nearly every step combines conditions: **F** (`dolphin-173`). Gain over A 15-16x, B 15x, C 5.3-5.5x, D 2.3x, E 3.6-3.7x.
   - If there are more than about 14 inputs: **D** (`uv-044`). Gain over A 6.7-6.9x, B 6.4-6.6x, C 2.3-2.4x, E 1.54-1.60x.
 - size: about 14 inputs: **D** (`uv-044`). Gain over A 5.3x, B 5.4x, C 1.99-2.0x, E 1.39-1.43x, F 1.63-1.84x.
-- Anything else: **D** (`uv-044`), the best over all measured cases without special needs.
+- Anything else: **D** (`uv-044`), the best over all measured cases without special needs. Gain over A 4.8-6.9x.
 
 ## Notes
 

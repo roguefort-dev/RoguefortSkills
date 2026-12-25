@@ -2,6 +2,8 @@
 
 Problem: Play back a recorded list of drawing commands with many layers that are empty or hold a single draw.
 
+Search words: display list, opacity, save layer, overdraw, alpha
+
 ## Versions
 
 - **A**: the list is played as it was recorded
@@ -14,7 +16,7 @@ Problem: Play back a recorded list of drawing commands with many layers that are
 - shape: many empty layers: **C** (`flycast-119`). Gain over A 1.44-1.59x, B 1.02-1.19x, D 1.00-1.43x.
 - shape: many layers around one opaque draw: **D** (`skia-081`). Gain over A 1.76-2.5x, B 1.76-2.3x, C 1.82-2.6x.
 - shape: layers around one soft draw, or nothing to remove: **A**. Gain over B 0.98-1.15x, C 0.93-1.09x, D 0.94-1.08x.
-- Anything else: **D** (`skia-081`), the best over all measured cases without special needs.
+- Anything else: **D** (`skia-081`), the best over all measured cases without special needs. Gain over A 0.93-2.5x.
 
 ## Notes
 

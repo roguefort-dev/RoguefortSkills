@@ -1,5 +1,6 @@
 == histogram-slot-of-a-value
 P Find the slot of a histogram for a value; the slots divide each doubling into four equal parts.
+K log2, bucket, bit scan, hdr histogram, percentile
 S same
 A regular | if the limits of the slots are given and follow no such rule
 A signed | if a value can be 2^63 or more
@@ -19,6 +20,7 @@ N If slots of equal width are good enough, `tigerbeetle-164`, a single shift fin
 X take-one-of-the-largest | if the slots are lists from which a large block is taken
 == holes-in-bucket-chains
 P Delete, insert and look up keys in a hash table whose buckets hold 7 keys and are chained when they are full.
+K tombstone, compact
 S same
 A moves | if an entry must keep its place, or a walk over the table goes on while it changes
 0 {moves} a deleted key leaves a mark; the table is built anew when a third of the entries are marks
@@ -31,6 +33,7 @@ X hash-table-churn-deletions | for a table without chains
 N B keeps long chains after many keys were deleted at once. C gives their buckets back.
 == hooks-in-an-interpreter
 P Tell a watcher about chosen operations of an interpreter, and cost little as long as nobody watches.
+K instrumentation, tracing, breakpoint, debugger
 S same
 A bit | if an operation has no free bit, or its code may not be changed
 A start | if watching can be switched on or off while the loop runs
@@ -47,6 +50,7 @@ N While nobody watches, the time of A changes a lot from run to run, with the br
 
 == hot-numbers-not-known-before
 P Wrap 64-bit numbers into shared objects that never change, when a few numbers come again and again but nobody knows which.
+K boxing, intern, small integer
 S same
 0 a new object for each use
 1 `caffeine-032` an array of 1,024 objects; the hash of the number picks one place, and a miss replaces what is there
@@ -63,6 +67,7 @@ N The hash table (D) was timed with a cheap hash. A hash that resists chosen key
 
 == hour-from-timestamp
 P Work out hour and minute of the local time from seconds since 1970, for a column of rows and one time zone.
+K calendar
 S same
 0 a table with the start of each local day and the change of the clock inside it; one lookup for each row
 1 `duckdb-094` the same, but the day of the last row is kept and tested first
@@ -81,6 +86,7 @@ N Local times before 1970 need a remainder that is never negative.
 == minute-from-timestamp
 M hour-from-timestamp
 P Work out only the minute of the local time from seconds since 1970, for a column of rows and one time zone.
+K modulo, calendar
 S same
 0 a table with the start of each local day and the change of the clock inside it; one lookup for each row
 1 `duckdb-094` the same, but the day of the last row is kept and tested first
@@ -92,6 +98,7 @@ N A few zones had changes of half an hour or of some seconds, most of them long 
 N The table covers a fixed span of years. Local times before 1970 need a remainder that is never negative.
 == how-many-reads-at-a-time
 P Decide how many reads, each with steps of work and waits for the disk, may run at the same time on one processor.
+K concurrency limit, hill climbing, queue depth, thread pool
 S within the order in which the reads end
 0 one read at a time
 1 `haproxy-030` a fixed limit of 4 reads
@@ -108,6 +115,7 @@ N If reads arrive faster than the limit lets them end, the queue grows for as lo
 X scattered-reads-past-the-file-cache | if the question is whether threads or one thread with many reads
 == how-often-each-position-is-covered
 P Work out how often each position of a range is covered by a list of smaller ranges.
+K difference array, sweep, interval, coverage
 S same
 5 an ordered map with +1 at each start and -1 at each end, then a walk over its entries
 3 a counter for each position, raised by a loop over each range
@@ -117,11 +125,13 @@ S same
 > shape: at least a hundred positions for each range | ^(10 ranges over 1000|10 ranges over 100000|1000 ranges over 100000|100 ranges over 10000000), how often each
 U , covered once | another job: ranges-that-cover-all-once
 X ranges-that-cover-all-once | if the question is only whether every position is covered exactly once
+X marks-on-overlapping-ranges | only a yes or no for each item is wanted
 N C writes one place behind the last position. Ranges that reach past the end must be cut before, for B too.
 N A and D give the counts as pieces of equal height. If a number for each position is wanted, they still have to be written out.
 == ranges-that-cover-all-once
 M how-often-each-position-is-covered
 P Say whether a list of ranges in any order covers every position exactly once.
+K interval, validation, xor
 S same
 0 an ordered map with +1 at each start and -1 at each end, and a walk over all positions
 2 the same map, and a walk over its entries only
@@ -136,6 +146,7 @@ N In E empty ranges must be left out first. D writes one place behind the last p
 N Ranges that reach past the end must be refused before: A does not see them, and C and D write past the array.
 == id-in-one-of-many-packs
 P Find in which of many immutable files an id stands; each file has a sorted list of its ids.
+K multi index, git, fanout
 S within which file is named, if an id stands in several of them
 A merged | if files come and go too often to join their lists each time
 2 the lists of all files are searched in a fixed order
@@ -162,6 +173,7 @@ X one-key-against-many-filters | if only the filters in front of the files are a
 == sorted-id-lists-joined-into-one
 M id-in-one-of-many-packs
 P Join many sorted lists of ids of very different length into one sorted list.
+K k-way merge, posting list, union
 S same
 12 all lists are written one behind the other and sorted
 13 `dragonfly-013` the lists are merged in pairs between two buffers, short ones first, until one is left
@@ -173,6 +185,7 @@ N C must compare the whole ids when the first 16 bytes are equal.
 
 == idle-connections-that-grow-old
 P Take the entries that were idle too long out of a pool that is in the order of last use; new ones come in at the other end.
+K lru, timeout, eviction
 S same
 A ordered | if the entries do not stand in the order of their last use
 0 a new list of the entries that stay
@@ -189,15 +202,18 @@ N The entries of a ring can lie in two pieces, so it cannot be handed on as one 
 == idle-connection-to-take
 M idle-connections-that-grow-old
 P Choose an idle connection for the next request from a pool that closes connections which were idle for some time.
+K lifo, keep-alive, connection pool
 S within which of the idle connections is taken
 7 the connection that has been idle for the longest time
 8 `varnish-111` the connection that was used last
 > use: few open connections after a peak | ^model: open connections | @connections
 > use: a connection whose data are still in the caches | ^model: idle time
 X idle-connections-that-grow-old | for the way to close the old ones
+X requests-over-kept-connections | a new connection is made for each request, or requests wait for each other
 N These numbers are counted in a model. After the load falls A keeps nearly all connections busy enough to stay open, while B lets the surplus grow old. In exchange B opens a few more when the load varies.
 == ids-in-any-of-many-lists
 P Visit every id that stands in at least one of many sorted lists, once and in rising order.
+K union, disjunction, k-way merge
 S same
 1 a heap of the lists by their next id; the smallest is taken out and put back with its following id
 0 for each id, the heads of all lists are compared
@@ -217,6 +233,7 @@ N A, B and C use the largest 32-bit number as a mark, and in E and F the end of 
 == ids-counted-in-any-list
 M ids-in-any-of-many-lists
 P Count the ids that stand in at least one of 8 sorted lists.
+K union, disjunction, cardinality
 S same
 11 `rocksdb-006` a heap of the lists, whose top is changed in place; one step for each different id
 3 all lists are written one behind the other and sorted, and repeats are removed
@@ -226,11 +243,13 @@ S same
 U , visit$ | another job: ids-in-any-of-many-lists
 X ids-in-any-of-many-lists | if the ids themselves are wanted
 X hits-counted-by-a-consumer | if the walk over the lists hands its hits to a general consumer
+X next-id-in-any-list-after-jumps | single ids are wanted, one after each target
 N D needs one bit for every possible id.
 N A uses the largest 32-bit number as a mark, and in C the end of the last window overflows close to it. Ids that large need 64-bit numbers.
 == hits-counted-by-a-consumer
 M ids-in-any-of-many-lists
 P Count hits through a general interface: a walk over many sorted lists finds them in windows of bits and hands them to a consumer.
+K intersection, query, disjunction, collector
 S same
 7 `tantivy-006` one window after the other; the consumer is called for each hit
 8 `tantivy-006` `nats-024` the consumer takes a whole window and counts its bits
@@ -244,6 +263,7 @@ N The end of the last window overflows for ids close to the largest 32-bit numbe
 == next-id-in-any-list-after-jumps
 M ids-in-any-of-many-lists
 P Find, for rising targets, the next id at or after each target that stands in at least one of many sorted lists.
+K union, disjunction, posting list, advance
 S same
 13 a heap over all lists; the lists that are behind the target jump ahead with doubling steps
 6 `tantivy-009` all lists set their bits in one bitmap over all ids, which is read from the target on
@@ -252,12 +272,14 @@ S same
 > size: about 100 jumps; shape: about 60 long lists and hundreds of short ones | ^60 long .*, 100 jumps
 > size: thousands of jumps and more | , (5000|200000) jumps
 X ids-in-any-of-many-lists | if every id is visited
+X ids-counted-in-any-list | only the number of ids is wanted, over the whole range
 N B and C need one bit for every possible id.
 N The targets must rise. The largest 32-bit number stands for "none" in all versions, so it cannot be an id.
 N C reads every list beyond the 16 longest in full before the first answer. If many more than 16 lists are long, that costs more than all the jumps.
 
 == inputs-named-many-times
 P Walk through a graph from its top and mark every node that is reached, when nodes name the same input several times and the graph can have cycles.
+K visited set, depth-first, reachability
 S same
 A once | if the mark also depends on the path that leads to the node
 A simple | if the graph has cycles and only paths that meet no node twice may count
@@ -271,8 +293,12 @@ A simple | if the graph has cycles and only paths that meet no node twice may co
 N D and E do the work of a node once. If the work must be done for each path (a sum over all paths), they are wrong; keep the result of the node and use it again.
 N E needs a small number of kinds. C is slow for nodes with very many inputs.
 X starts-that-reach-a-version | if you need to know which of several starts reach one node, not only what is reached
+X nodes-behind-shared-inputs | the graph has no cycles, and each input stands once in its node
+X everything-reached-from-a-few-nodes | the walk begins at several nodes and wants a list of all that it reaches
+X items-reached-from-roots | the marks may stand in the records themselves, and each record is visited once whatever the path
 == logarithm-of-one-plus-x
 P Work out ln(1 + x) for 64-bit floats, also for x close to zero.
+K log1p, precision, cancellation
 S within a few units in the last place and the sign of a zero; B and I lose all digits for x close to zero
 A rough | if x can be close to zero
 A normal | if x can be -1 or less, infinite, NaN or close to the largest float
@@ -295,6 +321,7 @@ N The versions in 4 lanes also use fused multiply-add.
 N If a few numbers of a list are outside the range, work out all of them with the own steps and send those few to the library afterwards.
 == lookups-rebuilt-between-passes
 P Run many passes over a list; each pass asks one or both of two lookups (uses of a value, entries of a block), and some passes change the list.
+K dirty flag, invalidation, use list
 S same
 A update | if a pass cannot carry its change over into the lookup
 0 both lookups are built before every pass
@@ -306,6 +333,7 @@ A update | if a pass cannot carry its change over into the lookup
 N D and E are right only if every pass that changes the list tells the truth about both lookups. In a test build, build the lookup anew after each pass and compare.
 == nth-item-visible-at-a-node
 P Pick the n-th of all items that are visible at a node of a tree: its own ones and those of all nodes above it.
+K ancestor, prefix count, git
 S same
 0 the complete list of visible items is built for each pick
 1 the way to the root is climbed twice: once to add up the numbers of items, once to find the node; no list
@@ -324,6 +352,7 @@ N A and B keep nothing beside the tree, C one number for each node, D three, E a
 N Nodes must stand in the list after the node above them, so that one pass makes the counts.
 == polynomial-with-twice-the-digits
 P Evaluate a polynomial with 6 to 20 coefficients and give the result as a pair of 64-bit floats, with more digits than one float has.
+K double-double, horner, fma, compensated, precision
 S within the error of the pair, which grows from version to version as fewer steps are done in pairs, and with the size of x
 A fewer | if all digits of the pair must be right, or the terms do not shrink clearly from each power of x to the next
 A one | if the error must stay far below the last digit of a 64-bit float
@@ -346,8 +375,11 @@ N The compiler must not reorder float operations in this code ("fast math"), or 
 N The versions in 4 lanes also use fused multiply-add.
 N The plain loop over a list runs in lanes only if the compiler unrolls the loop over the coefficients. With many coefficients, cut that loop into parts of a few steps.
 X polynomial-of-many-terms | if the digits of one float are enough
+X square-root-as-a-pair | a square root is wanted
+X dot-product-with-twice-the-digits | products of two lists are added up
 == running-hash-beside-coding-threads
 P Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
+K sha, checksum, compress, ordered
 S same
 A more | if the program may not have one more thread
 0 the thread that feeds the workers hashes each block before it hands it out
@@ -364,6 +396,7 @@ N B copies each block to the queue here, because the caller may use its buffer a
 N E must hash a block even if coding it fails, or all later workers wait for ever.
 == simple-predictors-for-a-block
 P Add up the sizes of the errors of five simple predictors (orders 0 to 4) over a block of sound samples, to choose the best one.
+K fixed predictor, flac, rice, absolute value
 S same
 0 a pass over the block for each order; the order is looked at for each sample
 1 a pass for each order, with a loop written for this order
@@ -382,6 +415,7 @@ N With AVX-512, D and E do the last samples of a block one by one. In blocks of 
 == constant-block-found-from-the-sums
 M simple-predictors-for-a-block
 P Find out whether a block of sound samples holds a single value, before the best of the simple predictors is taken.
+K silence, rle, flac
 S same
 7 a pass of its own compares the samples with the first one and stops at the first that differs
 6 the same pass, but always to the end of the block
@@ -395,6 +429,7 @@ N A, B and D can leave out the sums of a constant block. C has to work them out 
 
 == sines-with-rare-large-angles
 P Work out the sine of a list of 32-bit floats, nearly all of them small angles but now and then a very large one.
+K range reduction, payne-hanek
 S within a small absolute error of the library function; NaN for infinite and missing numbers in all versions
 0 a call of the library for each number
 1 {approximate} a test before each number: a short polynomial for small angles, the library for large ones
@@ -416,6 +451,7 @@ N D to G read the numbers again for the repair, after results were written. Inpu
 X sine-and-cosine-of-small-angles | if sine and cosine are needed, in 64-bit floats
 == small-files-read-whole
 P Read a whole file, already in the cache of the system, into memory of exactly its size.
+K fstat, mmap, system call
 S same
 0 the size is asked, then memory is taken and filled
 1 the same, and a last read makes sure that nothing more comes
@@ -434,6 +470,7 @@ N A gives nothing for special files that report a size of zero, and cuts off wha
 N Measured on Windows. A call of the system can cost another time elsewhere.
 == square-root-as-a-pair
 P Work out the square root of a number that is held as a pair of 64-bit floats, with about 32 digits.
+K double-double, newton, fma, precision, karp
 S within a few units of the last of about 32 digits
 A usual | if the number can be zero, negative, infinite or close to the ends of the range
 0 {usual} a guess from the bits, then five steps of Newton, all in pairs
@@ -446,10 +483,12 @@ A usual | if the number can be zero, negative, infinite or close to the ends of 
 7 {avx2 usual} `sleef-024` `ffx-019` version D in 4 lanes
 > use: a list of numbers | ^lists of 
 > use: each number depends on the result before | ^each waits for the one before
+X polynomial-with-twice-the-digits | a polynomial is worked out, not a root
 N Zero gives NaN in C, because the remainder is divided by the root. Test for it.
 N The versions in 4 lanes also use fused multiply-add. The compiler must not reorder float operations in this code.
 == states-saved-before-each-block
 P Walk over the blocks of a program with a state for each register, and go back to the start of a loop with the joined state until nothing changes.
+K dataflow, verifier, abstract interpretation, fixpoint
 S same
 0 a copy of the whole state is made before each block
 1 the same copies, one behind the other in one array that is kept between the calls
@@ -465,8 +504,11 @@ N The loops here do not lie inside each other. With loops inside loops every ver
 N Every block here changes the state, so E copies as often as A. If nearly all blocks change nothing, E is faster than A and B, but still not faster than C.
 N Large states in A and E: most of the time goes into new memory. Keep the freed copies and use them again.
 X saves-around-each-item | if each item is surrounded by save and restore
+X nodes-visited-until-stable | the order of the visits is open
+X facts-spread-over-a-flow-graph | the order in which the nodes are visited is open
 == users-of-each-value-that-change
 P Keep for each value the list of its uses while operands are replaced one by one, and visit all uses of a value now and then.
+K use list, def-use, intrusive, ssa, linked list
 S within the order in which the uses are visited
 0 a list for each value; a use is searched in it, removed, and the rest moves down
 1 the same, but the last entry fills the gap
@@ -481,6 +523,7 @@ N The maps of D use a cheap hash for numbers. With the hash of a standard librar
 
 == waiting-requests-that-are-cancelled
 P Take cancelled requests out of a queue and hand out the rest in order.
+K lazy deletion, tombstone, intrusive, linked list, semaphore
 S same
 A later | if the record of a cancelled request must be free at once
 0 the queue is searched from its head for the record, which is removed

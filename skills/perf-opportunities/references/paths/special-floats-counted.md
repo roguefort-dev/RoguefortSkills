@@ -2,6 +2,8 @@
 
 Problem: Find the floats of a list that are zero, negative, infinite, not a number, or too small to be normal, 8 at a time.
 
+Search words: classify, denormal, isnan, integer compare, exponent
+
 ## Versions
 
 - **A**: five compares, their masks joined. Needs AVX2.

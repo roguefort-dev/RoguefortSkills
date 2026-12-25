@@ -2,6 +2,8 @@
 
 Problem: Count or find where a large description (a list of entries) differs from the one before, many times over the same items.
 
+Search words: content hash, intern, fingerprint, descriptor
+
 ## Versions
 
 - **A**: both descriptions are compared in full

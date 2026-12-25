@@ -2,6 +2,8 @@
 
 Problem: Find the next character that belongs to a small fixed set (ASCII) in text of 16-bit units.
 
+Search words: strpbrk, swar, memchr, find first
+
 ## Versions
 
 - **A**: each character is compared with every wanted value in turn
@@ -24,7 +26,7 @@ Problem: Find the next character that belongs to a small fixed set (ASCII) in te
 - shape: one character or one range (digits); size: texts of about 30 characters or more: **M** (`sqlite-110` + `simdutf-055` + `ffmpeg-171`). Gain over A 1.58-38x, B 1.73-10x, C 1.65-13x, D 1.70-15x, E 1.02-5.2x, F 0.94-4.8x, G 0.96-4.5x, H 1.14-4.1x, I 1.00-1.56x, J 1.07-1.53x, K 0.96-2.2x, L 1.46-5.5x.
 - shape: several separate characters; size: texts of a few characters: **B**. Gain over A 1.78-5.3x, C 1.02-1.39x, D 1.41-2.3x, E 1.31-2.4x, F 1.23-2.3x, G 1.61-2.6x, H 0.84-1.32x, I 0.92-1.43x, J 1.20-1.42x, K 0.96-1.41x. Slower than H in "five, 5 units, hit every 200, other script" (compiled with AVX-512).
 - shape: several separate characters; size: texts of about 30 characters or more: **K** (`vectorscan-012`). Gain over A 1.84-37x, B 1.32-7.6x, C 1.27-9.5x, D 1.87-15x, E 1.41-4.6x, F 1.08-3.7x, G 1.03-3.7x, H 0.95-3.1x, I 0.73-1.10x, J 0.75-1.10x. Slower than I in "five, 30 units, hit every 200" (compiled with AVX-512), J in "five, 30 units, hit every 200, other script" (compiled with AVX-512).
-- Anything else: **K** (`vectorscan-012`), the best over all measured cases without special needs.
+- Anything else: **K** (`vectorscan-012`), the best over all measured cases without special needs. Gain over A 0.53-37x. Slower than A in "one, 5 units, hit every 6" (compiled for plain x86-64).
 
 ## Notes
 

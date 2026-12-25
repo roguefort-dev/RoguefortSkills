@@ -2,6 +2,8 @@
 
 Problem: A full cache gets a new key: does it go in, and which entry leaves for it?
 
+Search words: tinylfu, admission, lru, frequency, scan resistance
+
 ## Versions
 
 - **A**: every new key goes in, the entry not used for the longest time leaves

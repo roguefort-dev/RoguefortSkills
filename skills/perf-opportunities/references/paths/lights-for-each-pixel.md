@@ -2,6 +2,8 @@
 
 Problem: Add up the light that each pixel of a picture with depth gets from many lights of limited reach.
 
+Search words: tiled, clustered, light culling, bitmask
+
 ## Versions
 
 - **A**: every light for every pixel, one at a time

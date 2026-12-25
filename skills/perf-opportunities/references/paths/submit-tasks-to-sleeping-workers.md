@@ -2,6 +2,8 @@
 
 Problem: One thread puts tasks into a shared queue, and seven workers wait for them.
 
+Search words: semaphore, condition variable, wakeup, thread pool, spin
+
 ## Versions
 
 - **A**: a signal is sent for each task
@@ -23,12 +25,14 @@ Problem: One thread puts tasks into a shared queue, and seven workers wait for t
   - If other work needs the cores while there is no task: **E** (`tokio-016`). Gain over A 1.19-1.30x, B 1.21-1.28x, C 1.14-1.29x, D 1.13-1.30x, F 1.20-1.31x, G 1.19-1.27x.
 - rate: a short task every 5 us: **D** (`tokio-015`). Gain over A 5.3-27x, B 5.3-27x, C 0.87-1.01x, E 4.4-21x, F 5.4-27x, G 0.94-1.10x, H 1.10-1.35x. Slower than C in "1 task of 1 us, each 5 us: inside submit, per task" (compiled with AVX-512).
 - rate: a steady stream, 2 us of work each us: **E** (`tokio-016`). Gain over A 1.00-4.8x, B 1.00-7.0x, C 1.00-4.0x, D 1.00-1.46x, F 1.00-4.9x, G 1.00-6.2x, H 1.00-5.2x.
-- Anything else: **D** (`tokio-015`), the best over all measured cases without special needs.
+- Anything else: **D** (`tokio-015`), the best over all measured cases without special needs. Gain over A 0.63-27x. Slower than A in "7 tasks of 20 us at once: until all are done" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `short-job-for-a-waiting-team` if one job is cut into shares and the caller waits for all of them.
 - See the path `threads-for-short-runs` if a few blocking tasks come now and then and threads can be started or kept.
+- See the path `queue-place-of-a-running-task` if the workers are busy and the ring is full.
+- See the path `wait-for-next-item` if a single thread waits for the items.
 - The announcement needs a full fence between writing "I will sleep" and looking at the queue, and the thread that submits needs one between the task and the look at the announcement. Without them a task can wait for ever.
 - C, D and G looked for about 20 us. If the next task comes later, they sleep like the others; looking longer keeps a core busy.
 - The work that H, C, D and G take from other programs was not timed. Each thread had a core of its own.

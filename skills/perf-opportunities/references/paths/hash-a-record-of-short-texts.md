@@ -2,6 +2,8 @@
 
 Problem: Work out one hash for a record of several short texts, such as the names and values of labels.
 
+Search words: composite key, metrics, fingerprint
+
 ## Versions
 
 - **A**: a hash object that is fed with one piece after the other
@@ -19,7 +21,7 @@ Problem: Work out one hash for a record of several short texts, such as the name
   - If the hash must stay the one of the joined bytes, because it is stored or exchanged: **B** (`victoriametrics-058` + `abseil-087`). Gain over A 1.09-1.36x.
 - size: pieces of several KB: **F** (`abseil-062`). Gain over A 1.44-1.82x, B 2.0-2.3x, C 1.99-2.3x, D 1.26-1.86x, E 2.6-2.8x.
   - If the hash must stay the one of the joined bytes, because it is stored or exchanged: **A**. Gain over B 1.28-1.39x.
-- Anything else: **B** (`victoriametrics-058` + `abseil-087`), the best over all measured cases without special needs.
+- Anything else: **B** (`victoriametrics-058` + `abseil-087`), the best over all measured cases without special needs. Gain over A 0.72-2.6x. Slower than A in "10 pairs of 4 KB" (compiled with AVX-512).
 
 ## Notes
 

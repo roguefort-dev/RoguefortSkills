@@ -2,6 +2,8 @@
 
 Problem: A resonator needs two factors that are worked out from its settings; the settings seldom change, but could before each block.
 
+Search words: coefficient, sincos, biquad, dirty
+
 ## Versions
 
 - **A**: the factors are worked out with exponential and cosine at the start of each block
@@ -15,7 +17,7 @@ Problem: A resonator needs two factors that are worked out from its settings; th
 
 - hits: up to about a third of the settings are written between two blocks: **B** (`ppsspp-144`). Gain over A 1.07-1.53x, C 0.97-1.07x, D 0.97-1.00x, E 1.03-1.59x, F 1.09-1.79x.
 - hits: all settings are written before each block: **A**. Gain over B 0.98-0.99x, C 1.00-1.01x, D 1.00-1.01x, E 1.01-1.03x, F 1.02-1.14x.
-- Anything else: **B** (`ppsspp-144`), the best over all measured cases without special needs.
+- Anything else: **B** (`ppsspp-144`), the best over all measured cases without special needs. Gain over A 1.01-1.53x.
 
 ## Notes
 

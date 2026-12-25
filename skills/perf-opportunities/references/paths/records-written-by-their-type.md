@@ -2,6 +2,8 @@
 
 Problem: Write records as JSON text; a description says which fields a type has.
 
+Search words: serialize, reflection, code generation
+
 ## Versions
 
 - **A**: the description is walked for every value, and the names are quoted each time

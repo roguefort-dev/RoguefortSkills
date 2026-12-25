@@ -2,6 +2,8 @@
 
 Problem: After a match a compressor enters positions that the match covered into its hash table, so that later searches find them.
 
+Search words: rolling hash, lz77, match finder
+
 ## Versions
 
 - **A**: every covered position is entered
@@ -18,6 +20,10 @@ Problem: After a match a compressor enters positions that the match covered into
 
 ## Notes
 
+- See the path `search-that-finds-few-matches` if tries without success take the time.
+- See the path `table-cleared-for-every-input` if the inputs are short, and the clearing of the table takes the time.
+- See the path `table-of-recent-positions` if the form of the table is open.
+- See the path `matches-that-save-more` if the output must be smaller, and a second table or a later match may be tried.
 - Every version looks up the position right behind the match and enters it.
 - With text, records and long copies the versions that enter few positions gave an output a few percent larger.
 - The measured compressor has one table with one entry in each place, and blocks of 64 KB. A compressor that searches longer gains more from the entered positions.

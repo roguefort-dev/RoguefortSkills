@@ -2,6 +2,8 @@
 
 Problem: Many sound buses must be silent at the start of each block, but only some are written in it.
 
+Search words: silence, zeroing
+
 ## Versions
 
 - **A**: all buses are set to zero at the start of the block
@@ -14,7 +16,7 @@ Problem: Many sound buses must be silent at the start of each block, but only so
 
 - hits: few or a quarter of the buses written: **B** (`sqlite-052`). Gain over A 1.17-370x, C 0.65-2.1x, D 1.11-1.87x, E 0.93-1.60x. Slower than C in "128 buses, 4 written, one voice each" (compiled with AVX-512).
 - hits: all buses written: **A**. Gain over B 0.62-1.31x, C 0.81-1.22x, D 0.82-1.54x, E 1.16-1.61x. Slower than B in "128 buses, 128 written, one voice each" (compiled with AVX-512), C in "128 buses, 128 written, one voice each" (compiled with AVX-512), D in "128 buses, 128 written, one voice each" (compiled with AVX-512).
-- Anything else: **C** (`x264-029`), the best over all measured cases without special needs.
+- Anything else: **C** (`x264-029`), the best over all measured cases without special needs. Gain over A 0.82-175x. Slower than A in "4096 buses, 4096 written, 2 to 8 voices each" (compiled with AVX-512).
 
 ## Notes
 

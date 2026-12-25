@@ -2,6 +2,8 @@
 
 Problem: Two rising columns of a table are stored in few bytes and are read in order or searched.
 
+Search words: bit packing, frame of reference, line table, debug info
+
 ## Versions
 
 - **A** `nats-046`: for each row the step of both columns as a number of variable length; every 64 rows the full values
@@ -19,7 +21,7 @@ Problem: Two rising columns of a table are stored in few bytes and are read in o
 - size: any; use: searches for a value: **E**. Gain over A 2.6-8.1x, B 2.9-9.6x, C 2.7-9.2x, D 1.57-7.0x.
   - If memory is tight: **D** (`duckdb-070`). Gain over A 1.10-1.74x, B 1.14-1.90x, C 1.09-1.94x.
 - size: any; use: making the table: **A** (`nats-046`). Gain over B 1.01-1.15x, C 1.07-1.54x, D 1.45-1.98x.
-- Anything else: **D** (`duckdb-070`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-070`), the best over all measured cases without special needs. Gain over A 0.50-3.0x. Slower than A in "4096 rows, 75 % same step, built, ns per row" (compiled with AVX-512).
 
 ## Notes
 

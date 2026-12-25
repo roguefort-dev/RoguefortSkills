@@ -2,6 +2,8 @@
 
 Problem: Optional work, such as better code or merging, appears while a program starts; choose when to do it.
 
+Search words: startup, idle, timer, delay
+
 ## Versions
 
 - **A**: each piece of optional work starts at once, on a thread of its own
@@ -14,7 +16,7 @@ Problem: Optional work, such as better code or merging, appears while a program 
 
 - use: the time until the program is ready counts; threads: a core stays free during the start: **A**. Gain over B 1.00x, C 1.00x, D 1.00x, E 1.00x.
 - use: the time until the program is ready counts; threads: the start needs every core: **D** (`redis-026`). Gain over A 1.24-1.99x, B 0.95-0.98x, C 1.13-1.47x, E 0.95-0.98x.
-- Anything else: **D** (`redis-026`), the best over all measured cases without special needs.
+- Anything else: **D** (`redis-026`), the best over all measured cases without special needs. Gain over A 1.00-1.99x.
 
 ## Notes
 

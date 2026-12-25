@@ -2,6 +2,8 @@
 
 Problem: Cut a stream of JSON objects into single documents that are parsed later.
 
+Search words: bracket matching, quote, ndjson, prefix xor
+
 ## Versions
 
 - **A**: a parser that checks and converts every value

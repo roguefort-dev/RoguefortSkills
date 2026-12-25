@@ -2,6 +2,8 @@
 
 Problem: Under a lock, the weights of removed items are taken off a total that other threads read without the lock.
 
+Search words: plain store, eviction, single writer
+
 ## Versions
 
 - **A**: for each item a load and a store in the strongest order. Not if some writer changes the total without holding the lock.
@@ -16,7 +18,7 @@ Problem: Under a lock, the weights of removed items are taken off a total that o
   - If some writer changes the total without holding the lock: **C** (`rocksdb-166`). Gain over B 0.99-1.04x.
 - size: 16 items or more for each lock: **E** (`jemalloc-157`). Gain over A 5.9-94x, B 5.7-81x, C 5.7-76x, D 1.12-12x.
   - If some writer changes the total without holding the lock: **C** (`rocksdb-166`). Gain over B 0.98-1.10x.
-- Anything else: **C** (`rocksdb-166`), the best over all measured cases without special needs.
+- Anything else: **C** (`rocksdb-166`), the best over all measured cases without special needs. Gain over A 1.00-1.55x.
 
 ## Notes
 

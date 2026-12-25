@@ -2,6 +2,8 @@
 
 Problem: Add a step to a phase for each sample and bring the phase back into its period.
 
+Search words: oscillator, conditional subtract, phase accumulator, fmod
+
 ## Versions
 
 - **A**: the remainder function of the library is called for every step
@@ -24,7 +26,7 @@ Problem: Add a step to a phase for each sample and bring the phase back into its
       - Compiled with AVX-512 allowed: **E** (`skia-073`). Gain over A 2.3-2.4x, B 1.20-1.31x, C 2.6-2.7x.
 - use: many phases side by side; rate: steps near half a period: **F** (`haproxy-053`). Gain over A 7.1-8.6x, B 4.8-5.2x, C 7.8-11x, D 3.8-5.2x, E 1.93-3.4x.
   - If the result must be exact: **E** (`skia-073`). Gain over A 2.5-3.7x, B 1.51-2.5x, C 3.2-4.0x, D 1.52-2.0x.
-- Anything else: **B** (`liquiddsp-037` + `ffmpeg-116`), the best over all measured cases without special needs.
+- Anything else: **B** (`liquiddsp-037` + `ffmpeg-116`), the best over all measured cases without special needs. Gain over A 0.97-2.3x.
 
 ## Notes
 

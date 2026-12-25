@@ -2,6 +2,8 @@
 
 Problem: Tell whether a record with several fields fits any of a list of rules; nearly every rule asks for one exact name, and then for other fields.
 
+Search words: router, matcher
+
 ## Versions
 
 - **A**: every rule is tested in full, and each test looks for the name in the record

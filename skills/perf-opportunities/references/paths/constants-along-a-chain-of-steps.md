@@ -2,6 +2,8 @@
 
 Problem: Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products.
 
+Search words: fma, multiply-add, constant folding, shader
+
 ## Versions
 
 - **A**: every step as it is written: x / 255 * 2 - 1, then * k + b, then y * d + y * a
@@ -24,6 +26,7 @@ Problem: Compute a chain of scales and offsets for each float, then multiply the
 ## Notes
 
 - See the path `matrix-times-two-vectors-added` if the shared factor is a matrix.
+- See the path `formula-with-products-of-three-numbers` if the factors are variables that stand in several products.
 - The compiler does none of this for real numbers by itself, since the last bits change; for whole numbers it merges the constants without help.
 - If one of the two products is needed elsewhere as well, y * (d + a) saves nothing.
 - The merged forms can overflow, or avoid an overflow, at other values than the steps one by one.

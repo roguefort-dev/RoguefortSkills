@@ -2,6 +2,8 @@
 
 Problem: Threads give memory blocks or messages back to the one thread that owns them.
 
+Search words: compare-and-swap, splice, lock-free, mpsc
+
 ## Versions
 
 - **A**: a list behind a lock; the owner takes the lock again for each block that it takes out

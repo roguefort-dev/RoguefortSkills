@@ -2,6 +2,8 @@
 
 Problem: Keep rows sorted by time while they arrive in batches in which some rows are late; rows of the same time stay in the order in which they came.
 
+Search words: insertion, time series, late data
+
 ## Versions
 
 - **A**: each batch is merged with all stored rows into a new array
@@ -21,7 +23,7 @@ Problem: Keep rows sorted by time while they arrive in batches in which some row
 - order: rows late by up to 50 places; use: one read at the end, or one after every ten batches: **C** (`folly-007`). Gain over A 11-144x, B 1.04-1.12x, D 1.46-1.57x, E 1.47-5.1x, F 1.28-3.5x, G 1.16-2.6x, H 1.02-1.61x.
 - order: rows late by up to 2,000 places, or one batch in 50 has rows from anywhere; size: batches of 100; use: one read at the end: **D** (`rocksdb-004`). Gain over A 93-96x, B 1.24-1.47x, C 2.7-7.3x, E 1.23-1.66x, F 2.5-4.9x, G 1.85-4.2x, H 1.56-2.2x.
 - order: rows late by up to 2,000 places, or one batch in 50 has rows from anywhere; size: batches of 1,000; use: one read at the end: **B** (`croaring-076`). Gain over A 11-12x, C 4.0-8.2x, D 1.11-1.24x, E 1.20-1.35x, F 1.15-1.49x, G 1.05-1.34x, H 0.91-0.96x.
-- Anything else: **B** (`croaring-076`), the best over all measured cases without special needs.
+- Anything else: **B** (`croaring-076`), the best over all measured cases without special needs. Gain over A 11-386x.
 
 ## Notes
 

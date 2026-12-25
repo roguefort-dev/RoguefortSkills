@@ -2,6 +2,8 @@
 
 Problem: Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal.
 
+Search words: exponent, special case, frexp
+
 ## Versions
 
 - **A**: one at a time; five tests before each logarithm
@@ -23,7 +25,7 @@ Problem: Compute the logarithm of many floats, some of which may be zero, negati
   - On a processor without AVX2: **C** (`sleef-011` + `ffmpeg-075`). Gain over A 2.5x, B 2.4x.
 - hits: about 1 special number in 10: **H** (`sleef-011` + `ffmpeg-075`). Gain over A 7.8-8.0x, B 7.5-7.6x, C 1.13-3.2x, D 1.12-1.41x, E 1.28-1.53x, F 1.24-1.37x, G 1.11-1.53x.
   - On a processor without AVX2: **C** (`sleef-011` + `ffmpeg-075`). Gain over A 2.4x, B 2.3x.
-- Anything else: **C** (`sleef-011` + `ffmpeg-075`), the best over all measured cases without special needs.
+- Anything else: **C** (`sleef-011` + `ffmpeg-075`), the best over all measured cases without special needs. Gain over A 2.4-7.1x.
 
 ## Notes
 

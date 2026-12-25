@@ -2,6 +2,8 @@
 
 Problem: Compute the root of a whole number, rounded down.
 
+Search words: isqrt, newton, square root, nth root, cbrt
+
 ## Versions
 
 - **A**: the root in 64 bits, converted
@@ -22,5 +24,7 @@ Problem: Compute the root of a whole number, rounded down.
 ## Notes
 
 - See the path `functions-from-small-tables` if e^-x is wanted.
+- See the path `integer-square-root` if the result must be exact.
+- See the path `square-root-of-64-bit-numbers` if the numbers have more than 32 bits and the result must be exact.
 - The numbers have at most 31 bits.
 - Not exactly the same result: within about a tenth of the root for C, a few percent for E, below a tenth of a percent for D and F; B can be one off for large numbers, and D gives 1 for 0.

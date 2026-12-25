@@ -1,5 +1,6 @@
 == product-of-many-numbers
 P Multiply a list of small whole numbers into one long number, such as a factorial.
+K bignum, balanced tree, product tree
 S same
 0 the long result is multiplied by one factor after the other
 1 factors are joined in a machine word while they fit; the long result is multiplied by one full word after the other
@@ -17,6 +18,7 @@ N D, E and F use the three smaller products only for parts of 32 words or more.
 
 == product-of-two-long-numbers
 P Multiply two whole numbers of many machine words.
+K karatsuba, bignum, schoolbook, toom
 S same
 0 each word of the one is multiplied with all words of the other, and the row is added to the result
 1 `h2o-075` the products that belong to the same word of the result are added up first, in three words, and the carry is passed on once for each column
@@ -27,12 +29,14 @@ S same
 > size: 32 words or more each, and the lengths can be halved down to 16 words | ^(32 by 32|64 by 64|128 by 128|256 by 256|1024 by 1024|4096 by 4096|1024 by 64) words
 > size: one of the numbers has an odd length of about 37 words | ^1000 by 37 words
 X product-of-many-numbers | if a whole list is multiplied
+X square-of-a-long-number | both factors are the same number
 N C, D and E multiply an odd length word by word, so nothing is gained there. If the lengths differ, the longer number is cut into pieces as long as the shorter one.
 N C, D and E need room for the differences of the halves and the inner products, about six times the length of a number.
 N C, D and E compare the halves with branches, so their time depends on the numbers. Do not use them in this form for secret numbers.
 
 == product-of-rounded-vectors
 P Multiply one vector with many stored vectors, to find those with the largest product.
+K inner product, dot product, vector search, brute force
 S within half a step of the codes for each number: B to E work on rounded numbers and find nearly all of the ten best, not always all
 A small-codes | if the codes use all 8 bits instead of 0 to 127
 0 the vectors are stored as 32-bit floats
@@ -50,6 +54,7 @@ N The loops here take 16 numbers at once, E up to 64, and leave no rest. Fill th
 
 == product-of-sparse-matrices
 P Multiply two sparse matrices that are stored row by row; the items of each row of the result must be in order.
+K csr, spgemm
 S within rounding, because the products of one place are added in another order; whole numbers give the same result
 0 the rows of the second matrix are merged into the growing row one after the other
 1 `croaring-086` the two shortest rows are merged first, with a heap of the lengths
@@ -67,6 +72,7 @@ X counts-of-small-keys-in-short-calls | if a table that stays is only used to co
 == room-for-a-sparse-product
 M product-of-sparse-matrices
 P Reserve memory for the result of a product of two sparse matrices before its size is known.
+K spgemm, csr, upper bound, symbolic, two pass
 S same
 A known-size | if nobody has counted the items of the result before
 8 nothing is reserved; the arrays grow while the result is written
@@ -81,6 +87,7 @@ N Each call wrote to new memory, so the time holds the first touch of each page.
 
 == product-that-waits-for-the-last-sum
 P Compute a hash or a polynomial of the form h = (h + block) * r over many blocks.
+K horner, polynomial hash, dependency chain, interleave
 S within rounding for floats; whole numbers give the same result
 4 one block after the other: every product waits for the one before
 0 `mold-047` four blocks in one step with stored powers of r; the product that needs the last h comes first in the sum
@@ -96,6 +103,7 @@ N The number of blocks must be a multiple of the step; handle the rest one by on
 
 == product-with-its-own-transpose
 P Add the product of a matrix and its own transpose to a result, of which only the lower half is needed.
+K syrk, triangle, symmetric, gemm, covariance
 S same
 0 `eigen-004` tiles of 4 by 4 results; the strips of 4 rows are copied to a buffer twice, once for each side; tiles on the diagonal go through a small square
 1 `eigen-004` `openblas-017` the same tiles, but the strips are copied once, and both sides read the same buffer
@@ -103,12 +111,14 @@ S same
 > size: 16 rows, or 64 rows of 8 numbers | ^(16 rows of \d+|64 rows of 8)$
 > size: 64 rows of 64 numbers or more | ^64 rows of (64|256)$
 > size: 256 rows or more | ^(256|1024) rows of \d+$
+X half-of-a-symmetric-product | the rows are multiplied where they stand, or the entries above the diagonal are read too
 N Only the lower half is written. The upper half keeps its old values, so readers must not use it.
 N One buffer for both sides is right only while both sides want strips of the same width and order.
 N The numbers of rows were multiples of 8. Smaller tiles are needed for the rest of other sizes.
 
 == product-with-its-rounding-error
 P Find the exact rounding error of each product of two 64-bit floats, so that product and error together are exact.
+K fma, fused multiply-add, dot product, two product
 S same
 A fused | if the processor has no fused multiply-add
 0 both factors are cut in halves by a product with 2^27 + 1; the error is put together from four products of halves
@@ -129,6 +139,7 @@ N D is as fast as E only where the compiler turns its loop into vectors, as it d
 == dot-product-with-twice-the-digits
 M product-with-its-rounding-error
 P Add up the products of two lists of 64-bit floats as if with twice the digits, and round only at the end.
+K twosum, compensated, double-double, fma, kahan
 S within one unit in the last place
 4 {avx2} four lanes; the rounding error of each product comes from halves of the factors, that of each sum from additions
 7 {fused avx2} `eigen-065` the rounding error of each product comes from one fused step
@@ -136,12 +147,15 @@ A fused | if the processor has no fused multiply-add
 > size: any | ^dot product of
 U ^(lists of|wrong error terms) | another job, on a page of its own
 X product-with-its-rounding-error | if each product needs its own error
+X polynomial-with-twice-the-digits | the terms are powers of one number
+X exact-enough-dot-product | the items are 32-bit floats, and sums in 64 bits are exact enough
 N Halves that are cut by a mask on the bits are faster than A, but some errors of products come out wrong, and the sum of a million products was off by about one unit in the last place.
 N A plain sum is still faster, but its last digits are wrong. Keep it where that does no harm.
 N The error grows if large terms cancel each other. Test with your own data.
 
 == product-with-many-slow-factors
 P Each sample is multiplied by factors that change only between blocks, and some of them are results of functions such as exp.
+K smoothing, uniform, hoist
 S within rounding, because D multiplies in another order; A, B and C give the same bits
 0 the functions are called inside the loop, and the compiler cannot look into them: a call for each sample
 4 the functions are called inside the loop, but the compiler knows them as library functions without side effects and moves them out itself
@@ -158,6 +172,7 @@ N The product of all slow factors can leave the range of the numbers although th
 == plain-factors-that-change-seldom
 M product-with-many-slow-factors
 P Each sample is multiplied by one to seven plain factors that change only between blocks.
+K uniform, hoist, constant folding, gain
 S within rounding, because C multiplies in another order; with one factor all give the same bits
 5 the factors are read from the settings again for each sample, since the compiler cannot rule out that the output overlaps them
 6 the factors are copied to local variables before the loop and multiplied one after the other
@@ -171,6 +186,7 @@ N The product of all factors can leave the range of the numbers although the res
 
 == products-of-two-clamped-halves
 P Clamp two halves of 16-bit numbers to 0 to 255, multiply them in pairs, shift by 9 and store bytes, which a dot product with signed weights reads next.
+K saturating, min/max, nnue
 S within the order of the bytes: E and F leave them in another one, and the weights must be stored in that order
 A pack-order | if other code reads the bytes, or if the weights cannot be stored in another order
 1 a plain loop with two clamps, a product and a shift
@@ -186,6 +202,7 @@ N The gains between B, C, D, E and F hold for lists in the nearest cache. With 6
 
 == products-that-may-not-fit
 P Multiply lists of unsigned 64-bit numbers in pairs; a product that does not fit becomes the largest number.
+K saturating, multiply-high, widening, clamp
 S same
 0 a division tells whether the product fits: a > MAX / b
 1 `ispc-025` if both upper halves of 32 bits are not zero the product is too large; else the cross product and one addition decide; with branches
@@ -206,6 +223,7 @@ N Some compilers turn the test of A into the overflow flag of the multiplication
 X size-times-count-below-a-limit | if one factor and the limit stay the same for many questions
 == programs-in-groups-of-lanes
 P Run many items, each with one of 64 programs, in an order that you can choose.
+K sort by shader, wavefront, coherence, bucket, simt
 S within the order in which the items run, so they must not depend on each other
 A one-buffer-each | if items may not wait until 32 of their kind have come
 0 the items run in the order of arrival
@@ -228,6 +246,7 @@ N To make the order, count and scatter. A general sort took several times as lon
 == cells-and-repetitions-in-groups-of-lanes
 M programs-in-groups-of-lanes
 P Run a grid of cells and repetitions in groups of 32 lanes, where the program depends on the cell.
+K uber shader, wavefront, simt
 S within the order in which the items run, so they must not depend on each other
 6 the lanes of a group take neighbouring cells, so a group needs many programs
 7 `mesa-170` the lanes of a group take the repetitions of one cell, so a group needs a single program
@@ -240,6 +259,7 @@ N B and C need at least as many repetitions as a group has lanes. The model coun
 
 == progress-of-many-items
 P Several threads work on many items and report the progress to a callback that writes a line.
+K progress bar, throttle, rate limit, clock
 S within the number of reports that come in between; they only rise, and the last one is the same
 0 after each item the lock is taken and the callback is called
 1 after each range of 16 items the lock is taken and the callback is called
@@ -255,6 +275,7 @@ N The callback here writes a short text to memory. One that writes to a terminal
 
 == proof-looked-for-up-a-tree
 P For each node of a tree look among its ancestors for one that is about the same variable and proves the claim of the node; at most four such ancestors are tried.
+K depth-first, cycle check
 S within the proofs that the versions marked as approximate miss, because they lie further up
 A far | if proofs that lie more than two dozen nodes up must be found, too
 A whole-tree | if the questions come one at a time while the tree still changes
@@ -272,6 +293,7 @@ N E needs a few numbers for each node, and one for each variable. The time holds
 
 == properties-by-distance-to-the-edge
 P Each cell of a grid has a record of properties that depends only on whether the cell touches the right or the bottom edge.
+K border, corner
 S same
 A few-kinds | if there can be more than 256 different records
 0 a table with a record for each cell
@@ -289,6 +311,7 @@ N D worked out two fields of a record. With more fields, or dear ones, it falls 
 X table-for-three-kinds-of-state | if a result depends on three states
 == property-of-a-character
 P Look up a small property (a value of 4 bits) of a 21-bit character code; the characters that have one lie in 12 to 150 blocks.
+K unicode, two-stage table, trie
 S same
 A own-cache | if each thread cannot have a small table of its own that is written during look-ups
 7 the blocks are compared one after the other
@@ -312,6 +335,7 @@ X scattered-cases | if the numbers are not characters
 X sparse-table-of-states | if the table has two indices, such as state and character
 == purge-with-pinned-entries
 P After each step drop the oldest entries of a cache until it is at its limit; entries that are held by somebody cannot be dropped.
+K eviction, lru, linked list
 S within the entries by which C can stay above the limit; the others drop the same entries
 A over-limit | if the cache must not stay above its limit while entries could be dropped
 0 the list is walked from the oldest entry, and held entries are passed over
@@ -321,12 +345,14 @@ A over-limit | if the cache must not stay above its limit while entries could be
 > hits: nothing is held for long | , 0% held, entries come and go, ns per step$
 > hits: half of the entries or more are held | (50|95|110)% held, entries come and go, ns per step$
 > hits: all entries are held, and nothing changes between two purges | only purges, all held, ns per step$
+X oldest-unused-cache-entry | one new entry needs room at once, and the code looks at every entry for the oldest free one
 N C stays above the limit when more held entries than it looks at stand at the front, and the cache then grows with each step. Give the excess a limit of its own, or move held entries out of the way.
 N D drops the same entries in the same order as A only if an entry that is let go counts as the newest.
 N The held entries need another owner that knows them, because the list no longer does.
 
 == quantiles-of-a-stream
 P Find the 50%, 99% and 99.9% quantile of a stream of numbers.
+K percentile, t-digest, sketch
 S within a small distance in rank for the versions marked as approximate; A, B and C are exact
 A positive | if numbers can be negative
 0 all numbers are kept and sorted
@@ -349,6 +375,7 @@ X several-quantiles-of-one-list | if the whole list is in memory
 X value-at-sorted-position | if the whole list is in memory and one quantile is wanted
 == quantise-a-block-of-coefficients
 P Divide the numbers of a block by a step (as a product and a shift), write them all, and count up to the last one that is not zero in scan order.
+K quantization, eob, last nonzero, encoder
 S same
 A known-rows | if the stage before cannot say which rows hold anything, or if the output is not already clear
 0 one number after the other, with the place of the last one that is not zero kept on the way
@@ -366,6 +393,7 @@ N The limit must be exactly the smallest number whose rounded result is not zero
 
 == question-that-splits-samples-best
 P Among all thresholds of six small properties, find the one that splits a set of samples so that the symbols of both sides cost the fewest bits.
+K decision tree, entropy
 S within a few hundredths of the cost for the versions marked as approximate; the others find the same split
 0 for each threshold all samples are walked, both sides are counted and priced
 1 `libjxl-014` the samples are counted once by value; then the thresholds go up, and the counts of one value move from the right side to the left
@@ -386,6 +414,7 @@ N With 60 samples in a build for plain x86-64, B to E take nearly the same time.
 == samples-split-again-and-again
 M question-that-splits-samples-best
 P The same set of samples is priced again and again for splits, so work done once before can be left out of the count.
+K decision tree, rate-distortion
 S same
 1 `libjxl-014` every sample is counted by value, then a sweep over the thresholds
 5 `libjxl-014` `faiss-019` equal samples were joined once, with a number of copies; the count adds that number
@@ -397,6 +426,7 @@ N The joining itself is not in the time. It pays only if the samples are used se
 
 == questions-that-overlap-in-a-shared-graph
 P Answer many questions about nodes of one graph, where the answer of a node follows from its inputs and the inputs are shared.
+K demanded bits, visited set, dag
 S same
 A inputs-first | if the nodes are not stored with every input before its users
 0 a hash table of the nodes already worked out is cleared before each question
@@ -405,6 +435,7 @@ A inputs-first | if the nodes are not stored with every input before its users
 3 `postgresql-111` an array with a place for each node, or the node itself, holds the answer with the number of the job
 4 {inputs-first} `box2d-001` one loop over all nodes from the first to the last works out every answer; a question only reads it
 > size: any | ^(chain that grows to|300 nodes|20,000 nodes)
+X value-of-a-graph-with-shared-parts | the values of one node are asked once, or the nodes change between two questions
 N The nodes must not change while the answers are kept.
 N E works out all nodes. The single question that was measured reached about a quarter of the graph; if your questions reach only a few nodes of a large graph, take D.
 N In A to D a chain of a thousand nodes needs as many nested calls. Take a stack of your own if chains can be long.
@@ -412,6 +443,7 @@ N In B and D the number must not come round to an old value; clear everything wh
 
 == questions-to-a-distant-source
 P Go through a ranked list and take the first item that passes a test, when each item must be asked for from a service far away.
+K speculative, round trip
 S same
 A idle-answers | if the service must not get dozens to hundreds of questions whose answers nobody uses
 0 ask for one item, wait, test it, ask for the next
@@ -435,6 +467,7 @@ X trips-to-a-shared-store | if threads fetch units for a private stock from a st
 == reports-for-a-list-of-ids
 M questions-to-a-distant-source
 P Fetch the reports for 200 ids from a service far away, when only a few ids have one.
+K parallel requests, concurrency, bloom filter
 S same
 7 one question for each id, one after the other
 3 `postgresql-177` one question for each id, fifty under way
@@ -450,6 +483,7 @@ N Services limit the length of a question. Cut long lists into parts and send th
 == one-question-to-several-sources
 M questions-to-a-distant-source
 P Ask three distant services the same question.
+K parallel requests, round trip, concurrency, fan-out
 S same
 10 ask one, wait, then ask the next one
 11 {more-questions} `redis-163` ask all three at once, then take the answers in the order of preference
@@ -464,6 +498,7 @@ N If the first answer wins, B asks more than twice as many questions for a quart
 == details-behind-a-list
 M questions-to-a-distant-source
 P Fetch a list from a distant service, choose an entry, and fetch the details of this entry.
+K speculative, round trip, prediction
 S same
 A guess | if a wrong guess may not send a question that nobody needed
 12 the details are asked for when the choice is made
@@ -478,6 +513,7 @@ N Only guess questions that change nothing at the service.
 
 == queue-of-paths-that-shrinks
 P Many paths take one step in each round, and some end in each round; go on until all have ended.
+K compact, swap-remove, active list, wavefront
 S within the order of the paths, on which the result must not depend
 A movable | if other code holds the place of a path
 A any-order | if the paths must keep their order
@@ -494,6 +530,7 @@ N B keeps the order of the paths and their places.
 
 == queue-place-of-a-running-task
 P One thread puts tasks into a ring of limited size, eight workers take them; all tasks should be done soon.
+K mpmc, wakeup, thread pool, condition variable, bounded
 S within the order in which the results arrive
 A copy-first | if the task or its result must stay in the ring while it runs
 1 the place in the ring is given back when the task is done; places become free in the order of the ring
@@ -505,6 +542,8 @@ A copy-first | if the task or its result must stay in the ring while it runs
 > rate: all tasks take equally long | ^ring of \d+, 6 units each$ | @units
 > rate: one task in 20 to 100 takes a hundred times as long | ^ring of \d+, 1 in \d+ of 600 units$ | @units
 X thread-that-fills-a-full-ring | if the thread that puts the tasks in should be free soon
+X one-queue-for-all-workers | all jobs are short, and the queue itself is what costs
+X submit-tasks-to-sleeping-workers | the workers sleep, and waking them is what costs
 N Nothing was timed: a model counts units of a clock. Assumed: eight workers, 6 units for a task, 600 for a long one, 1 unit to put a task in, 2,000 tasks. The cost of the copies, of the index and of the turn numbers is not counted, so B and E can differ from A and D in a real program.
 N The gain comes from small rings, in which a long task blocks the places behind it. With 256 places it was small when one task in 100 was long, and none when one in 20 was.
 N In D to F a task that fails after its place was given back must still be counted as done, or the end never comes.
@@ -512,6 +551,7 @@ N In D to F a task that fails after its place was given back must still be count
 == thread-that-fills-a-full-ring
 M queue-place-of-a-running-task
 P One thread puts tasks into a ring of limited size, eight workers take them; the thread should have put in its last task soon.
+K bounded queue, backpressure, mpmc, ring buffer, blocking
 S within the order in which the results arrive
 A copy-first | if the task or its result must stay in the ring while it runs
 0 the place in the ring is given back when the task is done; places become free in the order of the ring
@@ -523,12 +563,14 @@ A copy-first | if the task or its result must stay in the ring while it runs
 > rate: all tasks take equally long | ^ring of \d+, 6 units each$ | @units
 > rate: one task in 20 to 100 takes a hundred times as long | ^ring of \d+, 1 in \d+ of 600 units$ | @units
 X queue-place-of-a-running-task | if the end of all tasks counts
+X queue-with-threads-on-both-sides | several threads put items in, and the claim of a place is what costs
 N Nothing was timed: a model counts units of a clock. Assumed: eight workers, 6 units for a task, 600 for a long one, 1 unit to put a task in, 2,000 tasks. The cost of the copies, of the index and of the turn numbers is not counted.
 N If memory is tight take D: up to 16 places it is nearly as good as F, with 64 a little worse, with 256 clearly worse.
 N If tasks come in faster than the workers can do them for ever, a larger ring only fills later.
 
 == queue-that-gives-the-smallest-first
 P Take the smallest item out of a queue and put a later one in, again and again, such as the next event and the one that follows from it.
+K calendar queue, event simulation, scheduler
 S within the order of items with equal numbers
 A next-known | if the new item is not known at the moment when the smallest one leaves
 0 a binary heap: the smallest is removed, the last item sinks from the top, then the new item is put at the end and climbs
@@ -554,6 +596,7 @@ X take-the-smallest-items | if the set must also stay in order for other questio
 == items-taken-smallest-first-after-filling
 M queue-that-gives-the-smallest-first
 P Put all items into a queue, then take them out, the smallest first; all of them, or only the first few.
+K heapsort, priority queue, quickselect
 S within the order of items with equal numbers
 A all-there | if items still arrive after the first one was taken
 9 a binary heap; the items are put in one after the other
@@ -575,6 +618,7 @@ N Items may still be put into a heap later; a sorted array would have to move ma
 
 == quicksort-with-the-first-item-as-pivot
 P Sort a list of 32-bit numbers in place.
+K radix sort, insertion sort, introsort
 S same
 A friendly | if somebody who wishes you harm can choose the order of the numbers
 0 {friendly} a quicksort that takes the first item of each range as its pivot and goes on down to one item
@@ -591,6 +635,7 @@ N If items hang on the numbers, "same" holds only for E: the others may change t
 X sort-partly-ordered | if row numbers are wanted, or a cheap test for sorted input
 == quote-a-name
 P Put quotes around a text and double each quote inside it; every result gets memory of its own.
+K escape, csv, sql, two pass
 S same
 0 one byte after the other is appended to a string that grows
 1 `duckdb-084` `duckdb-115` the quotes are counted 16 at once, the exact size is allocated and cleared; without quotes the text is copied as a block, else byte by byte
@@ -610,6 +655,7 @@ X unescape-into-a-new-text | for the way back, from the escaped text to the plai
 X text-written-with-escapes | if the text is written as JSON
 == quotient-between-limits
 P Divide pairs of floats and keep the quotients that lie between two limits.
+K mask, ray
 S within the rounding of a quotient that lies right at a limit: it may be kept by one version and dropped by another
 0 each pair is divided, then compared; a kept quotient is appended after a branch
 1 `ffmpeg-117` the limits are multiplied by the divisor and compared with the numerator; only what passes is divided
@@ -625,6 +671,7 @@ N C to E use vectors of 128 bits, which every x86-64 processor has.
 
 == quotients-rounded-down
 P Divide many signed 32-bit numbers by the same number and round toward minus infinity.
+K floor division, magic number, multiply-high, reciprocal
 S same
 0 a division, and a second one for the remainder, which tells whether to subtract one
 1 quotient and remainder of the same two operands stand side by side, which the compiler joins into one division
@@ -643,6 +690,7 @@ N The two divisions of A were kept apart on purpose. Compilers usually join them
 
 == radix-sort-row-numbers
 P Sort row numbers by a 32-bit key.
+K argsort, radix sort, counting sort, indirect, permutation
 S same
 4 key and row in one 64-bit number, sorted by the library
 0 `tigerbeetle-005` a radix sort of these numbers, four passes of 8 bits; the rows are copied out afterwards
@@ -652,6 +700,9 @@ S same
 > size: 5,000 to 200,000 rows | ^n=(5000|200000)$
 > size: about 4 million rows | ^n=4000000$
 X one-pass-of-a-byte-sort | if the time of a single pass matters
+X row-numbers-in-key-order | the passes of 8 bits are settled, and it is open what they carry
+X sort-wide-records | whole records are put in order, not only their numbers
+X sort-wide-records-in-place | whole records must be moved within their own array
 N Rows with equal keys stay in their order in all versions; A gets that from the row number in the lower half.
 N B to E need a second array of the same size while they run, and tables of counters for each pass.
 N Signed keys need their top bit turned round first; floats need more.
@@ -660,6 +711,7 @@ N Only keys in no order were measured. If the keys often come sorted, time A as 
 
 == random-flags-one-by-one
 P Fill an array with random flags, one byte each, that are 1 with a chance of one half.
+K expand, random number, pdep, bernoulli
 S within chance: the chances are the same, but the list differs from that of A for the same start of the generator
 0 one call of the generator for each flag, of which one bit is used
 1 `fnl-012` the 64 bits of a call are kept and handed out one by one
@@ -680,6 +732,7 @@ N On some older AMD processors the bit deposit is very slow.
 == random-bytes-from-a-generator
 M random-flags-one-by-one
 P Fill an array with random bytes from a fast generator that gives 64 bits at a time.
+K rng, bit field, xorshift
 S within chance: the chances are the same, but the list differs from that of A for the same start of the generator
 5 one call of the generator for each byte
 1 `fnl-012` the word is kept, and its eight bytes are handed out one by one
@@ -688,11 +741,13 @@ S within chance: the chances are the same, but the list differs from that of A f
 U ^\d+ (flags|numbers below|items with) | other jobs, on pages of their own
 X random-flags-one-by-one | if single bits are wanted
 X few-random-bytes-at-a-time | if each request wants only a few bytes, or the bytes must be secret
+X random-choices-for-one-item | a few small choices are made for each item
 N The last word is cut if the length is not a multiple of eight; its other bytes are lost.
 
 == random-numbers-below-a-limit
 M random-flags-one-by-one
 P Fill an array with random whole numbers below a limit of at most 16 bits, each with the same chance.
+K generator, multiply-shift, rejection sampling, rng, bias
 S within chance: the chances are the same, but the list differs from that of A for the same start of the generator
 7 one call for each number; 64 bits times the limit, the upper half is the number; seldom a new draw
 8 `fnl-012` the same with 32 bits, so a call serves two numbers
@@ -700,6 +755,7 @@ S within chance: the chances are the same, but the list differs from that of A f
 > size: any | ^\d+ numbers below (6|40000)$
 U ^\d+ (flags|bytes|items with) | other jobs, on pages of their own
 X random-flags-one-by-one | if the limit is two
+X random-number-below-a-bound | the bound changes from number to number, or is above 16 bits
 N The gain of B is small because the generator is fast; it grows with the cost of a call. For 10 numbers there was none.
 N The new draw keeps the chances equal. With 16 bits and a limit of 40,000 it is needed for a large part of the numbers, and the branch for it is hard to foresee.
 N With a small limit C was ahead of B only for a list of a million numbers, and not in every run; for 1,000 numbers it was behind.
@@ -707,11 +763,13 @@ N With a small limit C was ahead of B only for a list of a million numbers, and 
 == random-choices-for-one-item
 M random-flags-one-by-one
 P Each item needs three random choices whose numbers of values are powers of two, such as a side, one of 8 directions and a size.
+K bit field, generator, rng, xorshift
 S within chance: the chances are the same, but the list differs from that of A for the same start of the generator
 10 a call of the generator for each choice
 11 `fnl-012` one call for each item; the choices are bit fields of the word that do not overlap
 > size: any | ^\d+ items with three choices$
 U ^\d+ (flags|bytes|numbers below) | other jobs, on pages of their own
 X random-flags-one-by-one | if each item needs a single bit
+X random-bytes-from-a-generator | an array of bytes is filled
 N Take the fields from the upper bits if the generator has weak low ones.
 N A choice whose number of values is no power of two needs more bits and a new draw at times, or some values come a little more often.

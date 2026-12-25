@@ -2,6 +2,8 @@
 
 Problem: Answer many questions about nodes of one graph, where the answer of a node follows from its inputs and the inputs are shared.
 
+Search words: demanded bits, visited set, dag
+
 ## Versions
 
 - **A**: a hash table of the nodes already worked out is cleared before each question
@@ -17,6 +19,7 @@ Problem: Answer many questions about nodes of one graph, where the answer of a n
 
 ## Notes
 
+- See the path `value-of-a-graph-with-shared-parts` if the values of one node are asked once, or the nodes change between two questions.
 - The nodes must not change while the answers are kept.
 - E works out all nodes. The single question that was measured reached about a quarter of the graph; if your questions reach only a few nodes of a large graph, take D.
 - In A to D a chain of a thousand nodes needs as many nested calls. Take a stack of your own if chains can be long.

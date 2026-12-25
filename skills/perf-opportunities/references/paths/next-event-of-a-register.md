@@ -2,6 +2,8 @@
 
 Problem: Find the next place behind a given place where a register is used, in code in which a call uses a fixed set of registers at once.
 
+Search words: register allocation, live range, interval, use position
+
 ## Versions
 
 - **A**: a list of places for each register; for each instruction all 32 registers are tested
@@ -24,7 +26,7 @@ Problem: Find the next place behind a given place where a register is used, in c
   - On a processor without AVX2: **E**. Gain over A 2.0-4.1x, B 1.24-3.3x, C 1.34-4.3x, D 3.7-6.9x.
     - If memory is tight: **B** (`dolphin-173`). Gain over A 1.20-1.64x, C 1.05-1.41x, D 1.14-5.5x.
 - use: the lists must be small; shape: many calls (fewest an instruction): **C** (`dolphin-173` + `dotnet-186`). Gain over A 1.98-6.5x.
-- Anything else: **B** (`dolphin-173`), the best over all measured cases without special needs.
+- Anything else: **B** (`dolphin-173`), the best over all measured cases without special needs. Gain over A 1.20-2.2x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Tell for each of many public signatures whether its equation on the curve holds.
 
+Search words: batch verification, multi-scalar, elliptic curve, ed25519
+
 ## Versions
 
 - **A**: both products of an equation bit by bit, then a division to compare the two points
@@ -15,7 +17,7 @@ Problem: Tell for each of many public signatures whether its equation on the cur
 - size: one or two equations: **C** (`boringssl-007` + `boringssl-008` + `ffmpeg-117`). Gain over A 2.9-3.0x, B 1.20-1.22x, D 0.91-1.51x, E 1.00x.
 - size: four equations or more; hits: at most one batch in ten has a wrong one: **E** (`boringssl-011` + `boringssl-007` + `boringssl-008` + `ffmpeg-117`). Gain over A 4.7-7.9x, B 1.97-3.3x, C 1.62-2.8x, D 0.99-1.05x.
 - size: four equations or more; hits: nearly every batch has a wrong one: **C** (`boringssl-007` + `boringssl-008` + `ffmpeg-117`). Gain over A 2.9x, B 1.20-1.22x, D 1.37-1.47x, E 1.24-1.25x.
-- Anything else: **E** (`boringssl-011` + `boringssl-007` + `boringssl-008` + `ffmpeg-117`), the best over all measured cases without special needs.
+- Anything else: **E** (`boringssl-011` + `boringssl-007` + `boringssl-008` + `ffmpeg-117`), the best over all measured cases without special needs. Gain over A 2.3-7.9x.
 
 ## Notes
 

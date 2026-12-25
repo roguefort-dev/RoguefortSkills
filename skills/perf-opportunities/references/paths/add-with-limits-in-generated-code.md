@@ -2,6 +2,8 @@
 
 Problem: Generated code adds four signed 32-bit numbers and stops at the largest and the smallest one instead of going round.
 
+Search words: saturating add, clamp
+
 ## Versions
 
 - **A**: the signs are shifted down and compared, and the limit is made from the sign of the first number

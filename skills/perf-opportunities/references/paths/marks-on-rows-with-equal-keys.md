@@ -2,6 +2,8 @@
 
 Problem: Mark all stored rows whose key occurs in a probe, then list the rows without a mark.
 
+Search words: anti-join, outer join, hash join
+
 ## Versions
 
 - **A**: each probe walks the whole chain of its key and writes every mark
@@ -16,9 +18,10 @@ Problem: Mark all stored rows whose key occurs in a probe, then list the rows wi
   - If something else reads the mark of a single row: **A**. Gain over B 0.99-1.76x, C 0.74-1.70x, D 0.69-1.82x. Slower than C in "1000000 rows, 100 for each key, each key asked 1 times on average: ns per probe" (compiled for plain x86-64), D in "1000000 rows, 100 for each key, each key asked 1 times on average: ns per probe" (compiled with AVX-512).
 - rate: each key is asked for about ten times: **E** (`duckdb-012`). Gain over A 2.9-5493x, B 5.4-5941x, C 4.6-637x, D 4.3-609x.
   - If something else reads the mark of a single row: **D** (`duckdb-012` + `clickhouse-022`). Gain over A 0.69-9.1x, B 1.16-9.8x, C 0.99-1.51x. Slower than A in "4000 rows, 1 for each key, each key asked 10 times on average: ns per probe" (compiled for plain x86-64).
-- Anything else: **D** (`duckdb-012` + `clickhouse-022`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-012` + `clickhouse-022`), the best over all measured cases without special needs. Gain over A 0.55-9.1x. Slower than A in "4000 rows, 1 for each key, each key asked 1 times on average: ns per probe" (compiled for plain x86-64).
 
 ## Notes
 
+- See the path `remember-matched-rows` if each key stands once in the table, so that a probe marks one entry.
 - The walk may end at a marked row only if a chain holds one key and is always marked as a whole.
 - D may count a key only if it has rows. A key without rows, counted at each probe, would end the work too early.

@@ -2,6 +2,8 @@
 
 Problem: Work must be flushed after at most 20 steps, and also when somebody asks for it.
 
+Search words: coalesce, timer
+
 ## Versions
 
 - **A**: a flush at every 20th step of a counter that knows nothing of the other flushes

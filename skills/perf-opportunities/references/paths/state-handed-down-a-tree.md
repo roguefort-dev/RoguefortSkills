@@ -2,6 +2,8 @@
 
 Problem: Walk through a tree and have at each node the set of all entries that were added on the way from the root to it.
 
+Search words: undo, copy-on-write, depth-first, watermark
+
 ## Versions
 
 - **A**: every child gets a copy of the set of its parent; all sets stay until the end
@@ -20,7 +22,7 @@ Problem: Walk through a tree and have at each node the set of all entries that w
 - shape: many children; use: the memory counts (fewest entries per node): **E** (`zstd-056`). Gain over A 48-519x, B 16-143x, C 16-628x, D 2.7-6.5x, F 16-395x.
   - If several branches are walked at once: **D** (`rayon-042`). Gain over A 18-101x, B 5.9-28x, C 5.8-96x, F 5.9-60x.
 - shape: long chains with few children; use: every value that is asked for was added a few nodes above: **F** (`pebble-003`). Gain over A 2.0-3.1x, B 1.89-3.0x, C 1.37-2.6x, D 1.68-2.9x, E 1.18-2.7x.
-- Anything else: **F** (`pebble-003`), the best over all measured cases without special needs.
+- Anything else: **F** (`pebble-003`), the best over all measured cases without special needs. Gain over A 0.35-17x. Slower than A in "1000 nodes, long chains" (compiled for plain x86-64).
 
 ## Notes
 

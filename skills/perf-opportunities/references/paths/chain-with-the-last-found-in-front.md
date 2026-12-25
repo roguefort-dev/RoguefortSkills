@@ -2,6 +2,8 @@
 
 Problem: Find names in a finished hash table with chains.
 
+Search words: symbol, hash chain, bucket
+
 ## Versions
 
 - **A**: 8,192 buckets, whatever the number of names
@@ -16,7 +18,7 @@ Problem: Find names in a finished hash table with chains.
 - size: up to about a thousand names: **A**. Gain over B 0.93-1.04x, C 1.00-1.15x, D 0.98-1.17x, E 1.02-2.1x, F 1.10-3.3x.
 - size: about 100,000 names; order: a few names are wanted often: **D** (`abseil-003` + `varnish-018`). Gain over A 3.6-3.7x, B 1.81-1.84x, C 1.13-1.15x.
 - size: about 100,000 names; order: all names in turn, or the same 2,000 names in turn: **C** (`abseil-003`). Gain over A 3.1-3.8x, B 0.97-5.0x, D 0.95-1.18x.
-- Anything else: **C** (`abseil-003`), the best over all measured cases without special needs.
+- Anything else: **C** (`abseil-003`), the best over all measured cases without special needs. Gain over A 0.87-3.8x. Slower than A in "1000 names, find, a few names often" (compiled with AVX-512).
 
 ## Notes
 

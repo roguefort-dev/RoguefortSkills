@@ -2,6 +2,8 @@
 
 Problem: Read a file of records with different lengths into a new list, and reserve the right room for it.
 
+Search words: size hint, untrusted, realloc
+
 ## Versions
 
 - **A**: the whole file is parsed once only to count the records, then again to read them
@@ -20,7 +22,7 @@ Problem: Read a file of records with different lengths into a new list, and rese
     - If the sizes of the files have nothing to do with each other: **C**. Gain over A 1.68-1.73x, B 0.99-1.09x.
 - size: files of millions of words: **E**. Gain over A 1.67-1.70x, B 1.10-1.21x, C 1.57-1.62x, D 0.99-1.44x, F 1.10-1.21x.
   - If memory is tight: **B** (`tokio-043`). Gain over A 1.39-1.53x, C 1.33-1.44x, D 0.90-1.20x.
-- Anything else: **B** (`tokio-043`), the best over all measured cases without special needs.
+- Anything else: **B** (`tokio-043`), the best over all measured cases without special needs. Gain over A 1.20-1.91x.
 
 ## Notes
 

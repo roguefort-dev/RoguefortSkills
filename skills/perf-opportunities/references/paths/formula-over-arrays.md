@@ -2,6 +2,8 @@
 
 Problem: Compute a formula such as y = (a + b) * c - d for each place of long arrays.
 
+Search words: loop fusion, temporary, expression template
+
 ## Versions
 
 - **A**: each operation makes a new array, the last one is copied to y
@@ -20,5 +22,6 @@ Problem: Compute a formula such as y = (a + b) * c - d for each place of long ar
 - See the path `many-inputs-mixed-into-one-buffer` if the formula is only the sum of many arrays.
 - See the path `several-updates-of-one-triangle` if several rank-2 updates go to one triangle of a matrix.
 - See the path `sums-of-several-buffers` if the sum is described only at run time.
+- See the path `chain-of-array-operations` if the formula has several constant factors that could be joined.
 - E is for operations that exist only as finished functions over arrays.
 - If the compiler may join a product and a sum into one operation with one rounding, D can differ from the others in the last bit.

@@ -2,6 +2,8 @@
 
 Problem: Find the place of an id of 20 bytes in a sorted list, or learn that it is not there.
 
+Search words: interpolation search, fanout table, git, sha
+
 ## Versions
 
 - **A**: the whole list is searched by halving
@@ -26,7 +28,7 @@ Problem: Find the place of an id of 20 bytes in a sorted list, or learn that it 
 - size: millions of ids: **E** (`nginx-009`). Gain over A 5.3-6.9x, B 3.7-4.4x, C 4.2-5.1x, D 3.0-3.5x, F 3.4-3.6x, G 1.66-2.4x, H 1.41-1.78x, I 2.6-4.4x, J 2.7-4.7x.
   - If the first bytes of the ids are not spread evenly, as they are in a hash value: **H** (`croaring-044`). Gain over A 3.7-3.9x, C 2.9-3.1x, F 1.97-2.6x, G 1.17-1.35x, I 1.45-3.1x, J 1.52-3.3x.
     - If ids are asked one at a time: **G** (`nginx-009` + `highway-089`). Gain over A 2.9-3.2x, C 2.1-2.6x, F 1.47-2.2x, I 1.09-2.6x, J 1.14-2.8x.
-- Anything else: **F** (`nginx-009` + `folly-044`), the best over all measured cases without special needs.
+- Anything else: **F** (`nginx-009` + `folly-044`), the best over all measured cases without special needs. Gain over A 1.47-8.4x.
 
 ## Notes
 

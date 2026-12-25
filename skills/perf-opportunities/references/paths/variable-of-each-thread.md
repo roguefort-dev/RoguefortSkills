@@ -2,6 +2,8 @@
 
 Problem: Read and change a variable of which each thread has its own copy.
 
+Search words: tls, base pointer, cached, local copy
+
 ## Versions
 
 - **A**: the system is asked for the address at each use, with the number of the slot

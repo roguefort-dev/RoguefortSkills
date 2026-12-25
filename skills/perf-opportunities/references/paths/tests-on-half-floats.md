@@ -2,6 +2,8 @@
 
 Problem: Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
 
+Search words: half precision, population count, bit trick
+
 ## Versions
 
 - **A**: each number widened to 32 bits by whole-number steps with cases for zero, infinity and NaN

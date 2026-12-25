@@ -2,6 +2,8 @@
 
 Problem: Collect small records of 24 bytes in a list, read them in order, and give the list up.
 
+Search words: chunked, linked list, arena, vector growth
+
 ## Versions
 
 - **A**: an object is allocated for each record, and the list holds its address
@@ -23,7 +25,7 @@ Problem: Collect small records of 24 bytes in a list, read them in order, and gi
   - If the address of a record must stay valid while the list grows: **G** (`seastar-002`). Gain over A 8.8-8.9x, F 2.4x.
 - size: 2,000 records or more: **C** (`luajit-101`). Gain over A 7.6-29x, B 1.11-6.6x, D 1.51-6.9x, E 1.24-1.77x, F 1.32-7.2x, G 1.16-5.7x, H 1.16-6.3x.
   - If the address of a record must stay valid while the list grows: **G** (`seastar-002`). Gain over A 4.9-14x, F 1.04-1.39x.
-- Anything else: **G** (`seastar-002`), the best over all measured cases without special needs.
+- Anything else: **G** (`seastar-002`), the best over all measured cases without special needs. Gain over A 1.41-14x.
 
 ## Notes
 

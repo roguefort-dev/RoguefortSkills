@@ -2,6 +2,8 @@
 
 Problem: Send messages of 64 bytes from one side to another one on the same machine.
 
+Search words: shared memory, ipc, pipe, unix socket, ring buffer
+
 ## Versions
 
 - **A**: a pipe: each message is answered before the next one

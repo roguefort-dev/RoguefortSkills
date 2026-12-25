@@ -2,6 +2,8 @@
 
 Problem: Rebuild every sample of a row from the one to its left, for many rows that do not depend on each other.
 
+Search words: png, transpose, predictor
+
 ## Versions
 
 - **A**: row by row
@@ -20,7 +22,7 @@ Problem: Rebuild every sample of a row from the one to its left, for many rows t
 - size: many rows; use: a plain sum, or a sum with limits: **D** (`ffmpeg-190`). Gain over A 2.3-11x, B 2.4-9.7x, C 1.32-1.69x, E 1.05-1.16x, F 2.0-2.6x, G 0.82-1.24x. Slower than G in "plain sum, 64 x 64: ns per sample" (compiled with AVX-512).
 - size: many rows; use: a longer step, such as a smoothed sum with limits: **E** (`ffmpeg-190`). Gain over A 12-14x, B 5.7-11x, C 1.79-1.89x, D 1.31-1.35x, F 1.80-1.91x.
   - On a processor without AVX2: **D** (`ffmpeg-190`). Gain over A 9.2-10x, B 8.0-8.5x, C 1.41-1.43x.
-- Anything else: **D** (`ffmpeg-190`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-190`), the best over all measured cases without special needs. Gain over A 0.98-11x.
 
 ## Notes
 

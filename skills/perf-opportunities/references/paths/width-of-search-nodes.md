@@ -2,6 +2,8 @@
 
 Problem: Find the first key that is not below x in a sorted array that rarely changes.
 
+Search words: lower_bound, eytzinger, b-tree
+
 ## Versions
 
 - **A**: the array is halved again and again

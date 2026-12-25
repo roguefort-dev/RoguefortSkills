@@ -2,6 +2,8 @@
 
 Problem: Write temporary data piece by piece and read it back once.
 
+Search words: spill, temporary file, page cache
+
 ## Versions
 
 - **A**: all pieces go to a temporary file
@@ -13,7 +15,7 @@ Problem: Write temporary data piece by piece and read it back once.
 - size: 16 KB to 4 MB, below the limit of B: **B** (`sqlite-162`). Gain over A 2.1-890x, C 0.98-1.02x.
 - size: 64 MB, above the limit of B: **C**. Gain over A 2.0-2.2x, B 2.1-2.2x.
   - If the data can grow larger than the free memory: **A**. Gain over B 1.00-1.02x.
-- Anything else: **B** (`sqlite-162`), the best over all measured cases without special needs.
+- Anything else: **B** (`sqlite-162`), the best over all measured cases without special needs. Gain over A 0.98-890x.
 
 ## Notes
 

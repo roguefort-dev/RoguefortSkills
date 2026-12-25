@@ -2,6 +2,8 @@
 
 Problem: In each turn of a loop, tell when the next of many timers fires, while timers are set and removed.
 
+Search words: timer heap, min-heap, deadline, event loop, next deadline
+
 ## Versions
 
 - **A**: all timers are compared in each turn
@@ -15,7 +17,7 @@ Problem: In each turn of a loop, tell when the next of many timers fires, while 
 - rate: in most turns no timer fires: **C** (`kafka-007`). Gain over A 1.29-9567x, B 0.88-363x, D 0.80-10x, E 1.50-87x. Slower than B in "4 timers, nothing changes, per turn" (compiled with AVX-512), D in "1000 timers, nothing changes, per turn" (compiled with AVX-512).
 - rate: a timer fires in every turn; size: up to about 4 timers: **A**. Gain over B 1.05-1.34x, C 1.06-1.11x, D 1.13-1.17x, E 3.5-3.8x.
 - rate: a timer fires in every turn; size: 32 timers or more: **D** (`libuv-002`). Gain over A 2.2-167x, B 1.54-93x, C 1.57-93x, E 1.71-2.5x.
-- Anything else: **C** (`kafka-007`), the best over all measured cases without special needs.
+- Anything else: **C** (`kafka-007`), the best over all measured cases without special needs. Gain over A 0.90-9567x.
 
 ## Notes
 

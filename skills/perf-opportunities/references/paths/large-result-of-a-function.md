@@ -2,6 +2,8 @@
 
 Problem: Return a large record from a function that chooses between two ways to fill it.
 
+Search words: return value optimization, copy elision, out parameter
+
 ## Versions
 
 - **A**: two local records, one for each way; the chosen one is copied to the caller

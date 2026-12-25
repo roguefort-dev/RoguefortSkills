@@ -2,6 +2,8 @@
 
 Problem: Several threads look up keys in one shared table, and now and then one of them adds a key. Nothing is removed.
 
+Search words: concurrent map, rcu, read-write lock, lock-free
+
 ## Versions
 
 - **A**: one table behind a lock
@@ -19,13 +21,16 @@ Problem: Several threads look up keys in one shared table, and now and then one 
 - threads: 4 to 8; rate: about 5 additions in 100 look-ups; size: up to about 10,000 keys: **D** (`golang-171`). Gain over A 18-49x, B 7.9-43x, C 1.41-3.7x, E 2.2-8.9x, F 2.5-13x.
 - threads: 1 to 4; rate: about 5 additions in 100 look-ups; size: about a million keys: **E** (`victoriametrics-076`). Gain over A 1.16-11x, B 1.21-4.7x, C 1.27-1.53x, D 2.0-2.3x.
 - threads: 8; rate: about 5 additions in 100 look-ups; size: about a million keys: **D** (`golang-171`). Gain over A 16-17x, B 12x, C 1.18-1.21x, E 1.95-1.96x.
-- Anything else: **E** (`victoriametrics-076`), the best over all measured cases without special needs.
+- Anything else: **E** (`victoriametrics-076`), the best over all measured cases without special needs. Gain over A 0.66-161x. Slower than A in "100 keys, 1 threads, 5% additions" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `a-set-that-grows-while-threads-look` if most ids are tested once and missing ones are added at once.
 - See the path `keys-looked-up-while-the-table-grows` if one writer adds keys to a table with chains.
 - See the path `settings-read-by-all-threads` if nothing changes after the start of the program.
+- See the path `list-that-only-grows-read-by-all` if the threads walk over all entries.
+- See the path `shared-map-read-write-mix` if entries are changed too, not only added.
+- See the path `elements-read-from-a-shared-list` if elements are read by their place, not looked up by a key.
 - Every key that was looked up was there. In E a missing key also takes the lock while new keys wait to be joined.
 - In D, E and F old nodes and tables may be freed only when no reader uses them any more. Here they stayed until the end, so this work is not in the times.
 - With 4 and 8 threads the times of B differed much from run to run, but it was never near the fastest version there.

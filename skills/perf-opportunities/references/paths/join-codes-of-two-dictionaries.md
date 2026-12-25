@@ -2,6 +2,8 @@
 
 Problem: Join two columns of texts that are stored as codes, each with a dictionary of its own.
 
+Search words: dictionary encoding, hash join, remap, columnar
+
 ## Versions
 
 - **A**: the text of every row is hashed and compared, on both sides
@@ -13,7 +15,7 @@ Problem: Join two columns of texts that are stored as codes, each with a diction
 
 - shape: several rows for each text in the dictionary: **D** (`questdb-041`). Gain over A 2.7-18x, B 2.2-13x, C 1.54-4.2x.
 - shape: far more texts in the dictionary than rows: **A**. Gain over B 4.2-4.5x, C 2.7-2.9x, D 5.0-5.5x.
-- Anything else: **D** (`questdb-041`), the best over all measured cases without special needs.
+- Anything else: **D** (`questdb-041`), the best over all measured cases without special needs. Gain over A 0.18-18x. Slower than A in "1000 rows join 1000, 10000 texts, 100% shared" (compiled for plain x86-64).
 
 ## Notes
 

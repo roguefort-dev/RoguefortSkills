@@ -2,6 +2,8 @@
 
 Problem: Ask a request for a few names, most of which are not among its fields; the list is new for each request.
 
+Search words: linear search, bloom, negative lookup
+
 ## Versions
 
 - **A**: the list is walked and each name compared

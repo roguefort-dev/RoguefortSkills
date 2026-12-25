@@ -2,6 +2,8 @@
 
 Problem: Keep many records that mostly have the same fields.
 
+Search words: hidden class, schema, shape
+
 ## Versions
 
 - **A**: a hash table for each record, with hash, key and value in each slot
@@ -16,7 +18,7 @@ Problem: Keep many records that mostly have the same fields.
 - use: make records; size: about 5 fields: **A**. Gain over B 1.76-2.0x, C 1.05-1.62x, D 1.03-1.39x.
 - use: make records; size: about 20 fields: **D** (`bevy-044`). Gain over A 1.54-1.85x, B 2.9-3.4x, C 0.87-1.53x. Slower than C in "200 records, 20 fields, one order: made" (compiled for plain x86-64).
 - use: memory for each record (fewest bytes per record): **D** (`bevy-044`). Gain over A 3.1-4.2x, B 2.8-3.2x, C 1.00-1.53x.
-- Anything else: **D** (`bevy-044`), the best over all measured cases without special needs.
+- Anything else: **D** (`bevy-044`), the best over all measured cases without special needs. Gain over A 0.48-3.9x. Slower than A in "200 records, 5 fields, one order: field read" (compiled with AVX-512).
 
 ## Notes
 

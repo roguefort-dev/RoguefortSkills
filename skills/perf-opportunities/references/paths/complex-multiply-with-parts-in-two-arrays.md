@@ -2,6 +2,8 @@
 
 Problem: Multiply two arrays of complex numbers whose real and imaginary parts stand in arrays of their own.
 
+Search words: soa, planar
+
 ## Versions
 
 - **A**: a loop over blocks of four numbers, compiled for 128-bit registers

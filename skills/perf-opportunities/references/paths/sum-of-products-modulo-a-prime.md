@@ -2,6 +2,8 @@
 
 Problem: Add up the products of two lists of numbers modulo a prime of 12, 23 or 61 bits.
 
+Search words: lazy reduction, mersenne, modular, inner product
+
 ## Versions
 
 - **A**: the remainder after each product; the compiler knows the prime. Not if the prime is known only when the program runs.

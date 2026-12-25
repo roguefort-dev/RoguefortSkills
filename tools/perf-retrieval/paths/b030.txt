@@ -1,5 +1,6 @@
 == tiles-or-direct-drawing
 P Choose for every pass of a frame between a mode with a fixed cost and cheap pixels (tiles) and one without the fixed cost and with dear pixels (direct), before the number of pixels is known.
+K heuristic, previous frame, render pass, least-loaded
 S same
 0 tiles if the pass has more than a fixed number of draw calls
 1 `mesa-142` the device counts the pixels of each pass; the mean of the last four frames decides for the same pass
@@ -19,6 +20,7 @@ N A pass that is new, or whose target was made anew, has no history: begin with 
 
 == time-cut-to-a-unit
 P Round a column of UTC time stamps in whole seconds down to the minute, the hour or the day.
+K date_trunc, multiply-high, floor, reciprocal, modulo
 S same
 A far | if a time stamp can be 2^51 or more away from 0
 0 every time stamp is split into year, month, day, hour and minute, and these are joined again
@@ -34,8 +36,10 @@ N Times before 1970 were measured too: the remainder of a negative number must b
 N D and E divide in nearly every row if the times come in any order.
 N Counted in microseconds since 1970 a time reaches 2^51 in the year 2041; in nanoseconds it did so within the first month.
 X totals-per-time-bucket | if a value is added up for each minute, hour or day
+X slot-of-a-size-known-late | the size can be any number, and it may be a power of two
 == time-shares-of-short-sections
 P Find out which share of its time a thread spends in each of several short sections of its code.
+K profiler, rdtsc, sampling, instrumentation, metrics
 S within the error of the shares, which was counted for each version
 A coarse | if the shares must be right to better than some percent
 0 the clock is read at the start and at the end of every section
@@ -58,6 +62,7 @@ U ^sections of about 5 us: ns for each$ | one or two readings of the clock are l
 
 == time-spent-in-short-work
 P Find out how much time all pieces of one kind of work take together.
+K metrics, statistics, relaxed, instrumentation, rdtsc
 S within the accuracy of the clock
 A gaps | if work of another kind lies between the pieces and must not be counted
 A counter | if the processor has no counter of cycles that runs at a constant rate
@@ -76,10 +81,12 @@ N The cycle counter gives cycles, not nanoseconds: compare it with the clock onc
 N One reading of the clock took about 20 ns here (Windows). On another system measure it first.
 X time-shares-of-short-sections | if several kinds of short work follow each other and only their shares are wanted
 X waits-for-a-lock-measured | if the work is taking a lock
+X count-in-many-threads | the times are there, and adding them to counters that threads share is what costs
 
 == waits-for-a-lock-measured
 M time-spent-in-short-work
 P Find out how much the threads wait for a lock.
+K lock contention, profiling, try_lock, uncontended
 S within what is told: the time of every use, the time of the waits, or their number
 A number | if the length of the waits is needed
 7 the clock is read before and after every use of the lock
@@ -93,6 +100,7 @@ X time-spent-in-short-work | if you want the time of the work itself
 
 == timeouts-by-coarse-ticks
 P Keep one timeout for each connection, set it again whenever the connection is active, and find in each coarse tick of a timer those that have expired.
+K timer wheel, linked list, lru
 S within the order of the connections that expire in the same tick
 A mixed | if the connections have timeouts of different length
 0 each connection holds the ticks that are left; in each tick 1 is taken from all of them
@@ -117,6 +125,7 @@ N Measured with the thread on one core, and with 10,000 connections in four plac
 X watched-objects-mostly-not-due | if each object is checked again and again at an interval of its own
 == times-of-a-periodic-job
 P Store the times of the runs of a job that repeats at a fixed interval but comes a little early or late.
+K delta of delta, gorilla, time series, compression
 S same
 A coarse | if a time may not be off by half an interval
 0 the real times: the differences between the steps, in groups of seven bits; one number if all steps are equal
@@ -141,6 +150,7 @@ N If many runs stray by more than the limit of B, or the clock drifts, B saves l
 
 == tiny-new-parts-in-a-view
 P Every second all threads hand over the rows they have collected, and a new view must show them to the queries.
+K lsm, memtable, materialized view, compaction
 S same
 A apart | if the threads cannot write into one common buffer
 0 `rocksdb-026` the small part of each thread is shown as it is; a merge in the background joins ten parts of a size later
@@ -160,6 +170,7 @@ N Deletions that arrive while B merges must be applied to the merged part too.
 
 == tokens-and-comments-in-order
 P Join two lists that are already sorted by position, such as the tokens and the comments of a file, into one sorted list.
+K two pointers, lexer
 S within the order of a token and a comment at the same position
 A keep | if the longer list must stay as it is, or has no spare room for the other one behind it
 0 the lists are joined end to end and sorted with a stable sort
@@ -181,6 +192,7 @@ N The stable sort of the Rust library finds sorted runs and merges them. Another
 
 == tokens-with-a-rare-value
 P Store the tokens of a file; a few of them need a value of their own, such as the decoded text of a name with escapes.
+K lexer, tokenizer, parser, side table, enum
 S same
 0 every token has a field for the value and full-width positions: 48 bytes
 1 `haproxy-050` the fields are ordered by size and the positions have 32 bits: 32 bytes
@@ -200,6 +212,7 @@ N The memory of C counts 32 bytes for each allocation of a value. That number is
 
 == tone-curve-on-small-integers
 P Apply a curve that is slow to compute, with powers and cases, to every pixel of a picture with 8, 12 or 16 bits.
+K interpolation, tone mapping, gamma, transfer function
 S same
 A reuse | if the curve is new for each picture
 0 the curve is computed for each pixel
@@ -210,6 +223,7 @@ A reuse | if the curve is new for each picture
 5 {reuse} `dav1d-019` `duckdb-096` the table is made at the first use; the question is asked once before the loop
 > size: a picture with four times as many pixels as the pixel type has values, or more | ^(8 bits, 16384|12 bits, 16384|8 bits, 100|12 bits, 100|16 bits, 100)
 > size: a picture with fewer pixels than the pixel type has values, or as many | ^(8 bits, 256|12 bits, 256|16 bits, 256|16 bits, 16384)
+X power-curve-on-floats | the pixels are floats
 N B and F run the same loop. A and D read no table of full size: D was off by up to 2 steps with 8 and 12 bits, and by up to 28 of 65,536 with 16 bits.
 N E and F were measured with 16 bits only.
 N If only some values can occur, as with 12 bits in a 16-bit pixel, make the table only that long.
@@ -219,6 +233,7 @@ N D is wrong wherever the curve jumps between two of its points. Take a full tab
 
 == tone-of-many-equal-harmonics
 P Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample.
+K blit, dirichlet, closed form, band-limited, oscillator
 S within 1 in 10,000 of the peak, unless a version is marked
 A rough | if errors near the peak are not allowed: they grow with the number of harmonics, to 2.6 in 100 of the peak with 400
 0 a library cosine for each harmonic of each sample
@@ -238,6 +253,7 @@ N Count the harmonics with a floating-point number. A whole number that was turn
 X sum-of-many-sine-components | if each wave has its own frequency and strength
 == totals-per-time-bucket
 P Add up a value for each time bucket, such as a minute or a month, over rows with a time stamp.
+K group by, run, date_trunc, time series, sorted
 S same
 A rising | if the times do not rise from row to row
 0 the bucket is computed for each row and looked up in a hash table
@@ -256,6 +272,7 @@ X time-cut-to-a-unit | if only the rounded time is needed and nothing is added u
 
 == trace-of-an-error-in-layers
 P Give the caller of many nested functions an error with the call stack of the place where it began.
+K backtrace, exception, unwind, stack trace, symbolize
 S within the number of frames in the trace; the value of the error is the same
 A frames | if your functions cannot all keep a record in a chain
 A plain | if the trace is needed
@@ -271,6 +288,7 @@ N An error that is kept and used again would show an old trace: only the errors 
 
 == tracing-that-is-off
 P Leave trace points in code that runs often, although tracing is switched off nearly all the time.
+K tracepoint, static key, nop, logging, log level
 S within what is recorded: the text itself, or a number for the place and two values
 A build | if tracing must be switched on without a new build
 A text | if a trace point must write its text at once
@@ -291,6 +309,7 @@ N The numbers in the ring become text when somebody reads them. Keep the text of
 X trace-hook-in-translated-code | for code that a translator makes at run time
 == transform-split-into-steps
 P Choose how a transform of 2^n items is cut into steps of 1 to 6 levels, by timing on the machine where it will run.
+K planner, radix, codelet, fftw, benchmark
 S within how close the chosen plan comes to the fastest one
 A slow | if a plan that takes a quarter to a third longer than the best is not good enough
 0 `fftw-001` every possible plan is timed as a whole
@@ -312,6 +331,7 @@ N Store the chosen plan with the name of the processor, and choose anew on anoth
 X order-of-the-steps-of-a-transform | if the size of the steps is given and only their order is open
 == transformed-difference-of-blocks
 P Add up the absolute values of the transformed difference (sums and differences in both directions) of one 8 x 8 block of bytes and another.
+K satd, hadamard, motion estimation, butterfly, encoder
 S same
 A strong | if the blocks can differ by nearly the full range of a byte in most pixels
 0 the difference is stored, transformed along the rows and the columns with one number at a time, and then the absolute values are added
@@ -326,10 +346,12 @@ N In B the sums can run over 16 bits when the blocks are very different. The oth
 N F is right because |a + b| + |a - b| is twice the larger of |a| and |b|.
 X one-block-against-simple-guesses | if one block is compared with guesses that are flat, or equal in each row or column
 X transformed-differences-of-two-sizes | if the sums for 4 x 4 and for 8 x 8 are both needed
+X sum-over-a-sparse-block | the block holds finished numbers, most of them zero
 
 == one-block-against-simple-guesses
 M transformed-difference-of-blocks
 P Compare one 8 x 8 block with simple guesses that are flat, or equal in each column or in each row, by the sum of the transformed differences.
+K dc, sad, satd, hadamard, encoder
 S same
 6 each guess is written into a block, and the two blocks are compared
 7 `svtav1-028` no block is written: the value or the row of the guess stays in a register, and the difference to it is taken there
@@ -340,10 +362,12 @@ N Measured with 1, 3 and 16 guesses. All three ways use vector instructions of 1
 N C needs a transform without rounding, so that the difference of two transforms is the transform of the difference.
 X flat-guess-against-a-block | if plain differences without a transform are added up
 X transformed-difference-of-blocks | if the other block is a real picture and not a simple guess
+X transformed-differences-of-two-sizes | one pair of blocks is compared, but in two sizes of the transform
 
 == flat-guess-against-a-block
 M transformed-difference-of-blocks
 P Add up the absolute or the squared differences between a block of 16 x 16 to 64 x 64 bytes and one single value.
+K sad, sum of absolute differences, dc prediction
 S same
 9 a block is filled with the value, and the two blocks are compared
 7 `svtav1-028` no block is written: the value stays in a register, and each row is compared with it
@@ -354,15 +378,18 @@ X one-block-against-simple-guesses | if the differences are transformed first
 == transformed-differences-of-two-sizes
 M transformed-difference-of-blocks
 P Get the sums of the transformed differences of an 8 x 8 block both for its four 4 x 4 blocks and for the whole block.
+K satd, hadamard, encoder
 S same
 10 two calls: four small transforms, and one large transform that begins with the pixels again
 11 `x264-024` one call: the large transform is made from the results of the four small ones with one more stage of sums and differences
 > size: any | ^sums for 4 x 4 and for 8 x 8
 N The order of the numbers in the large transform differs, but the sum of their absolute values does not.
 X transformed-difference-of-blocks | if only one of the two sizes is needed
+X one-block-against-simple-guesses | one block is compared with several flat or striped guesses
 
 == translated-loop-in-machine-code
 P Run a program that was made for another processor by translating its blocks into machine code of this one, with loops that run often.
+K dynamic recompiler, block linking, emulation, dispatcher
 S same
 0 no translation: an interpreter goes through instructions that are decoded already
 1 `flycast-025` a block becomes a row of calls, one for each instruction, to the function that the interpreter has for this kind of instruction
@@ -392,6 +419,7 @@ N The programs used about ten registers for nearly all of their work, and L gave
 == memory-access-in-translated-code
 M translated-loop-in-machine-code
 P Carry out the loads and stores of a program for another processor in translated code; most addresses are plain memory, a few belong to a device.
+K fastmem, page fault, memory map, bounds check
 S same
 A fault | if you cannot reserve the whole address range of the program and handle a fault in your own process
 16 every load and store calls a function that finds the memory
@@ -412,6 +440,7 @@ X translated-loop-in-machine-code | for the way the rest of the program is trans
 == call-from-translated-code
 M translated-loop-in-machine-code
 P Carry out an instruction in translated code that needs a helper function, while registers of the program are kept in registers of the processor.
+K register allocation, calling convention, spill
 S same
 A own | if the helper is a common compiled function that may change any register it is allowed to
 24 all kept registers are written back before the call and loaded again when they are needed
@@ -422,10 +451,13 @@ A own | if the helper is a common compiled function that may change any register
 > hits: 1 instruction in 12 needs the helper | calls a helper
 N The helper was short. For a long one the difference between the versions matters less, and E makes the code much larger.
 X translated-loop-in-machine-code | for the way the rest of the program is translated
+X values-in-registers-during-calls | the helper cannot be written into the block, and several calls follow each other
+X more-values-than-kept-registers | calls are rare, and there are too few registers for all values
 
 == choice-by-data-in-translated-code
 M translated-loop-in-machine-code
 P Carry out an instruction in translated code that takes one of two values, depending on data.
+K conditional move, cmov, select
 S same
 29 a comparison and a branch around a move
 30 `duckstation-213` a comparison and a conditional move
@@ -438,6 +470,7 @@ X translated-loop-in-machine-code | for the way the rest of the program is trans
 == comparison-result-in-translated-code
 M translated-loop-in-machine-code
 P Put the result of a comparison into a register as 0 or 1 in translated x86-64 code.
+K setcc, flags, xor, movzx
 S same
 31 two registers get the constants 0 and 1, and a conditional move takes one of them
 32 `flycast-062` the comparison, then an instruction that sets one byte, then the byte is widened in the same register
@@ -451,6 +484,7 @@ X translated-loop-in-machine-code | for the way the rest of the program is trans
 == trace-hook-in-translated-code
 M translated-loop-in-machine-code
 P Keep a hook for tracing in translated code, although tracing is switched off nearly all the time.
+K patchpoint, nop, invalidation, instrumentation
 S same
 34 every block tests a flag in memory
 35 `dolphin-073` the test is left out while translating; when tracing is switched on, all blocks are thrown away and made anew with the hook
@@ -462,6 +496,7 @@ X translated-loop-in-machine-code | for the way the rest of the program is trans
 
 == transpose-in-place
 P Swap the rows and columns of a square matrix of 32-bit numbers in its own memory.
+K cache blocking, recursive, tile
 S same
 0 the numbers above and below the diagonal are swapped one by one, row after row
 1 `kfr-014` the matrix is cut into tiles of 8 x 8, and the numbers of two tiles are swapped one by one
@@ -479,6 +514,7 @@ X rotate-image-by-90-degrees | if a picture is turned by 90 degrees into another
 == rectangle-turned-in-place
 M transpose-in-place
 P Swap the rows and columns of a matrix of 32-bit numbers that is not square, with the result in the same memory.
+K cycle, transpose, permutation, non-square
 S same
 A multiple | if neither side is a multiple of the other
 6 {memory} the result is written to a second matrix, item by item, and copied back
@@ -496,6 +532,7 @@ X transpose-in-place | if the matrix is square
 
 == tree-of-boxes-built-once
 P Build a tree over a list of boxes that is complete, and find all boxes that meet a window.
+K r-tree, hilbert, bulk loading, spatial index, implicit
 S within the order of the boxes that are found
 A listorder | if the boxes must be found in the order of the list
 0 every node is an object of its own with a list of its children; the levels are built one after the other
@@ -511,6 +548,7 @@ N C and D are for lists that are complete: a single box cannot be added later wi
 
 == tree-read-in-one-order
 P Keep many trees in which each node has four children or none, build them once and walk them from front to back.
+K quadtree, breadth-first, implicit, rank, depth-first
 S same
 0 each node is an object of its own with four pointers
 1 all nodes stand in one array; a node holds the numbers of its children
@@ -534,6 +572,7 @@ N I needs a stack with three entries for each level: 64 entries are enough for 2
 
 == tree-search-by-several-threads
 P Search a game tree with alpha-beta and a table of results on several threads.
+K shared cache, parallel search, lazy smp
 S within the number of states that are looked at; the value of the root is the same
 0 {threads} the moves at the root are divided into fixed parts; each thread has a table and a best value of its own
 1 one thread searches the whole tree
@@ -551,6 +590,7 @@ N Sharing the best value alone gained little here. With many moves at the root m
 
 == tree-with-a-few-changed-parts
 P Keep a tree of boxes over a scene of many parts when some of the parts have changed.
+K refit, rebuild, tlas, sah, dynamic
 S same
 0 one tree over all items is built again
 1 `embree-024` each part has a tree of its own; only the trees of changed parts are built again, and a small tree over the parts
@@ -563,6 +603,7 @@ X parts-with-few-items | if the parts hold only one to four items
 
 == trees-that-hold-few-keys
 P Keep a great many ordered maps of which most hold only a few keys.
+K small map, b-tree, sorted array, linear search
 S same
 0 a tree whose first leaf has room for 16 pairs at once
 1 a tree whose first leaf grows from 1 to 2, 4, 8 and 16 pairs
@@ -576,6 +617,7 @@ S same
 > use: filling the maps; hits: most maps hold several keys | ^build .*(mostly 1 to 4 keys|1 to 16 keys|200 keys)$
 > use: searching; hits: nearly all maps hold one key | ^search .*one key$
 > use: searching; hits: most maps hold several keys | ^search .*(mostly 1 to 4 keys|1 to 16 keys|200 keys)$
+X few-texts-as-keys-of-a-map | each map has three to eight texts as keys and needs no order
 N In E every new key moves all larger ones. That was measured up to 200 keys; with many thousands use a tree.
 N The memory of F is an estimate.
 N Freed memory was kept for the next request here, so an allocation was cheap. With a slow allocator C and D gain more.
@@ -583,6 +625,7 @@ N C takes 312 bytes for each map, also for an empty one.
 
 == triangles-smaller-than-a-pixel
 P Draw many small triangles, most of which cover no pixel centre or cannot be seen.
+K software rasterizer, backface, culling, meshlet
 S same
 0 every triangle is set up with its edges and slopes; the walk over its box finds nothing to draw
 1 `flycast-032` a triangle whose area is not positive is dropped before the setup
@@ -603,6 +646,7 @@ N F computes the area with 32-bit floats and drops a triangle only if it is clea
 
 == triangles-that-leave-the-picture
 P Draw triangles that lie partly outside of the picture.
+K clipping, guard band, software rasterizer, scissor
 S within some pixels at the edges of triangles that were cut
 0 the triangle is cut at the borders of the picture, and the rest is drawn as new triangles
 1 the same, and each pixel is tested against the borders again
@@ -616,6 +660,7 @@ N Triangles that reach out of the band must still be cut, or the numbers overflo
 
 == triangles-with-a-depth-test
 P Draw triangles into a picture with a depth for each pixel, where the colour of a pixel takes work (about 15 ns here).
+K depth test, early z, overdraw, tile, software rasterizer
 S same
 0 each pixel of the box is tested against the three edges and coloured, and only then its depth is compared
 1 `mesa-156` the depth is compared before the colour is computed
@@ -638,6 +683,7 @@ N G and H compare the nearest depth of a block, lowered by a small margin for ro
 X pixels-inside-a-small-triangle | if only the pixels inside a triangle are needed, without depth
 == trim-text-column
 P Remove the spaces at the beginning of every row of a column of texts that lie one after the other in one buffer.
+K string column, zero-copy, view, whitespace
 S same
 A behind | if you may not read 16 bytes behind the column and write 16 bytes past the end of the output
 0 the spaces are skipped byte by byte, and the rest of each row is appended to the output
@@ -654,6 +700,7 @@ N If the reader of the column can hold a start and a length for each row, nothin
 
 == true-bytes-counted
 P Count the bytes that are not 0 in a list of flags.
+K popcount, swar, movemask, psadbw, byte count
 S same
 A bool | if the bytes can hold other values than 0 and 1 often
 0 a branch for each flag
@@ -676,6 +723,7 @@ N With about 16 flags only A, B, D and E do what their lines say. B was the fast
 
 == two-buffers-swapped-by-a-secret-bit
 P Swap two buffers or leave them as a secret bit says, without showing by time or addresses which of both was done.
+K conditional swap, side channel, cswap, montgomery ladder
 S same
 0 byte by byte with a mask from the bit; the mask is hidden from the compiler for each byte
 1 `boringssl-065` byte by byte; the mask is hidden from the compiler once before the loop
@@ -690,6 +738,7 @@ N The bit must be exactly 0 or 1. Any other number makes a wrong mask, and both 
 X equality-of-secret-bytes | if two secret byte strings are compared
 == two-bytes-from-a-list
 P Count the places in a text where one of a few given pairs of bytes stands.
+K substring search, bigram, movemask, memchr
 S same
 A grid | if the list does not hold every combination of the bits in which its pairs differ
 A product | if the list needs more than eight groups, each made of all combinations of some lower and some upper halves of the two bytes (a list of up to eight pairs never does)

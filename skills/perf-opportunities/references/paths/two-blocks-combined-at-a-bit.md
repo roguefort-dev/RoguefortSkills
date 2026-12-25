@@ -2,6 +2,8 @@
 
 Problem: Join two blocks of 16 bytes: the upper n bits come from one, the rest from the other.
 
+Search words: blend, variable shift
+
 ## Versions
 
 - **A**: bit by bit

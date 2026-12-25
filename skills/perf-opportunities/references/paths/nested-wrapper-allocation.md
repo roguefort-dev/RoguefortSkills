@@ -2,6 +2,8 @@
 
 Problem: Build a chain of small objects in which each one wraps and owns the one before, then release it.
 
+Search words: decorator, expression template, middleware, drop
+
 ## Versions
 
 - **A**: an allocation for each object

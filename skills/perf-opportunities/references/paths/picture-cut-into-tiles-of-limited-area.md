@@ -2,6 +2,8 @@
 
 Problem: Choose the size of the tiles for a picture so that one tile fits into a small memory.
 
+Search words: tile size, transpose, cache blocking
+
 ## Versions
 
 - **A**: the longer side of the tile is divided by 2, 3, 4 ... until the tile fits

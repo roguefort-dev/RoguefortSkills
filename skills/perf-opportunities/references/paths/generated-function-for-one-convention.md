@@ -2,6 +2,8 @@
 
 Problem: Generate a function that is called by compiled code with the calling convention of the system.
 
+Search words: trampoline, callback, ffi
+
 ## Versions
 
 - **A**: the body is made for another convention; moves in front bring the arguments to its registers, and the registers it spoils are saved

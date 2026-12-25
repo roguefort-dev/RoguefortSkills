@@ -2,6 +2,8 @@
 
 Problem: Draw items whose finished pictures are kept in a cache with a limit in bytes.
 
+Search words: glyph cache, lru, eviction, texture atlas, sprite
+
 ## Versions
 
 - **A**: every picture goes into the cache; if there is no room, the cache is emptied

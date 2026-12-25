@@ -2,6 +2,8 @@
 
 Problem: Tell for each place in a program how many objects and bytes it allocates, from all allocations or from a sample of them.
 
+Search words: random number, malloc, heap profiler
+
 ## Versions
 
 - **A**: every allocation is recorded, with its call stack

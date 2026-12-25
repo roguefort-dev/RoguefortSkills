@@ -2,6 +2,8 @@
 
 Problem: Replace every index of a list by one of 16 whole numbers or floats of 32 bits.
 
+Search words: vpermd, permute, lut
+
 ## Versions
 
 - **A**: a load for each index

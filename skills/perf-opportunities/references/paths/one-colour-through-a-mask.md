@@ -2,6 +2,8 @@
 
 Problem: Blend one premultiplied colour into a row of premultiplied 8-bit pixels through a mask with 8 bits for each pixel.
 
+Search words: alpha blending, coverage, src over, glyph
+
 ## Versions
 
 - **A**: each channel is multiplied, divided by 255 as a floating-point number and rounded
@@ -19,7 +21,7 @@ Problem: Blend one premultiplied colour into a row of premultiplied 8-bit pixels
   - Compiled for plain x86-64: **G**. Gain over A 12-13x, B 2.5-2.7x, C 1.28-1.31x, D 2.9-5.7x, E 4.0-4.5x, F 4.0-7.3x, H 1.03-1.09x.
   - Compiled with AVX-512 allowed: **C** (`mgba-021`). Gain over A 19-26x, B 1.78-1.88x, D 0.91-1.08x, E 4.9-7.3x, F 6.9-17x, G 1.96-2.6x, H 1.86-2.7x.
 - shape: long runs of empty or full pixels: **H** (`harfbuzz-098` + `dav1d-046`). Gain over A 16-79x, B 1.31-16x, C 0.70-8.0x, D 0.74-3.7x, E 0.82-3.6x, F 0.97-2.6x, G 1.63-6.2x. Slower than C in "large shapes, half transparent, 2000 pixels, ns per pixel" (compiled with AVX-512), D in "large shapes, half transparent, 2000 pixels, ns per pixel" (compiled with AVX-512), E in "empty, half transparent, 40 pixels, ns per pixel" (compiled with AVX-512).
-- Anything else: **H** (`harfbuzz-098` + `dav1d-046`), the best over all measured cases without special needs.
+- Anything else: **H** (`harfbuzz-098` + `dav1d-046`), the best over all measured cases without special needs. Gain over A 9.3-79x.
 
 ## Notes
 

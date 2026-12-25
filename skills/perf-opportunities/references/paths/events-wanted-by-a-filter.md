@@ -2,6 +2,8 @@
 
 Problem: Describe only those events that a filter of names, prefixes and patterns wants.
 
+Search words: tracing, logging, lazy formatting, predicate, disabled
+
 ## Versions
 
 - **A**: the full text of each event is made, then its name is matched
@@ -20,7 +22,7 @@ Problem: Describe only those events that a filter of names, prefixes and pattern
   - If new kinds of events can appear while the program runs: **C** (`envoy-172`). Gain over D 1.24-3.6x.
 - use: the decision alone; size: a filter of ten rules or more: **E** (`aeron-151` + `h2o-153`). Gain over C 12-269x, D 6.1-34x.
   - If new kinds of events can appear while the program runs: **D** (`envoy-172` + `envoy-171`). Gain over C 2.0-8.1x.
-- Anything else: **D** (`envoy-172` + `envoy-171`), the best over all measured cases without special needs.
+- Anything else: **D** (`envoy-172` + `envoy-171`), the best over all measured cases without special needs. Gain over A 6.6-16x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Solve a lower triangular system of equations for one right side; the matrix is stored by rows in 64-bit floats.
 
+Search words: forward substitution, trsv, dot product, blocking
+
 ## Versions
 
 - **A**: row by row; the products of a row are added up in one sum
@@ -13,7 +15,7 @@ Problem: Solve a lower triangular system of equations for one right side; the ma
 
 - size: up to 16 unknowns: **A**. Gain over B 1.07-1.43x.
 - size: 64 unknowns or more: **B**. Gain over A 1.81-6.2x, C 1.16-2.1x, D 0.96-1.28x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.70-6.2x. Slower than A in "4 unknowns, 1 right side" (compiled with AVX-512).
 
 ## Notes
 

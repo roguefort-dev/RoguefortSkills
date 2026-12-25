@@ -2,6 +2,8 @@
 
 Problem: List the colours of a picture of 32-bit pixels if there are at most 256, else say "too many".
 
+Search words: palette, png
+
 ## Versions
 
 - **A**: each pixel goes into a hash set of the library, until it holds more than 256
@@ -22,7 +24,7 @@ Problem: List the colours of a picture of 32-bit pixels if there are at most 256
     - Compiled with AVX-512 allowed: **F** (`libjxl-007`). Gain over A 2.2x, B 1.18x, D 1.34x, E 1.15x.
       - If a picture with few colours must never be called "too many": **B** (`faiss-021`). Gain over A 1.90x, D 1.14x.
 - hits: thousands of colours from the start, as in a photo: **B** (`faiss-021`). Gain over A 12-13x, C 1.27-1.48x, D 1.06-1.09x, E 6.9-7.3x, F 8.8-9.2x.
-- Anything else: **B** (`faiss-021`), the best over all measured cases without special needs.
+- Anything else: **B** (`faiss-021`), the best over all measured cases without special needs. Gain over A 1.88-13x.
 
 ## Notes
 

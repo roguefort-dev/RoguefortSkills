@@ -2,6 +2,8 @@
 
 Problem: Wait for a result of a device that has to be asked whether it is ready.
 
+Search words: fence, polling, backoff, gpu, busy-wait
+
 ## Versions
 
 - **A**: it is asked again and again, and the time slice is given away in between

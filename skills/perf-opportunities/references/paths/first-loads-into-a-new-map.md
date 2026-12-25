@@ -2,6 +2,8 @@
 
 Problem: Load missing entries of a new map when many callers come at the same moment.
 
+Search words: striped, coalesce, thundering herd, single flight
+
 ## Versions
 
 - **A**: the map starts with two bins, each with a lock, and a load runs while its bin is locked

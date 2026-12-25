@@ -2,6 +2,8 @@
 
 Problem: Divide many signed 32-bit numbers by the same number and round toward minus infinity.
 
+Search words: floor division, magic number, multiply-high, reciprocal
+
 ## Versions
 
 - **A**: a division, and a second one for the remainder, which tells whether to subtract one
@@ -18,7 +20,7 @@ Problem: Divide many signed 32-bit numbers by the same number and round toward m
 - size: 1,000 numbers or more for each divisor:
   - Compiled for plain x86-64: **E** (`mimalloc-028` + `jpegturbo-041`). Gain over A 3.0-6.6x, B 3.2x, C 3.0-3.3x, D 1.18-1.19x, F 3.0-3.1x, G 1.20-1.21x.
   - Compiled with AVX-512 allowed: **D** (`mimalloc-028` + `jpegturbo-041`). Gain over A 8.9-22x, B 8.9-9.8x, C 9.2-10x, E 1.75-1.87x, F 2.0-2.1x, G 1.79-1.91x.
-- Anything else: **D** (`mimalloc-028` + `jpegturbo-041`), the best over all measured cases without special needs.
+- Anything else: **D** (`mimalloc-028` + `jpegturbo-041`), the best over all measured cases without special needs. Gain over A 1.22-22x.
 
 ## Notes
 

@@ -1,5 +1,6 @@
 == objects-that-form-circles
 P Find objects that only hold each other (a cycle collector).
+K cycle detection, trial deletion, reference count
 S same
 A apart | if objects without outgoing references cannot be kept apart
 0 references subtracted for all tracked objects, then a walk from those still held
@@ -15,9 +16,10 @@ N B, C, D and F need objects that are known to be alive, such as the roots.
 N E and F do not report objects without outgoing references that hang on a dead circle: they go when the circle is freed.
 == one-large-tree-on-threads
 P Walk a tree, or many trees, on several threads.
+K task, depth-first, parallel traversal, work stealing
 S same
 A kept | if the tree changes between passes
-0 {threads} one task for each tree
+0 {threads} one task for each tree; a single tree is then walked by one thread, as in B
 1 one thread
 2 {threads} `bevy-120` inner nodes shared through a queue, leaves done afterwards in one sweep
 3 {threads} `bevy-120` the same, half of the own nodes given away when others wait
@@ -26,9 +28,11 @@ A kept | if the tree changes between passes
 > shape: balanced trees, long chains, or many small trees | families|chains|1,000 trees|deep and uneven
 > shape: nearly all nodes below one child of the root | nearly all below
 N The work for a node may use only the node and its parent: the order of the others differs.
+N With a single tree A and B do the same work, and A only adds the start of one task: take the gain over B.
 N The time to make the lists of leaves (C, D), subtrees (E) and levels (F) is not in the timings.
 == one-record-for-each-set-bit
 P Write one record for each set bit of a word.
+K set bits, bit scan, trailing zeros, bitboard
 S same
 0 `dolphin-173` a loop over the set bits
 1 a test for each of the 64 places
@@ -46,8 +50,10 @@ X present-values-appended-to-an-output | if the values at the set bits are copie
 N C to G write past the count: leave room for 64 records in C, 8 in D, E and F, a whole vector in G.
 N G and H need VBMI2, which the first processors with AVX-512 lack.
 X positions-of-true-bytes | if the flags are bytes and only their positions are wanted
+X starts-of-words-in-a-text | the masks still have to be made from the text
 == ones-in-a-bitmap
 P Count the set bits of a byte array.
+K popcount, harley-seal, population count, carry-save
 S same
 0 a table load for each byte
 1 4 bytes at a time by shifts and adds
@@ -67,6 +73,7 @@ X product-with-one-bit-vectors | if the bits are multiplied with small numbers
 X set-bits-in-part | if only a part of the bitmap is counted
 == operations-on-values-of-mixed-types
 P An operator of an interpreter that takes values of any type.
+K dynamic dispatch, inline cache, polymorphic, bytecode
 S same
 0 the function for the two types is searched, then called
 1 `sqlite-135` both whole numbers tested first
@@ -84,6 +91,7 @@ N The short way for whole numbers must keep the overflow test of the general fun
 N D to G write into the program while it runs: threads that share it need copies of their own or atomic writes.
 == pack-groups-with-shared-codes
 P Write groups of short bit fields.
+K bit writer, bit packing, encoder, bit stream
 S same
 0 a call of the bit writer for each field, byte by byte
 1 `brotli-082` one word store for each field
@@ -93,11 +101,13 @@ S same
 5 `astcenc-095` the whole group merged, one write
 6 {bmi2} `astcenc-095` the whole group merged with the bit deposit instruction (BMI2)
 > size: any | ns per value
+X bits-added-to-a-buffer-in-place | single fields follow each other without a group that is known as a whole
 N B to G store a whole word at a time: leave 8 bytes free behind the end.
 N F and G: a whole group must fit into 57 bits, or it needs two writes.
 N The bit deposit instruction is very slow on AMD processors before Zen 3.
 == parents-made-from-children
 P Make each parent after all its children.
+K topological sort, bottom-up, refit
 S same
 A kept | if the tree changes between passes
 0 looks for a node that is ready, makes it, looks again
@@ -109,10 +119,12 @@ A kept | if the tree changes between passes
 6 {layout kept} `box2d-001` nodes stored so that parents come before children, one pass from the back
 > size: any | nodes
 N A new storage order changes the index of every node: all indices kept elsewhere must be changed as well.
+X tree-after-items-moved | if the tree is a finished tree of boxes whose items have moved: there nodes without a moved item can be left out
 N Each node has at most one parent here. With several, C and D need a list of parents, and E must mark the nodes it has met.
 N If the nodes can form a circle, test for it: B then never ends, and C, D and E leave those nodes out.
 == phases-over-nested-parts-of-a-table
 P Several phases loop over nested parts of one table.
+K entity, loop fusion
 S within the order in which a phase meets its entries: E sorts them by level
 0 each phase tests every entry for its level
 1 the levels in an array of their own, 16 tested at a time
@@ -128,6 +140,7 @@ N B needs a loop of its own for the entries behind the last 16.
 == table-ordered-by-level
 M phases-over-nested-parts-of-a-table
 P Bring the entries of a table into the order of their level (a few levels), so that each phase finds its part at the start.
+K counting sort, bucket
 S within the order inside a level: D does not keep it, the others do
 5 a general sort by level
 6 `astcenc-074` a pass for each level
@@ -138,6 +151,7 @@ X phases-over-nested-parts-of-a-table | if the question is how the phases find t
 N If only one phase needs its entries together, one pass that swaps them to the start (`embree-012`) is enough.
 == positions-of-matching-slots
 P List the positions of the used slots, or of the rows that pass a test.
+K selection vector, set bits, movemask, compress store
 S same
 0 a branch for each slot
 1 `duckdb-095` the position always written, the count grows by the test
@@ -149,9 +163,10 @@ S same
 X one-record-for-each-set-bit | if the flags are already bits in a word
 X changed-places-of-a-small-board | if two arrays are compared
 N B, E and F write past the count: leave room for one more position in B, for 8 in E, for a whole vector in F.
-X positions-of-true-bytes | if the flags are bytes of 0 and 1
+X positions-of-true-bytes | if the flags already lie in an array of bytes of 0 and 1: there the test is done and only the list is made
 == power-with-a-public-exponent
 P A power modulo a large prime with an exponent that is no secret.
+K modular exponentiation, verify, window, square and multiply
 S same
 A constant | if the exponent is not fixed when the program is built
 0 starts from one, a square for each bit and a product for each set bit
@@ -171,6 +186,7 @@ N None of these is for a secret exponent: the steps or the places read in a tabl
 X power-modulo-a-long-number | if the modulus is not known beforehand
 == product-of-many-factors
 P The product of many positive numbers that leaves the number range on the way.
+K determinant, frexp, logarithm, mantissa
 S within rounding: less than 1e-13 of the logarithm
 0 a sum of logarithms
 1 `sleef-027` mantissas multiplied, the exponents added in a whole number
@@ -189,6 +205,7 @@ N E holds only while each product of 8 factors stays in the number range.
 X product-of-many-numbers | if the factors are whole numbers and every digit counts
 == readers-of-rarely-replaced-data
 P Many threads read data that is replaced seldom.
+K rcu, snapshot, read-write lock, epoch, copy-on-write
 S within the age of the data: a reader may still see the version that was replaced a moment ago
 0 one shared count of readers
 1 `embree-079` a counter for each reader thread
@@ -198,9 +215,9 @@ S within the age of the data: a reader may still see the version that was replac
 5 `duckdb-146` a counted snapshot taken for each read
 6 `nats-071` `varnish-109` each thread keeps its own reference and compares a generation number
 7 `lmdb-044` each thread writes the version it reads into a slot of its own
-> rate: replaced seldom (after 20,000 reads or more) or never | never replaced|after 20,000
-> threads: one reader; rate: replaced after a few hundred reads | ^1 threads, replaced after 500
-> threads: several readers; rate: replaced after a few hundred reads | ^[48] threads, replaced after 500
+> rate: replaced seldom (after 20,000 reads or more) or never | never replaced|after 20,000 | with a garbage collector (Go, Java, C#): one atomic pointer to data that is never changed in place, `nginx-111`; not measured, see the note
+> threads: one reader; rate: replaced after a few hundred reads | ^1 threads, replaced after 500 | with a garbage collector: as in the first case
+> threads: several readers; rate: replaced after a few hundred reads | ^[48] threads, replaced after 500 | with a garbage collector: as in the first case
 X elements-read-from-a-shared-list | if single elements of a list are replaced
 X a-set-that-grows-while-threads-look | if threads add to the data and not only replace it
 N The old data lives until each thread has read again (G); with H the writer knows when it can go.
@@ -210,6 +227,7 @@ N In H a reader that stays long in one version stops the writer when all places 
 X relation-asked-by-all-threads | if each reader works out an answer that it can keep
 == rising-keys-in-a-sorted-list
 P Look up many rising keys in one sorted list.
+K galloping, monotonic, cursor
 S same
 0 a binary search over the whole list for each key
 1 `rocksdb-002` a binary search from the last place to the end
@@ -221,12 +239,13 @@ S same
 > shape: a key for about every 100 entries or fewer, spread evenly | a key for every (4|100)$
 > shape: keys thousands of entries apart, spread evenly | a key for every 10000$
 > shape: keys in clusters | in clusters
-X many-keys-searched-in-one-sorted-list | if the keys come in any order
+X many-keys-searched-in-one-sorted-list | if one key can be smaller than the key before it, even if most of them rise
 X rows-inside-time-window | if the keys are the rows of the list itself, less a span
 X window-edges-over-sorted-times | if the keys are the edges of windows at even steps
 X batch-of-keys-in-a-sorted-list | if the keys are words
 == root-of-a-quotient-modulo-a-prime
 P The square root of a quotient modulo a large prime: the even one of the two roots, or none.
+K modular square root, point decompression
 S same
 A batch | if the numbers come one at a time
 0 the inverse as one power, the root as a second one, bit by bit
@@ -242,6 +261,7 @@ N The divisor must not be zero: in E one zero spoils the whole batch.
 N The powers and the test fit primes that are 5 modulo 8, such as 2^255 - 19; other primes need others.
 == rows-inside-time-window
 P For each row of a sorted time column, find the first row inside a time span.
+K two pointers, sliding window, asof join, galloping
 S same
 0 walks back from the row each time
 1 a binary search over all rows
@@ -257,6 +277,7 @@ X rising-keys-in-a-sorted-list | if the values to look up are not the rows thems
 N The span must be above zero.
 == short-text-keys-in-a-table
 P Give each different short text a number with a hash table.
+K intern, tokenizer, string pool, inline key
 S same
 0 hash made byte by byte; one search to look, one more to insert
 1 `tigerbeetle-001` one search that finds or inserts
@@ -282,6 +303,7 @@ N These hashes have no secret start value: if strangers choose the texts, they c
 X number-of-each-text | if a whole column of texts of any length gets its numbers in one go
 == smoother-of-a-control-value
 P Smooth a control value sample by sample toward a target that changes once for a block.
+K one-pole, ramp, automation, smoothing filter
 S within a ten-thousandth of full scale for weights w of 0.001 or more; the error grows as w falls
 0 y = y + w * (target - y)
 1 `opus-058` a * y + b, with b worked out once for the block
@@ -292,11 +314,13 @@ S within a ten-thousandth of full scale for weights w of 0.001 or more; the erro
 > size: many smoothers, or a target that changes often | ^1 smoothers.*one block of 3, no gain$|^1000 smoothers.*no gain$
 X smoother-with-a-constant-gain | if the smoothed value is multiplied with a constant
 X voice-with-controls-that-settle | if an exponential or another costly function follows
+X glide-along-a-parabola | the control follows a parabola and ends exactly at its target
 N C and D also have the smallest error and come to rest exactly on the target.
 N A, B and E stop a little before the target, the farther away the smaller w is.
 == smoother-with-a-constant-gain
 M smoother-of-a-control-value
 P Smooth a control value sample by sample toward a target that changes once for a block, and multiply it with a constant gain.
+K one-pole, ramp, fader, automation
 S within a ten-thousandth of full scale for weights w of 0.001 or more; the error grows as w falls
 5 y = y + w * (target - y), the gain applied to each output
 6 the same, the gain applied to the target
@@ -305,9 +329,11 @@ S within a ten-thousandth of full scale for weights w of 0.001 or more; the erro
 9 `kfr-027` the distance to the target, eight samples at once by a ratio, the gain applied to the target
 > size: any | with gain$
 X smoother-of-a-control-value | if there is no gain
+X glide-along-a-parabola | the control follows a parabola
 N If the gain can change while the value moves, a state that holds the gain (B, D, E) must be scaled with it.
 == spare-room-of-several-heaps
 P Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
+K memory limit, heap size, balancer
 S within the split of the memory: all versions use the same amount on average, but give each heap another share
 0 each heap may grow by a fixed share of its live data
 1 the same room for each heap
@@ -319,6 +345,7 @@ N These are times of a model, not of a real collector.
 N The highest amount of memory in use differs between the versions, also when the average is the same.
 == split-of-a-cache-for-changing-use
 P A cache with a part for new keys and a part for proven keys; how large should each be?
+K slru, window, tinylfu, hill climbing, arc
 S within which keys stay in the cache: an answer from it is always right
 0 `caffeine-025` a fixed 1% for new keys
 1 a fixed 20% for new keys
@@ -335,6 +362,7 @@ U time$ | only the bookkeeping, which hardly differs; the hit rate decides
 N If the use is not known or changes, no fixed border is safe: take E, or D. Each is close to the best in every measured use, while A loses many hits in bursts and B in loops.
 == take-excluded-ids-out
 P Copy a sorted list of ids without those of a second sorted list.
+K set difference, galloping, anti-join
 S same
 A distinct | if the full list may hold an id twice
 0 a search in the excluded ids for each id
@@ -352,8 +380,10 @@ N C, F and G write before they know whether an id stays: make room for the whole
 N The bitset (G) spans all numbers from the first to the last excluded id: far apart, they take much memory.
 X ranges-of-one-set-without-another | if the sets are stored as ranges
 X versions-inside-rejected-ranges | if the excluded numbers are given as ranges
+X names-left-over-after-crossing-out | the lists hold names, or they are not sorted
 == text-column-in-one-piece
-P Change the letters of every text of a column that lies in one block of bytes with a list of borders; the length of the texts stays.
+P Change every text of a column to upper case or lower case; the column is one block of bytes with a list of borders, and the length of the texts stays.
+K uppercase, lowercase, ascii
 S same
 0 each text cut out and changed with a table
 1 `abseil-084` each text cut out, letters changed with a range test
@@ -370,6 +400,7 @@ N C to F give the result the borders of the input, and they also change bytes th
 == quoted-length-of-a-text-column
 M text-column-in-one-piece
 P The total length of all texts of a column, lying in one block of bytes, when each text is quoted and each quote in it doubled.
+K csv, escape, popcount
 S same
 6 quotes counted in each text
 7 `duckdb-110` the whole block asked first for a quote
@@ -384,6 +415,7 @@ X quote-a-name | if the quoted text itself is needed
 == utf-8-test-of-a-text-column
 M text-column-in-one-piece
 P Test whether every text of a column, lying in one block of bytes with a list of borders, is valid UTF-8.
+K validate, columnar, char boundary, ascii
 S same
 9 each text tested
 10 `polars-032` the block tested at once, then that no text starts inside a character
@@ -398,6 +430,7 @@ N B and C do not tell which text is wrong.
 X validate-mostly-plain-text | if each text stands alone
 == totals-by-a-short-key
 P Add up values by a key of 2 or 4 bytes.
+K direct array, group by, aggregation, hash table
 S within the order in which the keys come out
 0 a general table: keys as bytes on the heap, hash over bytes
 1 `questdb-068` key and sum side by side in the slot, key 0 means empty and the real key 0 has a place of its own
@@ -406,12 +439,14 @@ S within the order in which the keys come out
 4 `duckdb-001` an array addressed by the key
 > size: keys of 16 bits | of 16 bits
 > size: keys of 32 bits | of 32 bits
+X sum-per-small-code | if the keys are numbers given out one after the other, such as codes of a dictionary or numbers of groups, with a known limit; here a key is a raw value that can be anything its 2 or 4 bytes can hold
 X map-from-small-codes | if values are only stored and read, not added up
 X most-common-value-of-a-column | if only the most frequent key is wanted
 N With an array, a key with the sum 0 looks like a missing key; keep a bit for each key if that matters.
 N D marks an empty slot with a number that no 32-bit key can be; keys of 8 bytes need another mark.
 == value-for-each-constant
 P Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...).
+K case when, sql, dictionary
 S same
 0 a pass over all rows for each constant, with a mask of open rows
 1 the same, stopped when no row is open
@@ -428,6 +463,7 @@ N If a constant stands twice in the list, the first one counts, but E and G take
 N NULL equals no constant: test for it apart. For real numbers, D and G need care with -0 and NaN.
 == visit-hit-children
 P A node test gives a mask of hit children and their distances; visit the nearest first.
+K ray tracing, sorting network, octant, traversal order
 S within ties: children at almost the same distance may change places
 A near-ties | if children at almost the same distance must keep their exact order
 0 the hits listed and sorted, then pushed
@@ -437,8 +473,8 @@ A near-ties | if children at almost the same distance must keep their exact orde
 4 {near-ties} `embree-044` all lanes sorted with the lane number in the low bits of the key
 5 {near-ties} `embree-028` `embree-044` short paths for one and two hits, else all lanes sorted
 6 `jolt-045` hit lanes shifted to the front
-> size: 4 children, hundreds of nodes visited again and again, or 0 to 2 hits, or all hit | ^4 children, (0 to 2|all hit)|^4 children.*, 500 nodes
-> size: 4 children, many different nodes; hits: any number, hard to predict | ^4 children, (any number|3 or more).*100000
+> size: 4 children, hundreds of nodes visited again and again, or 0 to 2 hits, or all 4 hit at nearly every node | ^4 children, (0 to 2|all hit)|^4 children.*, 500 nodes
+> size: 4 children, many different nodes; hits: any number that changes from node to node, also 3 and 4 in turn | ^4 children, (any number|3 or more).*100000
 > size: 8 children, many different nodes | ^8 children.*100000
 > size: 8 children, hundreds of nodes visited again and again | ^8 children.*, 500 nodes
 N B to G compare the bits of the distances: they must not be negative, -0 or NaN.
@@ -447,6 +483,7 @@ X sort-few-small-items | if a few items are only to be sorted
 X short-lists-by-falling-score | if a list of scores is to be sorted completely
 == voice-with-controls-that-settle
 P A smoothed control goes through a costly function (exponential, sine) for every sample.
+K control rate, linear interpolation, smoothing filter
 S within 2% of the largest output for F and G, within a hundred-thousandth of it for D, E and H, the same for B and C
 A steps | if each sample must have its own value
 0 smoother and function run for each sample
@@ -465,6 +502,7 @@ N The polynomial (D, E, H) is right only while its result is an ordinary number:
 N F and G: a block that is no multiple of 16 needs a factor of its own for its last, shorter step.
 == whole-power-with-a-varying-exponent
 P A whole number raised to a small power that differs from value to value.
+K exponentiation, square and multiply, addition chain
 S same
 0 squaring with a test for each bit, out when none is left
 1 `faust-031` a fixed number of squarings, a selection for each bit
@@ -481,6 +519,7 @@ N E is right only for bases and exponents that the table holds: test for others.
 N Results that are too large wrap in all versions.
 == window-edges-over-sorted-times
 P Find both edges of a sliding time window in a sorted list of times, for many output points.
+K two pointers, sliding window, promql, range query, cursor
 S same
 0 a binary search in everything behind the last edge
 1 `tigerbeetle-016` `haproxy-003` a cursor that steps forward

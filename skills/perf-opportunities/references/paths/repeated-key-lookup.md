@@ -2,6 +2,8 @@
 
 Problem: Look up many keys in a sorted table, where a key is often equal or close to the one before.
 
+Search words: finger search, galloping
+
 ## Versions
 
 - **A**: a binary search for each key
@@ -20,7 +22,7 @@ Problem: Look up many keys in a sorted table, where a key is often equal or clos
 - order: random: **A**. Gain over B 1.01-1.10x, C 1.03-1.22x, D 2.7-4.6x, E 1.04-1.55x, F 1.17-1.81x.
 - order: ascending; size: 1,000 keys in the table, far fewer than questions: **C** (`haproxy-080`). Gain over A 11x, B 1.15-1.28x, D 5.2x, E 1.95-2.0x, F 2.2-2.3x.
 - order: ascending; size: 65,536 keys in the table or more, at least as many as questions: **D** (`croaring-003`). Gain over A 1.63-2.0x, B 1.23-2.1x, C 1.50-2.1x, E 1.44-2.0x, F 2.1-2.5x.
-- Anything else: **C** (`haproxy-080`), the best over all measured cases without special needs.
+- Anything else: **C** (`haproxy-080`), the best over all measured cases without special needs. Gain over A 0.63-16x. Slower than A in "1,000 keys in the table, asked for: runs of 1 to 3" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Make a group of blocks and a small record that names them safe on the disk, so that a crash leaves either the old or the new state.
 
+Search words: journal, ext4, write-ahead log, atomic commit, barrier
+
 ## Versions
 
 - **A**: the blocks are written and flushed; the record goes to a new file, which is flushed and renamed over the old one
@@ -17,6 +19,7 @@ Problem: Make a group of blocks and a small record that names them safe on the d
 ## Notes
 
 - See the path `commit-several-parts` if all parts go to the end of a log and can be written together.
+- See the path `durable-append` if each record stands for itself.
 - The times are those of one drive, with 4 and with 64 blocks of 4 KB in each commit.
 - B to E need a file that does not grow in the commit, and free places that the version before does not use. D must also leave the blocks of the version before that one alone, because the last record may not be on the disk yet.
 - The data must be flushed before the record is written, in every version.

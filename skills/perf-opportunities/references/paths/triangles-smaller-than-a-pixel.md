@@ -2,6 +2,8 @@
 
 Problem: Draw many small triangles, most of which cover no pixel centre or cannot be seen.
 
+Search words: software rasterizer, backface, culling, meshlet
+
 ## Versions
 
 - **A**: every triangle is set up with its edges and slopes; the walk over its box finds nothing to draw
@@ -18,7 +20,7 @@ Problem: Draw many small triangles, most of which cover no pixel centre or canno
 - size: triangles of about 1.5 to 6 pixels: **F** (`flycast-032` + `mesa-158` + `duckstation-174`). Gain over A 1.91-3.4x, B 1.43-2.7x, C 1.41-1.68x, D 1.84-3.3x, E 1.06-1.38x.
   - On a processor without AVX2: **E** (`flycast-032` + `mesa-158` + `duckstation-174`). Gain over A 1.79-2.4x, B 1.34-1.87x, C 1.21-1.33x, D 1.73-2.4x.
 - size: triangles of about 40 pixels: **E** (`flycast-032` + `mesa-158` + `duckstation-174`). Gain over A 1.45-1.48x, B 1.11-1.15x, C 1.35-1.38x, D 1.40-1.43x, F 0.99-1.00x.
-- Anything else: **E** (`flycast-032` + `mesa-158` + `duckstation-174`), the best over all measured cases without special needs.
+- Anything else: **E** (`flycast-032` + `mesa-158` + `duckstation-174`), the best over all measured cases without special needs. Gain over A 1.45-4.3x.
 
 ## Notes
 

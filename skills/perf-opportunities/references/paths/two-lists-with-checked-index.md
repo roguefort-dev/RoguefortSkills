@@ -2,6 +2,8 @@
 
 Problem: Read and write two or more lists with one index in a language that tests every index against the length.
 
+Search words: bounds check, zip, assert, go, iterator
+
 ## Versions
 
 - **A**: the loop runs to a count that is not the length of any of the lists, and each access is tested
@@ -15,7 +17,7 @@ Problem: Read and write two or more lists with one index in a language that test
 
 - shape: loops that go through whole lists: one item, three neighbours or groups of four at a time; size: 7 to 100,000 items: **B** (`pebble-103`). Gain over A 0.91-5.6x, C 0.85-3.8x, D 0.99-3.9x, E 0.86-1.37x, F 0.94-3.7x. Slower than C in "three neighbours, 1000 items" (compiled with AVX-512), E in "sum of products, 100000 items" (compiled with AVX-512).
 - shape: a few neighbours are read at places that a list names: **B** (`pebble-103`). Gain over A 2.1-2.7x, C 1.01-1.48x, F 1.00-1.48x.
-- Anything else: **B** (`pebble-103`), the best over all measured cases without special needs.
+- Anything else: **B** (`pebble-103`), the best over all measured cases without special needs. Gain over A 0.91-5.6x.
 
 ## Notes
 

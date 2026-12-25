@@ -2,6 +2,8 @@
 
 Problem: The error function of every number of a list, for numbers from 0 on.
 
+Search words: erf, exponent, blend
+
 ## Versions
 
 - **A**: a short formula times the exponential of the library
@@ -31,7 +33,7 @@ Problem: The error function of every number of a list, for numbers from 0 on.
 - use: each number waits for the result before it; shape: most numbers below 1:
   - Compiled for plain x86-64: **F** (`sleef-006` + `highway-039`). Gain over A 1.23x, B 1.26x, D 1.38x, H 1.11x, I 1.21x, K 1.32x, M 1.42x, O 1.44x.
   - Compiled with AVX-512 allowed: **H**. Gain over A 1.56x, B 1.25x, D 1.45x, F 1.20x, I 1.07x, K 1.24x, M 1.43x, O 1.45x.
-- Anything else: **F** (`sleef-006` + `highway-039`), the best over all measured cases without special needs.
+- Anything else: **F** (`sleef-006` + `highway-039`), the best over all measured cases without special needs. Gain over A 1.22-7.5x.
 
 ## Notes
 

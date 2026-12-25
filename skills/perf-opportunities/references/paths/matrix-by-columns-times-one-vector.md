@@ -2,6 +2,8 @@
 
 Problem: Multiply a matrix that is stored by columns by one vector.
 
+Search words: gemv, axpy, matrix vector
+
 ## Versions
 
 - **A**: one column at a time is added to the result
@@ -19,11 +21,12 @@ Problem: Multiply a matrix that is stored by columns by one vector.
 - size: hundreds of rows or more:
   - Compiled for plain x86-64: **B**. Gain over A 1.04-1.52x, C 0.97-1.09x, D 1.20-4.2x, E 1.14-2.7x.
   - Compiled with AVX-512 allowed: **A**. Gain over B 1.05-1.19x, C 1.02-1.23x, D 1.44-6.3x, E 1.04-2.1x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.84-2.9x. Slower than A in "2048 x 2048 stored by columns" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `matrix-by-one-vector` if the matrix is stored by rows.
+- See the path `output-with-gaps` if the items of the output lie a fixed step apart in memory.
 - Without masked loads the mask is a copy through a small buffer, and it brings nothing.
 - D and E go from column to column. If the number of rows is a power of two such as 2,048, all columns fall into the same few places of the cache, and D takes two to four times as long as with 2,000 rows. A few unused rows at the end of each column avoid this.
 - Not exactly the same result: within rounding.

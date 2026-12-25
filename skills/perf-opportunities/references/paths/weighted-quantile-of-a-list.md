@@ -2,6 +2,8 @@
 
 Problem: Find the value at which the running sum of the weights, in the order of the values, reaches a target.
 
+Search words: weighted median, quickselect, weighted percentile
+
 ## Versions
 
 - **A**: the row numbers are sorted by value with a stable sort; then the weights are added in this order
@@ -17,7 +19,7 @@ Problem: Find the value at which the running sum of the weights, in the order of
 - shape: only about 100 different values, in any order: **E** (`sqlite-008` + `polars-005`). Gain over A 3.0-3.7x, B 2.8-4.1x, C 1.43-3.9x, D 1.44-3.5x.
   - If the values can hold NaN, or can be chosen by somebody who wants to slow the program down: **D** (`highway-006`). Gain over A 0.90-2.6x, B 0.83-2.8x, C 0.99-1.13x. Slower than B in "1000000 rows, 100 values" (compiled with AVX-512).
 - shape: the values already rise: **C** (`highway-006`). Gain over A 1.52-2.3x, B 1.45-2.2x, D 0.95-1.15x, E 3.4-4.5x.
-- Anything else: **D** (`highway-006`), the best over all measured cases without special needs.
+- Anything else: **D** (`highway-006`), the best over all measured cases without special needs. Gain over A 0.90-2.7x.
 
 ## Notes
 

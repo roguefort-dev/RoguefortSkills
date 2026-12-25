@@ -1,97 +1,97 @@
 # Problems: branching-fast-paths (91)
 
-Format: `page | problem`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md.
 
-- additions-that-must-stay-in-53-bits | Add two whole numbers that are in the range of 53 bits, and find out whether the sum is still in it.
-- arc-sine-of-array | Compute the arc sine of many floats between -1 and 1.
-- base64-text-in-lines | Decode a Base64 text that may be cut into lines, and find wrong characters.
-- best-function-for-this-processor | Call the version of a short function that suits the processor on which the program runs.
-- bounds-of-numbers-that-may-be-bad | Find the smallest and largest of many floats and say whether one of them is NaN or infinite.
-- candidates-whose-answer-is-not-needed | A filter gives candidates (place, string); report the real ones for which at least one rule is waiting at this moment.
-- chain-of-loose-differences | Subtract many numbers modulo 2^255 - 19 one after the other from the same number.
-- chances-moved-towards-a-symbol | Update the chances of up to 16 symbols after one of them was coded: those on one side of it grow, the others shrink.
-- change-only-the-lanes-that-a-mask-selects | Write only those of a group of neighbouring values that a mask selects.
-- channels-to-packed-bytes | Write samples of several channels, one array each, as one stream of 1 to 4 bytes for each sample, lowest byte first.
-- columns-by-a-merge-plan | Build the columns of a merged table from a plan that says for each output row which of two sources it comes from.
-- commands-with-something-to-release | Go over a list of commands and release what they own, although only a few kinds own anything.
-- count-up-to-a-limit | Count how often a byte occurs in a text, but at most up to a limit; often there is no limit.
-- counter-of-twelve-or-more-bytes | Add one to a counter of 8 to 32 bytes or more, lowest byte first, as for the number of a message.
-- date-of-a-request-header | Read the date of a header line (Sun, 06 Nov 1994 08:49:37 GMT, or one of two old layouts) as seconds since 1970.
-- decimal-text-with-an-overflow-test | Turn a decimal text into a number of 32 or 64 bits, and refuse texts that are wrong or too large.
-- differences-in-loose-words | Subtract numbers modulo 2^255 - 19 between products (formulas for points of a curve).
-- end-of-a-comment | Find the end of a block comment and tell whether there is a line break in it.
-- end-of-nested-comments | Find the end of a comment that can hold other comments.
-- error-function-of-array | The error function of every number of a list, for numbers from 0 on.
-- error-test-behind-each-call | An expensive question for errors follows every call to a library, though errors come only while the program is developed.
+- additions-that-must-stay-in-53-bits | Add two whole numbers that are in the range of 53 bits, and find out whether the sum is still in it. | overflow check, small integer
+- arc-sine-of-array | Compute the arc sine of many floats between -1 and 1. | asin, square root, trigonometry
+- base64-text-in-lines | Decode a Base64 text that may be cut into lines, and find wrong characters. | mime, whitespace, compress store
+- best-function-for-this-processor | Call the version of a short function that suits the processor on which the program runs. | runtime dispatch, cpuid, function pointer, ifunc
+- bounds-of-numbers-that-may-be-bad | Find the smallest and largest of many floats and say whether one of them is NaN or infinite. | isnan, min/max, validation
+- candidates-whose-answer-is-not-needed | A filter gives candidates (place, string); report the real ones for which at least one rule is waiting at this moment. | aho-corasick, multi-pattern, regex
+- chain-of-loose-differences | Subtract many numbers modulo 2^255 - 19 one after the other from the same number. | reduction, field arithmetic, elliptic curve
+- chances-moved-towards-a-symbol | Update the chances of up to 16 symbols after one of them was coded: those on one side of it grow, the others shrink. | arithmetic coder, cdf, range coder
+- change-only-the-lanes-that-a-mask-selects | Write only those of a group of neighbouring values that a mask selects. | masked store, maskmov, blend, conditional store
+- channels-to-packed-bytes | Write samples of several channels, one array each, as one stream of 1 to 4 bytes for each sample, lowest byte first. | interleave, pcm, planar, byte order
+- columns-by-a-merge-plan | Build the columns of a merged table from a plan that says for each output row which of two sources it comes from. | k-way merge, take, interleave, compaction
+- commands-with-something-to-release | Go over a list of commands and release what they own, although only a few kinds own anything. | function pointer, indirect call, virtual call, destructor
+- count-up-to-a-limit | Count how often a byte occurs in a text, but at most up to a limit; often there is no limit. | memchr, popcount
+- counter-of-twelve-or-more-bytes | Add one to a counter of 8 to 32 bytes or more, lowest byte first, as for the number of a message. | nonce, increment, big integer, byte swap
+- date-of-a-request-header | Read the date of a header line (Sun, 06 Nov 1994 08:49:37 GMT, or one of two old layouts) as seconds since 1970. | http date, rfc, strptime, timestamp
+- decimal-text-with-an-overflow-test | Turn a decimal text into a number of 32 or 64 bits, and refuse texts that are wrong or too large. | atoi, integer parsing, overflow check, swar
+- differences-in-loose-words | Subtract numbers modulo 2^255 - 19 between products (formulas for points of a curve). | reduction, normalize, lazy reduction, field arithmetic
+- end-of-a-comment | Find the end of a block comment and tell whether there is a line break in it. | set bits, bitmask, trailing zeros, lexer
+- end-of-nested-comments | Find the end of a comment that can hold other comments. | lexer, nested comment, depth, memchr
+- error-function-of-array | The error function of every number of a list, for numbers from 0 on. | erf, exponent, blend
+- error-test-behind-each-call | An expensive question for errors follows every call to a library, though errors come only while the program is developed. | debug, validation, compile time, geterror, assertion
 - exponent-the-same-for-a-block | Turn whole numbers that share one decimal exponent into floats.
-- far-side-of-boxes-with-a-margin | Test a ray against boxes so that rounding never makes it miss one: the far distance is made a little larger.
-- filter-before-a-gain-of-zero | Filter a block of samples, then multiply it by the gain of its channel.
-- filter-rows-with-borders | Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use.
-- first-of-equal-values-in-a-sorted-list | Find the first of several equal values in a sorted list.
-- fixed-set-of-code-points | Test whether a code point belongs to a fixed set of about 30 scattered values.
-- fixed-table-with-a-default | Pick an entry of a fixed table by a key; unknown keys get a default.
-- floats-that-need-care | Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal.
-- gains-that-are-mostly-neutral | Multiply blocks of samples by a gain that is fixed, one for a block or one for each sample.
-- handlers-that-test-for-rare-cases | Call a handler for each memory read, which must also treat rare cases such as a watched address.
-- hash-short-strings | Hash a column of texts, most of them short, for a table in memory.
-- ids-compared-field-by-field | Sort or search ids that consist of an index and a generation.
-- lanes-shifted-by-a-late-count | Shift all lanes of vectors by a count that is known only when the program runs.
-- lanes-that-a-mask-selects-in-memory | Read only those of a group of neighbouring values that a mask selects.
-- layer-over-a-picture | Draw 8-bit pixels, already multiplied by their alpha, over the pixels of a picture.
-- leave-or-chain-blocks | Run a program that is cut into prepared blocks, where the next block is known only at the end of each one.
-- length-of-a-match | Find how many bytes two places of a buffer have in common.
-- logarithm-of-array-with-odd-values | Natural logarithm of each 32-bit float of a list in which zeros, negative numbers, infinity and NaN may occur.
-- look-again-after-a-call | Go on with a connection after a call into a driver that may have freed it.
-- machine-with-events | After each step of a state machine, notice rare conditions: a match, a skip, a dead machine.
-- members-of-some-kinds-only | Visit the members of seven classes, each class kept as a set of bits; for the present kind of work some classes do not count.
-- middle-and-side-back-to-two-channels | Make left and right again from their mean (rounded down) and their difference.
-- narrow-numbers-with-check | Convert a column to a narrower type; a value that does not fit gives 0, and a bit says so.
-- near-far-side-of-boxes | Find where a ray enters and leaves each of many boxes, or that it misses.
-- negative-of-a-long-number | Negate a number of many 64-bit digits in two's complement.
-- neighbouring-rows-differ | Mark every row of a sorted table that differs from the row before it in one of the key columns.
-- nudge-values-of-a-small-grid | Go once over a small grid; for each entry try one step up and one step down, and keep what lowers the squared error of the items that are interpolated from the grid.
-- number-in-a-short-table-of-ranges | Look a number up in a short sorted table of ranges (first number, count, index) and give its index, or say that it lies in no range.
-- number-in-as-few-bytes-as-needed | Write numbers in as many bytes as each needs, 1 to 4, behind a tag that tells the count.
-- numbers-below-a-bound-from-a-byte-stream | Draw 256 numbers below a bound from the byte stream of a hash (Keccak) with a public seed: numbers that are too large are thrown away.
-- numbers-of-a-record-all-finite | Test whether all floats of a small record (six numbers) are finite.
-- one-remembered-move-tested | Test one remembered chess move: there is one, it was not tried before, it is possible in the present position, and it does not leave the own king open to capture.
-- partly-filled-blocks | Add up what the ids of a block of 8 name, when a block often holds fewer than 8.
-- pictures-mixed-as-light | Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table.
-- pixels-of-a-square-inside-all-planes | Find which of the 16 pixels of a 4 x 4 square lie inside all edges, as a mask of 16 bits.
-- points-through-a-matrix | Map points of a plane through 3 x 3 matrices, of which most only move or scale.
-- rare-patterns-in-short-texts | Before the usual work on a short text, find out whether one of 40 rare patterns of 5 to 12 letters, each with a hyphen at its front, stands in it.
-- renamed-files-each-used-once | Pair new files with missing files by how much they are alike, best pairs first, and use each missing file only once.
-- returns-from-called-code | Come back from a called function in generated machine code.
-- row-filter-with-mirrored-ends | Filter a row of numbers with a small symmetric kernel, where the neighbours beyond an end are mirrored.
-- row-moved-by-an-offset | Move a row of floats by an offset with linear interpolation; places outside the row take the value at its end.
-- rules-with-optional-parts | Run small checks for each hit; a check has up to five parts (smallest place, largest place, bytes to compare, a report, a switch to set), and any of them can be missing.
-- scale-all-channels-alike | Turn bytes into floats with a factor and an offset for each channel, for pictures whose number of channels is known at run time.
-- settings-written-again-with-the-same-value | Settings are written often, mostly with the value they already have; a table is made from some of them.
-- short-appends-with-several-tests | A decoder of a packed stream (as in Snappy) appends short runs and copies to its output; several conditions decide whether it may copy a fixed 16 bytes.
-- sign-in-the-lowest-bit | Unfold whole numbers whose sign was stored in the lowest bit.
-- size-of-a-record-with-optional-parts | Step from record to record when flags in each record say which optional parts follow: find the size of each record.
-- sizes-of-complex-numbers | The sizes of many complex numbers, without squares that leave the number range.
-- skip-that-may-not-pay | A state machine reads a text; in most states only one or two byte values lead on, and a fast search could find the next one.
-- small-sorted-node-search | Find the first of the sorted 32-bit keys of a small node that is not below a given key.
-- smaller-number-of-pairs-with-bad-ones | Take the smaller number of each pair of floats; if one is NaN, take the other one.
-- soft-limit-on-loud-samples | Bend loud samples of a signal: up to a knee they stay, above it a curve bends them, and above a limit they get a fixed level.
-- sort-with-missing-values | Sort a column of 64-bit whole numbers in which some are marked as missing; the missing ones come last.
-- sparse-word-packing | Store 8-byte words that contain many zero bytes in fewer bytes, and read them back.
-- special-floats-counted | Find the floats of a list that are zero, negative, infinite, not a number, or too small to be normal, 8 at a time.
-- state-table-of-a-pattern | Run an automaton over a text: for each byte find the next state.
-- status-bits-that-are-soon-overwritten | An interpreter that calls one function for each operation of a simulated processor keeps four status bits, which are mostly overwritten before they are read.
-- steps-that-cancel-out | Plan a conversion between two colour spaces: the list of steps without those that cancel each other.
-- sum-of-loose-differences | Add up many differences of numbers modulo 2^255 - 19 before one product.
-- sum-of-magnitudes-with-a-limit | Sum the magnitudes of a block of 64-bit numbers, or report that one of them is above a limit of all one bits.
-- sum-of-numbers-with-missing-ones | Add up a list of 64-bit floats in which one special "not a number" pattern means "missing", and count the missing ones.
-- sums-for-each-channel | Samples of 1 to 5 channels lie in turn in memory; add up each channel over runs of pixels.
-- symbols-through-an-arithmetic-coder | Encode symbols of alphabets with 3 to 16 symbols with an adaptive arithmetic coder.
-- text-with-both-neighbours | Go over a text in a loop that needs the byte before and the byte behind each place, with 0 outside of the text.
-- texts-with-cleared-padding | Write texts one after the other so that each one begins at a multiple of 8 bytes, with zeros in the gap.
-- two-bytes-from-a-list | Count the places in a text where one of a few given pairs of bytes stands.
-- values-under-one-of-two-rules | Compute for each number of a list one of two formulas; a comparison decides which.
-- visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first.
-- walk-with-clamped-ends | Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row.
-- window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer.
+- far-side-of-boxes-with-a-margin | Test a ray against boxes so that rounding never makes it miss one: the far distance is made a little larger. | nan, ray tracing, aabb, slab test
+- filter-before-a-gain-of-zero | Filter a block of samples, then multiply it by the gain of its channel. | resample, single pass, fir, mixer
+- filter-rows-with-borders | Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use. | convolution, clamp, interior
+- first-of-equal-values-in-a-sorted-list | Find the first of several equal values in a sorted list. | conditional move, upper bound, lower bound
+- fixed-set-of-code-points | Test whether a code point belongs to a fixed set of about 30 scattered values. | set membership, unicode
+- fixed-table-with-a-default | Pick an entry of a fixed table by a key; unknown keys get a default. | jump table, bounds check, clamp
+- floats-that-need-care | Compute the logarithm of many floats, some of which may be zero, negative, infinite, not a number, or too small to be normal. | exponent, special case, frexp
+- gains-that-are-mostly-neutral | Multiply blocks of samples by a gain that is fixed, one for a block or one for each sample. | smoothing, mixer, ramp
+- handlers-that-test-for-rare-cases | Call a handler for each memory read, which must also treat rare cases such as a watched address. | slow path, watchpoint, emulation
+- hash-short-strings | Hash a column of texts, most of them short, for a table in memory. | hash function, small string, short string, crc
+- ids-compared-field-by-field | Sort or search ids that consist of an index and a generation. | generational index, entity, handle, packed, integer compare
+- lanes-shifted-by-a-late-count | Shift all lanes of vectors by a count that is known only when the program runs. | variable shift, vector shift, modulo
+- lanes-that-a-mask-selects-in-memory | Read only those of a group of neighbouring values that a mask selects. | masked load, maskload, set bits, blend
+- layer-over-a-picture | Draw 8-bit pixels, already multiplied by their alpha, over the pixels of a picture. | premultiplied, blend, src over, compositing
+- leave-or-chain-blocks | Run a program that is cut into prepared blocks, where the next block is known only at the end of each one. | interpreter, block linking, jump cache
+- length-of-a-match | Find how many bytes two places of a buffer have in common. | match length, common prefix, xor, trailing zeros, lz77
+- logarithm-of-array-with-odd-values | Natural logarithm of each 32-bit float of a list in which zeros, negative numbers, infinity and NaN may occur. | special case, denormal
+- look-again-after-a-call | Go on with a connection after a call into a driver that may have freed it. | use-after-free, handle, callback, reference count
+- machine-with-events | After each step of a state machine, notice rare conditions: a match, a skip, a dead machine. | special states, dfa, regex
+- members-of-some-kinds-only | Visit the members of seven classes, each class kept as a set of bits; for the present kind of work some classes do not count. | movegen, bitboard, hoist, loop
+- middle-and-side-back-to-two-channels | Make left and right again from their mean (rounded down) and their difference. | flac, mid/side, stereo
+- narrow-numbers-with-check | Convert a column to a narrower type; a value that does not fit gives 0, and a bit says so. | cast, null bitmap, saturating
+- near-far-side-of-boxes | Find where a ray enters and leaves each of many boxes, or that it misses. | nan, reciprocal, ray-box, slab test, aabb
+- negative-of-a-long-number | Negate a number of many 64-bit digits in two's complement. | constant time, bignum, limb
+- neighbouring-rows-differ | Mark every row of a sorted table that differs from the row before it in one of the key columns. | group by, adjacent
+- nudge-values-of-a-small-grid | Go once over a small grid; for each entry try one step up and one step down, and keep what lowers the squared error of the items that are interpolated from the grid. | astc, gradient, refinement
+- number-in-a-short-table-of-ranges | Look a number up in a short sorted table of ranges (first number, count, index) and give its index, or say that it lies in no range. | precompute, bucket
+- number-in-as-few-bytes-as-needed | Write numbers in as many bytes as each needs, 1 to 4, behind a tag that tells the count. | leb128, bit scan, bit width, vint
+- numbers-below-a-bound-from-a-byte-stream | Draw 256 numbers below a bound from the byte stream of a hash (Keccak) with a public seed: numbers that are too large are thrown away. | rejection sampling, kyber, compress store, shake
+- numbers-of-a-record-all-finite | Test whether all floats of a small record (six numbers) are finite. | nan, isfinite, infinity, magnitude, exponent
+- one-remembered-move-tested | Test one remembered chess move: there is one, it was not tried before, it is possible in the present position, and it does not leave the own king open to capture. | move ordering, legal, hash move, alpha-beta, validate
+- partly-filled-blocks | Add up what the ids of a block of 8 name, when a block often holds fewer than 8. | sentinel, embedding
+- pictures-mixed-as-light | Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table. | gamma, blending, srgb
+- pixels-of-a-square-inside-all-planes | Find which of the 16 pixels of a 4 x 4 square lie inside all edges, as a mask of 16 bits. | coverage mask, edge function, rasterizer, movemask
+- points-through-a-matrix | Map points of a plane through 3 x 3 matrices, of which most only move or scale. | fast path, inverse, affine transform, dispatch
+- rare-patterns-in-short-texts | Before the usual work on a short text, find out whether one of 40 rare patterns of 5 to 12 letters, each with a hyphen at its front, stands in it. | prefilter, bitmask, substring search
+- renamed-files-each-used-once | Pair new files with missing files by how much they are alike, best pairs first, and use each missing file only once. | rename detection, similarity, git, priority queue
+- returns-from-called-code | Come back from a called function in generated machine code. | return address, return stack, branch prediction
+- row-filter-with-mirrored-ends | Filter a row of numbers with a small symmetric kernel, where the neighbours beyond an end are mirrored. | convolution, separable, reflection
+- row-moved-by-an-offset | Move a row of floats by an offset with linear interpolation; places outside the row take the value at its end. | clamp, resample, warp
+- rules-with-optional-parts | Run small checks for each hit; a check has up to five parts (smallest place, largest place, bytes to compare, a report, a switch to set), and any of them can be missing. | bytecode, interpreter, flags, regex
+- scale-all-channels-alike | Turn bytes into floats with a factor and an offset for each channel, for pictures whose number of channels is known at run time. | normalize, specialization
+- settings-written-again-with-the-same-value | Settings are written often, mostly with the value they already have; a table is made from some of them. | dirty flag, coefficient, invalidation
+- short-appends-with-several-tests | A decoder of a packed stream (as in Snappy) appends short runs and copies to its output; several conditions decide whether it may copy a fixed 16 bytes. | decompress, lz77, wild copy, literal, slop
+- sign-in-the-lowest-bit | Unfold whole numbers whose sign was stored in the lowest bit. | zigzag, decode
+- size-of-a-record-with-optional-parts | Step from record to record when flags in each record say which optional parts follow: find the size of each record. | popcount, wasm
+- sizes-of-complex-numbers | The sizes of many complex numbers, without squares that leave the number range. | hypot, magnitude
+- skip-that-may-not-pay | A state machine reads a text; in most states only one or two byte values lead on, and a fast search could find the next one. | dfa, memchr, acceleration, regex, prefilter
+- small-sorted-node-search | Find the first of the sorted 32-bit keys of a small node that is not below a given key. | b-tree, linear search, popcount
+- smaller-number-of-pairs-with-bad-ones | Take the smaller number of each pair of floats; if one is NaN, take the other one. | fmin, blend
+- soft-limit-on-loud-samples | Bend loud samples of a signal: up to a knee they stay, above it a curve bends them, and above a limit they get a fixed level. | compressor, soft clip, waveshaper
+- sort-with-missing-values | Sort a column of 64-bit whole numbers in which some are marked as missing; the missing ones come last. | radix sort, sentinel, nulls last
+- sparse-word-packing | Store 8-byte words that contain many zero bytes in fewer bytes, and read them back. | zero suppression, capnproto, bitmask, pext, compression
+- special-floats-counted | Find the floats of a list that are zero, negative, infinite, not a number, or too small to be normal, 8 at a time. | classify, denormal, isnan, integer compare, exponent
+- state-table-of-a-pattern | Run an automaton over a text: for each byte find the next state. | dfa, regex, utf-8, state machine, transition
+- status-bits-that-are-soon-overwritten | An interpreter that calls one function for each operation of a simulated processor keeps four status bits, which are mostly overwritten before they are read. | lazy flags, emulation, condition codes, flags, liveness
+- steps-that-cancel-out | Plan a conversion between two colour spaces: the list of steps without those that cancel each other. | peephole, matrix, color management, icc
+- sum-of-loose-differences | Add up many differences of numbers modulo 2^255 - 19 before one product. | lazy reduction, field arithmetic, limb, subtraction
+- sum-of-magnitudes-with-a-limit | Sum the magnitudes of a block of 64-bit numbers, or report that one of them is above a limit of all one bits. | l1 norm, absolute value, saturating
+- sum-of-numbers-with-missing-ones | Add up a list of 64-bit floats in which one special "not a number" pattern means "missing", and count the missing ones. | nan, sentinel, pandas
+- sums-for-each-channel | Samples of 1 to 5 channels lie in turn in memory; add up each channel over runs of pixels. | stereo, interleaved, rgb, scanline
+- symbols-through-an-arithmetic-coder | Encode symbols of alphabets with 3 to 16 symbols with an adaptive arithmetic coder. | arithmetic coding, cdf, av1, range coder, cabac
+- text-with-both-neighbours | Go over a text in a loop that needs the byte before and the byte behind each place, with 0 outside of the text. | sentinel, bounds check, boundary, peeled
+- texts-with-cleared-padding | Write texts one after the other so that each one begins at a multiple of 8 bytes, with zeros in the gap. | alignment, memcpy, page boundary, over-read, zero fill
+- two-bytes-from-a-list | Count the places in a text where one of a few given pairs of bytes stands. | substring search, bigram, movemask, memchr
+- values-under-one-of-two-rules | Compute for each number of a list one of two formulas; a comparison decides which. | loop unswitching, blend
+- visit-hit-children | A node test gives a mask of hit children and their distances; visit the nearest first. | ray tracing, sorting network, octant, traversal order
+- walk-with-clamped-ends | Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row. | gradient, fixed point, scanline, palette
+- window-over-ring-buffer | A weighted sum over the latest samples in a ring buffer. | fir, delay line, double buffer, wrap
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, best-hits-by-score-and-number, best-n-of-many-values, block-in-a-search-window, blur-both-ways, both-ends-of-a-range, buckets-of-a-table-that-grows-in-steps, byte-that-takes-a-marker-behind-it, bytes-as-hexadecimal-with-separators, calculation-on-both-sides-of-a-branch, characters-of-a-set-in-16-bit-text, class-of-each-sample-by-a-tree, code-checked-and-then-translated, codes-of-zeros-and-low-bits-read, comments-beside-nodes, copy-written-in-a-short-or-long-form, counters-that-seldom-reach-their-target, difference-that-needs-one-more-bit, differences-to-a-clamped-gradient, doubles-that-are-mostly-whole-as-text, ends-of-a-search-in-blocks, error-sum-with-a-limit, few-bytes-around-a-hit, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-with-an-outside-marker, filter-with-few-taps, fixed-set-of-texts-asked-often, flag-that-only-allows-a-shortcut, formulas-on-a-stack-machine, frame-of-a-box, grains-that-end-at-different-times, graph-of-units-called-in-order, group-ends-in-sorted-rows, guesses-at-whole-offsets, hash-table-nearly-full, inner-loop-with-modes, intersect-two-sorted-lists, items-in-the-lowest-and-highest-bucket, items-interpolated-from-a-small-grid, items-taken-smallest-first-after-filling, join-constant-and-column-texts, layers-and-cells-under-each-tile, length-of-long-vector, lexer-for-a-small-language, linked-list-insert-remove, literals-and-copies-decoded, machine-that-stays-in-few-states, many-keys-searched-in-one-sorted-list, median-of-the-last-samples, merge-blocks-that-rarely-overlap, motion-of-blocks-between-pictures, multiply-small-matrices, nearest-item-in-box-tree, nearest-stored-line, neighbours-by-shared-edge, numbers-that-occur-in-a-second-list, one-colour-through-a-mask, one-frequent-case-among-many, own-file-read-back, packed-differences-added-to-values, packed-samples-to-channels, page-out-of-a-sorted-list, pattern-in-many-short-texts, pattern-with-the-best-fit, place-of-a-digest-in-a-sorted-list, position-of-a-byte-in-sixteen, position-of-a-byte-in-thirty-two, position-of-largest-value, product-brought-below-a-long-modulus, product-with-many-slow-factors, products-of-two-clamped-halves, property-of-a-character, queue-that-gives-the-smallest-first, rank-of-each-window, rare-16-bit-characters-of-any-script, rare-requests-to-a-hot-loop, rules-for-a-tree-node, rules-for-trees-of-several-levels, rules-over-all-nodes, runs-of-equal-values-to-tokens, scaled-output-plus-terms, scattered-cases, segment-of-a-curve-made-of-lines, shape-for-each-block, short-filter-over-blocks-of-a-stream, short-lists-by-falling-score, short-runs-into-padded-output, short-tags-to-values, short-text-keys-in-a-table, short-texts-into-fixed-slots, sines-with-rare-large-angles, skip-terminated-blocks, small-cache-from-number-to-number, small-machine-with-calls-and-fields, small-number-added-to-a-long-one, sort-few-small-items, steps-that-few-items-need, steps-through-a-volume-with-empty-space, sum-that-is-compared-with-a-limit, sum-that-may-overflow, sums-limited-to-a-byte, symbols-from-an-alias-table, text-order-of-a-language, transform-modulo-a-small-prime, triangles-that-leave-the-picture, two-lists-with-checked-index, undo-premultiplied-alpha, units-called-for-small-blocks, unpack-short-blocks-of-values, validate-mostly-plain-text, value-limited-in-a-loop, values-counted-in-equal-bins, very-wide-blur, voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, whole-power-with-a-varying-exponent, width-of-search-nodes, word-behind-a-match
+Pages in other lists that use a technique of this lens: 119. The lines of ../../index/branching-fast-paths.md name them.

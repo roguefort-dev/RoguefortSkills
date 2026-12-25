@@ -2,6 +2,8 @@
 
 Problem: A cache in blocks of movable memory needs an empty block for new entries.
 
+Search words: slab, defragment, eviction, lru, compaction
+
 ## Versions
 
 - **A** `memcached-052`: the live entries of the emptiest block are moved, as long as any block has a hole

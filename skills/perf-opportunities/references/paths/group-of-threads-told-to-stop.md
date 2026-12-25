@@ -2,6 +2,8 @@
 
 Problem: Give an order such as "stop" to a group of waiting threads and go on when all of them have carried it out.
 
+Search words: fork-join, barrier, safepoint
+
 ## Versions
 
 - **A**: a loop over the threads: tell one, wait until it is done, then the next; the signal is sent while the lock is held
@@ -18,5 +20,6 @@ Problem: Give an order such as "stop" to a group of waiting threads and go on wh
 ## Notes
 
 - See the path `stop-a-running-job` if a job that is at work has to notice a request to stop.
+- See the path `short-job-for-a-waiting-team` if any thread may take any share of the job.
 - One word of bits is enough for 64 threads. The word must be cleared before the next order is given.
 - If a thread can fail to finish, the wait needs a time limit; in E the bits that are missing say which thread it was.

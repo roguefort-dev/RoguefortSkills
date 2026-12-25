@@ -2,6 +2,8 @@
 
 Problem: Fetch the values of many rows from a column that lies in parts of uneven size.
 
+Search words: chunked array, take, bisect
+
 ## Versions
 
 - **A** `abseil-014`: for each row the lengths of the parts are taken off until the row lies in one
@@ -19,7 +21,7 @@ Problem: Fetch the values of many rows from a column that lies in parts of uneve
 - size: about 4 parts; order: rising, or runs of neighbours: **A** (`abseil-014`). Gain over B 1.61-1.94x, C 1.85-2.3x, D 1.05-1.26x, E 1.14-1.29x, F 1.08-1.25x, G 1.45-1.72x.
 - size: 100 parts or more: **F** (`duckdb-022`). Gain over A 7.6-11x, B 2.7-11x, C 2.9-13x, D 1.00-11x, E 0.77-11x, G 1.71-12x. Slower than E in "200000 rows in 4938 parts, runs of 50" (compiled with AVX-512).
   - If parts are added or removed all the time: **E** (`netty-008`). Gain over A 0.96-9.2x, B 0.98-3.8x, C 1.02-4.5x, D 0.93-1.69x, G 0.85-3.8x. Slower than G in "4000000 rows in 4999 parts, at random" (compiled with AVX-512).
-- Anything else: **E** (`netty-008`), the best over all measured cases without special needs.
+- Anything else: **E** (`netty-008`), the best over all measured cases without special needs. Gain over A 0.72-9.2x. Slower than A in "4000000 rows in 4 parts, at random" (compiled with AVX-512).
 
 ## Notes
 

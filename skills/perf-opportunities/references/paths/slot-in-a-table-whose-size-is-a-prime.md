@@ -2,6 +2,8 @@
 
 Problem: Look up whole numbers in a hash table that uses the number itself as its hash and has a prime number of buckets.
 
+Search words: modulo, multiply-high, fastmod
+
 ## Versions
 
 - **A**: the bucket is the remainder of a 32-bit division
@@ -27,6 +29,7 @@ Problem: Look up whole numbers in a hash table that uses the number itself as it
 
 - See the path `slot-of-a-size-known-late` if only the remainder is wanted, not a look-up.
 - See the path `code-parameter-from-a-known-sum` if a quotient is wanted and only the place of its highest bit counts.
+- See the path `bucket-from-hash-few-sizes` if the table has open slots without chains, or only the bucket numbers are computed.
 - In a loop that does nothing but take remainders, C was at least twice as fast as the division. In a look-up the other work hides most of that.
 - With keys in regular steps nearly all of them fell into few buckets in E: chains of dozens to hundreds of entries.
 - If strangers choose the keys, all these versions can be driven into one long chain; take a hash with a secret key.

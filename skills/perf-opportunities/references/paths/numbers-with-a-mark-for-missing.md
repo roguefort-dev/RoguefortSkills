@@ -2,6 +2,8 @@
 
 Problem: Copy a list of 64-bit floats in which one special "not a number" pattern means "missing", change that mark to another one, and every other "not a number" to the usual one.
 
+Search words: sentinel, nan, conversion
+
 ## Versions
 
 - **A**: the bits of every value are compared with the mark, with a branch
@@ -18,7 +20,7 @@ Problem: Copy a list of 64-bit floats in which one special "not a number" patter
   - Compiled for plain x86-64: **E** (`duckdb-061`). Gain over A 7.1-18x, B 6.6-18x, C 7.8-22x, D 0.68-1.82x. Slower than D in "500,000 values, 3 in 10 missing, copied" (compiled for plain x86-64).
     - If the storage order is given: **D**. Gain over A 9.5-10x, B 9.3-10x, C 10-12x.
   - Compiled with AVX-512 allowed: **D**. Gain over A 22-31x, B 23-28x, C 29-33x, E 0.89-2.5x. Slower than E in "1,000 values, 3 in 10 are another not-a-number, copied" (compiled with AVX-512).
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.85-31x.
 
 ## Notes
 

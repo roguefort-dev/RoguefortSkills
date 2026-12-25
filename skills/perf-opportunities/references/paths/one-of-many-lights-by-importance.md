@@ -2,6 +2,8 @@
 
 Problem: For a point, choose one of many lights by chance, so that lights that matter more are chosen more often, and return the chance with it.
 
+Search words: light sampling, alias table, cdf, reservoir
+
 ## Versions
 
 - **A**: one pass adds up what each light gives here; a second pass finds the chosen one

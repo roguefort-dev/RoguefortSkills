@@ -2,6 +2,8 @@
 
 Problem: Each task names the things that it reads and writes; work out which tasks must wait for which, so that the others can run at the same time.
 
+Search words: dependency graph, ecs, scheduler, conflict, access
+
 ## Versions
 
 - **A**: each pair of tasks is compared, thing by thing
@@ -15,7 +17,7 @@ Problem: Each task names the things that it reads and writes; work out which tas
 - size: about 20 tasks and 40 things: **C** (`entt-070`). Gain over A 2.5-2.6x, B 1.26-1.31x, D 2.5x.
 - size: 200 tasks and more: **C** (`entt-070`). Gain over A 15-132x, B 11-336x, D 1.21-1.94x.
 - use: the plan is kept, and its size counts (fewest for each task): **C** (`entt-070`). Gain over A 1.00-43x, B 1.00-43x, D 1.00x.
-- Anything else: **C** (`entt-070`), the best over all measured cases without special needs.
+- Anything else: **C** (`entt-070`), the best over all measured cases without special needs. Gain over A 0.42-132x. Slower than A in "20 tasks, 4,000 things, making the plan" (compiled for plain x86-64).
 
 ## Notes
 

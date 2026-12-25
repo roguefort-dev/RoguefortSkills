@@ -2,6 +2,8 @@
 
 Problem: Passes over the blocks of a function sometimes change a branch; keep the lists of predecessors right for those who read them.
 
+Search words: invalidation, cfg
+
 ## Versions
 
 - **A**: the lists are made again after every pass

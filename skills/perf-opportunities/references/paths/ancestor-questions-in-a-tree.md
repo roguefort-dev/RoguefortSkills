@@ -2,6 +2,8 @@
 
 Problem: Is node A an ancestor of node B (or B itself)?
 
+Search words: dominator, depth-first, preorder, interval, dominance
+
 ## Versions
 
 - **A**: climb from B over the parents until A or the root is reached
@@ -15,7 +17,7 @@ Problem: Is node A an ancestor of node B (or B itself)?
 - use: the tree is finished, only questions follow: **C** (`wasmtime-003`). Gain over A 5.4-489x, B 3.6-155x, D 0.60-2.2x, E 1.25-1.35x. Slower than D in "bushy, 300000 nodes, 33 levels deep on average, per question" (compiled with AVX-512).
 - use: the tree changes; rate: few questions between two changes (number for each node times average depth below about 12): **A**. Gain over C 1.38-41x, E 3.0-89x.
 - use: the tree changes; rate: more questions between two changes: **C** (`wasmtime-003`). Gain over A 1.38-63x, E 1.34-2.9x.
-- Anything else: **C** (`wasmtime-003`), the best over all measured cases without special needs.
+- Anything else: **C** (`wasmtime-003`), the best over all measured cases without special needs. Gain over A 0.02-489x. Slower than A in "8 children each, 1000 nodes, new tree, 0.1 questions for each node, per node" (compiled with AVX-512).
 
 ## Notes
 

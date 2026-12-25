@@ -2,6 +2,8 @@
 
 Problem: Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already.
 
+Search words: dirty flag, change detection, redundant, emulation
+
 ## Versions
 
 - **A** `pebble-041`: every write sets the bit of the element. Not if several readers look, each at times of its own.

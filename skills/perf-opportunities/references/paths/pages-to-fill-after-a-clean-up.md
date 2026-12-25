@@ -2,6 +2,8 @@
 
 Problem: After a clean-up many pages have free places; choose the page that takes the next new objects.
 
+Search words: slab, allocator, fragmentation, fullest first, sweep
+
 ## Versions
 
 - **A**: the pages in the order of the list
@@ -19,5 +21,6 @@ Problem: After a clean-up many pages have free places; choose the page that take
 
 - See the path `page-for-a-new-object` if pages get free places all the time and not only at a clean-up.
 - See the path `live-objects-in-sparse-pages` if objects may be moved.
+- See the path `room-found-by-cleaning-pages` if the pages are not cleaned yet, and it is open which one to clean first.
 - In the measured mixes of short and long lives, with up to about 300 pages, the number of pages held differs by a few percent on average, so the order of the list is good enough. Only the emptiest page first holds clearly more while the living set shrinks. Count the pages of your own program before you change it.
 - Not exactly the same result: within the choice of the page: the objects lie at other places.

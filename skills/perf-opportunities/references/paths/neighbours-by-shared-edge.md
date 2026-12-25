@@ -2,6 +2,8 @@
 
 Problem: Find for each edge of each triangle the edge of another triangle that joins the same two points, in a mesh in which no edge belongs to more than two triangles.
 
+Search words: half-edge, adjacency, hash table
+
 ## Versions
 
 - **A**: every edge is compared with every other edge, in both orders of its ends

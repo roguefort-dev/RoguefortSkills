@@ -2,6 +2,8 @@
 
 Problem: Read a long list of numbers of variable length, most of which take one byte, with a small function for each number.
 
+Search words: varint, leb128, cold path, wasm
+
 ## Versions
 
 - **A**: the loop calls a function for each number

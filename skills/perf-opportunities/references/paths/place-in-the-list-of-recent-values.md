@@ -2,6 +2,8 @@
 
 Problem: Write each value as its place in the list of recently used values, then move it to the front.
 
+Search words: move to front, mtf, entropy coding, rank
+
 ## Versions
 
 - **A**: the list is searched from the front one by one, then the part before the place is shifted
@@ -16,7 +18,7 @@ Problem: Write each value as its place in the list of recently used values, then
 - size: about 30 different values: **A**. Gain over B 1.42-1.45x, C 3.9-4.1x, D 1.40-1.91x, E 1.48-1.82x, F 1.29-1.42x.
 - size: about a thousand different values or more: **D** (`redis-022`). Gain over A 2.1-130x, B 1.40-47x, C 3.4-4.9x, E 1.10-1.77x, F 1.15-1.69x.
   - If the values are not small numbers that can be the index of a table: **B**. Gain over A 1.53-2.8x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.69-2.8x. Slower than A in "30 different values, soon again, mean place 7" (compiled with AVX-512).
 
 ## Notes
 

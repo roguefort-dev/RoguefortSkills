@@ -2,6 +2,8 @@
 
 Problem: Run tasks of which most need the results of dozens of others, on several threads.
 
+Search words: task graph, dag, atomic counter, topological sort
+
 ## Versions
 
 - **A**: one thread, in an order that respects the inputs

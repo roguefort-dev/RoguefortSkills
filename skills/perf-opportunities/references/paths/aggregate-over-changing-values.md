@@ -2,6 +2,8 @@
 
 Problem: Give the sum or the largest of an array on demand, while single values of the array change.
 
+Search words: dirty flag, binary tree, segment tree, fenwick, range query
+
 ## Versions
 
 - **A**: worked out from all values at each read
@@ -16,7 +18,7 @@ Problem: Give the sum or the largest of an array on demand, while single values 
 - size: about 64 values; rate: about 100 writes for each read: **A**. Gain over B 16-29x, C 1.03-1.49x, D 0.99-1.58x, E 1.69-2.4x, F 9.3-13x.
 - size: about 64 values; rate: as many reads as writes or more: **D** (`rocksdb-088` + `dolphin-222`). Gain over A 4.2-17x, B 0.83-15x, C 1.08-14x, E 1.11-16x, F 0.88-7.4x. Slower than B in "largest of 64 values, 100 reads to 1 writes" (compiled for plain x86-64), F in "largest of 64 values, 100 reads to 1 writes" (compiled for plain x86-64).
 - size: thousands of values or more: **D** (`rocksdb-088` + `dolphin-222`). Gain over A 2.4-67317x, B 3.1-40195x, C 1.92-32251x, E 1.38-1833x, F 0.95-29x.
-- Anything else: **D** (`rocksdb-088` + `dolphin-222`), the best over all measured cases without special needs.
+- Anything else: **D** (`rocksdb-088` + `dolphin-222`), the best over all measured cases without special needs. Gain over A 0.63-67317x. Slower than A in "largest of 64 values, 1 reads to 100 writes" (compiled with AVX-512).
 
 ## Notes
 

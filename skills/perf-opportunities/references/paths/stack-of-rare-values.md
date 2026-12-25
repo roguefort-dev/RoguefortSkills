@@ -2,6 +2,8 @@
 
 Problem: Walk through a tree and keep a value of 40 bytes for those open levels that need one.
 
+Search words: sentinel, null object, default, override, exception list
+
 ## Versions
 
 - **A**: a stack with a full place for each level, empty or filled

@@ -2,6 +2,8 @@
 
 Problem: Lend a few connections to many requests; a request that finds none waits until one comes back.
 
+Search words: connection pool, lock-free, semaphore
+
 ## Versions
 
 - **A**: a list of idle connections and a queue of waiting requests behind one lock
@@ -18,7 +20,7 @@ Problem: Lend a few connections to many requests; a request that finds none wait
   - If requests must be served in the order in which they came: **B** (`haproxy-124`). Gain over A 0.53-5.0x. Slower than A in "4 threads, half as many connections, used for about 15 ns" (compiled with AVX-512).
 - threads: 4 to 8; use: a connection is held for about 200 ns or longer: **D** (`mimalloc-018`). Gain over A 1.15-13x, B 1.99-8.4x, C 1.04-12x.
   - If requests must be served in the order in which they came: **A**. Gain over B 0.47-3.1x. Slower than B in "8 threads, two connections for each, used for about 200 ns" (compiled with AVX-512).
-- Anything else: **B** (`haproxy-124`), the best over all measured cases without special needs.
+- Anything else: **B** (`haproxy-124`), the best over all measured cases without special needs. Gain over A 0.33-5.0x. Slower than A in "4 threads, two connections for each, used for about 200 ns" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find the last few rows that pass a test, in a column that stores each value as the difference to the one before.
 
+Search words: delta, checkpoint, scan
+
 ## Versions
 
 - **A**: a walk from the front adds the differences and keeps the newest matches in a ring

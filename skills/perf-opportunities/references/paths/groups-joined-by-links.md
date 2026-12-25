@@ -2,6 +2,8 @@
 
 Problem: Links between items arrive one after the other, and in between comes the question whether two items belong to the same group.
 
+Search words: disjoint set, path compression, connected component
+
 ## Versions
 
 - **A**: each item holds the number of its group; a link runs over all items and renames the second group
@@ -14,7 +16,7 @@ Problem: Links between items arrive one after the other, and in between comes th
 - size: 300,000 items; rate: about one question for each link: **D** (`box2d-011`). Gain over B 1.37-1.39x, C 1.11-1.22x.
 - size: 300,000 items; rate: ten questions for each link: **C** (`box2d-016`). Gain over D 1.22-1.26x. Measured with few links and small groups only.
 - size: up to 2,000 items: **C** (`box2d-016`). Gain over A 1.02-154x, B 0.46-295x, D 1.45-4.3x. Slower than B in "2,000 items in a chain, linked in falling order" (compiled with AVX-512).
-- Anything else: **C** (`box2d-016`), the best over all measured cases without special needs.
+- Anything else: **C** (`box2d-016`), the best over all measured cases without special needs. Gain over A 1.02-154x.
 
 ## Notes
 

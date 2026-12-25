@@ -2,6 +2,8 @@
 
 Problem: Divide a long number by another long number that must stay secret.
 
+Search words: constant time, remainder, modular reduction, barrett
+
 ## Versions
 
 - **A**: one step for each bit of the number; the subtraction always runs, and a mask chooses the result

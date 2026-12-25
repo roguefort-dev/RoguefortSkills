@@ -2,6 +2,8 @@
 
 Problem: Bring the entries of a table into the order of their level (a few levels), so that each phase finds its part at the start.
 
+Search words: counting sort, bucket
+
 ## Versions
 
 - **A**: a general sort by level

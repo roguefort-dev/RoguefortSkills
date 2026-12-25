@@ -2,6 +2,8 @@
 
 Problem: List the different ids of a sequence in the order in which they first appear.
 
+Search words: unique, distinct
+
 ## Versions
 
 - **A**: a hash table with a quick hash (one multiplication), grown from 16 slots
@@ -16,7 +18,7 @@ Problem: List the different ids of a sequence in the order in which they first a
 - shape: nearly all ids below 512; size: 20,000 ids: **D** (`duckdb-001`). Gain over A 0.76-1.76x, B 7.5-12x, C 0.88-1.34x, E 1.25-1.57x. Slower than A in "letters, 20000 items, ns per item" (compiled for plain x86-64), C in "letters, 20000 items, ns per item" (compiled with AVX-512).
 - shape: ids up to about 65,000: **D** (`duckdb-001`). Gain over A 1.96-7.2x, B 2.6-13x, C 2.0-7.5x, E 1.28-2.3x.
 - shape: ids spread over 32 bits: **A**. Gain over B 1.28-1.81x, C 1.02-1.12x, D 1.00-1.03x, E 0.99-1.12x.
-- Anything else: **D** (`duckdb-001`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-001`), the best over all measured cases without special needs. Gain over A 0.76-7.2x. Slower than A in "letters, 20000 items, ns per item" (compiled for plain x86-64).
 
 ## Notes
 

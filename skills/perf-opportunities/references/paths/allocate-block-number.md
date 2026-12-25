@@ -2,6 +2,8 @@
 
 Problem: Give out the lowest free number from a bitmap of free blocks, and take numbers back in any order.
 
+Search words: bit scan, ctz, find first set
+
 ## Versions
 
 - **A**: the bitmap is searched from its first word every time for a word that is not zero
@@ -13,7 +15,7 @@ Problem: Give out the lowest free number from a bitmap of free blocks, and take 
 
 - size: up to some 100,000 blocks, or millions of which few are free: **D** (`jemalloc-002`). Gain over A 1.76-77x, B 1.13-46x, C 0.99-1.76x.
 - size: millions of blocks; hits: about half of them free: **B**. Gain over A 7.7-9.9x, C 1.93-2.8x, D 2.1-2.9x.
-- Anything else: **D** (`jemalloc-002`), the best over all measured cases without special needs.
+- Anything else: **D** (`jemalloc-002`), the best over all measured cases without special needs. Gain over A 1.76-77x.
 
 ## Notes
 

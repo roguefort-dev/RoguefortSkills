@@ -2,6 +2,8 @@
 
 Problem: Run formulas that were translated into code for a small virtual machine.
 
+Search words: bytecode, interpreter, superinstruction, register machine
+
 ## Versions
 
 - **A**: a loop with one central switch; every value goes through a stack in memory

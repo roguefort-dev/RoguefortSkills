@@ -2,6 +2,8 @@
 
 Problem: Several threads add entries to a table that readers use without a lock; each entry must be visible when the call returns.
 
+Search words: group commit, writer, lock-free, publish
+
 ## Versions
 
 - **A**: each call makes a new table with its entry under one lock and publishes it
@@ -13,7 +15,7 @@ Problem: Several threads add entries to a table that readers use without a lock;
 
 - threads: 1: **A**. Gain over B 1.00-1.08x, C 1.00-1.07x, D 1.00-1.07x.
 - threads: 4 or 8: **C** (`haproxy-120`). Gain over A 0.99-4.6x, B 0.86-2.5x, D 0.75-2.6x. Slower than B in "table of 5000, 4 threads, 4 us of work between" (compiled with AVX-512), D in "table of 5000, 4 threads without pause" (compiled with AVX-512).
-- Anything else: **C** (`haproxy-120`), the best over all measured cases without special needs.
+- Anything else: **C** (`haproxy-120`), the best over all measured cases without special needs. Gain over A 0.94-4.6x.
 
 ## Notes
 

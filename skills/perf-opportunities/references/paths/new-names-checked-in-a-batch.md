@@ -2,6 +2,8 @@
 
 Problem: Check thousands of new paths against a set of paths in which no path may be a folder of another one, and add those that fit.
 
+Search words: trie, git index
+
 ## Versions
 
 - **A**: a hash table of all paths and all their folders; the new paths are asked and added one by one

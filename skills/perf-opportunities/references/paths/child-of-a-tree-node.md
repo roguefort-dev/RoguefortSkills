@@ -2,6 +2,8 @@
 
 Problem: Find the child for a byte in a node of a prefix tree.
 
+Search words: trie, radix tree, art, memchr
+
 ## Versions
 
 - **A**: the edge bytes are compared one after the other
@@ -26,7 +28,7 @@ Problem: Find the child for a byte in a node of a prefix tree.
   - If memory is tight: **B** (`haproxy-092`). Gain over A 3.9-4.7x, C 1.09-1.13x, D 1.44-1.81x.
 - size: mixed nodes, 8 of 10 with 1 or 2 edges: **D**. Gain over A 2.5x, B 1.38-1.41x, C 2.1x, E 1.78-1.88x, F 1.81-1.83x, G 2.2x.
 - size: mixed nodes with 3 to 62 edges: **B** (`haproxy-092`). Gain over A 3.6x, C 1.27-1.28x, D 1.66-1.82x, E 1.11-1.22x, F 1.80-1.81x, G 2.1-2.6x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 0.65-7.7x. Slower than A in "1 edges, in order of arrival" (compiled with AVX-512).
 
 ## Notes
 

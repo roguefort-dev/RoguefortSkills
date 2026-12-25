@@ -2,6 +2,8 @@
 
 Problem: Bring the items of a large array that pass a test to the left side and the others to the right.
 
+Search words: parallel partition, quicksort, scatter
+
 ## Versions
 
 - **A**: one thread copies into two lists, which are then joined. Takes more memory.

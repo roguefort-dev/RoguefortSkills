@@ -2,6 +2,8 @@
 
 Problem: Read one stored cycle of a wave at a place that moves by a constant step for each sample, and blend the two neighbours.
 
+Search words: wavetable, phase accumulator, linear interpolation
+
 ## Versions
 
 - **A**: the place is a 32-bit real number; after each step a test whether it has passed the end of the table; place and fraction are split by a conversion
@@ -19,7 +21,7 @@ Problem: Read one stored cycle of a wave at a place that moves by a constant ste
   - Compiled for plain x86-64: **E** (`supercollider-035` + `pffft-005` + `liquiddsp-040`). Gain over A 4.0x, B 4.2x, C 1.12x, D 1.03x, F 1.25x.
     - If memory is tight: **C** (`pffft-005` + `liquiddsp-040`). Gain over A 3.5x, B 3.8x.
   - Compiled with AVX-512 allowed: **C** (`pffft-005` + `liquiddsp-040`). Gain over A 3.5x, B 4.1x, D 1.14x, E 1.12x, F 1.27x.
-- Anything else: **C** (`pffft-005` + `liquiddsp-040`), the best over all measured cases without special needs.
+- Anything else: **C** (`pffft-005` + `liquiddsp-040`), the best over all measured cases without special needs. Gain over A 3.5-3.8x.
 
 ## Notes
 

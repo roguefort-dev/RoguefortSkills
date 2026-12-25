@@ -2,6 +2,8 @@
 
 Problem: Store the items of a leaf in blocks as wide as the vector registers, although the last block is seldom full.
 
+Search words: padding, bvh
+
 ## Versions
 
 - **A**: every block has room for 8 items; field after field at fixed distances

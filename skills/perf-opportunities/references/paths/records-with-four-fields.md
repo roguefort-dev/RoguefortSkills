@@ -2,6 +2,8 @@
 
 Problem: Work on all four float fields of each record, record after record.
 
+Search words: aos, soa, transpose, aosoa
+
 ## Versions
 
 - **A**: one record at a time
@@ -22,7 +24,7 @@ Problem: Work on all four float fields of each record, record after record.
   - Compiled for plain x86-64: **D** (`box2d-046`). Gain over A 2.4x, B 2.4x, C 5.5x, E 1.42x, F 1.24x.
     - On a processor without AVX2: **A**. Gain over B 1.01x.
   - Compiled with AVX-512 allowed: **B**. Gain over A 2.6x, C 5.7x, D 1.13x, E 1.60x, F 1.47x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.98-3.3x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find the byte position of the n-th character of a UTF-8 text.
 
+Search words: substring, popcount, continuation byte
+
 ## Versions
 
 - **A** `datafusion-044`: from character to character, by the length in the first byte, until the wanted one
@@ -24,7 +26,7 @@ Problem: Find the byte position of the n-th character of a UTF-8 text.
   - On a processor without AVX2: **B** (`datafusion-044`). Gain over A 1.75-2.8x, C 0.95-0.96x, D 1.71-3.1x, E 1.77-2.8x, F 2.1-2.2x.
 - shape: 1 character in 8 or more is not ASCII, evenly or in passages; size: hundreds of bytes or more: **G** (`polars-072`). Gain over A 12-60x, B 11-85x, C 11-71x, D 13-61x, E 11-59x, F 3.2-48x.
   - On a processor without AVX2: **A** (`datafusion-044`). Gain over B 0.82-2.4x, C 0.88-1.50x, D 1.01-1.10x, E 0.94-1.06x, F 0.57-2.3x. Slower than B in "plain and other passages, 20000 bytes: ns per text" (compiled for plain x86-64), C in "plain and other passages, 20000 bytes: ns per text" (compiled for plain x86-64), F in "1 of 8 characters with two bytes, 400 bytes: ns per text" (compiled for plain x86-64).
-- Anything else: **F**, the best over all measured cases without special needs.
+- Anything else: **F**, the best over all measured cases without special needs. Gain over A 0.43-17x. Slower than A in "plain and other passages, 20000 bytes: ns per text" (compiled for plain x86-64).
 
 ## Notes
 

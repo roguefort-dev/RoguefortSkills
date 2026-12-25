@@ -2,6 +2,8 @@
 
 Problem: Keep a changing set of numbers in order in a balanced tree: insert, delete, find.
 
+Search words: red-black, avl, b-tree, rebalance, ordered set
+
 ## Versions
 
 - **A** `nginx-002`: a red-black tree with links to the parent, whose empty children all point to one common node

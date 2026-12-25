@@ -2,6 +2,8 @@
 
 Problem: Call a method of an interface on objects of different classes, where each class has a list of its interfaces.
 
+Search words: interface dispatch, vtable, itable, inline cache
+
 ## Versions
 
 - **A**: the list of the class is searched for the interface at each call
@@ -19,7 +21,7 @@ Problem: Call a method of an interface on objects of different classes, where ea
 - shape: thousands of classes, all as frequent; size: 1 to 3 interfaces for each class: **A**. Gain over B 1.02-1.06x, C 1.09-1.13x, D 0.97-1.00x, E 0.97-0.99x.
 - shape: thousands of classes, all as frequent; size: 10 or more interfaces for each class: **E** (`mgba-010`). Gain over A 1.39-1.42x, B 1.15-1.21x, C 1.21-1.27x, D 1.39-1.41x.
   - If the calls must keep their order: **B** (`jemalloc-006`). Gain over A 1.18-1.21x, C 1.05x, D 1.17-1.21x.
-- Anything else: **C** (`haproxy-094` + `jemalloc-006`), the best over all measured cases without special needs.
+- Anything else: **C** (`haproxy-094` + `jemalloc-006`), the best over all measured cases without special needs. Gain over A 0.88-5.5x. Slower than A in "2,000 classes, 1 to 3 interfaces each" (compiled for plain x86-64).
 
 ## Notes
 

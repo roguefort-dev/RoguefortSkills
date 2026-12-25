@@ -2,6 +2,8 @@
 
 Problem: Find for each 2 x 2 square of a picture the last place before it with the same square, through a hash table.
 
+Search words: hash chain, block matching, crc, intra block copy
+
 ## Versions
 
 - **A**: a checksum with a table is key and slot; no sample is compared again, because a checksum of 32 bits over 4 bytes has no collisions
@@ -14,7 +16,7 @@ Problem: Find for each 2 x 2 square of a picture the last place before it with t
 
 - shape: few different squares: **D** (`svtav1-009` + `zlibng-031`). Gain over A 1.84-1.89x, B 1.14-1.32x, C 1.69-1.72x, E 4.8x.
 - shape: many different squares, or a drawing with even areas: **D** (`svtav1-009` + `zlibng-031`). Gain over A 1.34-1.54x, B 0.90-1.11x, C 1.24-1.37x, E 1.19-129x. Slower than B in "many different squares, last equal square: ns per square" (compiled for plain x86-64).
-- Anything else: **D** (`svtav1-009` + `zlibng-031`), the best over all measured cases without special needs.
+- Anything else: **D** (`svtav1-009` + `zlibng-031`), the best over all measured cases without special needs. Gain over A 1.34-1.89x.
 
 ## Notes
 

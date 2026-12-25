@@ -2,6 +2,8 @@
 
 Problem: Draw random waiting times (numbers with an exponential distribution).
 
+Search words: log, ziggurat
+
 ## Versions
 
 - **A**: minus the logarithm of an even random number, with the 64-bit function of the library
@@ -14,7 +16,7 @@ Problem: Draw random waiting times (numbers with an exponential distribution).
 
 - size: 1 to 16 numbers for each call: **E** (`volk-046` + `cmsisdsp-028` + `sqlite-053`). Gain over A 1.55-12x, B 1.35-6.2x, C 1.11-2.3x, D 2.7-18x.
 - size: 1,000 numbers or more for each call: **D** (`volk-046` + `cmsisdsp-028`). Gain over A 3.1-19x, B 2.3-9.8x, C 1.20-3.2x, E 0.98-1.02x.
-- Anything else: **E** (`volk-046` + `cmsisdsp-028` + `sqlite-053`), the best over all measured cases without special needs.
+- Anything else: **E** (`volk-046` + `cmsisdsp-028` + `sqlite-053`), the best over all measured cases without special needs. Gain over A 1.55-19x.
 
 ## Notes
 

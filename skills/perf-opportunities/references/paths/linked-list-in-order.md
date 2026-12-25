@@ -2,6 +2,8 @@
 
 Problem: Sort a linked list of records by a number, a time or a name, and leave the records where they are; records with equal keys keep their order.
 
+Search words: merge sort, pointer chasing, radix sort
+
 ## Versions
 
 - **A**: rounds of a merge sort; each walks over the whole list to cut off runs of twice the length
@@ -26,7 +28,7 @@ Problem: Sort a linked list of records by a number, a time or a name, and leave 
 - order: single records a few places late; size: hundreds of thousands of nodes scattered in memory: **E** (`csound-008`). Gain over A 7.9-18x, B 1.73-3.3x, C 1.73-3.3x, D 1.44-3.1x, F 2.4-2.8x, G 1.42-1.58x, H 1.08-1.35x, I 1.39-1.42x.
 - order: blocks out of place, or reversed; shape: sorted by a number or a time; size: hundreds of thousands of nodes scattered in memory: **H** (`highway-006`). Gain over A 11-16x, B 1.45-3.0x, C 1.46-3.0x, D 1.51-2.7x, E 1.07-2.9x, F 1.30-2.4x, G 1.03-1.35x.
 - order: blocks out of place, or reversed; shape: sorted by a name; size: hundreds of thousands of nodes scattered in memory: **D** (`cpython-011` + `git-050`). Gain over A 5.6-5.8x, B 1.03-1.27x, C 1.04-1.28x, E 1.21-3.5x, F 1.71-2.1x, I 0.94-1.41x.
-- Anything else: **D** (`cpython-011` + `git-050`), the best over all measured cases without special needs.
+- Anything else: **D** (`cpython-011` + `git-050`), the best over all measured cases without special needs. Gain over A 1.08-44x.
 
 ## Notes
 

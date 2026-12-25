@@ -2,6 +2,8 @@
 
 Problem: Give each different set of bits a number, in the order of first appearance.
 
+Search words: intern, lexer
+
 ## Versions
 
 - **A**: an ordered map with the whole set as key; the key is copied first, and there are two searches
@@ -22,7 +24,7 @@ Problem: Give each different set of bits a number, in the order of first appeara
 - size: sets of about 8,000 bits; shape: the sets differ only near their end: **G** (`dolphin-055` + `redis-001`). Gain over A 10-11x, B 3.9-4.1x, C 4.5-5.3x, D 2.5-2.6x, E 2.2x, F 1.22-1.25x, H 1.11-1.13x.
 - order: a set is mostly equal to the one before: **H** (`dolphin-055` + `redis-001` + `duckdb-094`). Gain over A 5.3-11x, B 2.0-5.4x, C 11-16x, D 6.7-7.6x, E 3.0-6.7x, F 2.2-4.0x, G 1.20-2.9x.
 - size: sets of about 8,000 bits; shape: the sets differ in their first words; hits: 9 sets in 10 are known: **B** (`duckstation-244`). Gain over A 2.5-2.6x, C 5.8-6.6x, D 3.2x, E 2.8x, F 1.55-1.58x, G 1.25-1.31x, H 1.26-1.31x.
-- Anything else: **G** (`dolphin-055` + `redis-001`), the best over all measured cases without special needs.
+- Anything else: **G** (`dolphin-055` + `redis-001`), the best over all measured cases without special needs. Gain over A 1.86-11x.
 
 ## Notes
 

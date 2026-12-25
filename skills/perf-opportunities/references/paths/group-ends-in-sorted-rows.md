@@ -2,6 +2,8 @@
 
 Problem: Find where each group of equal rows ends in a table that is sorted by several columns of numbers and texts.
 
+Search words: run boundary, group by
+
 ## Versions
 
 - **A**: for each group, every column is searched anew for the end of its run, with doubling steps and then a search by halves
@@ -18,7 +20,7 @@ Problem: Find where each group of equal rows ends in a table that is sorted by s
 - size: groups of about 20 rows, a million rows; shape: a column of numbers first: **E**. Gain over A 5.1-6.5x, B 1.13-1.40x, C 2.2-2.8x, D 3.6-4.0x.
 - size: groups of about 20 rows; shape: a column of texts first: **B** (`clickhouse-011`). Gain over A 12-23x, C 8.0-14x, D 8.6-17x, E 7.1-12x.
 - size: groups of about 1,000 rows: **B** (`clickhouse-011`). Gain over A 1.98-27x, C 77-332x, D 116-385x, E 23-273x.
-- Anything else: **B** (`clickhouse-011`), the best over all measured cases without special needs.
+- Anything else: **B** (`clickhouse-011`), the best over all measured cases without special needs. Gain over A 1.98-27x.
 
 ## Notes
 

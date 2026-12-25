@@ -2,6 +2,8 @@
 
 Problem: Walk a tree of links from untrusted data, add up the sizes, and stop if the links do not form a tree.
 
+Search words: cycle, depth limit, visited set, iterative, cycle detection
+
 ## Versions
 
 - **A**: a hash set of the nodes that were visited

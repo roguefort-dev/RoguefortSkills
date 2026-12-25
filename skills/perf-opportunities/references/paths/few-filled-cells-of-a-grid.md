@@ -2,6 +2,8 @@
 
 Problem: Keep records for the cells of a grid of which only some hold anything.
 
+Search words: spatial hash, sparse grid, voxel
+
 ## Versions
 
 - **A**: a record of 32 bytes in every cell
@@ -21,7 +23,7 @@ Problem: Keep records for the cells of a grid of which only some hold anything.
 - use: ask only for filled cells: **A**. Gain over B 1.18-1.76x, C 0.78-1.84x, D 0.81-4.1x, E 1.51-3.0x. Slower than C in "128 x 128 x 128 cells, about 20% filled: ask for filled cells" (compiled with AVX-512), D in "128 x 128 x 128 cells, about 20% filled: ask for filled cells" (compiled with AVX-512).
 - use: memory (fewest KB): **D** (`tantivy-066`). Gain over A 2.3-58x, B 1.39-7.9x, C 1.06-2.5x, E 1.16-2.5x.
   - If cells are added after the table was made: **E**. Gain over A 1.56-50x, B 0.64-6.8x. Slower than B in "16 x 16 x 16 cells, about 30% filled" (compiled for plain x86-64).
-- Anything else: **B** (`mold-058`), the best over all measured cases without special needs.
+- Anything else: **B** (`mold-058`), the best over all measured cases without special needs. Gain over A 0.52-5.4x. Slower than A in "64 x 64 x 64 cells, about 60% filled: fill, add neighbours" (compiled with AVX-512).
 
 ## Notes
 

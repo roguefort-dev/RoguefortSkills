@@ -2,6 +2,8 @@
 
 Problem: Send one point through each of many stored matrices that only turn and shift.
 
+Search words: rigid, affine transform, soa, transpose, quaternion
+
 ## Versions
 
 - **A**: sixteen numbers for each matrix, the full product, then a division by the fourth coordinate

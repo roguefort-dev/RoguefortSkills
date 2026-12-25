@@ -2,6 +2,8 @@
 
 Problem: Find the latest common ancestors of two versions in a history with branches and merges.
 
+Search words: merge base, dag, priority queue, git
+
 ## Versions
 
 - **A**: all versions behind the one are collected in a set, then all behind the other; common ones without a common child are kept

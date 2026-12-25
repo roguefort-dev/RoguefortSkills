@@ -2,6 +2,8 @@
 
 Problem: Decode a Base64 text that may be cut into lines, and find wrong characters.
 
+Search words: mime, whitespace, compress store
+
 ## Versions
 
 - **A**: character by character: a table, a buffer of bits and a test for breaks
@@ -14,7 +16,7 @@ Problem: Decode a Base64 text that may be cut into lines, and find wrong charact
 
 - shape: with line breaks: **C** (`curl-090` + `luajit-048`). Gain over A 2.0-2.9x, B 1.98-2.6x, D 2.3-4.3x, E 1.32-3.9x.
 - shape: without line breaks: **B** (`v8-087`). Gain over A 2.2-2.8x, C 1.00-1.12x, D 2.3-3.6x, E 1.25-1.38x.
-- Anything else: **C** (`curl-090` + `luajit-048`), the best over all measured cases without special needs.
+- Anything else: **C** (`curl-090` + `luajit-048`), the best over all measured cases without special needs. Gain over A 1.95-2.9x.
 
 ## Notes
 

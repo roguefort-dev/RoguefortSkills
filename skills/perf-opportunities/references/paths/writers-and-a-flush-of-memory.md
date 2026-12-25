@@ -2,6 +2,8 @@
 
 Problem: Writers fill a limited memory whose contents are written to a slower disk in the background; decide when to write out and when to hold the writers back.
 
+Search words: dirty page, throttle, checkpoint, backpressure, buffer pool
+
 ## Versions
 
 - **A**: all of the memory is written out when it is full; the writers stop until it is free again

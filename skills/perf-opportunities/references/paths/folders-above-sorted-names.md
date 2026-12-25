@@ -2,6 +2,8 @@
 
 Problem: For each of many names test whether every folder above it is a real folder.
 
+Search words: symlink, stat, lstat, prefix cache
+
 ## Versions
 
 - **A**: a question to the file system for every folder of every name

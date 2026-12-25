@@ -2,6 +2,8 @@
 
 Problem: Find the width in bits for packing a block of numbers when the few that do not fit are stored apart.
 
+Search words: patched, pfor, exception, bit packing, bit width
+
 ## Versions
 
 - **A**: the 8 largest numbers are kept in a sorted list; the width of the smallest of them is the answer
@@ -19,7 +21,7 @@ Problem: Find the width in bits for packing a block of numbers when the few that
 - use: the smallest total size, whatever the number of exceptions; shape: small numbers with a few large ones, or all sizes alike: **E** (`lucene-001`). Gain over B 5.9-13x, H 0.95-3.2x.
 - use: the smallest total size, whatever the number of exceptions; shape: numbers that rise through the block: **H**. Gain over B 1.09-1.88x, E 0.84-1.34x. Slower than E in "smallest size, blocks of 256, rising, ns per value" (compiled for plain x86-64).
 - use: the smallest total size, whatever the number of exceptions; shape: all numbers equal: **H**. Gain over B 2.4-4.1x, E 1.38-1.87x.
-- Anything else: **E** (`lucene-001`), the best over all measured cases without special needs.
+- Anything else: **E** (`lucene-001`), the best over all measured cases without special needs. Gain over A 0.57-6.2x. Slower than A in "blocks of 128, equal, ns per value" (compiled with AVX-512).
 
 ## Notes
 

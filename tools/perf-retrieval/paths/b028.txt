@@ -1,5 +1,6 @@
 == stages-behind-a-queue
 P Send every item through two stages, in order; the second stage may run on another thread.
+K spsc, ring buffer
 S same
 0 one thread does both stages of an item, then takes the next one
 1 {threads} the item is handed to a second thread, and the first one waits for the answer
@@ -12,6 +13,7 @@ S same
 > shape: every item costs about the same, 20 us in each stage, with a buffer of 256 KB | 256 KB each
 > shape: the cost of an item changes at random | ^stages of ~2 us, uneven
 > shape: bursts of 200 cheap items, then one long piece of work | ^bursts
+X small-messages-through-a-ring | the second thread is settled, and the form of the messages in the ring is open
 N With even stages of 2 us C to G are equally fast: take the simplest queue.
 N G waits in a loop, which keeps a core busy while there is nothing to do; the queues put a waiting thread to sleep. How much of the gain of G comes from that was not measured.
 N More places cost memory, and an item waits longer in the queue. A queue without a limit grows as long as the second stage is slower.
@@ -20,6 +22,7 @@ A busy | if no core may be kept busy with waiting
 
 == start-of-a-pattern-of-classes
 P Find all places where a pattern of fixed length begins, if each place of the pattern allows a class of bytes, such as letter, letter, digit, comma.
+K regex, shift-or, bit-parallel, character class
 S same
 0 a search for the next byte of the first class, 16 positions at a time, then a test of the whole pattern there
 1 every position of the text is tested, place after place, without a filter
@@ -41,6 +44,7 @@ X string-that-begins-with-a-run | if each place of the pattern allows one byte
 X find-substring | if you look for one fixed text
 == starts-of-packed-blocks
 P Find where block i of a file starts and ends, from a table in memory with the start of each packed block.
+K offset table, seek table, block index
 S same
 A small | if a packed block can be larger than 64 KB
 0 a start of eight bytes for each block
@@ -63,6 +67,7 @@ N Test the limit when the table is built: 15 blocks together must stay below 1 M
 
 == starts-of-words-in-a-text
 P Write down where every word and every sign of a text begins; a word is a run of letters, digits, _, $ and bytes outside ASCII, and any other byte that is not blank is a sign of its own.
+K tokenizer, bit scan, trailing zeros, set bits, movemask
 S same
 A behind | if there are no 64 readable bytes behind the text
 0 a loop goes from byte to byte to the end of each run of word bytes or of blanks; every sign is written down at once
@@ -73,12 +78,16 @@ A behind | if there are no 64 readable bytes behind the text
 5 {behind} `simdjson-002` `simdjson-016` `dolphin-173` masks of 64 bytes; one bit is carried from block to block, and a loop takes the set bits
 6 {behind} `simdjson-002` `simdjson-016` `dolphin-173` the same, but eight positions are written at a time, wanted or not, and the count is set right afterwards
 > size: any | , pieces of
+X position-of-a-byte-in-sixteen | one byte is looked for among 16
+X position-of-a-byte-in-thirty-two | one byte is looked for among 32
+X one-record-for-each-set-bit | the masks are there already, and a record is written for each set bit
 N G writes up to 8 places past the last position: give the output that much room.
 N Measured with pieces of 20 bytes to 1 MB, code, comments, tables of numbers and long strings, with instructions for 16 bytes (SSE2).
 N The positions of the signs are a part of the output here. A list of the words alone was not measured.
 
 == starts-that-reach-a-version
 P Which of 64 starting points, such as the heads of branches, reach a given version through the links to the parents?
+K reachability, bitmask, visited set, set bits
 S same
 A levels | if no level number is stored with a version
 A age | if the versions have no known order in which parents come before their children
@@ -104,6 +113,7 @@ X versions-ahead-and-behind | if the versions between two branches are to be cou
 X versions-behind-one-start | if one branch is given and many versions are asked
 == state-changed-and-put-back
 P A search changes a state on the way down and must have the old state again on the way back.
+K undo, backtracking, make/unmake, chess
 S same
 0 each change is taken back by the reverse computation; the largest item is searched again only if it was the one that changed
 1 `stockfish-020` the values that are derived from the items stand in a record for each level; on the way back the old record is used again
@@ -119,6 +129,7 @@ N Measured with 64 items of two bytes and around 6 and 60 levels. With a larger 
 X limits-passed-down-a-tree | if each node of a tree needs the range that is still possible for each key
 == state-copied-with-its-unused-end
 P Copy a state that has a small general part in front and a large part for vectors that most states do not use.
+K fork, memcpy, snapshot, copy-on-write, prefix sharing
 S within the unused part, which can hold old values; the part in use is the same
 A front | if the vectors must be copied as well
 0 the whole state is copied
@@ -137,6 +148,7 @@ N In E and F the states do not hold the vectors themselves, so they lie closer t
 
 == state-handed-down-a-tree
 P Walk through a tree and have at each node the set of all entries that were added on the way from the root to it.
+K undo, copy-on-write, depth-first, watermark
 S same
 A walk | if several branches are walked at once
 0 every child gets a copy of the set of its parent; all sets stay until the end
@@ -158,6 +170,7 @@ X state-of-a-search-that-branches | if the state is a list of entries that a sea
 
 == state-machines-over-a-text
 P Run many small state machines one after the other over a list of glyph numbers; most machines do nothing for most numbers.
+K opentype, bloom, shaping, digest, automaton
 S same
 A end | if a machine acts at the end of the text or on numbers outside its classes
 0 the class of the number is searched by halves in a list of ranges, then the entry for state and class is read
@@ -181,6 +194,7 @@ X names-through-a-chain-of-scopes | if a name is looked for in one scope after t
 X values-on-few-pages-filtered | if addresses are kept or dropped by a mark of their page
 == state-made-for-each-message
 P Compute a keyed checksum of each message; the tables made from the key are the same for all messages of a session.
+K siphash, ghash, hmac, key schedule
 S same
 A alive | if the key can be freed or changed while a message is still open
 A one | if a session can have several messages open at once
@@ -200,6 +214,7 @@ N Clear a state that depends on a secret key when the message is done.
 
 == state-of-a-paused-stream
 P Store the state of a search over a stream between two pieces of data, and load it when the next piece comes.
+K resumable, checkpoint, regex
 S within the stored bytes, which differ; the reports afterwards are the same
 A cap | if it matters how far back a place lies beyond a fixed limit
 A over | if a finished stream can start again
@@ -221,6 +236,7 @@ N Between 4 and 28 active counters nothing was measured. B pays only if it has s
 
 == state-of-a-search-that-branches
 P Try several branches one after the other, each of which adds some entries to a long list of linked entries, and start each branch from the same state.
+K undo, trail, linked list, backtracking, truncate
 S same
 A one | if the branches run side by side or a state is needed after its branch
 A append | if a branch changes entries that were there before
@@ -246,6 +262,7 @@ N F and G are equally fast where older entries stay as they are: which one is ah
 X sets-that-follow-branches | if the arms of a branch meet again and their sets are joined
 == state-of-many-connections
 P Keep a record for each open connection: every event changes some counters and times, and a timer looks through the times of all connections.
+K soa, struct of arrays, cache line, hot cold
 S same
 0 one record holds everything, in the order in which the fields were added, with flags of a byte between wide fields and room for the longest key and digest there is
 1 `haproxy-050` the fields are sorted by size, and flags, small numbers, keys and digests have only the width they need
@@ -257,6 +274,7 @@ S same
 > use: a connection is closed after about ten events | ^a connection made
 > use: the memory counts; rate: at most 3 in 100 connections are in the start phase | (none|3 in 100) in the start phase$ | @bytes
 > use: the memory counts; rate: all connections are in the start phase | , all in the start phase$ | @bytes
+X small-records-between-long-buffers | each record is followed by a long buffer of its own
 N The way from D to C is `duckstation-283`: keys of a known largest size stand in the record itself, and each event saves two steps through memory.
 N The counters in the 64 bytes of E have 32 bits: they wrap at 4 GB, so add them to wide ones from time to time.
 N In E a connection is a number, not an address. A number that is used again needs a mark for its generation.
@@ -266,6 +284,7 @@ N A look at the times of 200 connections took about the same time in all version
 
 == state-of-paths-in-random-order
 P Move many paths on by one step each: a list of numbers says which paths, and the step reads and changes a few values of each.
+K aos, soa, wavefront, transpose, cache line
 S within the rounding of the weight in E, see the notes; the others give the same
 A distinct | if a path can stand twice in the list
 0 one array for each value
@@ -286,6 +305,7 @@ N With six values, a million paths and rising lists A and B change places betwee
 
 == state-saved-and-restored
 P Save a state of 64 fields before a helper that may change some of them, and put it back afterwards.
+K callee-saved, spill, fork, snapshot, dirty
 S same
 A known | if nobody can say which fields the helper writes
 0 all fields are copied away and copied back
@@ -304,6 +324,7 @@ N With hundreds of writes the writes themselves are most of the time, and the te
 
 == state-table-of-a-pattern
 P Run an automaton over a text: for each byte find the next state.
+K dfa, regex, utf-8, state machine, transition
 S same
 A small | if states times row length can be larger than 65,536
 0 the ranges of the state are compared with the byte one after the other
@@ -321,6 +342,7 @@ X table-for-three-kinds-of-state | if the table has three axes
 == rising-labels-in-the-ranges-of-a-state
 M state-table-of-a-pattern
 P One state has a sorted list of ranges of letters: find the range for each letter of a rising list.
+K regex, dfa, cursor
 S same
 A rising | if the letters do not come in rising order
 6 the ranges are compared from the first one on for each letter
@@ -336,6 +358,7 @@ X state-table-of-a-pattern | if the letters come in any order, as in a text
 
 == state-update-with-unused-output
 P Run a state over data that is only absorbed: each step of the cipher changes the state and also makes an output that nobody reads.
+K keystream, aes, permutation, associated data
 S same
 A inline | if the compiler cannot see into the step, as with assembly or a call into a library
 0 a call for each step that changes the state and returns the output
@@ -354,6 +377,7 @@ X coordinate-nobody-reads-in-doublings | if the output is one coordinate of a po
 == coordinate-nobody-reads-in-doublings
 M state-update-with-unused-output
 P Multiply a point of a curve by a number: four doublings, then an addition from a table, again and again.
+K elliptic curve, scalar multiplication, projective
 S within the fourth coordinate, which C does not give at the end; the other three are the same
 A next | if an addition can be followed by another addition
 7 every step works out all four coordinates
@@ -363,9 +387,11 @@ A next | if an addition can be followed by another addition
 N A function that returns such a point should return a type without the fourth coordinate: then nobody can read the missing value.
 N The entry of the table is chosen by a digit of the number. For secret numbers read all entries and pick with a mask.
 X state-update-with-unused-output | if a whole output of a step is not read
+X many-multiples-of-one-point | each bit costs an addition, or the point is always the same
 
 == state-used-by-one-thread
 P Update a small table that only one thread uses.
+K thread-local, lock-free, non-atomic
 S same
 A one | if a second thread can come at the same time
 0 a lock around each update
@@ -384,6 +410,7 @@ N E to G were measured with the locks of Windows, A and B with those of the Rust
 == count-kept-by-one-thread
 M state-used-by-one-thread
 P Count events that only one thread counts.
+K relaxed, plain store
 S same
 A one | if a second thread reads or writes the counter
 3 {one} `envoy-113` a plain addition
@@ -394,10 +421,12 @@ N C needs no more time than A, and other threads may read the counter. With two 
 N For many writers give each thread a counter of its own, updated as in C, and add them up when somebody asks.
 X state-used-by-one-thread | if the state is more than one number
 X handle-passed-to-a-call | if the number counts the users of an object
+X one-counter-with-one-writer | there are hundreds of counters, or other work of tens of nanoseconds lies between two events
 
 == handle-passed-to-a-call
 M state-used-by-one-thread
 P Pass a shared object with a count of its users to a function that only uses it during the call.
+K reference count, shared_ptr, borrow, refcount
 S same
 A one | if handles of the object are used by more than one thread
 A lent | if the function may keep the handle after it returns
@@ -408,9 +437,12 @@ A lent | if the function may keep the handle after it returns
 > size: any | ^a handle
 N In the measurement of D one call in 64 kept the handle.
 X count-kept-by-one-thread | if the count is a plain statistic
+X object-shared-by-all-calls | several threads call at the same time, and the object outlives all of them
+X references-held-in-variables | an interpreter holds the references in its own variables, so that the lender of a reference is not known
 
 == states-of-each-group-in-small-batches
 P Rows arrive in batches, each with a group number: bring the state of every group up to date after each batch.
+K aggregation, group by, scatter
 S same
 A rows | if the state of a group can only take a whole list of rows at once
 0 the rows go into a list for each group; after the batch a loop over all groups hands on the lists that are not empty
@@ -426,6 +458,7 @@ N In B a group must be noted only at its first row of a batch, and the counts of
 
 == statistics-of-a-block-and-its-parts
 P For a block of samples: sums of products for the whole, for each part, and for the whole without each part.
+K correlation, autocorrelation, leave-one-out, covariance
 S within rounding for floats, see the notes; whole numbers are the same
 A even | if the samples are floats and one part can be far louder than the rest
 0 whole, parts and rests each read their samples again
@@ -442,6 +475,7 @@ X sums-of-parts-split-by-halving | if a block is halved again and again and only
 X sums-with-weights-and-their-complements | if each item has a weight w and the sums with 1-w are wanted too
 == step-repeated-between-two-buffers
 P Repeat a step that combines block x with a second block and mixes the result into another place, so that each step reads what the last one wrote.
+K cbc, element-wise, double buffering, fused, pointer swap
 S same
 0 x is combined with the second block, mixed into y, and y is copied back to x
 1 `kfr-002` the combination stands inside the mixing loop; y is copied back to x
@@ -458,6 +492,7 @@ N C and E take the same time: exchange the pointers if the number of steps is no
 
 == step-that-joins-two-states
 P Can one move lead from the present state to one of the earlier states, if each state has a hash that is an exclusive or of its parts?
+K zobrist, cuckoo, repetition, chess, reversible
 S same
 A steps | if the hash is not an exclusive or of parts, or the kinds of moves do not fit into a table
 0 all moves are made, and each new hash is compared with every earlier one
@@ -473,6 +508,7 @@ X state-seen-before | if the question is whether the present state itself was th
 == state-seen-before
 M step-that-joins-two-states
 P Has the present state occurred before since the last change that cannot be undone? The question can come several times for one state.
+K repetition, zobrist, chess, bloom
 S same
 4 the earlier states are searched at each question
 5 `sqlite-082` the first question searches and keeps the answer in the state; a mark says that it is known
@@ -485,6 +521,7 @@ X step-that-joins-two-states | if the question is whether the next move can repe
 
 == steps-of-a-file-on-a-helper-thread
 P A main loop must not wait: read and decode files in steps, on helper threads or in the loop itself.
+K event loop, thread pool, asset loading, async, budget
 S same
 A work | if the loop must not work on a whole file itself
 0 {threads} every step (open, 8 KB, close) is handed to a helper thread; the loop hands over the next one when the answer is there
@@ -502,6 +539,7 @@ N C lets the loop stop a large file or change its order after every 128 KB; B ca
 
 == steps-of-a-transaction-that-may-fail
 P Store many items in a database when a step can fail for a reason that passes, such as a lock that is held by somebody else.
+K retry, savepoint, deadlock
 S same
 0 a transaction for each item; after a failure the item is tried again
 1 `disruptor-048` a transaction for 1,000 items; after a failure the same batch is tried again
@@ -522,6 +560,7 @@ N Only storing an item can fail in the count, never the commit itself.
 == nested-asynchronous-calls
 M steps-of-an-asynchronous-task
 P Await a function that awaits another one, five levels deep, when every result is ready at once.
+K coroutine, tail call, state machine
 S same
 0 each called function gets a frame of its own on the heap
 1 `seastar-099` the frame of a called function is a part of the frame of its caller
@@ -533,26 +572,31 @@ X steps-without-a-wait-between-them | if the steps follow each other instead of 
 == asynchronous-result-that-may-be-ready
 M steps-of-an-asynchronous-task
 P Hand a result to a caller that may have to wait for it, though it is often there at once.
+K future, promise, await, continuation
 S same
 2 each result has a shared block on the heap that both sides point to
 3 `seastar-089` the value stands in the result itself; a shared block is made only if somebody must wait
 > rate: at least 9 of 10 results are ready at once | ^results of which (0|10)%
 > rate: every result comes later | ^results of which 100%
 X nested-asynchronous-calls | if the cost is a frame for each called function
+X steps-without-a-wait-between-them | several steps that never wait hang behind one result
 
 == steps-without-a-wait-between-them
 M steps-of-an-asynchronous-task
 P Do four short steps after an asynchronous result, none of which waits for anything.
+K promise, future, continuation, scheduler
 S same
 4 each step is a continuation of its own that goes through the queue of tasks
 5 `seastar-092` one continuation does all four steps
 > size: any | ^4 steps
 N One long continuation keeps other tasks waiting: this is for steps that are short together.
 X loop-with-asynchronous-steps | if the steps are the turns of a loop
+X asynchronous-result-that-may-be-ready | the cost is the shared block of each result, not the steps behind it
 
 == loop-with-asynchronous-steps
 M steps-of-an-asynchronous-task
 P Run a loop of a few hundred turns, some of which must wait for a result.
+K await, suspend, event loop, coroutine
 S same
 6 a new continuation is allocated for each turn
 7 `seastar-094` one object holds the state of the loop; it is put into the queue again when it had to wait, and goes on at once when the result is ready
@@ -563,6 +607,7 @@ X steps-without-a-wait-between-them | if there is no loop, only a few steps in a
 == errors-through-asynchronous-layers
 M steps-of-an-asynchronous-task
 P Pass an error of an asynchronous call through four levels to the one that handles it.
+K result type, propagation, await, exception, promise
 S same
 8 each level catches the exception and throws it again
 9 `seastar-096` the error is a value in the result; each level looks at a flag and passes it on
@@ -574,6 +619,7 @@ N Measured with plain nested calls, without a queue or a wait.
 == value-through-asynchronous-layers
 M steps-of-an-asynchronous-task
 P Pass a value of 32 to 512 bytes through four layers of a library to the function that uses it.
+K reference, memcpy, generic
 S same
 10 each layer takes the value and moves it on to the next one
 11 `seastar-101` the value stays in one place, and the layers pass a reference
@@ -584,6 +630,7 @@ N Measured with plain nested calls, without a queue or a wait.
 == waker-that-fires-once
 M steps-of-an-asynchronous-task
 P Wake a task when its event fires; the event keeps the handle by which the task is woken.
+K async, executor
 S same
 12 the handle stays with the event after it has fired
 13 `tokio-065` the handle is taken out when the event fires, and a task that waits again puts in a new one
@@ -593,6 +640,7 @@ N A wake that takes a lock or a call into the system costs more than the one mea
 
 == steps-of-two-parts-in-turn
 P Two parts of a program take turns after every small step, each with its own loop and its own local values.
+K coroutine, fiber, context switch, emulation
 S same
 A merge | if the two parts cannot be written as step functions, for example code of a stranger
 A machine | if the program must also run on other processors than x86-64, or without machine code of its own
@@ -611,6 +659,7 @@ X clock-of-two-simulated-parts | if the parts need each other's state only now a
 == numbers-from-a-coroutine
 M steps-of-two-parts-in-turn
 P One part makes numbers in a loop of its own, and another one takes them.
+K generator, ring buffer, yield, iterator
 S same
 A ahead | if a number must not be made before it is asked for
 6 a switch to the maker and back for each number
@@ -622,6 +671,7 @@ X steps-of-two-parts-in-turn | if both parts need something from each other at e
 == clock-of-two-simulated-parts
 M steps-of-two-parts-in-turn
 P Simulate two parts with clocks of their own; the first one reads the state of the second only at some ticks.
+K emulation, scheduler, synchronization, catch-up, event
 S same
 A known | if nobody can say in advance when the first part reads the second
 8 the second part is brought up to date after every tick
@@ -632,9 +682,11 @@ A known | if nobody can say in advance when the first part reads the second
 > rate: a read about every 200 ticks or less often | needed every (200|2000) ticks
 N The versions are equal only if the second part never changes the first one by itself. If it can raise an interrupt, bring it up to date at the tick of its next one.
 X steps-of-two-parts-in-turn | if the parts need each other at every step
+X ticks-asked-for-now-and-then | only the number of ticks is asked, and it follows from the main clock by a product and a division
 
 == steps-over-parts-nobody-needs
 P Send the functions of a program through several costly steps; only those that can be reached from the start are wanted in the end.
+K dead code, reachability, linker, liveness
 S same
 0 `curl-108` all functions go through all steps, and unreached ones are removed at the end
 1 before the steps the functions are removed that no other one names
@@ -646,6 +698,7 @@ N B keeps two unneeded functions that call each other, and everything they name.
 X unused-items-in-chains | for ways to find the unused parts when one that goes leaves others unused
 == steps-that-cancel-out
 P Plan a conversion between two colour spaces: the list of steps without those that cancel each other.
+K peephole, matrix, color management, icc
 S same
 0 all steps are put into a list on the heap; then neighbours that cancel each other are taken out
 1 the same with a list of fixed length on the stack
@@ -662,6 +715,7 @@ N The kept plans of E cost a comparison with four pairs each time: with more tha
 
 == steps-that-few-items-need
 P Every particle goes through six steps, most of which only some particles need.
+K loop fission, mispredict
 S same
 0 a branch for each step and particle
 1 {avx2} `duckdb-095` eight particles at once go through all steps; after each operation a mask picks the old or the new value
@@ -677,6 +731,7 @@ N In A the compiler was kept from replacing the branches by selections or lanes.
 
 == steps-that-must-not-expose-the-king
 P List all moves of a chess position that do not leave the own king open to capture.
+K pinned, legal moves, bitboard, check, move generation
 S same
 0 every move is played on a copy, and the king is tested afterwards
 1 `re2-025` only suspicious moves are played: moves of the king, moves of pinned pieces, and all moves while the king is attacked; the pins are worked out for each move
@@ -690,6 +745,7 @@ X one-remembered-move-tested | if only one move from a table is to be tested
 == one-remembered-move-tested
 M steps-that-must-not-expose-the-king
 P Test one remembered chess move: there is one, it was not tried before, it is possible in the present position, and it does not leave the own king open to capture.
+K move ordering, legal, hash move, alpha-beta, validate
 S same
 4 all tables are read and the full test for the king runs at the top; then the conditions are asked
 5 `aeron-017` each table is read in the branch that uses it, and the test for the king runs only for a possible move; whether there is a move at all is asked last

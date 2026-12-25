@@ -2,6 +2,8 @@
 
 Problem: Run a list of draws and clears that go to several pictures, some of which are read later, in as few render passes as possible.
 
+Search words: render graph, load action, render target, tile memory
+
 ## Versions
 
 - **A**: a pass ends at each change of the picture and at each clear

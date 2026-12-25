@@ -2,6 +2,8 @@
 
 Problem: Choose the best of 32 candidates by a score that has a cheap and an expensive part.
 
+Search words: satd, rate-distortion, lower bound
+
 ## Versions
 
 - **A**: the whole score of all candidates

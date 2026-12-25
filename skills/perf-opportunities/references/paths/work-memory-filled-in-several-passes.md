@@ -2,6 +2,8 @@
 
 Problem: Fill a large work area in one or more passes, as the hash of a password does, and leave no secret in it.
 
+Search words: argon2, memory hard, page fault, huge page, zeroing
+
 ## Versions
 
 - **A**: the area is cleared, each pass is added to it, and at the end it is erased twice
@@ -16,7 +18,7 @@ Problem: Fill a large work area in one or more passes, as the hash of a password
 - size: 64 MB, one pass: **E** (`ppsspp-028` + `dav1d-012` + `libsodium-009`). Gain over A 1.73-2.2x, B 1.39-1.59x, C 1.54-1.89x, D 1.19-1.32x.
   - If anything in the memory is secret: **D** (`ppsspp-028` + `dav1d-012` + `libsodium-009`). Gain over A 1.45-1.67x, B 1.16-1.21x, C 1.29-1.44x.
 - size: 64 MB, three passes that also read other blocks: **A**. Gain over B 0.97-0.98x, C 0.96-1.02x, D 0.95-0.97x, E 0.97-1.03x.
-- Anything else: **D** (`ppsspp-028` + `dav1d-012` + `libsodium-009`), the best over all measured cases without special needs.
+- Anything else: **D** (`ppsspp-028` + `dav1d-012` + `libsodium-009`), the best over all measured cases without special needs. Gain over A 1.03-1.67x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Several callers use one scan for the ends of records, but only one of them also wants the number of values in them.
 
+Search words: optional, side result, specialization, callback, popcount
+
 ## Versions
 
 - **A**: the shared scan always counts the values too

@@ -2,6 +2,8 @@
 
 Problem: Work out ln(1 + x) for 64-bit floats, also for x close to zero.
 
+Search words: log1p, precision, cancellation
+
 ## Versions
 
 - **A**: the function of the library for exactly this, for each number

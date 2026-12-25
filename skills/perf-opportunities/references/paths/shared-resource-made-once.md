@@ -2,6 +2,8 @@
 
 Problem: Every request of several threads needs a table that is dear to make and never changes.
 
+Search words: lazy initialization, call_once, double-checked
+
 ## Versions
 
 - **A**: each request takes a lock and makes the table if it is missing

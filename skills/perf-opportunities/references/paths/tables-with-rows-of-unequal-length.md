@@ -2,6 +2,8 @@
 
 Problem: Keep many small tables whose rows have unequal lengths, and read all rows of a table.
 
+Search words: jagged array, csr, flat, slotted page
+
 ## Versions
 
 - **A**: every row has the room of the longest row of the worst table. Takes more memory.

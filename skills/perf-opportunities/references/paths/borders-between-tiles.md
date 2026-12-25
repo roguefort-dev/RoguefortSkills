@@ -2,6 +2,8 @@
 
 Problem: Tiles are worked on by several threads, and each border between two tiles needs both of them finished.
 
+Search words: deblocking, dependency, counter
+
 ## Versions
 
 - **A**: all threads wait until every tile is done, then they share the borders

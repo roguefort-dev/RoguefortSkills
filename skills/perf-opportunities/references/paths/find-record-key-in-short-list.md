@@ -2,6 +2,8 @@
 
 Problem: Find a key of ten 4-byte fields in a list of earlier keys.
 
+Search words: memcmp, state cache, fingerprint, pipeline state
+
 ## Versions
 
 - **A**: the keys are compared field by field, and the first difference ends it

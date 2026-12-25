@@ -2,6 +2,8 @@
 
 Problem: Find where block i of a file starts and ends, from a table in memory with the start of each packed block.
 
+Search words: offset table, seek table, block index
+
 ## Versions
 
 - **A**: a start of eight bytes for each block

@@ -2,6 +2,8 @@
 
 Problem: Each flush of a store writes a small file, ten files of one size are merged into a larger one and deleted, and now and then all files must be safe on disk.
 
+Search words: lsm, compaction, fsync, syncfs
+
 ## Versions
 
 - **A**: every new and every merged file is written to disk at once
@@ -23,6 +25,7 @@ Problem: Each flush of a store writes a small file, ten files of one size are me
 
 ## Notes
 
+- See the path `level-for-the-result-of-a-merge` if the place of a finished merge among the levels is the question.
 - Nothing was timed: these are counts of a model with 20,000 flushes of about 50 KB.
 - B held up to 5.5 MB in memory with a sync after each flush and up to 48 MB with one after 5,000; C held about 1 MB.
 - After a crash every version loses what no sync covered. B makes this more likely to show, since nothing of it has reached the disk.

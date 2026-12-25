@@ -2,6 +2,8 @@
 
 Problem: Every second all threads hand over the rows they have collected, and a new view must show them to the queries.
 
+Search words: lsm, memtable, materialized view, compaction
+
 ## Versions
 
 - **A** `rocksdb-026`: the small part of each thread is shown as it is; a merge in the background joins ten parts of a size later

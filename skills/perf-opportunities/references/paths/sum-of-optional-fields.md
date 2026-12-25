@@ -2,6 +2,8 @@
 
 Problem: Objects have a few dozen optional fields of a few bytes; add up all fields that are set.
 
+Search words: protobuf, sparse, presence, set bits, bitmask
+
 ## Versions
 
 - **A**: each field is stored as a value with a flag of its own
@@ -22,7 +24,7 @@ Problem: Objects have a few dozen optional fields of a few bytes; add up all fie
     - If fields are set or removed after the object is built:
       - Compiled for plain x86-64: **A**. Gain over B 0.87-1.90x, D 1.16-8.3x, E 0.92-1.68x. Slower than B in "100 objects, 50% set, add up all" (compiled for plain x86-64).
       - Compiled with AVX-512 allowed: **E** (`varnish-044`). Gain over A 2.2-4.4x, B 0.92-1.43x, D 1.21-12x.
-- Anything else: **E** (`varnish-044`), the best over all measured cases without special needs.
+- Anything else: **E** (`varnish-044`), the best over all measured cases without special needs. Gain over A 0.59-69x. Slower than A in "100 objects, 100% set, add up all" (compiled for plain x86-64).
 
 ## Notes
 

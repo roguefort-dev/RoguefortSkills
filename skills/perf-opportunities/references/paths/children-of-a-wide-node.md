@@ -2,6 +2,8 @@
 
 Problem: Find all boxes that meet a query box, in a tree that was built with two children for each node.
 
+Search words: wide tree, aabb, range query
+
 ## Versions
 
 - **A**: the tree with two children is walked as it is

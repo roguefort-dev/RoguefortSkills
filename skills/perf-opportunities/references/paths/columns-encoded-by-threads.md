@@ -2,6 +2,8 @@
 
 Problem: Encode the columns of a block, each on its own, with scratch buffers that every column needs.
 
+Search words: per-thread, thread-local
+
 ## Versions
 
 - **A**: one thread and one scratch; each output grows as it is written

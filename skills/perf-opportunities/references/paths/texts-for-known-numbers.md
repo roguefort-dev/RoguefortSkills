@@ -2,6 +2,8 @@
 
 Problem: Give the text for one of about a thousand numbers, such as error numbers, that are all known when the program is built.
 
+Search words: perfect hash, string table, sparse
+
 ## Versions
 
 - **A**: a hash map is filled at every start of the program
@@ -17,7 +19,7 @@ Problem: Give the text for one of about a thousand numbers, such as error number
 - use: a whole run of a program with up to 10,000 lookups, its start included: **F** (`haproxy-009` + `ffmpeg-144`). Gain over A 1.02-1228x, B 4.7-8.7x, C 4.5-8.5x, D 2.3-4.1x, E 1.06-1.45x.
 - use: the bytes in the program file count (fewest bytes): **C** (`curl-012` + `ffmpeg-144`). Gain over A 4.2x, B 2.5x, D 1.00x, E 1.12x, F 1.14x.
 - use: a lookup now and then, tables not in the cache: **B** (`curl-012`). Gain over A 1.58-1.65x, C 1.47-1.48x, D 3.2-3.3x, E 1.25-1.26x, F 1.83-1.84x.
-- Anything else: **F** (`haproxy-009` + `ffmpeg-144`), the best over all measured cases without special needs.
+- Anything else: **F** (`haproxy-009` + `ffmpeg-144`), the best over all measured cases without special needs. Gain over A 0.86-1228x. Slower than A in "tables not in the cache, for each lookup" (compiled for plain x86-64).
 
 ## Notes
 

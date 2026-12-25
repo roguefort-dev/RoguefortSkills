@@ -2,6 +2,8 @@
 
 Problem: Compute a value for one node of a graph without cycles from the values of the nodes below it, where several nodes can share a part.
 
+Search words: dag, common subexpression, recursion, topological sort
+
 ## Versions
 
 - **A**: a recursive function that visits a shared part once for each path that leads to it
@@ -21,13 +23,15 @@ Problem: Compute a value for one node of a graph without cycles from the values 
   - If the storage order is given: **G** (`postgresql-111`). Gain over A 1.46-2.8x, B 2.0-3.5x, C 1.98-3.6x, D 1.00-2.7x, E 1.02-2.4x, F 0.96-1.89x.
     - If no value and no number can be kept for each node between questions, or several threads ask at the same time: **F** (`re2-011`). Gain over A 1.45-2.7x, B 1.65-3.6x, C 1.57-3.7x, D 1.01-2.4x, E 0.95-1.31x.
 - shape: no node has two parents; use: only a small part of the nodes stored in front of the one asked belongs to it: **A**. Gain over B 5.2-5.4x, C 5.3-5.4x, D 1.04x, E 2.8x, F 1.08-1.12x, G 1.17-1.24x, H 70-72x.
-- Anything else: **F** (`re2-011`), the best over all measured cases without special needs.
+- Anything else: **F** (`re2-011`), the best over all measured cases without special needs. Gain over A 0.82-2.7x. Slower than A in "12 nodes, tree" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `folders-left-empty` if a node goes when all below it have gone.
 - See the path `starts-that-reach-a-version` if the question is which starting points lead to a node.
 - See the path `questions-that-overlap-in-a-shared-graph` if many questions are asked about the same graph and their answers can be kept.
+- See the path `facts-about-a-deep-tree` if each node has one parent, and every node of the tree gets its fact.
+- See the path `cheapest-form-of-shared-values` if all values are wanted, each the cheaper one of several forms.
 - A question for a small part was measured only where no node has two parents. The loop over all nodes does needless work there in every graph.
 - With many shared parts the number of paths explodes: the plain recursion was left out from 200 nodes on.
 - The number of the question can wrap around. Clear all numbers when it does.

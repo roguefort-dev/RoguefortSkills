@@ -2,6 +2,8 @@
 
 Problem: Objects have a few dozen optional fields of a few bytes; read one field of an object, or its default if it is not set.
 
+Search words: popcount, sparse
+
 ## Versions
 
 - **A**: each field is stored as a value with a flag of its own

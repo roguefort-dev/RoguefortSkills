@@ -2,6 +2,8 @@
 
 Problem: Count all sequences of moves of a game down to a given depth.
 
+Search words: recursion, perft, chess
+
 ## Versions
 
 - **A**: every move is made, the position is entered down to depth zero, where it counts as one, and the move is taken back

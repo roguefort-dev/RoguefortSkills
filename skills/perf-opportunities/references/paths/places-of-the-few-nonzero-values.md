@@ -2,6 +2,8 @@
 
 Problem: List the places of the values that are not zero in a block of 64 numbers of 16 bits.
 
+Search words: coefficient, movemask, trailing zeros, jpeg, entropy
+
 ## Versions
 
 - **A**: each value is tested, with a branch
@@ -17,7 +19,7 @@ Problem: List the places of the values that are not zero in a block of 64 number
 
 - hits: at most about 1 value in 8 is not zero: **E** (`jpegturbo-079`). Gain over A 9.3-11x, B 2.8-6.6x, C 2.7-9.9x, D 1.82-5.2x, F 0.81-1.32x, G 1.21-2.3x, H 1.01-1.05x. Slower than F in "nearly all zero, 256 KB: ns per block" (compiled for plain x86-64).
 - hits: half of the values or more are not zero, or full and empty blocks follow each other without order: **G** (`croaring-034`). Gain over A 3.3-23x, B 2.3-2.9x, C 3.8-23x, D 3.1-4.0x, E 2.0-3.4x, F 2.9-5.5x, H 1.07-1.63x.
-- Anything else: **H** (`jpegturbo-079` + `jpegturbo-052` + `croaring-034`), the best over all measured cases without special needs.
+- Anything else: **H** (`jpegturbo-079` + `jpegturbo-052` + `croaring-034`), the best over all measured cases without special needs. Gain over A 3.1-20x.
 
 ## Notes
 

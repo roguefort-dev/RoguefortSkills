@@ -2,6 +2,8 @@
 
 Problem: Replace known, sorted places of a text by another text and give the result as a new text.
 
+Search words: splice, substitution, single pass
+
 ## Versions
 
 - **A**: every stretch between two places becomes a text of its own; at the end all are joined

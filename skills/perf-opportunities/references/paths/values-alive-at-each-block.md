@@ -2,6 +2,8 @@
 
 Problem: Find out which values of a program are alive at the start of each block, by joining sets until nothing changes.
 
+Search words: liveness, reaching definitions, dataflow, ssa, sparse
+
 ## Versions
 
 - **A**: a set of bits with a place for every value, for each block

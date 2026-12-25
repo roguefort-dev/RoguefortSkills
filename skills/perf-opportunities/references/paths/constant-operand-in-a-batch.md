@@ -2,6 +2,8 @@
 
 Problem: Add or multiply two columns of a batch, either of which may be a constant (one value for all rows).
 
+Search words: broadcast, scalar, constant vector, vectorized execution
+
 ## Versions
 
 - **A**: each row asks for both sides whether they are constant. Not if the function takes only arrays and cannot be changed.

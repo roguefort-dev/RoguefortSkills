@@ -2,6 +2,8 @@
 
 Problem: A counter is read in every step in another unit than the one in which it is stored, and it changes rarely.
 
+Search words: unit conversion, tick, clock
+
 ## Versions
 
 - **A**: the counter is multiplied and divided at each reading

@@ -2,6 +2,8 @@
 
 Problem: Store the state of a search over a stream between two pieces of data, and load it when the next piece comes.
 
+Search words: resumable, checkpoint, regex
+
 ## Versions
 
 - **A**: all words of the state are stored as they are

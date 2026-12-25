@@ -2,6 +2,8 @@
 
 Problem: Delete, insert and look up keys in a hash table whose buckets hold 7 keys and are chained when they are full.
 
+Search words: tombstone, compact
+
 ## Versions
 
 - **A**: a deleted key leaves a mark; the table is built anew when a third of the entries are marks. Not if an entry must keep its place, or a walk over the table goes on while it changes.
@@ -15,7 +17,7 @@ Problem: Delete, insert and look up keys in a hash table whose buckets hold 7 ke
   - If an entry must keep its place, or a walk over the table goes on while it changes: **B**.
 - use: lookups of keys that do not exist: **C** (`valkey-001`). Gain over A 0.92-1.62x, B 0.84-1.73x. Slower than B in "500000 keys, 1.9 per bucket, lookup, absent" (compiled with AVX-512).
   - If an entry must keep its place, or a walk over the table goes on while it changes: **B**.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.61-6.8x. Slower than A in "5000 keys, 2.4 per bucket, lookup, absent" (compiled with AVX-512).
 
 ## Notes
 

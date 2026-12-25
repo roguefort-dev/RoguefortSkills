@@ -2,6 +2,8 @@
 
 Problem: Read 16 random records of a long list for each pixel of a picture.
 
+Search words: noise, tile, ray, cache miss, coherence
+
 ## Versions
 
 - **A**: each pick reads the record at a random place of the whole list

@@ -2,6 +2,8 @@
 
 Problem: Read a 32-bit field from a stream of bytes in which the records may start at any address.
 
+Search words: memcpy, bswap, endian, little endian
+
 ## Versions
 
 - **A**: four bytes are loaded one by one and put together with shifts
@@ -13,7 +15,7 @@ Problem: Read a 32-bit field from a stream of bytes in which the records may sta
 
 - order: the field has the byte order of the processor: **D** (`opus-073` + `memcached-074` + `mgba-224`). Gain over A 1.74-2.1x, B 1.09-1.47x, C 1.00-1.05x.
 - order: the field has its high byte first and the processor its low byte (or the other way round): **D** (`opus-073` + `memcached-074` + `mgba-224`). Gain over A 1.63-2.0x, C 1.01-1.20x.
-- Anything else: **D** (`opus-073` + `memcached-074` + `mgba-224`), the best over all measured cases without special needs.
+- Anything else: **D** (`opus-073` + `memcached-074` + `mgba-224`), the best over all measured cases without special needs. Gain over A 1.63-2.1x.
 
 ## Notes
 

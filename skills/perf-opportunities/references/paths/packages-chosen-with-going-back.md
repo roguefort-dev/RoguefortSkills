@@ -2,6 +2,8 @@
 
 Problem: Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end.
 
+Search words: dependency resolution, sat, backtracking, conflict, semver
+
 ## Versions
 
 - **A**: each decision keeps a copy of the whole state, and going back puts the copy in its place
@@ -16,7 +18,7 @@ Problem: Choose one version of each needed package so that all wishes hold, newe
 - use: there is no earlier answer; hits: one package is always rejected: **C** (`luajit-116` + `uv-011`). Gain over A 112-138x, B 12-14x.
 - use: an earlier answer exists, and the wishes are the same or one is new: **E** (`luajit-116` + `uv-011` + `ffmpeg-021` + `curl-014` + `sqlite-086` + `haproxy-038`). Gain over A 64-1001x, B 1.97-104x, C 1.79-8.8x, D 1.80-9.0x.
   - If packages must move to newer versions although the old ones are still allowed: **C** (`luajit-116` + `uv-011`). Gain over A 35-136x, B 1.08-14x.
-- Anything else: **C** (`luajit-116` + `uv-011`), the best over all measured cases without special needs.
+- Anything else: **C** (`luajit-116` + `uv-011`), the best over all measured cases without special needs. Gain over A 35-138x.
 
 ## Notes
 

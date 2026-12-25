@@ -2,6 +2,8 @@
 
 Problem: For each chunk of work, a thread reserves the memory it needs from a pool with a limit that all threads share.
 
+Search words: memory accounting, quota
+
 ## Versions
 
 - **A**: the reservation is given back and a new one is asked for
@@ -12,7 +14,7 @@ Problem: For each chunk of work, a thread reserves the memory it needs from a po
 
 - rate: the size changes in at most 1 of 20 chunks: **B** (`datafusion-053`). Gain over A 7.8-16x, C 0.96-1.63x.
 - rate: the size changes with every chunk: **C** (`folly-025` + `duckdb-137`). Gain over A 6.2-14x, B 3.0-7.9x.
-- Anything else: **C** (`folly-025` + `duckdb-137`), the best over all measured cases without special needs.
+- Anything else: **C** (`folly-025` + `duckdb-137`), the best over all measured cases without special needs. Gain over A 6.2-14x.
 
 ## Notes
 

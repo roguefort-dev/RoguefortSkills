@@ -2,6 +2,8 @@
 
 Problem: Sort a block of texts that may all begin with the same bytes.
 
+Search words: common prefix, cached prefix, multikey quicksort, sst
+
 ## Versions
 
 - **A**: places and lengths are sorted; every comparison reads both whole keys
@@ -13,7 +15,7 @@ Problem: Sort a block of texts that may all begin with the same bytes.
 
 - shape: the keys share no start: **C** (`pebble-047`). Gain over A 2.1-2.7x, B 2.3-2.9x, D 0.97-0.99x.
 - shape: all keys share a start of 8 bytes or more: **D** (`victoriametrics-001` + `pebble-047`). Gain over A 2.3-3.3x, B 2.3-2.9x, C 2.9-3.8x.
-- Anything else: **D** (`victoriametrics-001` + `pebble-047`), the best over all measured cases without special needs.
+- Anything else: **D** (`victoriametrics-001` + `pebble-047`), the best over all measured cases without special needs. Gain over A 2.2-3.3x.
 
 ## Notes
 

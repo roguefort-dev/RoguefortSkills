@@ -2,6 +2,8 @@
 
 Problem: Generated code needs the bits of one register that are not set in another one.
 
+Search words: andn, pdep, bmi, bit clear
+
 ## Versions
 
 - **A**: mov, not, and

@@ -2,6 +2,8 @@
 
 Problem: A smoothed control goes through a costly function (exponential, sine) for every sample.
 
+Search words: control rate, linear interpolation, smoothing filter
+
 ## Versions
 
 - **A**: smoother and function run for each sample
@@ -19,7 +21,7 @@ Problem: A smoothed control goes through a costly function (exponential, sine) f
 - rate: the target changes once in hundreds of blocks or more often: **F** (`faust-012` + `faust-076`). Gain over A 3.9-36x, B 4.2-32x, C 1.25-11x, D 6.8-35x, E 1.19-11x, G 1.02-3.2x, H 1.01-2.7x.
   - If each sample must have its own value: **H** (`faust-012` + `kfr-027`). Gain over A 2.5-34x, B 2.7-30x, C 1.23-6.0x, D 3.5-34x, E 1.13-8.1x.
     - If the result must be exact: **C** (`faust-012`). Gain over A 0.98-28x, B 1.05-24x.
-- Anything else: **C** (`faust-012`), the best over all measured cases without special needs.
+- Anything else: **C** (`faust-012`), the best over all measured cases without special needs. Gain over A 0.98-40x.
 
 ## Notes
 

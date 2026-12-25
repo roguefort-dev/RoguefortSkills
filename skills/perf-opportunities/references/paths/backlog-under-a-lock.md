@@ -2,6 +2,8 @@
 
 Problem: A large backlog must be worked off under a lock that requests need as well.
 
+Search words: mutex, yield
+
 ## Versions
 
 - **A**: the whole backlog with the lock taken once

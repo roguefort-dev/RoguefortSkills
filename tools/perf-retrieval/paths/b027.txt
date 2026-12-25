@@ -2,6 +2,7 @@
 
 == slow-work-for-one-key-at-a-time
 P Slow work belongs to a key, such as making a missing file, and two threads must never do it for the same key at the same time.
+K keyed lock, sharded lock, single flight, striped
 S same
 A shared | if each caller needs a result made after its own call began, or a failed run must not fail for all who wait
 A known | if the set of keys has no limit: the table never gives a lock back
@@ -21,6 +22,7 @@ N The work was 0.2 or 15 microseconds of arithmetic, on at most 8 threads with a
 X threads-share-computed-tiles | if each thread asks for several keys at once
 == small-batches-after-a-filter
 P A filter cuts batches of 1,024 rows down to the rows that pass and hands them to the next step.
+K coalesce, compact, selection vector, concat
 S same
 A prompt | if rows that pass must reach the next step at once and not wait for later ones
 A order | if the rows must stay in their order
@@ -41,6 +43,7 @@ N The next step made a new column for each of four operations; the heavy one als
 
 == small-cache-from-number-to-number
 P Map numbers to numbers by a binary search over ranges, for keys that often come again.
+K direct-mapped, unicode, interval
 S same
 A grows | if the memory for answers must have a limit, or strangers can choose the keys
 2 a binary search for every key
@@ -67,6 +70,7 @@ N An empty slot of D has all bits set. If the key with all bits set can come, it
 == present-or-absent-in-a-small-cache
 M small-cache-from-number-to-number
 P Tell for keys that often come again whether a table of ranges has a value for them.
+K negative cache, bloom filter, interval
 S same
 A grows | if the memory for answers must have a limit, or strangers can choose the keys
 2 a binary search for every key
@@ -90,6 +94,7 @@ X small-cache-from-number-to-number | if the value itself is needed
 == most-frequent-number-tested-first
 M small-cache-from-number-to-number
 P Read a table of small whole numbers: one marker means "not known yet", every other number is scaled to a float, and zero is by far the most frequent one.
+K frequency, sentinel, branch prediction
 S same
 14 each entry is read and compared with the marker, then read again and scaled
 15 the entry is read once, compared with the marker and scaled
@@ -102,6 +107,7 @@ N If other threads fill the table, read an entry only once: it can change betwee
 
 == small-factors-of-a-long-number
 P Find the first small odd prime that divides a long random number, or tell that none does.
+K trial division, gcd, modulo, remainder, multiply-high
 S same
 0 for each prime a long division over all words, with the instruction that divides two words by one
 1 for each prime two ordinary remainders for each word
@@ -120,6 +126,7 @@ N Numbers of 3 to 15 words were not measured.
 X zeros-at-the-end-of-a-number | if only the zeros at the end of a decimal number are taken off
 == small-files-that-live-briefly
 P Each flush of a store writes a small file, ten files of one size are merged into a larger one and deleted, and now and then all files must be safe on disk.
+K lsm, compaction, fsync, syncfs
 S same
 A readable | if new rows must be found at once and the search cannot look into the rows that wait
 0 every new and every merged file is written to disk at once
@@ -130,12 +137,14 @@ A readable | if new rows must be found at once and the search cannot look into t
 > rate: a sync after every flush; use: number of files | ^sync after 1 flushes, files | @per flush
 > rate: a sync after every 10 flushes or more; use: number of files | ^sync after (10|100|5000) flushes, files | @per flush
 U largest memory$ | the price of B and C, named in a note
+X level-for-the-result-of-a-merge | the place of a finished merge among the levels is the question
 N Nothing was timed: these are counts of a model with 20,000 flushes of about 50 KB.
 N B held up to 5.5 MB in memory with a sync after each flush and up to 48 MB with one after 5,000; C held about 1 MB.
 N After a crash every version loses what no sync covered. B makes this more likely to show, since nothing of it has reached the disk.
 
 == small-float-table-for-each-lane
 P Every index picks one of the 8 or 16 floats of a small table.
+K permute, palette
 S same
 A inside | if an index can lie outside of the table and is not limited before
 A ssse3 | if a processor without SSSE3 must run it
@@ -154,6 +163,7 @@ X table-of-16-numbers | for 16 entries on a processor with AVX-512, where one pe
 
 == small-helper-in-hot-loop
 P Read a long list of numbers of variable length, most of which take one byte, with a small function for each number.
+K varint, leb128, cold path, wasm
 S same
 0 the loop calls a function for each number
 1 `pebble-098` the body of the function stands in the loop, with the inner loop for longer numbers
@@ -167,6 +177,7 @@ X layers-of-functions-as-values | if the functions are passed as values
 == layers-of-functions-as-values
 M small-helper-in-hot-loop
 P Each number of a list goes through three tiny functions, which are passed as values.
+K closure, inlining, higher-order, lambda, function call
 S same
 A known | if the functions are only known when the program runs
 3 the functions are called through pointers
@@ -177,6 +188,7 @@ X small-helper-in-hot-loop | for one function that is called by name
 
 == small-key-and-value-in-one-object
 P A store keeps millions of entries with a short key and a value, each as an object of its own that is read, replaced and freed.
+K redis, small object, memory footprint, embedded string
 S same
 A stays | if the address of an object must stay the same when its value is replaced, or several objects share one value
 0 the object points to a block with the key and to a block with the value
@@ -200,6 +212,7 @@ N With values of up to 40 bytes and many entries C reads a little faster, and D 
 == optional-field-in-an-object
 M small-key-and-value-in-one-object
 P Objects lie in one block each, and some of them get a further field of 8 bytes later, such as a time to expire.
+K realloc, size class, relocation
 S same
 4 the object is made again in a larger block when it gets the field
 5 every object has room for the field from the start
@@ -213,6 +226,7 @@ X small-key-and-value-in-one-object | for what else can lie in the object
 
 == small-machine-with-calls-and-fields
 P Run small programs with loops, calls and reads of object fields on a machine written in software.
+K interpreter, register machine, threaded code, tail call
 S same
 A checked | if the code cannot be checked as a whole before it runs, and comes from strangers
 A tail | if the language cannot promise that a call at the end of a function becomes a jump
@@ -233,6 +247,7 @@ X formulas-on-a-stack-machine | if the program only runs formulas, without calls
 X interpreted-sound-code-with-moves | if much of the code moves runs of cells by one place
 == small-messages-through-a-ring
 P One thread, or one part of a thread, sends small messages to another one through a ring of slots.
+K spsc, ring buffer, false sharing, cached index
 S same
 A held | if the reader keeps a message after it has gone on to the next one
 A bound | if messages have no useful limit for their size: every slot has room for the largest one
@@ -255,8 +270,11 @@ X one-ring-for-several-senders | if several threads send
 X queue-between-two-threads | if the messages are one word and the question is how the two sides tell their positions
 U ^64 bytes, 65536 slots, two | B, C and E changed places between two runs in the build without AVX-512
 X short-messages-between-two-processes | if the alternative is a pipe, or the sides are two processes
+X stages-behind-a-queue | it is open whether the second stage gets a thread of its own
+X ring-beside-words-of-another-thread | words beside the ring are written by another thread
 == small-objects-from-a-block
 P Make many small nodes of 16 to 64 bytes that are all given up together.
+K arena, bump allocator, free list, malloc, bulk free
 S same
 A together | if nodes must be given back one by one
 5 each node comes from the general allocator and is freed on its own
@@ -271,8 +289,11 @@ N Blocks of 64 KB were kept for the next round. A node must be smaller than a bl
 N Things that must be closed or freed by code of their own do not belong into such a block.
 X small-objects-from-threads | if several threads take the objects
 X unreachable-objects-of-a-compiler | if unreachable objects are to be removed before the end
+X found-values-kept-until-the-reply | the objects are copies of values with any length, for one request
+X free-a-tree-of-many-objects | the time to free the tree counts, or the caller must go on before all is freed
 == small-objects-from-threads
 P Several threads take many small objects at the same time, and all are given up together.
+K arena, thread-local, bump allocator, per-thread, contention
 S same
 A fits | if an object can be larger than 64 bytes, or more than half a million can be taken
 0 one pool with one lock, taken for each object
@@ -292,6 +313,7 @@ X small-objects-from-a-block | if only one thread takes objects
 == pool-that-grows-for-many-threads
 M small-objects-from-threads
 P Threads take blocks of memory from a pool that asks the system for 1 MB whenever it is empty.
+K arena, allocator, contention, per-thread, doubling
 S same
 A whole | if a block must be as long as it was asked for
 6 one pool with one lock; what is left at the end of a piece of 1 MB is lost if the next block does not fit
@@ -320,6 +342,7 @@ M small-operations-in-generated-code
 == additions-into-new-registers-in-generated-code
 M small-operations-in-generated-code
 P Machine code that a program writes adds two registers, or a register and a constant, into a third one.
+K lea, three-operand, code generation
 S same
 2 mov copies one operand, then add
 3 `ppsspp-037` `ppsspp-056` one lea does both
@@ -329,6 +352,7 @@ N The processor of this measurement drops the copy by itself, so the shorter for
 == bit-reversal-in-generated-code
 M small-operations-in-generated-code
 P Machine code that a program writes reverses the order of the 32 bits of a register.
+K bit reversal, rbit, bswap
 S same
 4 a loop of 32 steps that moves one bit each
 5 `ppsspp-037` bswap, then groups of 4, 2 and 1 bits change places by shifts and masks
@@ -337,6 +361,7 @@ S same
 == shift-of-32-or-more-in-generated-code
 M small-operations-in-generated-code
 P Generated code for another processor shifts a 32-bit value left by 0 to 63, and shifts of 32 or more must give zero.
+K emulation, conditional move, guest
 S same
 6 a test of the count with a branch for 32 and more
 7 `dolphin-114` the value lies in a 64-bit register and is shifted there; the low half is the result
@@ -347,6 +372,7 @@ N For shifts to the right the upper half of the register must be zero, or hold c
 == neighbouring-constants-stored-by-generated-code
 M small-operations-in-generated-code
 P Generated code stores several small constants side by side in memory.
+K store merging, immediate, coalesce, write combining
 S same
 8 one store of 2 bytes for each constant
 9 `dolphin-114` two neighbouring constants are one store of 4 bytes
@@ -356,6 +382,7 @@ N Only for memory that no device and no other thread watches between the stores.
 == short-forms-for-32-bit-values-in-generated-code
 M small-operations-in-generated-code
 P Generated code masks, shifts and adds values of 32 bits.
+K lea, ubfx, barrel shifter, instruction fusion
 S same
 10 instructions on 64-bit registers, with a sign extension at the load
 11 `pcsx2-185` instructions on 32-bit registers, and a load of 16 bits with zeros above instead of a mask
@@ -366,6 +393,7 @@ N Part of the gain comes from the load that already masks, and part from a move 
 == integer-to-float-in-generated-code
 M small-operations-in-generated-code
 P Generated code converts integers to floats, which writes only the lowest lane of the target register.
+K false dependency, xor zeroing, cvtsi2ss
 S same
 12 the conversion writes into a register that something else used before
 13 `dolphin-258` xorps clears the register right before the conversion
@@ -376,6 +404,7 @@ N The upper lanes are zero then. If they are needed, they must be put back.
 == integer-to-all-lanes-in-generated-code
 M small-operations-in-generated-code
 P Generated code brings a number from an integer register into all lanes of a vector register.
+K broadcast, movd, splat, vpbroadcast
 S same
 14 a store to memory, a load into the vector register, a shuffle
 15 `pcsx2-248` movd straight into the vector register, then a shuffle
@@ -384,6 +413,7 @@ S same
 == constants-in-generated-code
 M small-operations-in-generated-code
 P Generated code adds, masks and combines a register with constants.
+K immediate, encoding, peephole, constant materialization
 S same
 16 each constant is moved into a register first
 17 `flycast-061` the constant stands inside the instruction
@@ -393,6 +423,7 @@ N An instruction holds at most 32 bits of a constant, with its sign extended for
 == and-not-in-generated-code
 M small-operations-in-generated-code
 P Generated code needs the bits of one register that are not set in another one.
+K andn, pdep, bmi, bit clear
 S same
 A bmi1 | if a processor without BMI1 must run it
 18 mov, not, and
@@ -402,6 +433,7 @@ A bmi1 | if a processor without BMI1 must run it
 == four-small-colours-in-generated-code
 M small-operations-in-generated-code
 P Generated code spreads four colours of 4 bits each over the four bytes of a register.
+K pdep, nibble, expand, unpack
 S same
 20 a shift and a mask for each colour, joined by OR
 21 {bmi2} `dolphin-202` one pdep with the mask of the places
@@ -411,6 +443,7 @@ N Processors of AMD before Zen 3 have a pdep that takes many steps, up to hundre
 == vector-copies-in-generated-code
 M small-operations-in-generated-code
 P Generated code computes with vectors while the inputs of each step stay in use.
+K avx, three-operand, register allocation, destructive
 S same
 A avx | if a processor without AVX must run it
 22 a copy with movaps before each instruction that overwrites its first operand
@@ -421,6 +454,7 @@ N Do not mix both kinds of forms in one piece of code while the upper halves of 
 == round-down-in-generated-code
 M small-operations-in-generated-code
 P Generated code rounds four floats down to whole numbers.
+K roundps, floor, sse4, cpu feature
 S same
 A small | if a number can lie outside of the range of a 32-bit integer, or be infinite or NaN, or the sign of a zero counts
 A sse41 | if a processor without SSE4.1 must run it
@@ -432,6 +466,7 @@ N The question belongs to the time when code is written: one test there, none in
 == one-lane-changed-in-generated-code
 M small-operations-in-generated-code
 P Generated code writes one lane of a vector that lies in memory, and the next operation needs the whole vector.
+K store forwarding, partial write
 S same
 A sse41 | if a processor without SSE4.1 must run it
 26 the lane is stored, then the whole vector is loaded again
@@ -443,6 +478,7 @@ N The code that writes code must know for each register whether memory is out of
 == four-lanes-at-once-in-generated-code
 M small-operations-in-generated-code
 P Generated code does the same arithmetic on the four numbers of a vector.
+K constant folding, slp
 S same
 28 each number is loaded and multiplied on its own, then all are joined into a register
 29 `ppsspp-222` the four numbers are loaded, multiplied and added as one vector
@@ -451,6 +487,7 @@ S same
 == dot-product-in-generated-code
 M small-operations-in-generated-code
 P Generated code multiplies four pairs of floats and adds the products.
+K dpps, horizontal add
 S same
 A sse41 | if a processor without SSE4.1 must run it
 30 {sse41} one dpps
@@ -461,6 +498,7 @@ N Both add the first two and the last two products and then the two sums. Anothe
 == add-with-limits-in-generated-code
 M small-operations-in-generated-code
 P Generated code adds four signed 32-bit numbers and stops at the largest and the smallest one instead of going round.
+K saturating add, clamp
 S same
 32 the signs are shifted down and compared, and the limit is made from the sign of the first number
 33 `pcsx2-069` two exclusive ors give the overflow in the top bit, one shift makes a mask of it
@@ -469,6 +507,7 @@ S same
 == links-between-blocks-of-generated-code
 M small-operations-in-generated-code
 P Generated code consists of small blocks, and a block often leads to the one that stands right behind it.
+K fall-through, jump, block linking
 S same
 A final | if a link can lead to another block later
 34 each block ends with a jump, also if it leads to the next instruction
@@ -479,6 +518,7 @@ N The empty operation must be as long as the jump that may have to be written th
 
 == small-part-of-a-large-mesh
 P Count how many triangles of one part of a mesh use each vertex, with the vertices in the order of their numbers.
+K dense
 S same
 A array | if there is no room for an array with an entry for every vertex of the mesh, one for each thread
 0 {array} an array for all vertices is cleared, the part is counted, and the whole array is searched for counts
@@ -496,6 +536,7 @@ N If a part is given up halfway, the entries of D must be set back all the same.
 
 == small-pictures-into-a-shared-one
 P New small pictures, such as letters, are placed in a large shared picture in the memory of the graphics card in each frame.
+K texture atlas, glyph, upload, staging
 S same
 0 each small picture is sent on its own at once
 1 {memory} `duckstation-006` a copy of the shared picture lies in normal memory; the box around all new pictures is sent once a frame
@@ -511,6 +552,7 @@ N B and C are right only if nothing else writes into the shared picture, not eve
 
 == small-records-appended-and-read-once
 P Collect small records of 24 bytes in a list, read them in order, and give the list up.
+K chunked, linked list, arena, vector growth
 S same
 A place | if the address of a record must stay valid while the list grows
 A kept | if a list is still in use when the next one is made
@@ -532,6 +574,7 @@ N G takes a chunk of 12 KB also for a list of 3 records. H keeps room for 8 reco
 
 == small-records-between-long-buffers
 P Many delay lines have a small record and a long buffer each; every step moves the counters of all records, and few lines touch their buffer.
+K soa, hot cold, cache line, struct of arrays
 S same
 0 record, buffer, record, buffer and so on lie one after the other in one block
 1 {layout} `varnish-038` all records come first, then all buffers
@@ -541,6 +584,7 @@ S same
 > threads: one; shape: another length | ^\d+ lines of (1024|16384) bytes
 > threads: several; shape: record and buffer together are a multiple of 4 KB long; order: neighbouring records belong to different threads | neighbours of different threads
 > threads: several; shape: record and buffer together are a multiple of 4 KB long; order: each thread has a range of records | a range for each thread
+X state-of-many-connections | the records stand side by side, without long buffers between them
 N At a multiple of 4 KB all records of A fall into the same few places of the first cache and push each other out.
 N D needs up to 1 KB more for each pair.
 N With 4,096 lines of 4 KB the time of D changed from run to run: it was ahead of B in some runs if lines are due, and behind B if none is due.
@@ -548,6 +592,7 @@ N With several threads only pairs of 4 KB were measured.
 
 == small-records-shared-by-threads
 P Several threads report numbers, and one shared record keeps the best of them.
+K compare-and-swap, thread-local, reduction, contention
 S same
 A end | if the best number so far must be known while the threads still work
 A single | if more than one word belongs to the best number
@@ -567,6 +612,7 @@ X count-from-many-threads | if the threads count
 == mark-set-by-many-threads
 M small-records-shared-by-threads
 P Several threads write the number of the present round into an entry at each hit, and mostly it stands there already.
+K false sharing, test before set, epoch, contention
 S same
 5 the number is written at each hit
 6 `haproxy-108` the entry is read first and written only if it holds another number
@@ -583,6 +629,7 @@ X uses-noted-by-many-readers | if the mark tells which entries of a cache were u
 == count-from-many-threads
 M small-records-shared-by-threads
 P Several threads count their steps, and the total is read now and then.
+K relaxed, per-thread, sharded counter, false sharing
 S same
 A owner | if two threads can add to the same counter
 9 one counter with an atomic addition for each step
@@ -600,15 +647,18 @@ X one-counter-for-many-threads | if approximate counts are enough, or there are 
 == read-fields-beside-a-written-one
 M small-records-shared-by-threads
 P Many threads read a few fields of a structure while one thread writes another field of it all the time.
+K false sharing, cache line, alignment, hot field
 S same
 15 all fields lie in one cache line
 16 `haproxy-107` `rocksdb-162` the written field lies 128 bytes away from the fields that are read
 > size: any | ^three fields read
 N Fields that are added later can bring the two groups together again. A test of the offsets at build time prevents it.
 X count-from-many-threads | if each thread writes a field of its own
+X ring-beside-words-of-another-thread | the block is a ring of slots
 
 == small-records-to-file
 P Write many small records to a file, one after the other.
+K buffered write, writev, system call
 S same
 A late | if each record must reach the system before the next one is made, or none may be lost when the program ends early
 A fits | if all records together do not fit into memory
@@ -627,6 +677,7 @@ N Each file was there at its full length and was written over. A file that grows
 
 == small-requests-over-tcp
 P Send a small request with a header and a body over a connection and wait for its answer.
+K nagle, delayed ack, writev, coalesce
 S same
 0 header and body are written with one call each, and the connection has its default settings
 1 `curl-144` two calls, and the connection sends small pieces without delay (TCP_NODELAY)
@@ -637,10 +688,12 @@ N C and D took the same time: the setting matters only if a request is written i
 N Measured between two threads on one machine with Windows. Over a real network the first version can also wait for the delayed answer of the other side, up to a few hundred milliseconds.
 X requests-over-kept-connections | for what a new connection costs
 X one-way-stream-of-small-writes | if nobody waits for an answer
+X burst-flush-limit | many messages wait in a queue and nobody waits for an answer to each one
 
 == requests-over-kept-connections
 M small-requests-over-tcp
 P Send many small requests to a service on the same machine and read the answers.
+K keep-alive, connection pool, unix socket, tcp, pipelining
 S same
 A independent | if a request depends on the answer of the one before
 A process | if client and service are not in one process
@@ -654,10 +707,13 @@ A process | if client and service are not in one process
 N A kept connection can have been closed by the other side: be ready to open it again and repeat what may be repeated.
 N Read answers while many requests are still being written, or both sides can wait for each other with full buffers.
 X small-requests-over-tcp | for header and body in one or two calls
+X one-way-stream-of-small-writes | nobody answers
+X idle-connection-to-take | connections are kept in a pool already, and one must be chosen
 
 == one-way-stream-of-small-writes
 M small-requests-over-tcp
 P Send a stream of small writes over a connection without waiting for answers.
+K pipelining, nagle, tcp, write combining, corking
 S same
 11 the connection sends each write without delay (TCP_NODELAY)
 10 `redis-173` the default setting, which may hold small writes back until the last ones are confirmed
@@ -666,10 +722,12 @@ U bytes per read$ | a count that shows that nothing was joined
 N On one machine the confirmation comes at once, so nothing is ever held back and both take the same time. Over a real network the default can join small writes; that was not measured.
 N To collect the writes in a buffer of the program works in both cases.
 X small-requests-over-tcp | if the sender waits for an answer
+X requests-over-kept-connections | each write is a request, and the answer is read
 
 == refused-connection-on-this-machine
 M small-requests-over-tcp
 P Find out that nobody listens on a port of the same machine.
+K localhost, socket, loopback
 S same
 A local | if the other side can be another machine
 12 a plain connect
@@ -680,6 +738,7 @@ X requests-over-kept-connections | for connections that succeed
 
 == small-table-for-every-byte
 P Replace every byte of a list by an entry of a small constant table of 16 to 128 bytes.
+K pshufb, vpermb, hex digits, nibble
 S same
 A inside | if a byte can lie outside of the table and is not limited before
 0 a load from the table for each byte
@@ -692,11 +751,13 @@ A inside | if a byte can lie outside of the table and is not limited before
 > size: a table of 64 or 128 bytes | table of (64|128) bytes
 N The last vector ends with the last byte and does some bytes twice. This needs a list of at least one vector and an output that is not the input; shorter lists go byte by byte.
 X table-of-16-numbers | for tables with 16 entries of 32 bits
+X bytes-as-hexadecimal-with-separators | the bytes still have to be split into two digits, or separators stand between them
 N For a table of 16 bytes the same shuffle exists for 16 bytes at a time with SSSE3; that was not measured.
 
 == table-of-16-numbers
 M small-table-for-every-byte
 P Replace every index of a list by one of 16 whole numbers or floats of 32 bits.
+K vpermd, permute, lut
 S same
 A inside | if an index can be 16 or more and is not limited before
 5 a load for each index
@@ -710,6 +771,7 @@ X small-float-table-for-each-lane | for a table of 8 entries, and for byte shuff
 
 == smaller-number-of-pairs-with-bad-ones
 P Take the smaller number of each pair of floats; if one is NaN, take the other one.
+K fmin, blend
 S same
 A alone | if the pairs come one at a time and not from two arrays
 0 a chain of tests with an early return for each, as real jumps
@@ -726,6 +788,7 @@ N Look at the machine code: whether the chain of tests becomes jumps or lanes is
 
 == smallest-and-largest-of-a-sorted-column
 P Find the smallest and the largest time among the rows that pass a filter, in a table that is stored in the order of the times.
+K zone map, min/max, metadata
 S same
 A summaries | if the smallest filter value of each block of 1,024 rows is not stored, or changes make it wrong
 0 all rows are read, with a branch for each
@@ -737,12 +800,14 @@ A summaries | if the smallest filter value of each block of 1,024 rows is not st
 > rate: one row in 10 or more passes | (all rows|1 in 10) pass
 > rate: at most one row in 10,000 passes; size: 100,000 rows or more | ^(100000|4000000) rows, (1 in 10,000|one row in the middle|no row) pass
 > rate: one row or none passes; size: 1,000 rows | ^1000 rows, (1 in 10,000|one row in the middle|no row) pass
+X enough-rows-in-a-value-range | the question is whether there are enough rows in a range
 N D, E and F hold only if every row is in its place, also rows that came late.
 N The values of the filter were in no order. If all rows of a block can match by its summary, nothing is skipped.
 N Shares of rows between 1 in 10 and 1 in 10,000 were not measured.
 
 == smallest-and-largest-of-narrow-numbers
 P Find the smallest and the largest of a list of numbers of 8 or 16 bits.
+K min/max, reduction, widen
 S same
 0 each number is widened to 32 bits and compared with two totals, with a branch for each
 1 the same as a plain loop with minimum and maximum, totals of 32 bits
@@ -755,6 +820,7 @@ N Only for lists with at least one number. For an empty one the start value come
 
 == smallest-k-of-matches-with-an-index
 P Return the k rows with the smallest values of a column among the rows that match a filter.
+K top-k, order by
 S same
 A summaries | if the smallest value of each block of 4,096 rows is not stored
 A index | if there is no sorted list of the values with their rows
@@ -772,11 +838,13 @@ N D reads about k values divided by the share of rows that match. For rare match
 N All return the lower row number among equal values.
 N The sorted list, the smallest values of the blocks and the bits of the filter were there before. To make them was not timed.
 X smallest-k-with-row | if there is no filter
+X first-rows-in-the-order-of-an-index | many rows pass the filter, or the code sorts all rows that pass
 > rate: one match in 100 rows or more; order: values nearly falling, or at random with a larger k or fewer matches | (random, 1 in (2 matches, k 1000|100 matches, k \d+)|falling, 1 in (2|100) matches.*): ns per query
 N The parts of the list and the blocks that a query reads were in the cache from the calls before. A first query costs D more than measured here.
 
 == smallest-lane-for-all-lanes
 P Subtract from each vector of 8 floats its own smallest number.
+K horizontal, broadcast, permute
 S same
 0 the 8 numbers are compared one by one, then the smallest is subtracted from each
 1 {avx2} the vector is stored, the 8 numbers are compared one by one, and the result is spread to all lanes
@@ -789,6 +857,7 @@ X smallest-lane-as-a-number | if the result is needed as a single number, also f
 == smallest-lane-as-a-number
 M smallest-lane-for-all-lanes
 P Find the smallest number of each vector of 8 floats or of eight whole numbers of 16 bits, as a single number.
+K horizontal, phminposuw, reduction
 S same
 4 {avx2} floats: the vector is stored and the 8 numbers are compared one by one
 5 {avx2} `highway-082` floats: minimum of the two halves, of the two quarters, then of the last two lanes
@@ -806,6 +875,7 @@ N The instruction in F is for unsigned numbers. Turn the top bit of signed ones 
 == any-or-all-lanes-of-a-mask
 M smallest-lane-for-all-lanes
 P Stop a loop over AVX vectors of 8 floats as soon as any lane, or every lane, is below a limit.
+K movemask, testz
 S same
 6 the mask is stored and its lanes are tested one by one
 7 {avx2} the largest or the smallest lane of the mask is found by three steps and tested
@@ -817,6 +887,7 @@ N C is the one to take if the place of the lane is needed too.
 
 == smallest-of-numbers-that-change
 P Keep the place of the smallest number of an array of 64-bit numbers while single entries change.
+K tournament tree, segment tree
 S same
 0 all entries are compared again for each question
 1 {avx2} the same with 16 entries at a time, then a search for the first equal one
@@ -834,6 +905,7 @@ N The number of entries was a power of two. F needs up to one place of 4 bytes f
 
 == snapshot-while-writes-go-on
 P Save the state that a large table has at one moment while the thread that owns it goes on writing.
+K fork, copy-on-write, versioning
 S same
 A any | if the buckets must be saved in their order
 A output | if a write may never wait for the output
@@ -855,6 +927,7 @@ N The epoch of E is one byte here. All epochs must be cleared before it comes ro
 
 == soft-limit-on-loud-samples
 P Bend loud samples of a signal: up to a knee they stay, above it a curve bends them, and above a limit they get a fixed level.
+K compressor, soft clip, waveshaper
 S within an error of 0.0000001 of full scale; the table within 0.0000005
 0 two branches for each sample, then the sign is put back by a third one
 1 the curve as one division and products instead of two divisions, with the same branches; the sign is copied
@@ -873,6 +946,7 @@ N Measured without NaN. F turns a NaN into the fixed level, the others keep it.
 
 == softmax-of-scores
 P Turn scores into shares that add up to 1: scale them, find the largest, take exponentials, divide by the sum.
+K neural network, normalize
 S same
 A input | if the scores are still needed afterwards
 0 a new array for each pass

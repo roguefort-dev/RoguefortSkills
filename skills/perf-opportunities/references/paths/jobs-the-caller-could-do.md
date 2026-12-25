@@ -2,6 +2,8 @@
 
 Problem: Do a short job for a caller that waits for the answer, when there is a queue with a few workers.
 
+Search words: inline execution, thread pool, caller runs
+
 ## Versions
 
 - **A**: always through the queue: a worker is woken and the caller sleeps until the answer is there

@@ -2,6 +2,8 @@
 
 Problem: Count the rows of a subquery that asks for an order.
 
+Search words: query plan, distinct, order by
+
 ## Versions
 
 - **A**: the subquery sorts its rows, then they are counted

@@ -2,6 +2,8 @@
 
 Problem: Remove the spaces at the beginning of every row of a column of texts that lie one after the other in one buffer.
 
+Search words: string column, zero-copy, view, whitespace
+
 ## Versions
 
 - **A**: the spaces are skipped byte by byte, and the rest of each row is appended to the output
@@ -17,7 +19,7 @@ Problem: Remove the spaces at the beginning of every row of a column of texts th
 - hits: about 1 row in 5 or more begins with a space; size: short rows of about 8 bytes with a few spaces: **B** (`duckdb-102` + `ppsspp-170`). Gain over A 1.78-2.6x, C 1.15-1.86x, D 1.13-1.86x, E 1.86-2.7x.
   - If you may not read 16 bytes behind the column and write 16 bytes past the end of the output: **C** (`curl-088`). Gain over A 1.02-2.3x, D 0.95-1.05x, E 1.06-2.4x.
 - hits: about 1 row in 5 or more begins with a space; size: rows of about 100 bytes, or many spaces: **D** (`curl-088`). Gain over A 0.91-3.7x, B 0.94-3.7x, C 0.97-2.1x, E 0.98-4.0x.
-- Anything else: **D** (`curl-088`), the best over all measured cases without special needs.
+- Anything else: **D** (`curl-088`), the best over all measured cases without special needs. Gain over A 0.91-6.2x.
 
 ## Notes
 

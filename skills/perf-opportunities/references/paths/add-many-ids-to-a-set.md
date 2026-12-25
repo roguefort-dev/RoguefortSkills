@@ -2,6 +2,8 @@
 
 Problem: Add batches of 32-bit ids to a set.
 
+Search words: insert
+
 ## Versions
 
 - **A**: a general hash set, one insert for each id

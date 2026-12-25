@@ -2,6 +2,8 @@
 
 Problem: Find the place of a byte among 16 bytes; if it is not there, the answer is the length.
 
+Search words: trailing zeros, bit scan, movemask, memchr
+
 ## Versions
 
 - **A**: a loop over the bytes
@@ -19,6 +21,7 @@ Problem: Find the place of a byte among 16 bytes; if it is not there, the answer
 
 - See the path `position-of-a-byte-in-thirty-two` if there are 32 bytes.
 - See the path `first-place-of-a-byte-without-a-mask-instruction` if the processor cannot collect one bit from each lane.
+- See the path `starts-of-words-in-a-text` if all starts of words in a long text are wanted.
 - The forms without a branch take the same time; choose the one that is easiest to read. The branch costs only where it cannot be predicted, when the byte is there in some calls and not in others.
 - All 16 bytes must be readable, also behind a shorter list; there cut off the upper bits of the mask first.
 - The versions E and F need a count of zeros that is defined for zero (tzcnt, countr_zero); the builtin of C compilers is not.

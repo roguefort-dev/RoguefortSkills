@@ -2,6 +2,8 @@
 
 Problem: Pick k items one by one, each time the one furthest from all items picked so far.
 
+Search words: farthest point, k-center, sampling, distance
+
 ## Versions
 
 - **A**: for every pick the distance of each item to all picked ones is worked out again
@@ -19,7 +21,7 @@ Problem: Pick k items one by one, each time the one furthest from all items pick
 - size: 64 picks or more; shape: nine of ten items equal to another: **F** (`faiss-013` + `faiss-019`). Gain over A 202-310x, B 7.9-8.9x, C 3.2-4.8x, D 3.4-5.2x, E 7.1-8.9x, G 2.0-2.1x.
 - size: about 6 picks: **G** (`faiss-013` + `astcenc-057`). Gain over A 1.89-2.4x, B 1.14-1.64x, C 1.41-1.50x, D 1.70-1.83x, E 1.98-2.1x, F 3.5-5.1x.
   - On a processor without AVX2: **C** (`faiss-013`). Gain over A 1.69x, B 1.16x, D 1.30x, E 1.46x, F 3.6x.
-- Anything else: **C** (`faiss-013`), the best over all measured cases without special needs.
+- Anything else: **C** (`faiss-013`), the best over all measured cases without special needs. Gain over A 1.26-64x.
 
 ## Notes
 

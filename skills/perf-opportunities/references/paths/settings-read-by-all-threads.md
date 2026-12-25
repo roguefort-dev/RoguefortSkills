@@ -2,6 +2,8 @@
 
 Problem: Let 8 threads look up settings that do not change any more after the start of the program.
 
+Search words: read-only, frozen, lock-free, configuration
+
 ## Versions
 
 - **A**: the table of settings is behind a lock. Needs several free threads.

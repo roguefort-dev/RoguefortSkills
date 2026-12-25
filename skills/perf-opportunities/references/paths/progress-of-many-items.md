@@ -2,6 +2,8 @@
 
 Problem: Several threads work on many items and report the progress to a callback that writes a line.
 
+Search words: progress bar, throttle, rate limit, clock
+
 ## Versions
 
 - **A**: after each item the lock is taken and the callback is called

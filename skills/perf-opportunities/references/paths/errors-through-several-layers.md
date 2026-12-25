@@ -2,6 +2,8 @@
 
 Problem: An expected error, such as a timeout, goes up through several layers that each look at it.
 
+Search words: result type, stack trace, exception, sentinel
+
 ## Versions
 
 - **A**: the error is thrown; each layer catches it, looks at it and throws it again
@@ -22,7 +24,7 @@ Problem: An expected error, such as a timeout, goes up through several layers th
   - If the error must say which request failed: **D** (`seastar-096`). Gain over A 14-18x, B 15-18x, C 2.4-4.5x, E 1.17-1.29x.
 - rate: half of the calls or more fail: **F** (`netty-084`). Gain over A 569-1897x, B 636-2000x, C 77-407x, D 0.91-1.45x, E 2.6-8.6x.
   - If the error must say which request failed: **D** (`seastar-096`). Gain over A 536-1648x, B 606-1739x, C 69-383x, E 2.2-7.8x.
-- Anything else: **D** (`seastar-096`), the best over all measured cases without special needs.
+- Anything else: **D** (`seastar-096`), the best over all measured cases without special needs. Gain over A 0.92-1648x.
 
 ## Notes
 

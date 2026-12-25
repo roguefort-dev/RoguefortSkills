@@ -1,5 +1,6 @@
 == levels-of-a-few-frequencies
 P Find how strong each of a few known frequencies is in a block of real samples.
+K goertzel, dft, frequency, sine, tone detection
 S within rounding; D and F lose most digits for frequencies of a few turns in blocks of a thousand samples and more
 A low | if a wanted frequency has only a few turns in a long block
 0 the whole block goes through a complex transform, and the wanted places are read
@@ -21,6 +22,7 @@ N The recurrence was slower than the transform of half the length in every case,
 
 == levels-over-several-window-lengths
 P Give the mean energy of the last samples for several window lengths, again and again at a fixed distance (a level meter).
+K moving average, rms, loudness, sliding window
 S within rounding
 0 for each reading the squares of all samples of each window are added up again
 1 `kfr-005` one sum for each step is kept in a ring; a window is the sum of its entries
@@ -36,6 +38,7 @@ X total-over-a-long-moving-window | if the window moves by one value at a time
 
 == list-of-parts-of-a-growing-recording
 P Keep a file with the list of all parts of a recording that is written part by part.
+K manifest, playlist
 S within what a reader sees during the recording; at its end the lists are equal
 A live | if somebody reads the list while the recording runs, or it must still be there after a crash
 A open | if the list needs an end mark, or a reader must never see half a line
@@ -51,6 +54,7 @@ N For 20 parts the two builds disagree which of B and D is ahead, though both do
 
 == long-chains-of-earlier-positions
 P Walk through the earlier positions with the same hash, as a match finder of a compressor does.
+K linked list, distance, hash chain
 S same
 A far | if a match may lie 64 KB back or more
 0 a link is the absolute position of the one before, in 32 bits
@@ -64,6 +68,7 @@ X matches-from-chains-in-order | if a whole batch of keys is looked up in chains
 
 == long-text-in-a-prefix-code
 P Decode a text in a prefix code (Huffman code) with codes of up to 11 bits.
+K bit reader, entropy, inflate
 S same
 A format | if the form of the coded text is given and has one stream only
 2 a refill of the bit buffer and one table lookup for each symbol
@@ -84,6 +89,7 @@ X short-blocks-with-codes-of-up-to-15-bits | if each block brings its own code, 
 
 == next-stream-that-may-send
 P Choose which of many weighted streams on one connection may send the next piece.
+K http/2, priority, weighted fair, scheduler
 S within the order: C gives each stream its share in the long run, but in another order than A and B
 A order | if the stream that is furthest behind its share must always come next
 0 all streams are looked at, and the one with the least data for its weight is taken
@@ -98,6 +104,7 @@ N Shares were tested over a long time: each within a tenth of its weight in all 
 
 == one-reordering-of-many-blocks
 P Bring the items of many blocks into the same fixed new order.
+K permute, transpose, channel order
 S same
 A swap | if the result has to stand in the same memory
 A once | if the order is used only once, or changes from block to block
@@ -120,6 +127,7 @@ X moves-that-happen-at-once | if the order is known when the code is made
 
 == optional-number-in-each-record
 P Each record may name another one by its number, or none; follow the numbers, and fill in and drop such records.
+K sentinel, foreign key
 S same
 A full | if every 32-bit number may occur
 0 the number lies in a block of its own, behind a pointer that may be null
@@ -138,6 +146,7 @@ X two-columns-with-missing-values | if two such lists are joined
 
 == order-of-the-steps-of-a-transform
 P Work out a Fourier transform whose length is a power of two.
+K fft, radix-4, split radix, twiddle, recursion
 S within rounding
 0 a function calls itself for the even and the odd samples and joins the halves
 1 `ffmpeg-286` from the smallest parts upwards: one pass over all data for each size
@@ -158,6 +167,7 @@ X corner-of-a-transform | if only a part of the results is wanted
 
 == order-of-two-long-lists
 P Find which of two lists of numbers comes first: the first unequal pair decides, or the length.
+K lexicographic, mismatch, memcmp
 S same
 0 one loop that compares pair by pair and stops at the first unequal one
 1 blocks of 32 pairs are compared without a branch inside; only a block with an unequal pair is looked at closely
@@ -172,6 +182,7 @@ N If nothing is known about the place, one can begin with a few blocks as in B a
 
 == output-file-that-is-there-already
 P A tool writes its result to a file that is still there from its last run.
+K truncate, system call, page cache, overwrite, preallocate
 S same
 A crash | if the old result has to survive a crash while the new one is written
 A room | if the disk may not have room for the old and the new file together
@@ -187,6 +198,7 @@ N C keeps old bytes in every gap that is not written.
 
 == parts-of-a-picture-known-to-be-unchanged
 P Work on every tile of a picture that is mostly the same as the one before, and say which results changed.
+K dirty rectangle, damage, memcmp, tile hash
 S same
 A told | if nobody can say what was drawn
 0 every tile is worked on
@@ -207,6 +219,7 @@ X copy-of-changed-image | if a second copy of a picture is kept up to date
 
 == parts-that-are-stepped-until-they-catch-up
 P A main loop brings several parts up to the present time; each has to do some steps, and is called through a pointer.
+K tick, function call, virtual call, scheduler
 S same
 A seen | if something looks at a part, or changes its switches, between two of its steps
 0 a call for each step, until the part has caught up
@@ -221,6 +234,7 @@ X mode-known-by-the-caller | if there is one test and no loop
 
 == pixels-in-interleaved-order-to-rows
 P Write a picture out row by row that is stored with the bits of x and y interleaved.
+K morton, z-order, swizzle, tile, texture
 S same
 0 the place of each pixel is made from x and y, bit by bit
 1 `pcsx2-031` two tables for each pair of sizes, one for x and one for y; the place is the sum of two entries
@@ -237,6 +251,7 @@ X bits-in-another-fixed-order | if single words are changed and not rows of plac
 
 == product-of-two-numbers-modulo-a-third
 P Work out a * b mod m for whole numbers of up to 64 bits.
+K mulmod, montgomery, barrett, reciprocal, 128-bit
 S same
 A narrow | if there is no product of 128 bits
 A wide | if m can be 2^32 or more
@@ -257,9 +272,11 @@ N The time for making the reciprocal is not in the figures of C.
 N The time of B and E depends on the factor. For secret numbers take none of these but a form without branches and divisions.
 X products-modulo-a-prime-in-a-chain | if the modulus is a fixed prime of several words
 X power-modulo-a-long-number | if the numbers have several words
+X remainders-by-the-same-long-number | the numbers are longer than 64 bits
 
 == programs-that-take-turns-in-one-place
 P Small programs are loaded into the same memory one after the other; keep their translated code.
+K code cache, overlay, self-modifying, content hash
 S within a clash of two hashes: B, C and E take a program with the same 64-bit hash for the same one
 A exact | if two programs with the same 64-bit hash must never be mixed up
 A endless | if ever new programs come, so that a store without a limit would grow for ever
@@ -282,6 +299,7 @@ X links-between-blocks-after-each-pass | if the hash tells only whether the pres
 
 == readers-open-while-a-list-changes
 P Several readers walk through a sorted list of blocks while entries are added and removed.
+K iterator invalidation, copy-on-write, cursor, snapshot
 S same
 A list | if the one who changes the list cannot reach the open readers
 0 each step searches the last key of the reader again
@@ -298,6 +316,7 @@ X addresses-that-may-change-in-an-update | if single addresses, not readers, may
 
 == register-picked-by-its-number
 P Read or write the field that a small number names, some of them through a mask; some numbers name nothing.
+K register file, mmio, emulation
 S same
 A inline | if the access has to be a function that is called
 A fields | if reading or writing a register does more than touch its field
@@ -316,6 +335,7 @@ N For C the valid numbers were given new numbers without gaps beforehand.
 
 == repeats-in-a-generated-sequence
 P Find all values that a generator gives more than once.
+K duplicates, collections
 S same
 A twice | if the sequence cannot be made a second time
 3 all values are stored and sorted, and neighbours are compared
@@ -332,6 +352,7 @@ X distinct-values-of-many-lists | if each value is wanted once and the lists are
 
 == reply-to-a-batch-of-requests
 P Tell a client which requests of a batch have failed: write the reply and read it.
+K error, sparse, protocol, status
 S within the form of the reply; the client learns the same from each
 A binary | if the reply has to be text
 0 {binary} a number of 4 bytes for each request, in order
@@ -349,6 +370,7 @@ N The time of the network was not measured, only writing and reading in memory.
 
 == results-that-are-mostly-ok
 P Give back the result of a function that nearly always says "ok", through several layers.
+K error handling, exception, status
 S same
 A listed | if codes without a text are not known when the program is written
 0 a record with a code and a text
@@ -364,6 +386,7 @@ X errors-through-several-layers | if the choice is between a thrown and a return
 
 == run-of-pages-in-a-free-list
 P Find n free pages in a row in the free lists of a file, or let the file grow.
+K freelist, page allocator, span, best fit
 S within the choice of the place: versions with a limit let the file grow sooner
 A grow | if the file must not become larger than needed, which was up to an eighth after 800 requests
 0 list after list is read and joined until a run is found, however many there are; neighbours are counted one by one
@@ -386,6 +409,7 @@ X run-of-free-units-in-a-map | if the free pages are kept as bits
 
 == same-filter-over-unchanged-blocks
 P Run the same few filters again and again over blocks of rows that never change.
+K predicate cache, min/max, zone map, statistics, immutable
 S same
 A changing | if rows of a block can change without the block getting a new name
 0 all blocks are read
@@ -400,9 +424,11 @@ N B helps only with a plain comparison on a column that is sorted or nearly so. 
 N B stays right with changing rows if each write widens the range of its block.
 X range-query-over-blocks | if a filter is asked once and is a range of values
 X smallest-and-largest-of-a-sorted-column | if only the ends of a range are wanted
+X blocks-that-may-hold-a-wanted-key | one filter asks for many keys at once, and the test against each block takes long
 
 == scored-lists-joined-in-order
 P Join lists of members with scores: add up the scores of each member and give the members in order of their score.
+K sorted set, union, redis
 S same
 A meanwhile | if the order must be right while lists are still being added
 0 each member stands in an ordered tree and is moved there when its score grows
@@ -418,6 +444,7 @@ X page-out-of-a-sorted-list | if the wanted part begins further on
 
 == settings-written-again-with-the-same-value
 P Settings are written often, mostly with the value they already have; a table is made from some of them.
+K dirty flag, coefficient, invalidation
 S same
 A untested | if the places that read the table cannot test anything first
 0 the table is made again at each write
@@ -437,6 +464,7 @@ X links-between-blocks-after-each-pass | if lists have to follow changes of a pr
 
 == several-digests-of-one-message
 P Make several blocks of output from one message with a hash function; only the last step differs from block to block.
+K hash state, midstate, xof, finalization, blake3
 S same
 A closed | if the hash comes from a library that does not give out its inner state
 0 the message is hashed again for each block of output
@@ -450,6 +478,7 @@ X digest-of-a-growing-transcript | if the message itself goes on growing between
 
 == short-blocks-with-codes-of-up-to-15-bits
 P Decode blocks of symbols in prefix codes of up to 15 bits, where each block brings its own code.
+K huffman, deflate, two-level, inflate
 S same
 0 one table that is as wide as the longest code; the bit buffer is refilled, then the table is asked
 1 `zlibng-014` a first table of 9 bits; longer codes lead to a second one
@@ -470,6 +499,7 @@ X next-symbol-of-a-prefix-code | if codes have at most 11 bits
 
 == signal-moved-to-another-frequency
 P Multiply each complex sample by the cosine and sine of a phase that grows by a fixed step.
+K mixer, nco, frequency shift, recurrence, rotation
 S within the errors that the notes give
 A coarse | if errors of 0.003 to 0.006 of the signal are too much
 A fine | if errors of 0.0002 of the signal are too much
@@ -493,6 +523,7 @@ X tone-of-many-equal-harmonics | if a tone is made of many equally strong waves
 
 == signal-split-into-two-bands
 P Split a signal into a low and a high band, each at half the rate.
+K filter bank, wavelet, qmf, polyphase, half-band
 S within rounding
 A pair | if the weights of the high filter are not those of the low one with every second sign changed
 0 both filters run over all samples, and every second result is thrown away
@@ -505,9 +536,11 @@ A pair | if the weights of the high filter are not those of the low one with eve
 N E also needs weights that are the same from both ends.
 N Blocks need an even number of samples, and as many samples behind the block as there are weights.
 X correlation-at-many-lags | if every result is wanted, not each second one
+X rate-lowered-by-a-large-factor | only the low band is wanted, at a quarter of the rate or less
 
 == size-times-count-below-a-limit
 P Decide whether size * count stays within a limit, without being fooled by an overflow.
+K overflow check, multiplication, leading zeros, builtin
 S same
 A object | if the size or the limit is a new one at each question
 A narrow | if there is no product of 128 bits

@@ -2,6 +2,8 @@
 
 Problem: Add up the cost in bits of a block of small numbers, where the price of a number depends on its size and its context.
 
+Search words: rate-distortion, bit cost, entropy, quantized
+
 ## Versions
 
 - **A**: a branch on the size (0, 1, 2, more) picks one of four tables
@@ -22,7 +24,7 @@ Problem: Add up the cost in bits of a block of small numbers, where the price of
 - shape: nearly all numbers are not zero: **G** (`svtav1-019`). Gain over A 10-1239x, B 5.1-1095x, C 5.3-546x, D 21-1110x, E 28-1090x, F 4.8-153x.
   - If the result must be exact: **F** (`mesen2-001`). Gain over A 2.2-8.1x, B 1.05-7.2x, C 1.09-3.6x, D 4.3-7.4x, E 5.6-7.1x.
     - On a processor without AVX2: **C** (`mesen2-001`). Gain over A 2.2-2.4x, B 1.99-2.1x, D 1.97-2.1x, E 2.0-2.9x.
-- Anything else: **B** (`mesen2-001`), the best over all measured cases without special needs.
+- Anything else: **B** (`mesen2-001`), the best over all measured cases without special needs. Gain over A 1.11-4.4x.
 
 ## Notes
 

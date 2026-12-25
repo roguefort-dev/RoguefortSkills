@@ -2,6 +2,8 @@
 
 Problem: Store a column of texts in blocks of 1,024 values, where the texts are often numbers, addresses or a few words, so that every text comes back exactly.
 
+Search words: compression, fsst, columnar, front coding, encoding
+
 ## Versions
 
 - **A**: always the texts and their lengths

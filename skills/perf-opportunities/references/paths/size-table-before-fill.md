@@ -2,6 +2,8 @@
 
 Problem: Put the keys of many rows into a new hash table when nobody knows how many different keys there are.
 
+Search words: hash aggregation, cardinality, rehash
+
 ## Versions
 
 - **A**: the table starts small and doubles whenever it is half full
@@ -16,7 +18,7 @@ Problem: Put the keys of many rows into a new hash table when nobody knows how m
   - If a key can come twice: **B** (`redis-085`). Gain over A 1.38-3.0x, C 1.07-5.6x, D 0.97-1.03x.
 - rate: each key comes about 8 times; size: about 1,000 keys: **B** (`redis-085`). Gain over A 2.7x, C 3.1-3.2x, D 2.2-2.3x.
 - rate: each key comes about 8 times; size: 100,000 keys or more: **A**. Gain over B 1.29-1.39x, C 1.00-1.14x, D 0.85-1.02x. Slower than D in "100000 keys, 8 rows each" (compiled for plain x86-64).
-- Anything else: **B** (`redis-085`), the best over all measured cases without special needs.
+- Anything else: **B** (`redis-085`), the best over all measured cases without special needs. Gain over A 0.72-3.0x. Slower than A in "2000000 keys, 8 rows each" (compiled with AVX-512).
 
 ## Notes
 

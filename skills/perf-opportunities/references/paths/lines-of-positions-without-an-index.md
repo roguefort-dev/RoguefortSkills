@@ -2,6 +2,8 @@
 
 Problem: Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too.
 
+Search words: line index, newline, memchr
+
 ## Versions
 
 - **A**: line breaks are counted from the start of the text for each position
@@ -20,7 +22,7 @@ Problem: Find the line numbers of a group of positions in a text of which no ind
 - use: thousands of positions; order: rising; shape: text with line breaks: **D** (`v8-018` + `pebble-012`). Gain over B 1.91-2.7x, C 1.00-1.23x, E 1.98-5.4x, F 1.31-2.0x, G 1.07-1.53x.
 - use: thousands of positions; order: near the last one, or anywhere; shape: text with line breaks: **B** (`v8-018`). Gain over C 1.22-1.76x, D 1.47-3.5x, E 0.84-2.2x, F 0.99-29x, G 1.20-2.4x. Slower than E in "4194304 bytes, lines of 40, 209715 questions, anywhere" (compiled with AVX-512).
 - use: thousands of positions; shape: text with hardly any line breaks (minified): **B** (`v8-018`). Gain over C 1.20-1.54x, D 2.0-3.0x, E 14-28x, F 5.3-315x, G 3.3-40x.
-- Anything else: **G** (`esbuild-004`), the best over all measured cases without special needs.
+- Anything else: **G** (`esbuild-004`), the best over all measured cases without special needs. Gain over A 2.1-298x.
 
 ## Notes
 

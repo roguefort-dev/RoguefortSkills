@@ -2,6 +2,8 @@
 
 Problem: Several threads send messages on one connection (the times here are worked out in a model, not measured).
 
+Search words: combining, writev, corking, mutex
+
 ## Versions
 
 - **A**: each thread takes the lock of the connection and writes its message with a call of its own
@@ -16,7 +18,7 @@ Problem: Several threads send messages on one connection (the times here are wor
 - threads: any; use: the time a sender is held up counts: **B** (`nats-170`). Gain over A 51-1589x, C 1.00x, D 4.0-199x.
 - threads: any; use: the time until all is sent counts: **C** (`h2o-022`). Gain over A 1.00-77x, B 1.00-2.5x, D 1.00-1.97x.
 - threads: any; use: the number of calls to the system counts (fewest a message): **C** (`h2o-022`). Gain over A 1.02-377x, B 1.00-18x, D 1.02-37x.
-- Anything else: **B** (`nats-170`), the best over all measured cases without special needs.
+- Anything else: **B** (`nats-170`), the best over all measured cases without special needs. Gain over A 0.01-1589x. Slower than A in "8 threads, 2 us between messages, a write 20 us: delay" (compiled for plain x86-64).
 
 ## Notes
 

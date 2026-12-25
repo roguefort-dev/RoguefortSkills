@@ -2,6 +2,8 @@
 
 Problem: Several threads put items into a common store and take any item out of it.
 
+Search words: deque, concurrent bag, thread-local, work stealing
+
 ## Versions
 
 - **A**: one list behind one lock
@@ -21,7 +23,7 @@ Problem: Several threads put items into a common store and take any item out of 
   - Compiled with AVX-512 allowed: **F** (`crossbeam-044`). Gain over A 6.8x, B 7.5x, C 11x, D 7.1x, E 0.97x.
 - threads: 4 or more; use: half of them put items in, the others take them out: **D** (`ripgrep-047`). Gain over A 21-26x, B 12-17x, C 11-22x, E 4.4-14x, F 4.0-14x.
 - threads: 4 or more; use: one puts items in, all others take them out: **F** (`crossbeam-044`). Gain over A 2.8-4.8x, B 1.92-2.4x, C 2.6-4.2x, D 2.2-4.4x, E 0.84-1.10x. Slower than E in "8 threads, one puts, the others take" (compiled with AVX-512).
-- Anything else: **D** (`ripgrep-047`), the best over all measured cases without special needs.
+- Anything else: **D** (`ripgrep-047`), the best over all measured cases without special needs. Gain over A 0.91-175x.
 
 ## Notes
 

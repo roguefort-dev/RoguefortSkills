@@ -2,6 +2,8 @@
 
 Problem: After a change of a folder tree some files are missing and others are new; find for each new file the missing one that it came from.
 
+Search words: rename detection, content hash, git, diff
+
 ## Versions
 
 - **A**: for each pair of files the lines of both are put into tables and the common ones are counted
@@ -17,7 +19,7 @@ Problem: After a change of a folder tree some files are missing and others are n
   - If each new file must get the missing file that is most alike: **E** (`kafka-011` + `redis-038` + `meshopt-007`). Gain over A 40-53x, B 2.0-2.8x, C 2.2-3.0x, D 1.58-2.0x.
 - shape: all files are versions of one text; hits: half of them moved unchanged: **F** (`kafka-011` + `redis-038` + `meshopt-007` + `sqlite-086`). Gain over A 45x, B 2.5-2.6x, C 2.6-2.7x, D 2.5-2.6x, E 1.71-1.76x.
   - If each new file must get the missing file that is most alike: **E** (`kafka-011` + `redis-038` + `meshopt-007`). Gain over A 26x, B 1.48-1.49x, C 1.51x, D 1.48-1.49x.
-- Anything else: **E** (`kafka-011` + `redis-038` + `meshopt-007`), the best over all measured cases without special needs.
+- Anything else: **E** (`kafka-011` + `redis-038` + `meshopt-007`), the best over all measured cases without special needs. Gain over A 26-53x.
 
 ## Notes
 

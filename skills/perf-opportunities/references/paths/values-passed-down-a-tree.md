@@ -2,6 +2,8 @@
 
 Problem: Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed.
 
+Search words: transform propagation, dirty flag, scene graph, hierarchy
+
 ## Versions
 
 - **A**: all nodes are worked out again, parents first
@@ -19,7 +21,7 @@ Problem: Values flow from parents to children (placement in the world, inherited
 - hits: about 5% of the nodes changed: **F** (`box2d-001`). Gain over A 1.00-5.2x, B 0.82-3.9x, C 1.25-1.66x, D 0.97-1.64x, E 1.16-2.2x, G 1.26-1.63x. Slower than B in "1000 nodes, trees of 50, 5% changed" (compiled with AVX-512).
   - If the storage order is given: **D** (`filament-010`). Gain over A 1.03-3.3x.
 - hits: half or all nodes changed: **A**. Gain over B 1.23-57x, C 1.28-2.5x, D 0.93-1.09x, E 1.10-1.61x, F 1.06-1.56x, G 0.97-1.02x.
-- Anything else: **D** (`filament-010`), the best over all measured cases without special needs.
+- Anything else: **D** (`filament-010`), the best over all measured cases without special needs. Gain over A 0.92-16x.
 
 ## Notes
 

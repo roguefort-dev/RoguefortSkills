@@ -2,6 +2,8 @@
 
 Problem: Add random noise to rows of floats.
 
+Search words: dither, rng, xorshift, random number
+
 ## Versions
 
 - **A**: one generator; each number is converted to a float and scaled

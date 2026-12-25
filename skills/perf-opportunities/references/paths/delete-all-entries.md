@@ -2,6 +2,8 @@
 
 Problem: Empty a cache with a hash table and a list by age, whose entries were allocated one by one.
 
+Search words: arena, bulk free, lru
+
 ## Versions
 
 - **A**: each entry is taken out of its chain and out of the list, then freed

@@ -2,6 +2,8 @@
 
 Problem: Each row of a picture has a strength; all values are scaled by a factor that depends on the strength of their row and on the largest strength of all rows.
 
+Search words: decoder, encoder
+
 ## Versions
 
 - **A**: one pass works out the strength of each row for the largest one; the second pass works it out again and scales

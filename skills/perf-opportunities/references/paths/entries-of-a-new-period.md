@@ -2,6 +2,8 @@
 
 Problem: Entries of an index are made anew for each day; do not make all of them in the same moment at midnight.
 
+Search words: jitter, rollover, spread, daily, lock convoy
+
 ## Versions
 
 - **A**: an entry is made at the first sample of the new day

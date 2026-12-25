@@ -2,6 +2,8 @@
 
 Problem: Wake a task when its event fires; the event keeps the handle by which the task is woken.
 
+Search words: async, executor
+
 ## Versions
 
 - **A**: the handle stays with the event after it has fired

@@ -2,6 +2,8 @@
 
 Problem: Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
 
+Search words: reference count, intern, compare-and-swap
+
 ## Versions
 
 - **A**: every copy and every release changes the count under the write lock of the table
@@ -14,7 +16,7 @@ Problem: Items with use counts stand in a table that several threads share; an i
 - use: items stay in use for a long time: **B** (`envoy-115`). Gain over A 1.80-12x, C 1.93-5.4x, D 0.99-3.6x.
 - use: items are made and removed all the time; threads: 1: **B** (`envoy-115`). Gain over A 1.26-1.30x, C 1.35-1.39x, D 1.26-1.30x.
 - use: items are made and removed all the time; threads: 2 or more: **D** (`rocksdb-161`). Gain over A 2.8-10x, B 2.2-7.8x, C 3.2-13x.
-- Anything else: **B** (`envoy-115`), the best over all measured cases without special needs.
+- Anything else: **B** (`envoy-115`), the best over all measured cases without special needs. Gain over A 1.24-12x.
 
 ## Notes
 

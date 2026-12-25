@@ -2,6 +2,8 @@
 
 Problem: Remove the unused variables of a program, where one that goes may leave others unused.
 
+Search words: dead code, worklist, use count, fixpoint, cascade
+
 ## Versions
 
 - **A**: all variables are passed over again and again until a pass removes nothing
@@ -18,7 +20,7 @@ Problem: Remove the unused variables of a program, where one that goes may leave
 - shape: long chains, about half of the variables unused; order: uses stand on the same side of what they use, or only 100 variables: **F** (`ispc-033`). Gain over A 1.25-446x, B 1.61-301x, C 1.40-2.3x, D 1.33-3.4x, E 1.30-1.65x.
   - If it is not known which variables are used from outside: **E**. Gain over A 0.93-283x, B 1.08-187x, C 0.88-1.40x, D 0.99-2.0x. Slower than C in "500000 variables, declared before use, long chains" (compiled for plain x86-64).
 - shape: long chains, about half of the variables unused; order: any; size: 10,000 variables or more: **D** (`sqlite-009`). Gain over A 75-93x, B 72-85x, C 1.74-2.0x, E 1.80-2.4x, F 1.05-1.42x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.83-283x. Slower than A in "500000 variables, declared after use, 30% unused" (compiled for plain x86-64).
 
 ## Notes
 

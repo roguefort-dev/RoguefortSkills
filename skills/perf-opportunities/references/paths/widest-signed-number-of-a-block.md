@@ -2,6 +2,8 @@
 
 Problem: Find how many bits the widest of a block of signed 32-bit numbers needs, sign included.
 
+Search words: bit width, leading zeros, reduction, block floating point
+
 ## Versions
 
 - **A**: the smallest and the largest number are kept with two branches for each value
@@ -21,7 +23,7 @@ Problem: Find how many bits the widest of a block of signed 32-bit numbers needs
   - If the numbers do not fit into 16 bits: **C** (`ffmpeg-113`). Gain over A 9.1-23x, B 1.30-2.2x, D 1.88-1.94x, E 1.19-2.0x, F 1.70-10x.
 - size: thousands of numbers in a block: **H** (`ffmpeg-149`). Gain over A 16-185x, B 2.0-6.8x, C 1.96-2.9x, D 1.93-5.8x, E 1.93-7.0x, F 2.0-37x, G 1.00-1.45x.
   - If the numbers do not fit into 16 bits: **C** (`ffmpeg-113`). Gain over A 7.8-86x, B 1.00-2.3x, D 0.99-1.98x, E 0.99-2.4x, F 1.03-13x.
-- Anything else: **C** (`ffmpeg-113`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffmpeg-113`), the best over all measured cases without special needs. Gain over A 7.8-86x.
 
 ## Notes
 

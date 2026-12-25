@@ -2,6 +2,8 @@
 
 Problem: Filter a picture of 8-bit pixels with a mask of whole weights, many of which are zero.
 
+Search words: convolution, sparse, kernel
+
 ## Versions
 
 - **A**: for each pixel two loops over all places of the mask
@@ -14,7 +16,7 @@ Problem: Filter a picture of 8-bit pixels with a mask of whole weights, many of 
 
 - shape: a third or more of the weights are zero: **E** (`duckstation-155` + `libvips-059`). Gain over A 4.9-136x, B 4.5-24x, C 3.7-22x, D 1.43-5.6x.
 - shape: no weight is zero: **D** (`libvips-059`). Gain over A 10-32x, B 5.7-15x, C 4.4-13x, E 1.00x.
-- Anything else: **E** (`duckstation-155` + `libvips-059`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckstation-155` + `libvips-059`), the best over all measured cases without special needs. Gain over A 4.9-136x.
 
 ## Notes
 

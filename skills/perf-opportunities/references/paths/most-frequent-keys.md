@@ -2,6 +2,8 @@
 
 Problem: Find the most frequent keys of a long stream.
 
+Search words: heavy hitters, space saving, count-min sketch, frequency
+
 ## Versions
 
 - **A**: a hash map with an exact count for each key

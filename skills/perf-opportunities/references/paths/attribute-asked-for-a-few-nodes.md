@@ -2,6 +2,8 @@
 
 Problem: A pass over a graph needs an attribute that is computed from the inputs of a node, but it asks only for some nodes.
 
+Search words: visited set, dataflow
+
 ## Versions
 
 - **A**: the attribute is computed for all nodes before the pass
@@ -17,7 +19,7 @@ Problem: A pass over a graph needs an attribute that is computed from the inputs
 - hits: a third to half of the nodes are needed; use: an attribute that costs some ns: **A**. Gain over B 4.9-11x, C 2.5-3.7x, D 2.1-3.5x, E 1.08-2.5x.
 - hits: a third to half of the nodes are needed; use: an attribute that costs far more: **E**. Gain over A 1.26-5.0x, B 1.81-5.6x, C 1.26-4.1x, D 0.86-1.92x. Slower than D in "one linked graph, 1 of 20,000 asked, costly attribute" (compiled for plain x86-64).
 - hits: most nodes are needed: **A**. Gain over B 1.57-15x, C 1.37-7.4x, D 1.33-7.8x, E 1.04-4.1x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.24-676x. Slower than A in "one linked graph, 2000 of 20,000 asked, cheap attribute" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Make a sound out of many sine waves with their own frequency and strength, block by block.
 
+Search words: additive synthesis, oscillator, inverse fft, voice, phase
+
 ## Versions
 
 - **A**: the sine of the library for each wave and each value
@@ -23,7 +25,7 @@ Problem: Make a sound out of many sine waves with their own frequency and streng
       - If the result must be exact: **C** (`kfr-027`). Gain over A 12-15x.
     - Compiled with AVX-512 allowed: **C** (`kfr-027`). Gain over A 14-17x, F 0.93-1.12x.
 - use: the largest error counts (fewest of full scale): **C** (`kfr-027`). Gain over A 2.2-11x, B 2429-7791x, D 2429-7791x, E 2429-7449x, F 520-2206x, G 2726-8459x.
-- Anything else: **C** (`kfr-027`), the best over all measured cases without special needs.
+- Anything else: **C** (`kfr-027`), the best over all measured cases without special needs. Gain over A 7.0-17x.
 
 ## Notes
 

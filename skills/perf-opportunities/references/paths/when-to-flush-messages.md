@@ -2,6 +2,8 @@
 
 Problem: Send small messages of 100 bytes to another machine over a stream.
 
+Search words: tcp, nagle, coalesce, buffered write
+
 ## Versions
 
 - **A**: one call for each message
@@ -17,7 +19,7 @@ Problem: Send small messages of 100 bytes to another machine over a stream.
 - rate: 100,000 to 1,000,000 messages a second; use: age of the middle message on arrival: **B** (`aeron-028` + `memcached-014`). Gain over A 1.46-15260x, C 1.02-1.13x, D 1.56-2.6x, E 1.58-6.3x, F 7.4-56x.
 - rate: 10,000 to 1,000,000 messages a second; use: time that the sender spends in calls: **F** (`nginx-018`). Gain over A 13-132x, B 13-66x, C 13-63x, D 6.3-27x, E 1.35-44x.
   - If no message may be held back on purpose: **B** (`aeron-028` + `memcached-014`). Gain over A 1.00-7.3x, C 0.84-0.99x. Slower than C in "messages of 100 bytes, 1,000,000 a second, time spent sending" (compiled with AVX-512).
-- Anything else: **B** (`aeron-028` + `memcached-014`), the best over all measured cases without special needs.
+- Anything else: **B** (`aeron-028` + `memcached-014`), the best over all measured cases without special needs. Gain over A 1.00-15260x.
 
 ## Notes
 

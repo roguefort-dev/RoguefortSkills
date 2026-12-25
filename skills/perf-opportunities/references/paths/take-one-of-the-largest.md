@@ -2,6 +2,8 @@
 
 Problem: The free space of many blocks changes all the time; now and then take a block with a lot of free space.
 
+Search words: bucket, free list, segregated, priority queue
+
 ## Versions
 
 - **A**: all blocks are looked at, and the place of the largest one is kept
@@ -22,7 +24,7 @@ Problem: The free space of many blocks changes all the time; now and then take a
   - If the result must be exact: **G**. Gain over A 2.2-2010x, B 0.70-988x, C 0.72-984x, H 2.4-9.4x. Slower than B in "10000 blocks, 100 changes for each taken" (compiled with AVX-512), C in "10000 blocks, 100 changes for each taken" (compiled with AVX-512).
 - use: the largest block is only asked for and keeps its space; size: 100 to 10,000 blocks; rate: about one change for each question: **C** (`jemalloc-008`). Gain over A 12-1208x, B 7.4-719x, D 2.2-2.3x, E 2.4x, F 3.1-3.8x, G 4.4-5.9x, H 19-45x.
 - use: the largest block is only asked for and keeps its space; size: about 10,000 blocks; rate: about 100 changes for each question: **C** (`jemalloc-008`). Gain over A 14-15x, B 4.0-8.3x, D 2.1-2.2x, E 2.1x, F 2.7-2.9x, G 6.4-6.6x, H 43-49x.
-- Anything else: **G**, the best over all measured cases without special needs.
+- Anything else: **G**, the best over all measured cases without special needs. Gain over A 0.17-2010x. Slower than A in "100 blocks, 100 changes for each taken" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Add two whole numbers that are in the range of 53 bits, and find out whether the sum is still in it.
 
+Search words: overflow check, small integer
+
 ## Versions
 
 - **A**: the sum is compared with the lowest and with the highest number; both answers are joined into one branch

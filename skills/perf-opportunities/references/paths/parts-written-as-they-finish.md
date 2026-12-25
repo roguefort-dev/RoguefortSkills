@@ -2,6 +2,8 @@
 
 Problem: Threads finish the parts of a file in any order; write them to the file.
 
+Search words: ordered output, pwrite, wait
+
 ## Versions
 
 - **A**: early parts wait in memory until all before them are written

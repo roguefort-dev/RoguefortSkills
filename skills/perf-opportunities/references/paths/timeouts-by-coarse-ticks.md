@@ -2,6 +2,8 @@
 
 Problem: Keep one timeout for each connection, set it again whenever the connection is active, and find in each coarse tick of a timer those that have expired.
 
+Search words: timer wheel, linked list, lru
+
 ## Versions
 
 - **A**: each connection holds the ticks that are left; in each tick 1 is taken from all of them
@@ -20,7 +22,7 @@ Problem: Keep one timeout for each connection, set it again whenever the connect
 - size: about 300,000 connections; hits: about 1 in 100 is active in a tick: **C**. Gain over A 3.9-13x, B 2.8-8.8x, D 1.06-1.09x, E 2.7-8.5x, F 1.41-1.68x, G 1.59-1.60x.
 - size: about 10,000 connections; hits: about 1 in 10 is active in a tick; use: all timeouts are equally long: **D** (`mgba-078`). Gain over A 3.1x, B 2.3-2.5x, C 1.03-1.28x, E 2.2-2.4x, F 1.61-2.1x, G 1.57-1.70x.
 - size: about 10,000 connections; hits: about 1 in 10 is active in a tick; use: timeouts of different length: **C**. Gain over A 1.58-1.60x, B 1.41-1.45x, D 1.01-1.06x, E 1.40-1.41x, F 0.99-1.08x.
-- Anything else: **F** (`aeron-009`), the best over all measured cases without special needs.
+- Anything else: **F** (`aeron-009`), the best over all measured cases without special needs. Gain over A 1.19-11x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Scale a list of positive floats so that its largest item is near 1.
 
+Search words: normalize, exponent, peak
+
 ## Versions
 
 - **A**: each item is divided by the largest
@@ -12,7 +14,7 @@ Problem: Scale a list of positive floats so that its largest item is near 1.
 
 - size: about 16 items: **B**. Gain over A 0.90-1.53x, C 0.99-1.08x.
 - size: thousands of items: **C** (`eigen-063`). Gain over A 1.85-2.9x, B 0.99-1.14x.
-- Anything else: **C** (`eigen-063`), the best over all measured cases without special needs.
+- Anything else: **C** (`eigen-063`), the best over all measured cases without special needs. Gain over A 0.90-2.9x.
 
 ## Notes
 

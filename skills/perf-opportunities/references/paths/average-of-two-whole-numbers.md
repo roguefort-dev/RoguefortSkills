@@ -2,6 +2,8 @@
 
 Problem: Average two arrays of 32-bit whole numbers without overflow, rounded down.
 
+Search words: xor, midpoint
+
 ## Versions
 
 - **A**: one pair at a time, added in 64 bits

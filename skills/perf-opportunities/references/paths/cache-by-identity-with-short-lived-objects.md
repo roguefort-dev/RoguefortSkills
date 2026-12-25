@@ -2,6 +2,8 @@
 
 Problem: Results are kept in a cache of limited size under the number of their object, and many objects are made for one use only.
 
+Search words: lru, admission, eviction, transient
+
 ## Versions
 
 - **A** `lmdb-013`: every result is kept; when the cache is full, the eighth used longest ago leaves
@@ -17,7 +19,7 @@ Problem: Results are kept in a cache of limited size under the number of their o
 - hits: 30 to 80 of 100 requests are for short-lived objects: **C** (`lmdb-013` + `rocksdb-096`). Gain over A 2.0-2.7x, B 0.95-1.13x, D 1.36-2.0x.
 - hits: 30 of 100 are for short-lived objects, and half of the lasting ones carry the mark too: **B** (`lmdb-013` + `skia-049`). Gain over A 2.5-2.7x, C 1.23-1.37x, D 1.57-1.69x.
   - If nobody can say which objects are short-lived: **C** (`lmdb-013` + `rocksdb-096`). Gain over A 1.96-2.0x.
-- Anything else: **C** (`lmdb-013` + `rocksdb-096`), the best over all measured cases without special needs.
+- Anything else: **C** (`lmdb-013` + `rocksdb-096`), the best over all measured cases without special needs. Gain over A 1.06-2.7x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Many small groups, each the sum of a few sines of 32-bit floats.
 
+Search words: fourier, sincos, additive synthesis, transpose
+
 ## Versions
 
 - **A**: group by group, the sine of the library for each term

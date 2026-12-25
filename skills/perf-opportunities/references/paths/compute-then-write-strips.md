@@ -2,6 +2,8 @@
 
 Problem: Compute a result strip by strip and write each strip to a file.
 
+Search words: double buffering, async io, writer thread, streaming
+
 ## Versions
 
 - **A** `h2o-056`: one buffer: compute, write, compute, write

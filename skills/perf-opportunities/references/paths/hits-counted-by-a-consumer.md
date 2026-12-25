@@ -2,6 +2,8 @@
 
 Problem: Count hits through a general interface: a walk over many sorted lists finds them in windows of bits and hands them to a consumer.
 
+Search words: intersection, query, disjunction, collector
+
 ## Versions
 
 - **A** `tantivy-006`: one window after the other; the consumer is called for each hit

@@ -2,6 +2,8 @@
 
 Problem: An open-addressing table that must be nearly full to save memory.
 
+Search words: load factor, robin hood, cuckoo, swiss table, linear probing
+
 ## Versions
 
 - **A**: linear probing, kept half empty. Takes more memory.
@@ -32,7 +34,7 @@ Problem: An open-addressing table that must be nearly full to save memory.
     - Compiled with AVX-512 allowed: **H**. Gain over B 1.17-7.4x, C 1.34-2.7x, E 1.13-2.1x, F 0.88-0.94x, G 2.5-4.7x. Slower than F in "1992294 keys, 95%, absent" (compiled with AVX-512).
 - use: filling the table: **A**. Gain over B 0.77-2.5x, C 0.88-3.2x, D 1.03-2.5x, E 1.03-4.4x. Slower than B in "2703 keys, 66%, build" (compiled with AVX-512), C in "2703 keys, 66%, build" (compiled for plain x86-64).
   - If memory is tight: **B**. Gain over C 1.13-1.35x, E 1.34-2.1x.
-- Anything else: **E** (`rocksdb-015`), the best over all measured cases without special needs.
+- Anything else: **E** (`rocksdb-015`), the best over all measured cases without special needs. Gain over A 0.23-3.9x. Slower than A in "3891 keys, 95%, build" (compiled with AVX-512).
 
 ## Notes
 

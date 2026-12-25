@@ -2,6 +2,8 @@
 
 Problem: Work on all four float fields of records whose places stand in a list.
 
+Search words: transpose, soa, aos, deinterleave
+
 ## Versions
 
 - **A**: one record at a time

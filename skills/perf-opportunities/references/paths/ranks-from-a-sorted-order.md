@@ -2,6 +2,8 @@
 
 Problem: Give each row its rank when the sorted order of the rows is known; equal values share a rank.
 
+Search words: dense rank, window function, ties, permutation
+
 ## Versions
 
 - **A**: for each kind of rank, each value is compared with the one before it in the order
@@ -15,7 +17,7 @@ Problem: Give each row its rank when the sorted order of the rows is known; equa
 - size: about 10,000 rows; shape: numbers; use: several kinds of rank from one order: **A**. Gain over B 0.99-1.07x, C 1.16-1.22x, D 1.04-1.08x.
 - size: about 10,000 rows; shape: texts; use: several kinds of rank from one order: **B** (`arrow-092`). Gain over A 1.94-2.3x, C 1.05-1.15x.
 - size: millions of rows: **B** (`arrow-092`). Gain over A 1.08-3.2x, C 0.76-1.32x, D 1.07-2.5x. Slower than C in "3000000 numbers, 100 different, three ranks and the position" (compiled for plain x86-64).
-- Anything else: **B** (`arrow-092`), the best over all measured cases without special needs.
+- Anything else: **B** (`arrow-092`), the best over all measured cases without special needs. Gain over A 0.59-3.2x. Slower than A in "10000 numbers, every value once, dense rank" (compiled for plain x86-64).
 
 ## Notes
 

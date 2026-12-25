@@ -2,6 +2,8 @@
 
 Problem: Several voices pass through the same linear effect with the same settings and are added up.
 
+Search words: mixer, iir, bus, superposition, reverb
+
 ## Versions
 
 - **A**: each voice runs through its own copy of the effect with its own state; the results are added
@@ -21,7 +23,7 @@ Problem: Several voices pass through the same linear effect with the same settin
   - If the settings of the voices differ or the result of each voice is needed: **C** (`ffmpeg-174`). Gain over A 1.74-3.1x, B 1.04-1.90x.
 - use: bytes for the states (fewest bytes): **D** (`ffmpeg-127`). Gain over A 2.0-64x, B 2.0-64x, C 8.0-64x.
   - If the settings of the voices differ or the result of each voice is needed: **A**. Gain over B 1.00x, C 1.00-4.0x.
-- Anything else: **C** (`ffmpeg-174`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffmpeg-174`), the best over all measured cases without special needs. Gain over A 0.49-3.1x. Slower than A in "small room, 2 voices" (compiled for plain x86-64).
 
 ## Notes
 

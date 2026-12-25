@@ -2,6 +2,8 @@
 
 Problem: Hand a list of small lists on to the next stage, which reads them once.
 
+Search words: flatten, csr, nested
+
 ## Versions
 
 - **A**: a new copy of each list

@@ -2,6 +2,8 @@
 
 Problem: Write whole numbers of up to 21 bits in groups of seven bits, with a flag in each byte that says whether another one follows.
 
+Search words: varint, leb128, encoder, pdep
+
 ## Versions
 
 - **A**: a loop that writes one byte for each group

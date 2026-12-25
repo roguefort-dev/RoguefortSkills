@@ -2,6 +2,8 @@
 
 Problem: Find out whether a phrase that begins with "<" ("</script", any case) stands in a string.
 
+Search words: substring search, case-insensitive, memchr, html
+
 ## Versions
 
 - **A**: the phrase is compared at every place
@@ -17,7 +19,7 @@ Problem: Find out whether a phrase that begins with "<" ("</script", any case) s
 - hits: "<" does not occur: **D** (`duckdb-018`). Gain over A 6.3-27x, B 4.6-21x, C 0.95-2.7x, E 0.78-2.7x, F 0.95-1.59x, G 1.00-1.45x. Slower than E in "20 bytes, words, no tag" (compiled for plain x86-64).
 - hits: a "<" for every 100 bytes or so, seldom with "/": **F** (`memchr-001`). Gain over A 5.4-19x, B 3.5-14x, C 1.34-4.0x, D 0.92-3.6x, E 2.4-26x, G 0.80-1.45x. Slower than G in "1000000 bytes, code, no tag" (compiled for plain x86-64).
 - hits: a "<" for every 12 bytes or so, often with "/": **G** (`memchr-001` + `memchr-002`). Gain over A 9.1-38x, B 3.6-13x, C 5.4-22x, D 2.8-8.5x, E 8.0-43x, F 2.3-6.2x.
-- Anything else: **G** (`memchr-001` + `memchr-002`), the best over all measured cases without special needs.
+- Anything else: **G** (`memchr-001` + `memchr-002`), the best over all measured cases without special needs. Gain over A 5.0-38x.
 
 ## Notes
 

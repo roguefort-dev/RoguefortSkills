@@ -2,6 +2,8 @@
 
 Problem: Run small programs with loops, calls and reads of object fields on a machine written in software.
 
+Search words: interpreter, register machine, threaded code, tail call
+
 ## Versions
 
 - **A**: a stack machine: one switch for all operations, and each step tests the limits of the stack and the code

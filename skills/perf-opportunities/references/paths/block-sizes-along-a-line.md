@@ -2,6 +2,8 @@
 
 Problem: Cut a line into blocks of 1 to 64 units so that the blocks take the fewest bits.
 
+Search words: dynamic programming, rate-distortion, shortest path
+
 ## Versions
 
 - **A**: halving from the top, which stops as soon as one cut does not help. Not if the result must be the smallest or within one percent of it.
@@ -18,7 +20,7 @@ Problem: Cut a line into blocks of 1 to 64 units so that the blocks take the few
   - If the result must be the smallest or within one percent of it: **D** (`libjxl-011`). Gain over B 1.16-1.74x, C 1.11-1.24x, E 1.15-1.46x.
 - shape: noise or a quick change of kinds, where a first cut seldom helps: **A**. Gain over B 8.5-10x, C 6.0-9.8x, D 5.8-8.1x, E 7.1-10x, F 3.9-5.6x, G 2.4-3.9x. The start is quick there because it gives up early, and then its result can be the worst of all.
   - If the result must be the smallest or within one percent of it: **D** (`libjxl-011`). Gain over B 1.06-1.81x, C 1.01-1.29x, E 1.05-1.50x.
-- Anything else: **D** (`libjxl-011`), the best over all measured cases without special needs.
+- Anything else: **D** (`libjxl-011`), the best over all measured cases without special needs. Gain over A 0.12-1.04x. Slower than A in "text-like: ns per unit of 16 samples" (compiled for plain x86-64).
 
 ## Notes
 

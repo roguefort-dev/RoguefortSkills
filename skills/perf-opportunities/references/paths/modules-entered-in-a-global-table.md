@@ -2,6 +2,8 @@
 
 Problem: Many short instances of modules start and end in several threads; a global table tells to which module an address belongs.
 
+Search words: address space, rwlock, wasm, registry
+
 ## Versions
 
 - **A**: each instance enters its module and takes it out again, both under the write lock

@@ -2,6 +2,8 @@
 
 Problem: Cut one picture into pieces for a pool of threads so that it is done as early as possible.
 
+Search words: tile, band, thread pool, load balance
+
 ## Versions
 
 - **A**: the picture is cut as fine as allowed, 48 pieces at most

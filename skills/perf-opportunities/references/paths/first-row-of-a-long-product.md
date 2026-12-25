@@ -2,6 +2,8 @@
 
 Problem: Multiply two long whole numbers.
 
+Search words: limb, uninitialized, schoolbook, multiplication, accumulate
+
 ## Versions
 
 - **A**: the space for the result is cleared, then every row is added to it
@@ -15,7 +17,7 @@ Problem: Multiply two long whole numbers.
 - size: about 256 words:
   - Compiled for plain x86-64: **C** (`ppsspp-196`). Gain over A 1.10x, B 1.11x, D 1.10x.
   - Compiled with AVX-512 allowed: **A**. Gain over B 0.99x, C 0.99x, D 1.00x.
-- Anything else: **B** (`ppsspp-028` + `tokio-039`), the best over all measured cases without special needs.
+- Anything else: **B** (`ppsspp-028` + `tokio-039`), the best over all measured cases without special needs. Gain over A 1.00-1.47x.
 
 ## Notes
 

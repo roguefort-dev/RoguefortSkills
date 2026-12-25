@@ -2,6 +2,8 @@
 
 Problem: Make a key for each 2 x 2 square of 8-bit samples of a picture.
 
+Search words: hash function, block matching, crc
+
 ## Versions
 
 - **A**: a checksum of the four bytes with a table

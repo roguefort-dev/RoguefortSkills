@@ -2,6 +2,8 @@
 
 Problem: Read the date of a header line (Sun, 06 Nov 1994 08:49:37 GMT, or one of two old layouts) as seconds since 1970.
 
+Search words: http date, rfc, strptime, timestamp
+
 ## Versions
 
 - **A**: a general reader walks over the pattern of each allowed layout until one fits
@@ -18,7 +20,7 @@ Problem: Read the date of a header line (Sun, 06 Nov 1994 08:49:37 GMT, or one o
   - Compiled for plain x86-64: **E** (`duckdb-094` + `folly-048`). Gain over A 3.4x, B 2.3x, C 2.1x, D 1.10x, F 1.09x.
   - Compiled with AVX-512 allowed: **D** (`duckdb-094`). Gain over A 3.1x, B 1.96x, C 1.86x, E 0.91x, F 1.00x.
 - hits: dates repeat, but two or more senders take turns: **F** (`duckdb-094` + `folly-048`). Gain over A 2.3-2.4x, B 1.44-1.55x, C 1.35-1.39x, D 2.5-2.6x, E 1.54-1.67x.
-- Anything else: **F** (`duckdb-094` + `folly-048`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-094` + `folly-048`), the best over all measured cases without special needs. Gain over A 1.24-3.1x.
 
 ## Notes
 

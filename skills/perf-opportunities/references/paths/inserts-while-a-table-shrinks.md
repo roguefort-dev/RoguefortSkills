@@ -2,6 +2,8 @@
 
 Problem: A hash table has just begun to move into a smaller one, a few keys with each call, when many new keys arrive.
 
+Search words: rehash
+
 ## Versions
 
 - **A**: the shrink goes on to its end; then the small table grows again, step by step
@@ -12,7 +14,7 @@ Problem: A hash table has just begun to move into a smaller one, a few keys with
 
 - use: the time of all inserts counts: **C** (`valkey-002`). Gain over A 1.85-2.9x, B 1.07-1.18x.
 - use: the slowest inserts count: **C** (`valkey-002`). Gain over A 19-72x, B 5.5-52x.
-- Anything else: **C** (`valkey-002`), the best over all measured cases without special needs.
+- Anything else: **C** (`valkey-002`), the best over all measured cases without special needs. Gain over A 1.85-72x.
 
 ## Notes
 

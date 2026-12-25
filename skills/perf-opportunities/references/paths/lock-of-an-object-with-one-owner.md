@@ -2,6 +2,8 @@
 
 Problem: Change an object under a lock, although most of the time nobody else holds the object.
 
+Search words: biased locking, mutex, uncontended, compare-and-swap
+
 ## Versions
 
 - **A**: a semaphore of the system for each change
@@ -17,7 +19,7 @@ Problem: Change an object under a lock, although most of the time nobody else ho
   - If the object can be reached in another way than through its counted references: **F** (`tigerbeetle-100`). Gain over A 285x, B 2.1x, C 2.0-2.1x.
 - threads: one; use: a second reference exists: **F** (`tigerbeetle-100`). Gain over A 284-285x, B 2.0x, C 2.0-2.2x, D 284-285x, E 2.0-2.1x.
 - threads: two to four change the same object: **F** (`tigerbeetle-100`). Gain over A 55-235x, B 0.98-2.1x, C 1.02-164x, D 56-228x, E 1.03-165x.
-- Anything else: **F** (`tigerbeetle-100`), the best over all measured cases without special needs.
+- Anything else: **F** (`tigerbeetle-100`), the best over all measured cases without special needs. Gain over A 55-285x.
 
 ## Notes
 

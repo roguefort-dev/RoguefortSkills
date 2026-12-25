@@ -2,6 +2,8 @@
 
 Problem: Work out hour and minute of the local time from seconds since 1970, for a column of rows and one time zone.
 
+Search words: calendar
+
 ## Versions
 
 - **A**: a table with the start of each local day and the change of the clock inside it; one lookup for each row
@@ -16,7 +18,7 @@ Problem: Work out hour and minute of the local time from seconds since 1970, for
 - shape: the offset of the zone never changes: **F** (`clickhouse-049`). Gain over A 4.2-19x, B 2.7-31x, C 3.6-15x, D 5.1-20x, E 2.6-3.7x.
 - shape: a zone with summer time; order: neighbours fall on the same day: **B** (`duckdb-094`). Gain over A 1.30-1.68x, C 1.12-1.42x, D 4.2-5.3x, E 1.30-1.68x, F 1.30-1.68x.
 - shape: a zone with summer time; order: neighbours fall on different days: **A**. Gain over B 1.22-1.64x, C 0.99-3.5x, D 2.8-3.1x, E 1.00-1.01x, F 1.00x.
-- Anything else: **F** (`clickhouse-049`), the best over all measured cases without special needs.
+- Anything else: **F** (`clickhouse-049`), the best over all measured cases without special needs. Gain over A 1.00-19x.
 
 ## Notes
 

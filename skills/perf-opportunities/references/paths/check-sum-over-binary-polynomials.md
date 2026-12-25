@@ -2,6 +2,8 @@
 
 Problem: Work out the check sum h = (h xor block) * k over blocks of 16 bytes, with products of binary polynomials modulo one of degree 128 (GHASH, POLYVAL).
 
+Search words: gcm, carry-less, pclmul
+
 ## Versions
 
 - **A**: one step for each bit, with masks instead of branches
@@ -30,11 +32,12 @@ Problem: Work out the check sum h = (h xor block) * k over blocks of 16 bytes, w
   - If the processor has no instruction for products without carries:
     - Compiled for plain x86-64: **D** (`highway-024`). Gain over A 10x, B 3.9-4.0x, C 2.1x.
     - Compiled with AVX-512 allowed: **C** (`highway-058`). Gain over A 32-33x, B 4.8-4.9x, D 1.22-1.27x.
-- Anything else: **C** (`highway-058`), the best over all measured cases without special needs.
+- Anything else: **C** (`highway-058`), the best over all measured cases without special needs. Gain over A 4.2-33x.
 
 ## Notes
 
 - See the path `polynomial-check-sum-of-a-message` if the sum is taken modulo 2^130 - 5 (Poly1305).
+- See the path `square-of-a-binary-polynomial` if a number is multiplied by itself.
 - B reads places in memory that depend on the key and the data: use it only for data that everybody may know.
 - The shuffle of D needs SSSE3.
 - Compare a check sum with the expected one in a time that does not depend on where they differ.

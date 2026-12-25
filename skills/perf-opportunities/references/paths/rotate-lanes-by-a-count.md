@@ -2,6 +2,8 @@
 
 Problem: Rotate the numbers or bytes of one vector by a count that is known only at run time.
 
+Search words: permute, pshufb, variable rotate
+
 ## Versions
 
 - **A**: one lane at a time

@@ -2,6 +2,8 @@
 
 Problem: Advance a timer by several ticks, where switches tell what each tick has to do.
 
+Search words: compile time, specialization, emulation, loop unswitching
+
 ## Versions
 
 - **A**: a call for each tick; the switches are tested in each one

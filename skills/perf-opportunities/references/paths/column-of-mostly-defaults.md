@@ -2,6 +2,8 @@
 
 Problem: Work on a column in which most rows hold 0: sum and minimum of a function, a filter, or an addition to another column.
 
+Search words: sparse, run-length, default value
+
 ## Versions
 
 - **A**: every value is stored and every row is visited
@@ -21,7 +23,7 @@ Problem: Work on a column in which most rows hold 0: sum and minimum of a functi
 - use: added to a stored column; rate: up to 1% of the rows are not 0: **F** (`clickhouse-070`). Gain over A 1.31-1.67x, D 0.97-1.15x, E 1.04-1.13x.
 - use: added to a stored column; rate: 6% or more are not 0: **A**. Gain over D 1.16-3.4x, E 0.90-1.69x, F 0.85-1.46x. Slower than F in "add to a column, 20000 rows, 6% not 0, per 1000 rows" (compiled for plain x86-64).
 - use: added to a stored column; shape: the other values are equal in runs: **D** (`duckdb-072`). Gain over A 0.91-1.57x, E 0.83-1.46x, F 0.77-1.34x. Slower than E in "add to a column, 20000 rows, 6% not 0, in runs of 50, per 1000 rows" (compiled with AVX-512), F in "add to a column, 20000 rows, 6% not 0, in runs of 50, per 1000 rows" (compiled with AVX-512).
-- Anything else: **F** (`clickhouse-070`), the best over all measured cases without special needs.
+- Anything else: **F** (`clickhouse-070`), the best over all measured cases without special needs. Gain over A 0.69-46898x. Slower than A in "add to a column, 3000000 rows, 30% not 0, per 1000 rows" (compiled with AVX-512).
 
 ## Notes
 

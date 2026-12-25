@@ -2,6 +2,8 @@
 
 Problem: Count the numbers of a list that lie below a limit, and add them up.
 
+Search words: filter, branchless, mask, predicate
+
 ## Versions
 
 - **A**: a comparison and a branch for each number
@@ -16,7 +18,7 @@ Problem: Count the numbers of a list that lie below a limit, and add them up.
   - Compiled with AVX-512 allowed: **C** (`mimalloc-066`). Gain over A 14x, B 1.20x, D 1.33x.
     - If there can be more than 65,536 numbers between two unpackings, or one of them can be 65,536 or more: **B**. Gain over A 11x, D 1.10x.
 - size: 1,000 numbers or more: **D** (`seastar-085`). Gain over A 9.8-37x, B 1.16-4.0x, C 1.02-3.7x.
-- Anything else: **D** (`seastar-085`), the best over all measured cases without special needs.
+- Anything else: **D** (`seastar-085`), the best over all measured cases without special needs. Gain over A 8.5-37x.
 
 ## Notes
 

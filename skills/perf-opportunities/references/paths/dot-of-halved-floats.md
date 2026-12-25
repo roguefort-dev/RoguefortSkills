@@ -2,6 +2,8 @@
 
 Problem: Compute the dot product of two lists of numbers that are the upper 16 bits of 32-bit floats (bfloat16).
 
+Search words: bf16, half precision, widen, neural network
+
 ## Versions
 
 - **A**: both lists are widened into new arrays, with sign, exponent and fraction decoded one by one; then multiply and add

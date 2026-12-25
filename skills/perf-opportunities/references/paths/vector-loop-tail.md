@@ -2,6 +2,8 @@
 
 Problem: A loop with vectors over numbers of 32 bits leaves some items at the end that do not fill a vector.
 
+Search words: masked load, overlapping, remainder, avx-512, scalar loop
+
 ## Versions
 
 - **A**: a loop with one item at a time for the rest

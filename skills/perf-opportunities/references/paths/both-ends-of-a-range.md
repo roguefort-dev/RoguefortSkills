@@ -2,6 +2,8 @@
 
 Problem: Find both ends of a range in a sorted array.
 
+Search words: equal range, lower bound, upper bound
+
 ## Versions
 
 - **A**: two binary searches with branches, one after the other
@@ -19,7 +21,7 @@ Problem: Find both ends of a range in a sorted array.
 - size: millions of keys; shape: ranges of any length: **F** (`croaring-044`). Gain over A 1.47-1.50x, B 2.2x, C 2.4x, D 1.43-1.44x, E 1.07-1.14x, G 1.17-1.20x.
 - size: tree leaves of 15 to 61 entries; use: always the same few leaves: **D** (`folly-044`). Gain over A 2.2-2.4x, B 2.2-2.5x, C 2.1-2.4x, E 1.27-1.35x, F 2.1-2.4x, G 0.91-0.95x.
 - size: tree leaves of 15 to 61 entries; use: many different leaves: **A**. Gain over B 0.99-1.13x, C 1.04-1.19x, D 1.37-1.68x, E 1.21-1.30x, F 1.11-1.13x, G 1.22-1.53x.
-- Anything else: **G** (`croaring-044` + `folly-044`), the best over all measured cases without special needs.
+- Anything else: **G** (`croaring-044` + `folly-044`), the best over all measured cases without special needs. Gain over A 0.66-4.1x. Slower than A in "61 pointers in a leaf, many leaves" (compiled for plain x86-64).
 
 ## Notes
 

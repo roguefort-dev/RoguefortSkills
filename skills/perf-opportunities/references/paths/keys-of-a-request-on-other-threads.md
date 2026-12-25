@@ -2,6 +2,8 @@
 
 Problem: Answer a request for several keys when each part of the keys belongs to one thread.
 
+Search words: fan-out, sharding, mget
+
 ## Versions
 
 - **A**: a message to the owner of each key, one after the other, also for the own keys
@@ -25,7 +27,7 @@ Problem: Answer a request for several keys when each part of the keys belongs to
   - If only the owner may touch its part: **F** (`dragonfly-084`). Gain over A 1.53-4.5x, B 1.53-4.2x, C 1.27-3.3x, D 1.07-1.40x, E 0.94-1.00x.
 - size: more than 100 keys in a request; threads: all threads have requests at the same time: **H**. Gain over A 36-52x, B 33-52x, C 18-26x, D 2.8-7.4x, E 2.1-4.2x, F 2.1-4.2x, G 7.9-9.9x.
   - If only the owner may touch its part: **F** (`dragonfly-084`). Gain over A 12-17x, B 12-16x, C 6.2-8.5x, D 1.33-1.80x, E 0.91-1.00x.
-- Anything else: **F** (`dragonfly-084`), the best over all measured cases without special needs.
+- Anything else: **F** (`dragonfly-084`), the best over all measured cases without special needs. Gain over A 0.79-103x. Slower than A in "1 keys, owners watch their queue" (compiled with AVX-512).
 
 ## Notes
 

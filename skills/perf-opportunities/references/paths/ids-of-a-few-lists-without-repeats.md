@@ -2,6 +2,8 @@
 
 Problem: Join a few short lists of numbers into one list without repeats, in the order in which the numbers come.
 
+Search words: union, linear search
+
 ## Versions
 
 - **A**: each number is compared with everything that is already in the output, with a branch for each comparison
@@ -21,7 +23,7 @@ Problem: Join a few short lists of numbers into one list without repeats, in the
 - shape: two lists or more; size: about 30 numbers or more in all: **E** (`duckdb-001`). Gain over A 2.7-78x, B 2.7-70x, C 2.0-17x, D 1.61-15x, F 0.85-2.3x. Slower than F in "2 lists of 400, few seen before" (compiled for plain x86-64).
   - If the numbers have no small upper bound: **D** (`mesa-015`). Gain over A 1.21-11x, B 1.26-6.6x, C 1.00-2.2x.
     - If one of the lists can hold a number twice: **C**. Gain over A 1.19-5.2x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.95-5.4x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow.
 
+Search words: fingerprint, load factor
+
 ## Versions
 
 - **A**: one bucket of slots for each key

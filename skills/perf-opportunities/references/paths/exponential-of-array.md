@@ -2,6 +2,8 @@
 
 Problem: e to the power of x for every item of a list.
 
+Search words: range reduction
+
 ## Versions
 
 - **A**: the function of the library

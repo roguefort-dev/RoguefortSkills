@@ -2,6 +2,8 @@
 
 Problem: An operator of an interpreter that takes values of any type.
 
+Search words: dynamic dispatch, inline cache, polymorphic, bytecode
+
 ## Versions
 
 - **A**: the function for the two types is searched, then called
@@ -21,7 +23,7 @@ Problem: An operator of an interpreter that takes values of any type.
 - size: thousands of different operations; rate: each place keeps its types: **D** (`cpython-080`). Gain over A 1.14-1.96x, B 1.02-2.1x, C 1.03-1.51x, E 0.91-1.22x, F 0.80-1.40x, G 0.83-1.40x. Slower than F in "3000 operations, all floats" (compiled with AVX-512), G in "3000 operations, all floats" (compiled with AVX-512).
 - size: thousands of different operations; rate: some places change their types: **C**. Gain over A 1.36-1.48x, B 1.08-1.15x, D 1.15-1.21x, E 1.05-1.15x, F 1.17-1.23x, G 1.07-1.09x.
 - rate: the types change at every place: **C**. Gain over A 1.09-1.18x, B 1.04-1.10x, D 1.26-1.72x, E 1.11-1.23x, F 1.30-1.77x, G 1.11-1.16x.
-- Anything else: **D** (`cpython-080`), the best over all measured cases without special needs.
+- Anything else: **D** (`cpython-080`), the best over all measured cases without special needs. Gain over A 0.65-2.9x. Slower than A in "24 operations, all places change" (compiled with AVX-512).
 
 ## Notes
 

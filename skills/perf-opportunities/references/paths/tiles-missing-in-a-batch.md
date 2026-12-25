@@ -2,6 +2,8 @@
 
 Problem: Many items need a few blocks (tiles) of data each from a slow store, and only some of the tiles are in memory.
 
+Search words: coalesce, async, streaming
+
 ## Versions
 
 - **A**: all tiles are loaded before the batch

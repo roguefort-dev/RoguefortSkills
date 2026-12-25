@@ -2,6 +2,8 @@
 
 Problem: Find the newest usable version of a package inside a range of versions, in the sorted list of all its versions.
 
+Search words: semver, package manager, resolver
+
 ## Versions
 
 - **A**: the list is walked from the newest version down, and the versions are lists of numbers
@@ -22,8 +24,10 @@ Problem: Find the newest usable version of a package inside a range of versions,
   - If a version can have more than four parts, or a part above 65,535: **A**. Gain over B 0.96-0.98x, C 3.3x.
 - use: versions after a date limit do not count: **F** (`melonds-028` + `redis-046`). Gain over A 4.7-6.2x, B 3.7-5.1x, C 4.6-6.7x, D 1.42-1.76x, E 1.16-2.2x, G 1.19-1.98x, H 1.57-2.3x, I 1.60-2.4x.
   - If a version can have more than four parts, or a part above 65,535: **B**. Gain over A 1.21-1.29x, C 0.89-1.80x. Slower than C in "one version, date limit" (compiled with AVX-512).
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.00-1.29x.
 
 ## Notes
 
+- See the path `rejected-versions-of-a-package` if the search rejects version after version and must remember them.
+- See the path `versions-inside-rejected-ranges` if every version is to be marked, not only the newest one found.
 - The list that F keeps is made once for each date limit.

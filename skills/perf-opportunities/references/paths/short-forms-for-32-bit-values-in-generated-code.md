@@ -2,6 +2,8 @@
 
 Problem: Generated code masks, shifts and adds values of 32 bits.
 
+Search words: lea, ubfx, barrel shifter, instruction fusion
+
 ## Versions
 
 - **A**: instructions on 64-bit registers, with a sign extension at the load

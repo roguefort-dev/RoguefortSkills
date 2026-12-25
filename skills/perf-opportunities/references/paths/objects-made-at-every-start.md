@@ -2,6 +2,8 @@
 
 Problem: Have the same thousands of small linked objects ready at each start of a program.
 
+Search words: snapshot, mmap, relocation, arena, startup
+
 ## Versions
 
 - **A**: all objects are made and linked by the program at each start
@@ -23,7 +25,7 @@ Problem: Have the same thousands of small linked objects ready at each start of 
   - Compiled with AVX-512 allowed: **B** (`memcached-065`). Gain over A 1.56x, C 0.92x, D 0.98x, E 1.20x.
 - use: each start reads the image from a file and checks it: **C** (`sqlite-058`). Gain over A 1.42-2.3x, B 1.06-1.33x, F 2.1-2.3x.
   - If other code follows the links as plain addresses: **B** (`memcached-065`). Gain over A 1.35-1.72x.
-- Anything else: **B** (`memcached-065`), the best over all measured cases without special needs.
+- Anything else: **B** (`memcached-065`), the best over all measured cases without special needs. Gain over A 1.35-6.9x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Eight threads filter the blocks of a column; the kept rows must stand in the output in the order of the input.
 
+Search words: ordered output, morsel
+
 ## Versions
 
 - **A**: each thread filters into buffers of its own, then one thread appends them in order. Needs several free threads.

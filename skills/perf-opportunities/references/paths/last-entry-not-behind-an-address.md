@@ -2,6 +2,8 @@
 
 Problem: Find the last entry whose position is not behind a given address, among entries sorted by position.
 
+Search words: upper bound, predecessor, symbol
+
 ## Versions
 
 - **A**: a tree; the last element of the range up to the address is taken from its end

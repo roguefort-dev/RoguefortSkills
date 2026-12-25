@@ -2,6 +2,8 @@
 
 Problem: Carry out a list of commands in which the same run often comes back: twelve loads that fill a matrix, and the end of it.
 
+Search words: display list, superinstruction, peephole, fusion, macro
+
 ## Versions
 
 - **A**: each command goes through the function for its kind

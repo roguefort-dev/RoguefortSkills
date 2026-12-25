@@ -2,6 +2,8 @@
 
 Problem: Choose the order in which the functions of a program lie in the file.
 
+Search words: startup, page fault, hot cold, profile guided, link order
+
 ## Versions
 
 - **A**: the order of the source files

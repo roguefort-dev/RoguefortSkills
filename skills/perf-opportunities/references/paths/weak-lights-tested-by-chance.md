@@ -2,6 +2,8 @@
 
 Problem: Add up the light of many lamps at a point; for each lamp a costly test tells whether it can be seen.
 
+Search words: light sampling, shadow ray, reservoir, many lights
+
 ## Versions
 
 - **A**: every lamp is tested

@@ -2,6 +2,8 @@
 
 Problem: Build a tree over points in several dimensions, whose cells have bounds, and ask it for all points in a box.
 
+Search words: range query, kd-tree
+
 ## Versions
 
 - **A**: each cell takes the bounds of its parent, cut at the split

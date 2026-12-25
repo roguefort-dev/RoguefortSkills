@@ -2,6 +2,8 @@
 
 Problem: Compute the rounded-down square root of whole numbers of up to 32 bits.
 
+Search words: isqrt, newton, floating point, clz
+
 ## Versions
 
 - **A**: one bit of the result for each step, started at the highest bit that can be set
@@ -22,10 +24,11 @@ Problem: Compute the rounded-down square root of whole numbers of up to 32 bits.
   - If memory is tight:
     - Compiled for plain x86-64: **A**. Gain over B 1.29x, C 1.13x, D 1.13x, E 1.09x, F 2.2x.
     - Compiled with AVX-512 allowed: **C** (`cmsisdsp-002`). Gain over A 1.97x, B 2.5x, D 2.2x, E 2.1x, F 4.3x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 0.88-13x. Slower than A in "4096 16-bit inputs, each needs the last result" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `square-root-of-64-bit-numbers` if the numbers have 64 bits.
+- See the path `rough-root-of-whole-numbers` if an estimate is enough.
 - D is exact only because a float of 64 bits holds every input of 32 bits. For inputs of 64 bits the result needs a correction, and a float of 32 bits is not enough even here.
 - The table of G takes 64 KB of the cache.

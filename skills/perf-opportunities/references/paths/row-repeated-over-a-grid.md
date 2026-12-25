@@ -2,6 +2,8 @@
 
 Problem: Fill a grid with copies of one row whose numbers have to be converted first.
 
+Search words: broadcast, tile, memcpy, conversion, numpy
+
 ## Versions
 
 - **A**: each row is converted anew
@@ -18,7 +20,7 @@ Problem: Fill a grid with copies of one row whose numbers have to be converted f
 - size: rows of 10,000 numbers; use: a conversion of one instruction:
   - Compiled for plain x86-64: **E** (`lz4-001`). Gain over A 0.95-1.29x, B 1.03-1.20x, C 1.00-1.02x, D 1.00-1.04x.
   - Compiled with AVX-512 allowed: **A**. Gain over B 1.18-1.62x, C 1.17-1.28x, D 1.20-1.28x, E 1.16-1.28x.
-- Anything else: **E** (`lz4-001`), the best over all measured cases without special needs.
+- Anything else: **E** (`lz4-001`), the best over all measured cases without special needs. Gain over A 0.78-26x. Slower than A in "4 rows of 10000, cheap conversion" (compiled with AVX-512).
 
 ## Notes
 

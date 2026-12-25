@@ -2,6 +2,8 @@
 
 Problem: Save a state of 64 fields before a helper that may change some of them, and put it back afterwards.
 
+Search words: callee-saved, spill, fork, snapshot, dirty
+
 ## Versions
 
 - **A**: all fields are copied away and copied back
@@ -24,7 +26,7 @@ Problem: Save a state of 64 fields before a helper that may change some of them,
   - If nobody can say which fields the helper writes:
     - Compiled for plain x86-64: **C** (`jpegturbo-009`). Gain over A 1.06-1.14x, B 1.01-1.43x.
     - Compiled with AVX-512 allowed: **A**. Gain over B 0.87-1.55x, C 0.80-1.37x. Slower than B in "fields of 256 bytes, 5 of 64 ever changed, 400 writes in between: ns per round" (compiled with AVX-512), C in "fields of 256 bytes, 5 of 64 ever changed, 400 writes in between: ns per round" (compiled with AVX-512).
-- Anything else: **C** (`jpegturbo-009`), the best over all measured cases without special needs.
+- Anything else: **C** (`jpegturbo-009`), the best over all measured cases without special needs. Gain over A 0.58-4.2x. Slower than A in "fields of 4 bytes, 64 of 64 ever changed, 400 writes in between: ns per round" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Come back from a called function in generated machine code.
 
+Search words: return address, return stack, branch prediction
+
 ## Versions
 
 - **A**: the return address is popped into a register and jumped to

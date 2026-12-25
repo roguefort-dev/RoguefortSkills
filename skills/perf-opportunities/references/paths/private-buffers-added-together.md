@@ -2,6 +2,8 @@
 
 Problem: Several threads add numbers into the same array, at places in no order.
 
+Search words: scatter, per-thread, coloring, false sharing
+
 ## Versions
 
 - **A**: one array of atomic numbers

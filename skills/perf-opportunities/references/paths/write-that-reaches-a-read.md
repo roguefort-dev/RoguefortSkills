@@ -2,6 +2,8 @@
 
 Problem: In a program whose blocks form a tree, find for a read the last write of its variable before it.
 
+Search words: reaching definitions, ssa, dominator, dominator tree
+
 ## Versions
 
 - **A**: each block gets a map with the last write of every variable

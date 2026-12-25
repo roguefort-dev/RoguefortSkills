@@ -2,6 +2,8 @@
 
 Problem: Find the largest value of all selected items, in groups of eight, in one place that all threads share.
 
+Search words: reduction, contention, compute shader
+
 ## Versions
 
 - **A**: a lock around the value for each item
@@ -12,7 +14,7 @@ Problem: Find the largest value of all selected items, in groups of eight, in on
 
 - hits: 1 item of 8 is selected: **B**. Gain over A 1.17-7.6x, C 0.97-1.10x.
 - hits: half of the items or more are selected: **C** (`ffx-045`). Gain over A 1.36-56x, B 1.11-8.1x.
-- Anything else: **C** (`ffx-045`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffx-045`), the best over all measured cases without special needs. Gain over A 1.09-56x.
 
 ## Notes
 

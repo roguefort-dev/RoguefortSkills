@@ -2,6 +2,8 @@
 
 Problem: Write all metrics of a store as lines of text, again and again.
 
+Search words: prometheus, exposition
+
 ## Versions
 
 - **A**: all metrics are copied into a list, a text is made for each, and the texts are joined
@@ -16,7 +18,7 @@ Problem: Write all metrics of a store as lines of text, again and again.
 - hits: all metrics in use: **D** (`seastar-157`). Gain over A 22-53x, B 13-32x, C 1.90-2.1x, E 7.2-16x.
 - hits: most metrics never used: **F** (`seastar-157`). Gain over A 302-304x, B 191-196x, C 13-14x, D 4.8-4.9x, E 84-88x.
   - If every metric must have a line, also one that was never used: **D** (`seastar-157`). Gain over A 61-63x, B 39-41x, C 2.7-2.9x, E 18x.
-- Anything else: **D** (`seastar-157`), the best over all measured cases without special needs.
+- Anything else: **D** (`seastar-157`), the best over all measured cases without special needs. Gain over A 22-63x.
 
 ## Notes
 

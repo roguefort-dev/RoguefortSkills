@@ -2,6 +2,8 @@
 
 Problem: Answer a request for several keys: return those found in a cache, make values for the absent ones, and count hits and misses.
 
+Search words: multi get, lock
+
 ## Versions
 
 - **A**: a map of the found ones and a second one for the results; for each absent key a closure and three small objects on the heap; an atomic addition for each hit and each miss

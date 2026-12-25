@@ -2,6 +2,8 @@
 
 Problem: Merge sketches of 16,384 counters of 6 bits, packed without gaps, into an array of bytes that keeps the largest value of each counter.
 
+Search words: hyperloglog, unpack
+
 ## Versions
 
 - **A**: one counter at a time: two bytes are read, shifted and masked, and stored if the value is larger

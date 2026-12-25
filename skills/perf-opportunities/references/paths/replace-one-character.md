@@ -2,6 +2,8 @@
 
 Problem: Replace one byte value by another in a column of texts that lies in one block of bytes.
 
+Search words: swar, memchr, memcpy
+
 ## Versions
 
 - **A**: each row is copied byte by byte, with a test for each
@@ -15,7 +17,7 @@ Problem: Replace one byte value by another in a column of texts that lies in one
 
 - hits: some bytes match, or none; use: the new value is another one: **F** (`polars-077`). Gain over A 8.2-49x, B 2.2-182x, C 1.20-69x, D 1.06-1.46x, E 0.90-3.2x.
 - use: the new value is the old one: **D** (`polars-077`). Gain over A 12-48x, B 6.1-64x, C 1.00-1.03x, E 1.15-5.6x, F 1.02-1.79x.
-- Anything else: **F** (`polars-077`), the best over all measured cases without special needs.
+- Anything else: **F** (`polars-077`), the best over all measured cases without special needs. Gain over A 8.2-49x.
 
 ## Notes
 

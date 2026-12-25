@@ -2,6 +2,8 @@
 
 Problem: Move the living objects of a heap out of nearly empty pages, so that pages become free.
 
+Search words: compaction, defragmentation, fragmentation, evacuation, slab
+
 ## Versions
 
 - **A**: all living objects are copied into new pages

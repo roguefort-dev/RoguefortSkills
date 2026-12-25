@@ -2,6 +2,8 @@
 
 Problem: Generated code stores several small constants side by side in memory.
 
+Search words: store merging, immediate, coalesce, write combining
+
 ## Versions
 
 - **A**: one store of 2 bytes for each constant

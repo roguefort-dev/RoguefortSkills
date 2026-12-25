@@ -2,6 +2,8 @@
 
 Problem: Read a range of pages through a cache, where some pages are there and the others must come from the disk.
 
+Search words: buffer pool, coalesce, read-ahead, vectored, block cache
+
 ## Versions
 
 - **A**: one request to the disk for each missing page
@@ -16,7 +18,7 @@ Problem: Read a range of pages through a cache, where some pages are there and t
 - hits: single cached pages lie between the missing ones: **D** (`rocksdb-140` + `rocksdb-143`). Gain over A 5.9-6.1x, B 6.0x, C 6.3x, E 0.98-1.06x.
 - hits: all pages but one are cached: **A**. Gain over B 0.99-1.01x, C 1.00-1.02x, D 0.99-1.02x, E 0.96-1.02x.
 - hits: runs of about eight cached and eight missing pages: **E** (`rocksdb-140` + `rocksdb-143`). Gain over A 3.7-4.0x, B 1.26-1.35x, C 1.26-1.34x, D 1.15-1.23x.
-- Anything else: **E** (`rocksdb-140` + `rocksdb-143`), the best over all measured cases without special needs.
+- Anything else: **E** (`rocksdb-140` + `rocksdb-143`), the best over all measured cases without special needs. Gain over A 0.99-6.8x.
 
 ## Notes
 

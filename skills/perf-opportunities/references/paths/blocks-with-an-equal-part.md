@@ -2,6 +2,8 @@
 
 Problem: Look among the last blocks of 16 bytes for one that agrees with a given block in its upper n bits and in its mode bits.
 
+Search words: movemask
+
 ## Versions
 
 - **A**: the fields are decoded and compared bit by bit

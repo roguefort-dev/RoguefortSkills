@@ -2,6 +2,8 @@
 
 Problem: Cut a part out of a text of at most 12 bytes that is stored inside its 16-byte view.
 
+Search words: substring, small string, string view
+
 ## Versions
 
 - **A**: the copy routine with the length of the part

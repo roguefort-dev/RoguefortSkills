@@ -2,6 +2,8 @@
 
 Problem: Count the hits of a query by category and give the used categories in order, each with its count.
 
+Search words: facet, group by, bucket
+
 ## Versions
 
 - **A**: a new array with a counter for each category, scanned at the end
@@ -21,7 +23,7 @@ Problem: Count the hits of a query by category and give the used categories in o
 - size: 100,000 categories or more, at least a thousand times fewer hits: **C**. Gain over A 68-866x, B 3.6-4.0x, D 3.3-3.7x, E 32-158x, F 601-2049x, G 33-163x, H 0.79-1.75x. Slower than H in "100000 categories, 100 hits, ns per hit" (compiled with AVX-512).
 - size: 100,000 categories or more, about a tenth as many hits: **C**. Gain over A 1.53-1.85x, B 2.4-3.4x, D 1.48-1.85x, E 1.25-1.77x, F 3.9-5.7x, G 1.00-1.85x, H 0.91-1.10x.
 - size: about 100,000 categories, several times more hits: **D** (`lucene-111`). Gain over A 1.13-1.15x, B 8.0-8.3x, C 8.3-8.9x, E 1.43-1.47x, F 2.6x, G 1.16-1.25x, H 1.79-1.93x.
-- Anything else: **D** (`lucene-111`), the best over all measured cases without special needs.
+- Anything else: **D** (`lucene-111`), the best over all measured cases without special needs. Gain over A 1.00-245x.
 
 ## Notes
 

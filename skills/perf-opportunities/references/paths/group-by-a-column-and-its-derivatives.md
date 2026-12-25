@@ -2,6 +2,8 @@
 
 Problem: Count the rows of each group, when the group key is a column x and other values that are worked out from x alone.
 
+Search words: aggregation, functional dependency
+
 ## Versions
 
 - **A**: all three values are hashed and compared as the key

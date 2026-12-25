@@ -2,6 +2,8 @@
 
 Problem: Many entries each have a deadline; a timer must take them out when they are due.
 
+Search words: timer heap, timer wheel, sleep, timerfd, expire
+
 ## Versions
 
 - **A**: a timer for each entry, cancelled and started again when its deadline changes
@@ -21,6 +23,7 @@ Problem: Many entries each have a deadline; a timer must take them out when they
 
 ## Notes
 
+- See the path `entries-with-own-lifetimes` if the question is how the entries are kept so that the due ones are found.
 - Counted in a model, not timed: starting, moving and cancelling a timer count as one operation each. A and B also keep a timer in memory for each entry.
 - C to F need the entries in an order by deadline, G only in the order of use.
 - Not exactly the same result: within the time by which an entry goes too late: F more than a second, E a little less, the others none.

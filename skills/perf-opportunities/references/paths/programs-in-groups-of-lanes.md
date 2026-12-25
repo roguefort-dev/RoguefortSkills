@@ -2,6 +2,8 @@
 
 Problem: Run many items, each with one of 64 programs, in an order that you can choose.
 
+Search words: sort by shader, wavefront, coherence, bucket, simt
+
 ## Versions
 
 - **A**: the items run in the order of arrival

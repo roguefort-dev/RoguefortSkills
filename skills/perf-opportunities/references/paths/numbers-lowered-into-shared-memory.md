@@ -2,6 +2,8 @@
 
 Problem: Copy a list of 32-bit numbers into a block of bytes when the compiler must assume that the two places can overlap, as with memory that is shared with others.
 
+Search words: aliasing, bounds check, memcpy, volatile
+
 ## Versions
 
 - **A**: a range check for each number, in the loop itself

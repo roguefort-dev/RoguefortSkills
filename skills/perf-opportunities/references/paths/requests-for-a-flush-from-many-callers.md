@@ -2,6 +2,8 @@
 
 Problem: Many callers ask for the data written so far to be flushed; a flush takes seconds, and its result may serve several of them.
 
+Search words: group commit, fsync, coalesce, single flight
+
 ## Versions
 
 - **A**: a flush for each request, one after another

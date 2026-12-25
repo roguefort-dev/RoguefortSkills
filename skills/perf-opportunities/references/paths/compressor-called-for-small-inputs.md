@@ -2,6 +2,8 @@
 
 Problem: Compress many inputs, one call for each; every call needs a table, room for the input and room for the output.
 
+Search words: allocation, thread-local, reuse
+
 ## Versions
 
 - **A**: three allocations in each call, the whole table cleared
@@ -17,7 +19,7 @@ Problem: Compress many inputs, one call for each; every call needs a table, room
 
 - size: inputs of up to about 3,000 bytes: **H** (`zstd-060` + `zstd-057`). Gain over A 1.25-19x, B 1.09-7.9x, C 1.20-14x, D 1.05-4.3x, E 1.12-11x, F 0.96-1.04x, G 0.98-1.83x.
 - size: inputs of about 20,000 bytes or more: **A**. Gain over B 0.98-1.01x, C 0.88-1.02x, D 0.88-0.99x, E 0.82-1.01x, F 0.81-1.01x, G 0.82-1.00x, H 0.81-1.02x. Slower than C in "20,000 bytes, random, ns per call" (compiled with AVX-512), D in "20,000 bytes, random, ns per call" (compiled with AVX-512), E in "20,000 bytes, random, ns per call" (compiled with AVX-512), F in "20,000 bytes, random, ns per call" (compiled with AVX-512), G in "20,000 bytes, random, ns per call" (compiled with AVX-512), H in "20,000 bytes, random, ns per call" (compiled with AVX-512).
-- Anything else: **H** (`zstd-060` + `zstd-057`), the best over all measured cases without special needs.
+- Anything else: **H** (`zstd-060` + `zstd-057`), the best over all measured cases without special needs. Gain over A 0.98-19x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find an object by its 160-bit digest in a hash table with a chain for each bucket.
 
+Search words: hash chain, git, content hash, tag
+
 ## Versions
 
 - **A**: a new object is put at the end of its chain
@@ -15,7 +17,7 @@ Problem: Find an object by its 160-bit digest in a hash table with a chain for e
   - If several threads look up at the same time: **A**. Gain over B 0.94-1.00x.
 - use: objects are put in: **B** (`varnish-018`). Gain over A 1.39-7.9x.
 - hits: most questions are for the newest objects: **B** (`varnish-018`). Gain over A 2.4-3.3x, C 1.06-1.21x.
-- Anything else: **B** (`varnish-018`), the best over all measured cases without special needs.
+- Anything else: **B** (`varnish-018`), the best over all measured cases without special needs. Gain over A 0.99-7.9x.
 
 ## Notes
 

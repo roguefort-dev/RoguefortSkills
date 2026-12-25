@@ -2,6 +2,8 @@
 
 Problem: Carry out a set of moves between places as if all happened at the same time.
 
+Search words: cycle, permutation, parallel copy, phi
+
 ## Versions
 
 - **A**: for each step all moves are compared with all others to find a target that nobody reads any more

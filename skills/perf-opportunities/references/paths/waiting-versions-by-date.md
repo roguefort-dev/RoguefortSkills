@@ -2,6 +2,8 @@
 
 Problem: Take the newest of many waiting versions again and again, and put its parent in at the place of its date.
 
+Search words: git, priority queue, revision walk, linked list, commit
+
 ## Versions
 
 - **A**: a linked list in the order of the dates; a walk finds the place of each new one

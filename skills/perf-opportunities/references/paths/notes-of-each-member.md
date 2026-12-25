@@ -2,6 +2,8 @@
 
 Problem: Go through the members of a large type and give each one the notes that belong to it, from one unordered list of notes.
 
+Search words: counting sort, csr, group by, metadata
+
 ## Versions
 
 - **A**: the whole list of notes is read for each member
@@ -24,7 +26,7 @@ Problem: Go through the members of a large type and give each one the notes that
     - If the members have no small numbers without large gaps: **F**. Gain over B 1.55-6.3x, D 3.0-15x.
 - use: the prepared notes stay, and members are asked in any order: **E** (`meshopt-078` + `duckdb-021`). Gain over B 1.77-7.5x, D 4.1-22x, F 1.25-2.7x.
   - If the members have no small numbers without large gaps: **F**. Gain over B 1.35-4.3x, D 3.2-13x.
-- Anything else: **B** (`meshopt-078`), the best over all measured cases without special needs.
+- Anything else: **B** (`meshopt-078`), the best over all measured cases without special needs. Gain over A 0.32-84x. Slower than A in "20 members, notes even, a tenth at random" (compiled for plain x86-64).
 
 ## Notes
 

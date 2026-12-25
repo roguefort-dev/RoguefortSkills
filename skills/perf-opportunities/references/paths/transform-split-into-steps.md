@@ -2,6 +2,8 @@
 
 Problem: Choose how a transform of 2^n items is cut into steps of 1 to 6 levels, by timing on the machine where it will run.
 
+Search words: planner, radix, codelet, fftw, benchmark
+
 ## Versions
 
 - **A** `fftw-001`: every possible plan is timed as a whole

@@ -2,6 +2,8 @@
 
 Problem: A file name carries a few values for each of three parts; is any combination of them in a list of allowed ones?
 
+Search words: posting list, tuple, intersection, tag
+
 ## Versions
 
 - **A**: each allowed combination is compared with each combination of the file
@@ -18,7 +20,7 @@ Problem: A file name carries a few values for each of three parts; is any combin
 - size: some dozen allowed combinations; hits: few files fit, and most of the others have no known value in the third part: **H** (`mgba-197` + `kafka-067` + `envoy-015`). Gain over A 11x, B 9.7-9.8x, C 3.2-3.3x, D 1.74x, E 1.34-1.36x, F 11x, G 1.28-1.32x.
 - size: some dozen allowed combinations; hits: about half of the files fit, or more: **E** (`kafka-044` + `dolphin-125`). Gain over A 3.0-5.6x, B 2.8-5.2x, C 1.74-2.0x, D 0.98-1.14x, F 4.3-5.8x, G 0.94-0.98x, H 0.94-1.16x.
 - size: many hundreds of allowed combinations: **E** (`kafka-044` + `dolphin-125`). Gain over A 25-105x, B 22-93x, C 1.49-2.4x, D 0.89-1.23x, F 3.8-8.5x, G 0.87-1.03x, H 1.07-1.12x. Slower than D in "845 allowed, 100% fit" (compiled with AVX-512), G in "845 allowed, 100% fit" (compiled with AVX-512).
-- Anything else: **E** (`kafka-044` + `dolphin-125`), the best over all measured cases without special needs.
+- Anything else: **E** (`kafka-044` + `dolphin-125`), the best over all measured cases without special needs. Gain over A 3.0-105x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A tool writes its result to a file that is still there from its last run.
 
+Search words: truncate, system call, page cache, overwrite, preallocate
+
 ## Versions
 
 - **A**: the file is created anew, which cuts the old one to length zero, and written. Not if the old result has to survive a crash while the new one is written.

@@ -2,6 +2,8 @@
 
 Problem: Compute a filter whose number of taps is not a multiple of the vector width.
 
+Search words: fir, convolution, inner product, remainder loop
+
 ## Versions
 
 - **A**: full vectors, then a loop for the remaining taps one by one

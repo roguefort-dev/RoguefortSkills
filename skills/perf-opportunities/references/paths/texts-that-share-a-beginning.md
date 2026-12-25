@@ -2,6 +2,8 @@
 
 Problem: Unpack a list of texts that is stored as "this many bytes of the text before, then this rest", and give the place and length of each text.
 
+Search words: prefix compression, front coding, parquet
+
 ## Versions
 
 - **A**: each text is put together in memory of its own
@@ -23,6 +25,7 @@ Problem: Unpack a list of texts that is stored as "this many bytes of the text b
 
 ## Notes
 
+- See the path `dictionary-with-shared-endings` if the question is how to store the words and how to look one up.
 - Measured with 2,000 and 200,000 texts.
 - If the list comes from outside, test that no text asks for more bytes than the text before it has.
 - In B and D a text can point into the memory of the text before it, so that one must live as long.

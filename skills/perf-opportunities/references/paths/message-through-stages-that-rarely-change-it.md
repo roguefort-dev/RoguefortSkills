@@ -2,6 +2,8 @@
 
 Problem: A message goes through four stages; each one looks at some bytes, and one of them changes one message in ten.
 
+Search words: copy-on-write, zero-copy, proxy, middleware
+
 ## Versions
 
 - **A**: each stage makes its own copy of the message

@@ -2,6 +2,8 @@
 
 Problem: Both sides of a branch compute the same value and then use it differently.
 
+Search words: hoist, common subexpression, tail merging
+
 ## Versions
 
 - **A**: the value is computed inside both sides
@@ -16,7 +18,7 @@ Problem: Both sides of a branch compute the same value and then use it different
 - shape: vector code with eight lanes; hits: most groups need nothing; size: data in the caches: **E** (`spirv-072` + `nginx-096` + `box2d-030`). Gain over A 1.26-1.51x, B 1.35-3.4x, C 1.56-3.5x, D 1.50-6.8x.
 - shape: vector code with eight lanes; hits: most groups need nothing; size: data far larger than the caches: **C** (`spirv-072` + `nginx-096`). Gain over A 1.42-1.94x, B 1.56-1.98x, D 1.02-1.84x, E 1.36-1.64x.
 - shape: one item at a time: **C** (`spirv-072` + `nginx-096`). Gain over A 0.95-19x, B 0.99-20x.
-- Anything else: **C** (`spirv-072` + `nginx-096`), the best over all measured cases without special needs.
+- Anything else: **C** (`spirv-072` + `nginx-096`), the best over all measured cases without special needs. Gain over A 0.36-19x. Slower than A in "eight lanes, dear value, nine groups in ten need nothing, 4096 items" (compiled for plain x86-64).
 
 ## Notes
 

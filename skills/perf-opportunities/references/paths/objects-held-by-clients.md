@@ -2,6 +2,8 @@
 
 Problem: Keep track of which clients hold which objects, and give back everything that a client holds when it leaves.
 
+Search words: lease, reverse index, linked list, invalidation
+
 ## Versions
 
 - **A**: each object has a hash set of its clients; when a client leaves, all objects are asked
@@ -19,7 +21,7 @@ Problem: Keep track of which clients hold which objects, and give back everythin
     - If the program often asks which clients hold an object: **D** (`dolphin-261`). Gain over A 1.17-12x, B 0.47-5.2x. Slower than B in "1000 objects, 4 clients with 300 each, leave and come back" (compiled with AVX-512).
 - use: a client leaves; size: about 100,000 objects: **C** (`arrow-036`). Gain over A 75-1566x, B 18-252x, D 1.33-3.2x, E 0.63-4.3x. Slower than E in "100000 objects, 4 clients with 300 each, leave and come back" (compiled with AVX-512).
   - If the program often asks which clients hold an object: **D** (`dolphin-261`). Gain over A 30-1175x, B 5.8-169x.
-- Anything else: **D** (`dolphin-261`), the best over all measured cases without special needs.
+- Anything else: **D** (`dolphin-261`), the best over all measured cases without special needs. Gain over A 0.34-1175x. Slower than A in "100000 objects, 4 clients with 10 each, give back and take" (compiled with AVX-512).
 
 ## Notes
 

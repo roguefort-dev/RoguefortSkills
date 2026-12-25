@@ -2,6 +2,8 @@
 
 Problem: Load a saved list of thousands of paths, each with 62 bytes of numbers and a digest; the file stores for each path only what differs from the one before.
 
+Search words: prefix compression, git index, mmap
+
 ## Versions
 
 - **A**: the checksum of the file is computed; each path is put together in a new buffer; an entry has an allocation of its own for each of its parts
@@ -33,7 +35,7 @@ Problem: Load a saved list of thousands of paths, each with 62 bytes of numbers 
 - use: the memory counts (fewest bytes an entry): **K** (`sqlite-058` + `duckstation-121`). Gain over A 47-50x, B 45-48x, C 45-48x, D 30-33x, E 34x, F 33-41x, G 30x.
   - If the format of the file is given, or if the file may not become larger: **G** (`rocksdb-059` + `duckstation-121` + `duckstation-242`). Gain over A 1.58-1.66x, B 1.50-1.59x, C 1.50-1.59x, D 1.00-1.10x, E 1.13x, F 1.09-1.38x.
     - If the program has to notice a damaged file: **B** (`rocksdb-059`). Gain over A 1.04-1.05x.
-- Anything else: **B** (`rocksdb-059`), the best over all measured cases without special needs.
+- Anything else: **B** (`rocksdb-059`), the best over all measured cases without special needs. Gain over A 1.45-1.69x.
 
 ## Notes
 

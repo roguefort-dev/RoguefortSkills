@@ -2,6 +2,8 @@
 
 Problem: Many threads add to entries of one map.
 
+Search words: concurrent map, sharded, per-thread, contention, mutex
+
 ## Versions
 
 - **A**: one lock for the whole map
@@ -17,7 +19,7 @@ Problem: Many threads add to entries of one map.
 - threads: 4 or 12; order: random keys, or 9 of 10 keys belong to the part of the sender: **E** (`seastar-105`). Gain over A 26-320x, B 2.3-15x, C 1.71-10x, D 1.22-3.6x.
   - If an update may not wait until 32 for the same owner have come together: **D** (`seastar-105`). Gain over A 18-165x, B 1.55-7.6x, C 1.15-5.3x.
     - If the sender needs an answer at once, or the owner of a part can be busy elsewhere for long: **C** (`sqlite-176` + `varnish-103`). Gain over A 14-31x, B 0.96-1.75x.
-- Anything else: **C** (`sqlite-176` + `varnish-103`), the best over all measured cases without special needs.
+- Anything else: **C** (`sqlite-176` + `varnish-103`), the best over all measured cases without special needs. Gain over A 0.88-31x. Slower than A in "1 threads, random keys, time for an update of any thread" (compiled with AVX-512).
 
 ## Notes
 

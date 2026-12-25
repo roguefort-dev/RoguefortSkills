@@ -2,6 +2,8 @@
 
 Problem: Run code whose instructions name a type by a number, when the size of the type stands in a hash table behind a lock.
 
+Search words: generics, inline cache, type size
+
 ## Versions
 
 - **A**: each execution takes the lock and looks the type up in the hash table
@@ -15,7 +17,7 @@ Problem: Run code whose instructions name a type by a number, when the size of t
 - use: a function runs a few times; size: a few dozen types: **D** (`jemalloc-006`). Gain over A 2.3-3.0x, B 1.28-3.7x, C 1.48-1.59x.
 - use: a function runs a few times; size: thousands of types: **C** (`postgresql-103`). Gain over A 1.56-1.90x, B 0.87-3.2x, D 1.18-1.57x. Slower than B in "20000 types, 100% executed, 5 runs" (compiled for plain x86-64).
 - use: a function runs hundreds of times: **B** (`postgresql-103`). Gain over A 4.5-8.0x, C 0.94-1.43x, D 1.68-3.4x.
-- Anything else: **C** (`postgresql-103`), the best over all measured cases without special needs.
+- Anything else: **C** (`postgresql-103`), the best over all measured cases without special needs. Gain over A 0.87-6.0x. Slower than A in "40 types, 15% executed, 1 runs" (compiled with AVX-512).
 
 ## Notes
 

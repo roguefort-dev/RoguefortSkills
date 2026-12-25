@@ -2,6 +2,8 @@
 
 Problem: Take a lock that its owner may take again: compare the owner with the running thread.
 
+Search words: recursive mutex, reentrant, thread id, thread-local
+
 ## Versions
 
 - **A**: the number of the thread comes from the system library for each lock
@@ -17,9 +19,10 @@ Problem: Take a lock that its owner may take again: compare the owner with the r
   - If the owner may take the lock a second time: **A**. Gain over B 161-165x, C 0.98-1.01x, D 0.95-1.01x, E 1.00-1.07x.
 - use: taken again several times by its owner: **C** (`dolphin-185`). Gain over A 1.81-1.82x, B 333-338x, D 1.06x, E 1.00-1.06x.
 - use: only the question which thread runs: **E**. Gain over A 5.9x, B 1117-1127x, C 1.97x, D 1.97-1.98x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.94-5.9x.
 
 ## Notes
 
+- See the path `helpers-that-lock-what-the-caller-holds` if the code can still be changed so that helpers do not lock again.
 - The library call is cheap where it only reads memory, as on Windows. Where it enters the kernel, B shows the price.
 - Clear a kept number in the child after a fork. An address can be used again by a new thread once the old one has ended.

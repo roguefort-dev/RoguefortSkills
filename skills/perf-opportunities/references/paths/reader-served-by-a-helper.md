@@ -2,6 +2,8 @@
 
 Problem: A helper thread reads the input of a program and hands it over; decide how much it reads for each request.
 
+Search words: read-ahead, buffer size, pipe
+
 ## Versions
 
 - **A**: 1 KB for each request

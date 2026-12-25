@@ -2,6 +2,8 @@
 
 Problem: Add one to a counter of 8 to 32 bytes or more, lowest byte first, as for the number of a message.
 
+Search words: nonce, increment, big integer, byte swap
+
 ## Versions
 
 - **A**: a loop over all bytes that hands the carry on
@@ -18,7 +20,7 @@ Problem: Add one to a counter of 8 to 32 bytes or more, lowest byte first, as fo
   - If the input is secret: **C**. Gain over A 9.1-10x, D 9.0-10x, E 1.02-1.10x.
 - size: mixed lengths from 8 to 100 bytes: **B** (`golang-080`). Gain over A 4.9-7.2x, C 2.5-3.8x, D 4.3-6.3x, E 1.95-3.0x.
   - If the input is secret: **E** (`cmsisdsp-004`). Gain over A 2.4-2.5x, C 1.25-1.30x, D 2.0-2.2x.
-- Anything else: **E** (`cmsisdsp-004`), the best over all measured cases without special needs.
+- Anything else: **E** (`cmsisdsp-004`), the best over all measured cases without special needs. Gain over A 1.71-10x.
 
 ## Notes
 

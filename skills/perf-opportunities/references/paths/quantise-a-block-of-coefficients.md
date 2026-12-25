@@ -2,6 +2,8 @@
 
 Problem: Divide the numbers of a block by a step (as a product and a shift), write them all, and count up to the last one that is not zero in scan order.
 
+Search words: quantization, eob, last nonzero, encoder
+
 ## Versions
 
 - **A**: one number after the other, with the place of the last one that is not zero kept on the way

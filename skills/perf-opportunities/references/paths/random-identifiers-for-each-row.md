@@ -2,6 +2,8 @@
 
 Problem: Write a new random identifier, 16 bytes as 32 hexadecimal digits, for each row of a column.
 
+Search words: uuid, csprng, nibble
+
 ## Versions
 
 - **A**: the generator is asked for 16 bytes in each row; the digits are made one by one in a small buffer, which is appended to the column

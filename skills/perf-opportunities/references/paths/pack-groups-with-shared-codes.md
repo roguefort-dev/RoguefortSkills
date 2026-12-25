@@ -2,6 +2,8 @@
 
 Problem: Write groups of short bit fields.
 
+Search words: bit writer, bit packing, encoder, bit stream
+
 ## Versions
 
 - **A**: a call of the bit writer for each field, byte by byte
@@ -19,6 +21,7 @@ Problem: Write groups of short bit fields.
 
 ## Notes
 
+- See the path `bits-added-to-a-buffer-in-place` if single fields follow each other without a group that is known as a whole.
 - B to G store a whole word at a time: leave 8 bytes free behind the end.
 - F and G: a whole group must fit into 57 bits, or it needs two writes.
 - The bit deposit instruction is very slow on AMD processors before Zen 3.

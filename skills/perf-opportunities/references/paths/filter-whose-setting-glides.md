@@ -2,6 +2,8 @@
 
 Problem: A low-pass filter with one kept value; its cutoff glides from sample to sample in a straight line.
 
+Search words: one-pole, coefficient, sincos, smoothing, exp
+
 ## Versions
 
 - **A**: the factor is worked out with the exponential of the library for each sample

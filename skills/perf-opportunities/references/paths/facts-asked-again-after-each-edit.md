@@ -2,6 +2,8 @@
 
 Problem: Several passes ask for a fact of every node of a tree; after each pass one node is replaced, and the nodes above it are made new.
 
+Search words: intern, side table
+
 ## Versions
 
 - **A**: a new map from address to fact for each pass

@@ -1,5 +1,6 @@
 == neighbouring-rows-differ
 P Mark every row of a sorted table that differs from the row before it in one of the key columns.
+K group by, adjacent
 S same
 0 the columns of each pair of rows are compared in their order, and the first difference ends the comparison
 1 the same, but from the last column to the first
@@ -17,6 +18,7 @@ N Real numbers need care: compare them in the way that the sort did (NaN, 0 and 
 X smaller-and-larger-of-two-wide-keys | if the smaller of two keys is wanted
 == neighbouring-runs-merged-in-place
 P Merge two sorted runs that lie next to each other in one array, so that the whole array is sorted and equal items keep their order.
+K inplace merge, merge sort, galloping, rotate
 S same
 0 the left run is copied out and merged from the front, with a branch on each comparison
 1 `rayon-034` the shorter run is copied out and merged from its own side; the comparison moves the places without a branch
@@ -38,6 +40,7 @@ N Test for an empty run first.
 
 == neighbours-by-shared-edge
 P Find for each edge of each triangle the edge of another triangle that joins the same two points, in a mesh in which no edge belongs to more than two triangles.
+K half-edge, adjacency, hash table
 S same
 0 every edge is compared with every other edge, in both orders of its ends
 1 `meshopt-039` the same, but the two ends are put into a fixed order and joined into one 64-bit number, so one comparison is enough
@@ -52,6 +55,7 @@ N The hash maps were timed with a cheap hash. A hash that resists chosen keys, w
 
 == neighbours-of-listed-cells
 P Read the mean of a cell and its four neighbours in a large grid of floats, for each cell of a list of rows and columns.
+K stencil, sampling, cache miss
 S same
 0 one cell at a time, five single loads
 1 {avx2} gather instructions for 8 cells, with byte offsets of 64 bits
@@ -68,6 +72,7 @@ N B to G take 8 cells at a time. Treat the rest of the list as in A.
 
 == nested-data-written-with-indentation
 P Write nested lists as text, with each element on a line of its own that is indented by its level.
+K pretty print, json, serializer
 S same
 0 the line break with its spaces is built for each list; all pieces are collected in a list and joined at the end
 1 `pebble-058` the line break with its spaces is built for each list, but everything is appended to one growing text
@@ -78,6 +83,7 @@ S same
 N The constant text of D must be long enough for the deepest level. Deeper levels need another way, such as E.
 == new-name-among-nested-names
 P Say whether a new path may be added to a set of paths, when no path may be a folder of another one ("a/b" and "a/b/c" exclude each other).
+K trie, sorted set, conflict, git index
 S same
 0 the new path is compared with every existing path
 1 `rocksdb-001` the paths lie in a sorted list; one binary search for the path itself and one for each folder above it
@@ -95,6 +101,7 @@ N E and F were measured with a cheap hash. If strangers choose the names, take a
 == new-names-checked-in-a-batch
 M new-name-among-nested-names
 P Check thousands of new paths against a set of paths in which no path may be a folder of another one, and add those that fit.
+K trie, git index
 S same
 6 a hash table of all paths and all their folders; the new paths are asked and added one by one
 7 `dolphin-211` a tree with one level for each part of a path; the new paths are followed and added one by one
@@ -107,6 +114,7 @@ N A and B were measured with a cheap hash. If strangers choose the names, take a
 
 == newest-earlier-row-of-a-key
 P For each row of one table find the newest row of a second table that has the same key and is not later.
+K asof join, time series, merge join, galloping
 S same
 0 for each row a binary search by time in the second table, then backward until the key is found
 1 {sorted-left} `questdb-015` the same, but each search starts at the place of the last one, and the answer is kept for each key together with the range that was searched, so the next scan stops there
@@ -124,6 +132,7 @@ N The second table must be sorted by time. The keys are small numbers here; othe
 
 == newest-entry-in-a-chain-of-blocks
 P Find the newest number that is not above a limit, in a chain of blocks of rising numbers in which each block only knows the one before it.
+K version chain, mvcc, posting list
 S same
 0 every number is read, from the end of the last block backward
 1 `questdb-013` only the first number of each block is compared until the right block is found, then a binary search in it
@@ -139,6 +148,7 @@ N No block may be empty.
 X search-in-append-only-index | if all keys lie in one array that grows at its end
 == newest-range-covering-key
 P Find for a key the range with the highest number among all ranges that contain it.
+K interval, range tombstone, fragment, stabbing
 S same
 0 all ranges are tested, and the highest number is kept
 1 the ranges are tested from the highest number down, and the first one that contains the key ends the loop
@@ -155,6 +165,7 @@ N B needs the ranges sorted by their number. This is not part of the times eithe
 
 == newest-version-inside-a-range
 P Find the newest usable version of a package inside a range of versions, in the sorted list of all its versions.
+K semver, package manager, resolver
 S same
 A small-numbers | if a version can have more than four parts, or a part above 65,535
 A one-limit | if every question can have another date limit
@@ -170,9 +181,12 @@ A one-limit | if every question can have another date limit
 > shape: a range with an upper end; use: every version is usable | ^(range anywhere|one version)$
 > shape: a range without an upper end; use: every version is usable | ^no upper end$
 > use: versions after a date limit do not count | , date limit$
+X rejected-versions-of-a-package | the search rejects version after version and must remember them
+X versions-inside-rejected-ranges | every version is to be marked, not only the newest one found
 N The list that F keeps is made once for each date limit.
 == next-entry-that-is-still-open
 P Give the first entry of a long list that is not done yet, again and again, while the entries are marked as done mostly in their order.
+K cursor, find next, bit scan, watermark
 S same
 0 each search starts at the first entry and reads the flag in each record
 1 `haproxy-003` `nginx-020` the place behind the finished part is kept, and the search starts there; it is set back when an entry before it is opened again
@@ -186,6 +200,7 @@ N Opening all entries at the start is not part of the times.
 
 == next-event-of-a-register
 P Find the next place behind a given place where a register is used, in code in which a call uses a fixed set of registers at once.
+K register allocation, live range, interval, use position
 S same
 0 a list of places for each register; for each instruction all 32 registers are tested
 2 `dolphin-173` the same lists, but only the set bits of the instruction's register mask are visited
@@ -201,6 +216,7 @@ N A, B and C keep a place in each list, so the questions must go forward through
 
 == next-id-in-a-list-of-blocks
 P Move forward in a long sorted list of numbers, stored in blocks, to the first number that is not below a target.
+K galloping, skip list, block max, posting list, advance
 S same
 0 a table apart from the blocks holds the last number of each block; it is read entry after entry
 1 `croaring-003` the same table, but it is searched with doubled steps
@@ -213,6 +229,7 @@ N The targets must rise from question to question.
 N Test for the end of the list, or put an end mark behind the last block that is larger than every target.
 == next-item-of-a-tagged-stream
 P Step from item to item in a compressed stream (as in Snappy) in which a tag byte gives the kind and the length of each item.
+K decompress, branchless
 S same
 0 the size of each item comes from a table with 256 entries, one for each tag
 1 `libdeflate-040` a branch for each of the four kinds
@@ -232,6 +249,7 @@ N F, H, I and J read bytes behind the current item, up to 64 of them. Stop a lit
 #SKIP next-of-a-few-special-bytes its versions and its set of bytes are measured again in first-byte-of-a-class, together with other classes and with vectors of 32 bytes
 == next-page-of-a-result
 P Give a client the next page of a sorted result that is merged from several files.
+K pagination, cursor, seek
 S same
 0 each page opens a new reader and searches the last key in every file
 1 {memory} `scylladb-038` the open reader is kept until the client asks for the next page
@@ -245,6 +263,7 @@ N A is right only if no key comes twice. With equal keys it repeats or loses row
 X readers-open-while-a-list-changes | if the readers are part of the program and stay open
 == next-ready-instruction
 P Put the instructions of a block into an order in which each one comes after its inputs, and the most expensive one that is ready comes next.
+K instruction scheduling, topological sort, list scheduling
 S within the order of ready instructions of equal cost
 0 at each step all instructions that are left are sorted by cost, and the first ready one is taken
 1 the instructions are sorted by cost once; each step reads the list until one is ready
@@ -259,6 +278,7 @@ N The costs must be known before and stay the same: B, D and E do not see a late
 
 == next-size-class-with-a-free-block
 P Take a free block from the lists of an allocator: from the list of the wanted size class or, if it is empty, from the next larger class that has one.
+K tlsf, segregated fit, bit scan
 S same
 0 the lists are looked at one after the other until one is not empty
 1 each class notes the next class that is not empty; the notes are corrected when a list becomes empty or gets its first block
@@ -270,6 +290,7 @@ N With more than 64 classes C reads word after word until one is not zero. A sec
 
 == next-use-of-each-key
 P Find for each event of a trace the place where the same key comes again.
+K hash table, last access, reuse distance
 S same
 0 a list of all places is collected for each key, and the next one is taken from it
 1 pairs of key and place are sorted, and neighbours with the same key give the answer
@@ -281,6 +302,7 @@ N If the keys are small numbers, a plain array can take the place of the hash ta
 
 == nodes-behind-shared-inputs
 P Collect all nodes of a graph that one node depends on, directly or through others.
+K transitive closure, reachability, depth-first, visited set
 S same
 0 every path is walked, and each node is put into an ordered set
 1 `esbuild-003` an ordered set; a node that is in the set already is not walked again
@@ -294,6 +316,8 @@ A numbered | if the nodes have no small numbers
 > shape: many nodes have several users; size: most of the graph is needed | , much sharing: ns per question$
 > size: a few nodes out of a very large graph | ^needed nodes, 30 of 100,000 nodes
 X nodes-ordered-after-their-inputs | if all nodes of the graph are wanted, in an order in which inputs come first
+X check-of-types-with-shared-parts | each node is tested, and the search can stop at the first one that fails
+X inputs-named-many-times | the graph can have cycles, or a node names the same input several times
 N The graph must have no cycles: here a node is marked only after its inputs, so no version ends with one. Marking it before its inputs helps in B to F, but then the order of the result is another one. Very deep graphs need a stack of their own in place of recursion.
 N F and G need one table of stamps for each thread, and the table must be cleared when the stamp wraps around.
 N G needs the number of users of each node. It is counted before the times start.
@@ -302,6 +326,7 @@ N The hash set was timed with a cheap hash. A hash that resists chosen keys is s
 == nodes-ordered-after-their-inputs
 M nodes-behind-shared-inputs
 P Put all nodes of a graph without cycles into an order in which every node comes after all of its inputs.
+K topological sort, in-degree
 S within the choice of the order: every version gives a valid one, but not always the same
 7 rounds over the list of nodes until all are done; the finished nodes are in an ordered set
 8 the same rounds with a hash set
@@ -317,6 +342,7 @@ A numbered | if the nodes have no small numbers
 
 == nodes-kept-once-in-a-table
 P Keep equal nodes of expression trees only once: look each new node up in a hash table with chains, and add it if it is not there.
+K hash function, load factor, hash consing, intern
 S same
 A known-number | if the number of questions is not known before
 0 a weak hash (shift and exclusive or), and a table of fixed size that is made for the largest job
@@ -332,6 +358,7 @@ N A table of fixed size must be cleared for each job. Keep its memory from job t
 
 == nodes-seen-in-one-search
 P Remember during one search in a graph which nodes have been visited, and start the next search with none.
+K visited set, epoch
 S same
 0 a new set of bits over all nodes for each search
 1 {one-search} one set of bits that stays, cleared as a whole before each search
@@ -351,6 +378,7 @@ N E to H mark a free slot with a number that no node may have.
 X set-cleared-for-each-scan | if all members are visited at the end of each round
 == nodes-that-matter-to-each-output
 P Evaluate a shared graph of nodes for each of many outputs, when each output has only some of the sources.
+K routing
 S same
 A fixed-sources | if the sources of an output change from one evaluation to the next
 0 the whole graph is evaluated for every output
@@ -369,6 +397,7 @@ N Each node has two inputs here. With more of them E adds in the order in which 
 
 == nodes-visited-until-stable
 P Visit the nodes of a graph until nothing changes any more; a node whose value has changed makes its users wait for another visit.
+K worklist, fixpoint, dataflow
 S same
 0 the waiting nodes are in an ordered set, smallest number first
 1 `curl-015` one bit for each waiting node, smallest number first
@@ -383,8 +412,13 @@ X facts-spread-over-a-flow-graph | if the nodes can be numbered in the order of 
 N The end result is the same in every order only if values change in one direction, such as sets that only grow.
 X functions-that-call-a-marked-function | if each node only gets one mark that is never taken back
 X values-needed-behind-a-block | if each node has a set of values
+X answers-spread-until-nothing-changes | each answer is only won or not won and never changes back
+X passes-repeated-until-nothing-changes | whole passes over a program are repeated, not visits to nodes
+X states-saved-before-each-block | copies of the states take the time, not the order of the visits
+X rewrite-a-list-until-nothing-changes | a list of instructions is rewritten in place
 == noise-added-to-rows
 P Add random noise to rows of floats.
+K dither, rng, xorshift, random number
 S within other random numbers of the same spread
 0 one generator; each number is converted to a float and scaled
 1 `luajit-071` one generator; random bits are put straight into the digits of a float between 1 and 2
@@ -403,6 +437,7 @@ X random-words-from-a-block-generator | if nobody may be able to foretell the nu
 == start-of-random-lanes
 M noise-added-to-rows
 P Give each of four random generators that run side by side its first state.
+K xoshiro, seed, splitmix, jump
 S within other random numbers
 8 `highway-080` one seed; each further lane starts where a jump of the first generator leads, so the lanes can never overlap
 7 {approximate} `highway-080` each lane gets a seed of its own from a small mixing function
@@ -414,6 +449,7 @@ N The table for the jump of A is made once and is not part of the times.
 == repeating-pattern-added-to-rows
 M noise-added-to-rows
 P Add a short pattern that repeats itself (dither) to rows of floats.
+K ring buffer, modulo, unaligned
 S same
 9 the place in the pattern is wrapped around for each entry
 10 `abseil-088` the start of the pattern is stored again behind its end, so a block of 8 entries never wraps
@@ -427,6 +463,7 @@ N B and D work on blocks of 8 entries. Treat the rest of a row as in A.
 
 == noise-from-rows-at-halving-rates
 P Make pink noise: the sum of several rows of random numbers, in which each row changes half as often as the one before.
+K voss, trailing zeros, 1/f
 S same
 1 all rows are added up for each sample
 2 `sqlite-050` a running total; the old value of the changed row is taken off and the new one is added
@@ -440,6 +477,7 @@ N B is exact only with whole numbers. With floats the total drifts away, so it n
 
 == norms-of-shrinking-columns
 P Keep the length (norm) of every remaining column of a matrix up to date, while each step removes the first item of all columns.
+K qr, pivoting, householder, downdate
 S within 1 part in a million for A and D; B and C can lose all digits
 0 the norms are computed anew from all remaining items after each step
 1 {unsafe} the removed item is taken out of the norm by a formula, without any test
@@ -453,6 +491,7 @@ N After an item that is infinite or not a number has left a column, A is right a
 
 == notes-of-each-member
 P Go through the members of a large type and give each one the notes that belong to it, from one unordered list of notes.
+K counting sort, csr, group by, metadata
 S same
 A in-order | if the members are asked in any order, or one of them twice
 0 the whole list of notes is read for each member
@@ -474,6 +513,7 @@ N The hash map was timed with a cheap hash. A hash that resists chosen keys is s
 
 == notes-that-start-and-end-at-any-time
 P Get memory for the state of a note when it starts and give it back when the note ends, in a synthesiser that must never be late.
+K voice, real-time, preallocate
 S same
 0 the allocator is asked for each note
 1 `pebble-070` one spare state is kept for each instrument, the rest goes back to the allocator
@@ -492,6 +532,7 @@ N Write once to all memory of C before the start, or the first notes wait for th
 
 == nth-and-count-over-blocks
 P Find the n-th item when the items lie in many blocks that each have their own length.
+K fenwick, chunked, rank
 S same
 0 the items are stepped through one by one until the n-th is reached
 1 `abseil-014` whole blocks are skipped by their lengths, then the place in the last block is used
@@ -507,6 +548,7 @@ X rank-in-an-ordered-set | if the items are kept in order and a key is given or 
 == number-of-items-in-many-blocks
 M nth-and-count-over-blocks
 P Count the items that lie in many blocks that each have their own length.
+K metadata, chunked, row group
 S same
 4 the items are stepped through and counted one by one
 1 `abseil-014` the lengths of the blocks are added up
@@ -517,6 +559,7 @@ N The table of C must be up to date.
 == every-item-of-many-blocks
 M nth-and-count-over-blocks
 P Go over all items that lie in many blocks that each have their own length, and combine them into one result.
+K segmented iterator, fold, deque
 S same
 6 a "next item" step that tests at every item whether the block has ended
 7 `hashbrown-034` the container has a loop of its own (such as fold): an outer loop over the blocks and a plain inner loop over the items
@@ -530,6 +573,7 @@ N The sum was timed with whole numbers. With floats a compiler may not change th
 
 == nth-set-bit-of-a-word
 P Find the place of the n-th set bit in a 64-bit word, for many words.
+K select, pdep, rank, popcount, succinct
 S same
 A new-processors | if the program must also run on processors without BMI2
 0 the lowest set bit is cleared n times, then the trailing zeros are counted
@@ -544,6 +588,7 @@ N Some older processors have the bit deposit instruction but run it very slowly 
 
 == number-field-of-a-request
 P Turn a whole text field into a number, and refuse it if it holds anything but digits.
+K atoi, swar, integer parsing, validation
 S same
 A readable-before | if the 16 bytes that end with the field may not all be read
 0 one digit at a time, with a test for each one
@@ -555,12 +600,14 @@ A readable-before | if the 16 bytes that end with the field may not all be read
 > size: the length changes from field to field | ^(1 to 3|1 to 10|1 to 18) digits,
 > size: always 4 digits | ^4 digits,
 > size: always 8 digits or more | ^(8|13|18) digits,
+X decimal-text-with-an-overflow-test | a number that is too large for its type must be refused
 N Fields of more than 19 digits are not treated in the same way: B refuses numbers that do not fit, C refuses all of them, and the others give a wrong number. Test the length first.
 A sse41 | on a processor without SSE4.1
 N Many library parsers also accept a plus sign, and some accept spaces. Test for them before B.
 
 == number-in-a-short-table-of-ranges
 P Look a number up in a short sorted table of ranges (first number, count, index) and give its index, or say that it lies in no range.
+K precompute, bucket
 S same
 0 the table is read from the front, with three tests for each range: end of the table, before the range, inside the range
 1 `sqlite-103` `dolphin-045` a last entry that is larger than every number ends the loop; only the starts are compared, and the range that is found is checked once
@@ -579,6 +626,7 @@ X segment-of-a-curve-made-of-lines | if a value on a line is computed from the p
 == next-symbol-of-a-prefix-code
 M number-kernels-without-the-right-instruction
 P Decode the symbols of a prefix code (Huffman code) with codes of up to 11 bits.
+K bit reader
 S same
 0 the code tree is followed bit by bit
 1 a table for 11 bits gives symbol and length; the bit buffer is filled byte by byte
@@ -590,15 +638,18 @@ X long-text-in-a-prefix-code | if a long text is decoded in one go
 == hash-of-bytes-on-a-64-bit-machine
 M number-kernels-without-the-right-instruction
 P Compute a fast hash of a block of bytes on a processor with 64-bit registers.
+K xxhash, multiply, hash function
 S within the choice of the hash function: the versions give different hash values
 3 rounds that work on 32 bits at a time (as in xxHash32)
 4 `ppsspp-140` rounds that work on 64 bits at a time (as in xxHash64)
 > size: up to about 64 bytes | ^hash of (16|64) bytes$
 > size: about 1,000 bytes or more | ^hash of (1024|1048576) bytes$
+X hash-of-a-large-buffer | the hash still multiplies once for each byte
 N Hashes that are stored or sent cannot change their function. Neither function is safe against keys that an attacker chooses, unless the seed is secret and the function is made for that.
 == product-of-two-64-bit-numbers
 M number-kernels-without-the-right-instruction
 P Multiply two 64-bit numbers and keep all 128 bits of the product.
+K mulx, widening, mul_hi
 S same
 5 one bit after the other, with shifts and additions
 6 `simdjson-084` four products of 32-bit halves, put together with shifts
@@ -609,6 +660,7 @@ X upper-half-of-a-signed-product | if the factors have 32 bits and only the uppe
 == recursive-filter-in-fixed-point
 M number-kernels-without-the-right-instruction
 P Run a recursive filter with 32-bit fixed-point numbers, in which each output needs the one before.
+K iir, biquad, multiply-high, fixed point
 S same
 8 each product of 32 by 16 bits is put together from two products of 16-bit halves
 9 `opus-117` each product is one wide multiplication (32 by 32 to 64 bits) and a shift
@@ -617,15 +669,18 @@ N Look at the rounding: put together from halves, a product can differ in the la
 == product-of-complex-numbers
 M number-kernels-without-the-right-instruction
 P Multiply arrays of complex numbers.
+K complex multiply, nan, fma, isnan
 S same
 10 each product is tested for "not a number" in both parts and repaired if an infinity was lost
 11 {finite} `volk-016` only the textbook formula, as with the compiler flag for a limited range
 A finite | if infinite values or products too large for the type can occur and must stay infinite
 > size: any | ^product of complex numbers$
+X complex-array-multiply | the code has the textbook formula already, without a test for "not a number"
 
 == power-of-complex-numbers-in-decibels
 M number-kernels-without-the-right-instruction
 P Turn an array of complex numbers into their power in decibels.
+K log10, spectrogram, magnitude, log2
 S within 0.003 dB
 12 one loop that calls the library's logarithm
 13 {approximate} one loop with a short polynomial for the logarithm
@@ -637,6 +692,7 @@ N The polynomial gives wrong answers for zero, for numbers near zero that have l
 == decimal-text-near-the-middle-of-two-doubles
 M number-kernels-without-the-right-instruction
 P Turn a decimal text with many digits into the nearest double when it lies almost exactly between two of them.
+K strtod, float parsing, big integer, halfway
 S same
 16 the digits are kept as a decimal number that is shifted until the double can be read off (as in the standard library)
 17 `simdjson-088` the two nearest doubles are found from the first 19 digits; if they differ, the text and the middle between them are compared as large integers
@@ -648,17 +704,21 @@ N B takes the first 19 digits, so the text must not begin with zeros.
 == shortest-text-of-a-double
 M number-kernels-without-the-right-instruction
 P Write a double as the shortest text that reads back as the same number.
+K dtoa, ryu, grisu, float to string, trailing zeros
 S same
 18 the number is written with one digit more each time, and read back, until the result is equal
 19 `simdjson-094` one algorithm for the shortest digits (such as Ryu, Grisu or the one in the standard library)
 > size: any | ^double to its shortest text$
 X digits-of-a-16-digit-number | if the digits are known as a whole number and only have to be written
+X shortest-digits-of-a-double | the digits and the power of ten are wanted as numbers, for a format of its own
+X doubles-that-are-mostly-whole-as-text | most numbers are whole, or the same numbers come again and again
 N "Not a number" never reads back as equal. A must stop there on its own.
 N Next to a power of two the gap to the smaller neighbour is only half as wide. There A can need one digit more than B.
 
 == digits-of-a-16-digit-number
 M number-kernels-without-the-right-instruction
 P Write the digits of a whole number with exactly 16 digits, without the zeros at the end.
+K itoa, swar, trailing zeros, float formatting
 S same
 20 zeros at the end are removed by division, then one digit at a time, and the digits are turned around
 21 `simdjson-094` two halves of 8 digits, each made in one 64-bit word with a few multiplications; the second half is left out if it is zero
@@ -668,6 +728,7 @@ N The number must not be zero, and it must have 16 digits, or B writes zeros in 
 == short-strings-out-of-json
 M number-kernels-without-the-right-instruction
 P Decode strings from a JSON text into string objects that hold short texts inside themselves.
+K unescape, small string, two pass, memcpy
 S same
 22 the text is decoded into a scratch area and then copied into the string
 23 `simdjson-100` 24 bytes are loaded; if the closing quote is among them and no backslash is before it, they are written straight into the string, else the slow way
@@ -678,6 +739,7 @@ X structure-of-json-text | if the brackets, commas and colons are wanted
 == structure-of-json-without-vectors
 M number-kernels-without-the-right-instruction
 P Find the brackets, commas, colons and starts of values in a JSON text on a machine without vector instructions.
+K swar, tokenizer, set bits, parser
 S same
 24 the masks of 64 bits that a vector version uses are built byte by byte, then their set bits are read
 25 `simdjson-083` one switch on the kind of the byte; strings, spaces and numbers are skipped in small inner loops

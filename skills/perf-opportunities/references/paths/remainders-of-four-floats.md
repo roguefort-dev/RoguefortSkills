@@ -2,6 +2,8 @@
 
 Problem: Bring groups of four floats into a period whose size is known only at run time, with the sign of the value.
 
+Search words: fmod, wrap, floor, reciprocal
+
 ## Versions
 
 - **A**: the remainder of the library for each value
@@ -23,6 +25,7 @@ Problem: Bring groups of four floats into a period whose size is known only at r
 ## Notes
 
 - See the path `phase-brought-back-into-its-period` if a phase grows by a step for each sample.
+- See the path `value-brought-back-into-a-range` if the range goes from a lower to an upper end, or mostly the value lies inside already.
 - B to E give a useless number if the quotient does not fit into 32 bits, and for infinity and "not a number".
 - D was as exact as C in these runs. E was no more exact than C at quotients near a million, because the quotient itself is rounded.
 - In B to E the quotient can be rounded up when the value is close to a multiple of the size. The result then has the wrong sign or is as large as the size itself: test for it if this does harm.

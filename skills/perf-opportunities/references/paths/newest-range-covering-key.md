@@ -2,6 +2,8 @@
 
 Problem: Find for a key the range with the highest number among all ranges that contain it.
 
+Search words: interval, range tombstone, fragment, stabbing
+
 ## Versions
 
 - **A**: all ranges are tested, and the highest number is kept
@@ -17,7 +19,7 @@ Problem: Find for a key the range with the highest number among all ranges that 
 - order: the keys come sorted with wide gaps; shape: about as many pieces as keys: **E** (`rocksdb-024`). Gain over A 14-15x, B 17x, C 1.22-1.30x, D 1.62-1.71x.
 - order: the keys come sorted with wide gaps; shape: far fewer pieces than keys: **E** (`rocksdb-024`). Gain over A 3.5-2637x, B 3.4-18x, C 2.8-3.4x, D 0.86-1.19x. Slower than D in "8 short ranges in 14 pieces, 500 keys, sorted, thin" (compiled for plain x86-64).
 - order: the keys come sorted with wide gaps; shape: far more pieces than keys: **C** (`rocksdb-024`). Gain over A 149-263x, B 172-186x, D 1.16-1.24x, E 1.15-1.27x.
-- Anything else: **D** (`rocksdb-024` + `pebble-169`), the best over all measured cases without special needs.
+- Anything else: **D** (`rocksdb-024` + `pebble-169`), the best over all measured cases without special needs. Gain over A 1.75-4428x.
 
 ## Notes
 

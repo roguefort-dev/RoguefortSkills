@@ -2,6 +2,8 @@
 
 Problem: Find the best k items over several parts, each of which can give its own best items in order.
 
+Search words: top-k, priority queue, shard
+
 ## Versions
 
 - **A**: every part is asked for k items, then all are merged

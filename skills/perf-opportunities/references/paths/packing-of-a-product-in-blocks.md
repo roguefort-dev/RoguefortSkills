@@ -2,6 +2,8 @@
 
 Problem: Multiply matrices in cache blocks, when the whole right matrix fits into one packed block.
 
+Search words: gemm, panel, blas, inner block
+
 ## Versions
 
 - **A**: the right matrix is packed again for each block of rows of the left one
@@ -11,7 +13,7 @@ Problem: Multiply matrices in cache blocks, when the whole right matrix fits int
 
 - size: blocks of about 100 rows: **A**. Gain over B 0.93-1.00x.
 - size: blocks of 12 to 24 rows: **B** (`eigen-032`). Gain over A 1.08-1.65x.
-- Anything else: **B** (`eigen-032`), the best over all measured cases without special needs.
+- Anything else: **B** (`eigen-032`), the best over all measured cases without special needs. Gain over A 1.00-1.65x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Visit every id that stands in at least one of many sorted lists, once and in rising order.
 
+Search words: union, disjunction, k-way merge
+
 ## Versions
 
 - **A**: a heap of the lists by their next id; the smallest is taken out and put back with its following id
@@ -16,7 +18,7 @@ Problem: Visit every id that stands in at least one of many sorted lists, once a
 
 - shape: the ids of each list are spread over the whole range: **G** (`tantivy-009`). Gain over A 1.33-21x, B 1.10-8.2x, C 1.04-16x, D 1.35-14x, E 0.92-2.1x, F 1.07-3.7x.
 - shape: hundreds of lists, each with its ids in one small place: **F** (`tantivy-006`). Gain over A 11-13x, C 1.25-1.40x, D 5.3-6.3x, E 5.5x, G 6.5-7.0x.
-- Anything else: **G** (`tantivy-009`), the best over all measured cases without special needs.
+- Anything else: **G** (`tantivy-009`), the best over all measured cases without special needs. Gain over A 1.33-21x.
 
 ## Notes
 

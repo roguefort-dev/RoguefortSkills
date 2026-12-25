@@ -2,6 +2,8 @@
 
 Problem: Each of several counters is ended by a byte of its own and reports when its run has reached a length; the reports must come in the order of their places.
 
+Search words: regex, event queue, countdown, sorted
+
 ## Versions
 
 - **A**: each byte is tested by all counters
@@ -13,7 +15,7 @@ Problem: Each of several counters is ended by a byte of its own and reports when
 - size: a run is ended every 40 to 1,000 bytes: **C** (`rocksdb-004`). Gain over A 2.2-20x, B 1.20-3.1x.
   - If a report must be given while the text is still read: **B** (`dolphin-325`). Gain over A 0.98-17x.
 - size: a run is ended every 20,000 bytes: **B** (`dolphin-325`). Gain over A 22-25x, C 0.94-1.01x.
-- Anything else: **B** (`dolphin-325`), the best over all measured cases without special needs.
+- Anything else: **B** (`dolphin-325`), the best over all measured cases without special needs. Gain over A 0.98-25x.
 
 ## Notes
 

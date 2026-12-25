@@ -2,6 +2,8 @@
 
 Problem: Visit the brackets, commas, colons and starts of values in a JSON text in order.
 
+Search words: simdjson, structural index, tokenizer, set bits
+
 ## Versions
 
 - **A**: byte by byte, with a branch on the kind of each byte
@@ -19,7 +21,7 @@ Problem: Visit the brackets, commas, colons and starts of values in a JSON text 
   - Compiled for plain x86-64: **B**. Gain over A 3.1x, C 1.19-1.39x, D 1.08-1.34x, E 1.08-1.09x, F 1.03x.
   - Compiled with AVX-512 allowed: **F** (`simdjson-002` + `simdjson-046`). Gain over A 2.2x, B 1.13-1.14x, C 1.11-1.27x, D 0.99-1.23x, E 1.00x.
 - use: a list is needed and its memory counts (fewest KB used): **E** (`simdjson-001` + `simdjson-002` + `simdjson-046`). Gain over C 32-594x.
-- Anything else: **F** (`simdjson-002` + `simdjson-046`), the best over all measured cases without special needs.
+- Anything else: **F** (`simdjson-002` + `simdjson-046`), the best over all measured cases without special needs. Gain over A 2.0-3.6x.
 
 ## Notes
 

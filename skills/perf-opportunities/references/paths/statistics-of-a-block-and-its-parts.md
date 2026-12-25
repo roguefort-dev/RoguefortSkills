@@ -2,6 +2,8 @@
 
 Problem: For a block of samples: sums of products for the whole, for each part, and for the whole without each part.
 
+Search words: correlation, autocorrelation, leave-one-out, covariance
+
 ## Versions
 
 - **A**: whole, parts and rests each read their samples again

@@ -2,6 +2,8 @@
 
 Problem: Find out how much the threads wait for a lock.
 
+Search words: lock contention, profiling, try_lock, uncontended
+
 ## Versions
 
 - **A**: the clock is read before and after every use of the lock

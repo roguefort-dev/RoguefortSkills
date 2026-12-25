@@ -2,6 +2,8 @@
 
 Problem: Give each text of a column of short codes its number from a table that holds all codes.
 
+Search words: perfect hash, dictionary, airport
+
 ## Versions
 
 - **A**: the bytes of the text are hashed, then length and bytes are compared
@@ -14,7 +16,7 @@ Problem: Give each text of a column of short codes its number from a table that 
 
 - size: all codes have 1 or 2 bytes: **E** (`velox-004` + `duckdb-001`). Gain over A 4.9-6.5x, B 3.5-6.2x, C 3.2-5.1x, D 2.9-4.5x.
 - size: most codes have up to 7 bytes: **D** (`velox-004`). Gain over A 1.18-2.4x, B 0.98-1.42x, C 1.03-1.23x.
-- Anything else: **D** (`velox-004`), the best over all measured cases without special needs.
+- Anything else: **D** (`velox-004`), the best over all measured cases without special needs. Gain over A 1.18-2.4x.
 
 ## Notes
 

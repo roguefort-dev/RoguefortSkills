@@ -2,6 +2,8 @@
 
 Problem: Look up a batch of words in a sorted list of words.
 
+Search words: galloping, dictionary
+
 ## Versions
 
 - **A**: a search by halves over the whole list for each word

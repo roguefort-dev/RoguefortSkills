@@ -2,6 +2,8 @@
 
 Problem: Return the different values of a column that is declared unique.
 
+Search words: distinct, unique constraint, query plan, primary key
+
 ## Versions
 
 - **A**: a hash set drops the duplicates

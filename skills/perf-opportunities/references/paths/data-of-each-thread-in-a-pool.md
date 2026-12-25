@@ -2,6 +2,8 @@
 
 Problem: A task finds the private data of the thread that runs it.
 
+Search words: thread-local, per-thread, tls
+
 ## Versions
 
 - **A**: a map from thread to data behind a mutex

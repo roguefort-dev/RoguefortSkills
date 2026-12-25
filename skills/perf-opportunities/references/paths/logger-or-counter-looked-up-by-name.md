@@ -2,6 +2,8 @@
 
 Problem: Use a logger or a counter again and again that a registry knows by its name.
 
+Search words: handle, metrics
+
 ## Versions
 
 - **A**: each use looks the name up in a table, under a lock

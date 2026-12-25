@@ -2,6 +2,8 @@
 
 Problem: Solve equations whose matrix is a diagonal plus a product of two thin matrices.
 
+Search words: woodbury, low rank, cholesky
+
 ## Versions
 
 - **A**: the whole matrix is built and solved

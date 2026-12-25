@@ -2,6 +2,8 @@
 
 Problem: List the objects that a receiver lacks: everything that can be reached from one version but not from another one.
 
+Search words: reachability, set difference, commit graph, git
+
 ## Versions
 
 - **A**: the set of everything behind the wanted version and the set of everything behind the known version are collected, and one is taken from the other
@@ -17,7 +19,7 @@ Problem: List the objects that a receiver lacks: everything that can be reached 
     - If memory is tight: **B** (`esbuild-003`). Gain over A 7.4-8.0x.
 - hits: the receiver has nothing: **C** (`git-103` + `dolphin-173`). Gain over A 58x, B 20-21x, D 0.99-1.01x, E 21-22x.
   - If memory is tight: **B** (`esbuild-003`). Gain over A 2.8-2.9x, E 1.02-1.07x.
-- Anything else: **B** (`esbuild-003`), the best over all measured cases without special needs.
+- Anything else: **B** (`esbuild-003`), the best over all measured cases without special needs. Gain over A 2.8-8.0x.
 
 ## Notes
 
@@ -25,6 +27,7 @@ Problem: List the objects that a receiver lacks: everything that can be reached 
 - See the path `rejected-versions-of-a-package` if the set holds the rejected versions of one package.
 - See the path `versions-ahead-and-behind` if versions are counted for many branches against one main line.
 - See the path `bitmaps-of-chosen-versions` for how the stored bitmaps are made.
+- See the path `versions-behind-one-start` if it is only asked which of some marked versions lie behind the branch.
 - E can send an object again that the receiver has only from a version before the border. That must do no harm.
 - The stored bits must be made for new versions. That is not part of the times.
 - Not exactly the same result: within objects that the receiver has already: only the last version may list some of them again.

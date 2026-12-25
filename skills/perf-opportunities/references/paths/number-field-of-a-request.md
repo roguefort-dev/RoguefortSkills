@@ -2,6 +2,8 @@
 
 Problem: Turn a whole text field into a number, and refuse it if it holds anything but digits.
 
+Search words: atoi, swar, integer parsing, validation
+
 ## Versions
 
 - **A**: one digit at a time, with a test for each one
@@ -22,5 +24,6 @@ Problem: Turn a whole text field into a number, and refuse it if it holds anythi
 
 ## Notes
 
+- See the path `decimal-text-with-an-overflow-test` if a number that is too large for its type must be refused.
 - Fields of more than 19 digits are not treated in the same way: B refuses numbers that do not fit, C refuses all of them, and the others give a wrong number. Test the length first.
 - Many library parsers also accept a plus sign, and some accept spaces. Test for them before B.

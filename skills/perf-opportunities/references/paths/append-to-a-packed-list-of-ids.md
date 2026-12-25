@@ -2,6 +2,8 @@
 
 Problem: Add ids at the end of a sorted list that is kept as steps in groups of seven bits.
 
+Search words: varint, posting list
+
 ## Versions
 
 - **A**: the last id is found by unpacking the whole list; then the step is appended

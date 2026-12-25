@@ -2,6 +2,8 @@
 
 Problem: Several threads ask for tiles of a picture that take long to compute; each tile that is asked for has to be there once it is needed.
 
+Search words: single flight, contention
+
 ## Versions
 
 - **A**: a missing tile is computed while the lock of the store is held
@@ -17,7 +19,7 @@ Problem: Several threads ask for tiles of a picture that take long to compute; e
   - If memory is tight: **D** (`varnish-144` + `libvips-071`). Gain over A 1.25-3.1x, C 1.43-2.4x.
 - threads: 4 or 8; size: a tile takes about 50 us; hits: the threads want the same tiles: **D** (`varnish-144` + `libvips-071`). Gain over A 2.1-2.7x, B 2.0-2.5x, C 2.1-2.6x.
 - threads: 4 or 8; size: a tile takes about 50 us; hits: each thread wants tiles of its own: **C** (`varnish-144`). Gain over A 4.0-8.1x, B 0.99-1.00x, D 1.00x.
-- Anything else: **D** (`varnish-144` + `libvips-071`), the best over all measured cases without special needs.
+- Anything else: **D** (`varnish-144` + `libvips-071`), the best over all measured cases without special needs. Gain over A 1.00-8.1x.
 
 ## Notes
 

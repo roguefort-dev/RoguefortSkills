@@ -2,6 +2,8 @@
 
 Problem: Compare the time limits of many items with the present time.
 
+Search words: timeout, deadline, coarse clock, gettimeofday, expire
+
 ## Versions
 
 - **A**: the system clock is read for each item
@@ -26,7 +28,7 @@ Problem: Compare the time limits of many items with the present time.
 - size: batches of 64 items or more: **G** (`netty-020` + `abseil-028`). Gain over A 7.1-56x, B 8.8-69x, C 1.64-12x, D 2.2-18x, E 1.01-1.45x, F 0.90-1.05x.
   - If the time must not be older than the item, because handling a batch takes long: **C** (`aeron-084`). Gain over A 4.3-4.8x, B 5.3-6.0x, D 1.35-1.52x.
     - If a time that is some milliseconds late is not good enough: **D** (`abseil-028`). Gain over A 3.1-3.3x, B 3.9-4.2x.
-- Anything else: **D** (`abseil-028`), the best over all measured cases without special needs.
+- Anything else: **D** (`abseil-028`), the best over all measured cases without special needs. Gain over A 3.1-3.3x.
 
 ## Notes
 

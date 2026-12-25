@@ -2,6 +2,8 @@
 
 Problem: Keep the last n rows of a stream of batches, where each row must be converted.
 
+Search words: ring buffer
+
 ## Versions
 
 - **A**: all rows of a batch are converted and appended, then the front is cut off
@@ -16,7 +18,7 @@ Problem: Keep the last n rows of a stream of batches, where each row must be con
 - size: a batch is shorter than n; shape: all batches together are far longer than n: **D**. Gain over A 1.70-16x, B 1.53-16x, C 1.66-17x.
   - If a batch is gone when the next one arrives, or the kept rows are read in between: **A**. Gain over B 0.90-1.16x, C 0.95-1.04x. Slower than B in "numbers, last 10000 rows, batches of 10" (compiled for plain x86-64).
 - size: all batches together hold no more than n rows: **A**. Gain over B 0.91-1.06x, C 0.98-1.03x, D 0.98-1.72x.
-- Anything else: **C** (`datafusion-039`), the best over all measured cases without special needs.
+- Anything else: **C** (`datafusion-039`), the best over all measured cases without special needs. Gain over A 0.96-1284x.
 
 ## Notes
 

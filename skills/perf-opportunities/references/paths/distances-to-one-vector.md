@@ -2,6 +2,8 @@
 
 Problem: Compute the cosine distances of one vector to all rows of a table.
 
+Search words: cosine similarity, norm, dot product, embedding, knn
+
 ## Versions
 
 - **A**: for each row one loop with three sums: the product, the squares of the query and the squares of the row
@@ -26,7 +28,7 @@ Problem: Compute the cosine distances of one vector to all rows of a table.
     - If rows change between two searches: **E** (`x264-065`). Gain over A 3.9x, B 3.3x, C 1.34x, D 3.5x.
 - size: rows of 128 numbers or more; use: the table is much larger than the cache: **F** (`faiss-016`). Gain over A 6.1-9.6x, B 5.7-9.4x, C 1.00-1.47x, D 3.3-21x, E 1.94-3.9x, G 1.72-3.2x.
   - If rows change between two searches: **C**. Gain over A 4.2-8.8x, B 3.9-8.6x, D 2.5-15x, E 1.78-2.7x.
-- Anything else: **E** (`x264-065`), the best over all measured cases without special needs.
+- Anything else: **E** (`x264-065`), the best over all measured cases without special needs. Gain over A 0.66-16x. Slower than A in "4 dimensions, 1024 rows (16 KB)" (compiled with AVX-512).
 
 ## Notes
 

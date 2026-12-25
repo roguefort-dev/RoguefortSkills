@@ -2,6 +2,8 @@
 
 Problem: Add up and count a column of numbers in which one special value means "missing": the smallest whole number, or NaN in a column of 64-bit floats.
 
+Search words: sentinel, masked sum, nullable
+
 ## Versions
 
 - **A**: a branch over each missing number; the machine code has this branch too
@@ -22,7 +24,7 @@ Problem: Add up and count a column of numbers in which one special value means "
   - Compiled for plain x86-64: **D** (`duckdb-110`). Gain over A 4.7x, B 4.6-4.7x, F 4.7x, G 1.35-1.37x.
   - Compiled with AVX-512 allowed: **G** (`polars-070`). Gain over A 6.1-7.4x, B 6.2-7.4x, D 1.21-1.36x, F 6.1-7.3x.
 - shape: 64-bit floats; hits: 1 number in 100 or more is missing: **G** (`polars-070`). Gain over A 1.71-33x, B 3.4-20x, D 1.88-35x, F 3.4-7.3x.
-- Anything else: **B** (`polars-070`), the best over all measured cases without special needs.
+- Anything else: **B** (`polars-070`), the best over all measured cases without special needs. Gain over A 0.49-30x. Slower than A in "sum of floats, 4096 rows, 99% missing" (compiled with AVX-512).
 
 ## Notes
 

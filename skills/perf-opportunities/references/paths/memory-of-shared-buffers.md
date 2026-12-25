@@ -2,6 +2,8 @@
 
 Problem: Add up the memory of many slices, where several slices share a buffer that counts once.
 
+Search words: memory accounting, last seen
+
 ## Versions
 
 - **A**: a hash set of the library with the addresses seen so far
@@ -20,7 +22,7 @@ Problem: Add up the memory of many slices, where several slices share a buffer t
   - Compiled with AVX-512 allowed: **F** (`datafusion-130`). Gain over A 8.6x, B 2.9x, C 1.20x, D 5.9x, E 1.26x.
 - size: thousands of slices of up to 16 buffers; order: mixed: **B**. Gain over A 2.5x, C 2.0-2.7x, D 1.71-1.77x, E 2.0-2.3x, F 1.97-2.4x.
 - size: thousands of slices of thousands of buffers: **B**. Gain over A 1.10-2.8x, C 5.0-30x, D 1.19-2.0x, E 1.11-2.7x, F 0.99-1.04x.
-- Anything else: **F** (`datafusion-130`), the best over all measured cases without special needs.
+- Anything else: **F** (`datafusion-130`), the best over all measured cases without special needs. Gain over A 1.05-15x.
 
 ## Notes
 

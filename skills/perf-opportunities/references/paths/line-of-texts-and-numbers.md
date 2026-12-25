@@ -2,6 +2,8 @@
 
 Problem: Append a line made of a few texts and numbers to an output buffer.
 
+Search words: format string, itoa, printf, snprintf
+
 ## Versions
 
 - **A**: a format string makes a new text, which is appended

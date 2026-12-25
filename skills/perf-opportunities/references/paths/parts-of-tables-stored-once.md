@@ -2,6 +2,8 @@
 
 Problem: Put many constant tables into one block of memory and note where each one begins.
 
+Search words: constant pool, alignment, suffix
+
 ## Versions
 
 - **A**: each table is appended

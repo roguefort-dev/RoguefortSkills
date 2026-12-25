@@ -2,6 +2,8 @@
 
 Problem: An interpreter meets the start of a block that is not to be run and has to go to its matching end.
 
+Search words: bytecode, jump target, side table, wasm, opcode
+
 ## Versions
 
 - **A**: the code is read on until the matching end
@@ -17,7 +19,7 @@ Problem: An interpreter meets the start of a block that is not to be run and has
   - Compiled with AVX-512 allowed: **D** (`sqlite-137`). Gain over A 1.42-5.8x, B 0.82-1.02x, C 0.99-1.22x, E 0.97-1.09x. Slower than B in "2,000 words, short blocks, left often, prepared before" (compiled with AVX-512).
 - use: blocks are rarely skipped in code that runs many times: **E**. Gain over A 1.03-1.87x, B 0.78-1.03x, C 0.85-1.33x, D 0.89-1.94x. Slower than B in "400,000 words, long blocks, left rarely, prepared before" (compiled for plain x86-64), C in "400,000 words, long blocks, left rarely, prepared before" (compiled for plain x86-64), D in "400,000 words, long blocks, left rarely, prepared before" (compiled for plain x86-64).
 - use: the code runs once: **A**. Gain over B 0.99-1.68x, C 1.21-1.65x, D 0.89-1.99x, E 1.02-1.55x. Slower than D in "400,000 words, long blocks, left rarely, from the start, run once" (compiled with AVX-512).
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.65-5.4x. Slower than A in "2,000 words, short blocks, left often, from the start, run once" (compiled for plain x86-64).
 
 ## Notes
 

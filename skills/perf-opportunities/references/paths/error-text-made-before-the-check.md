@@ -2,6 +2,8 @@
 
 Problem: Look up a name and report an error with a helpful text if it is missing.
 
+Search words: error message, exception, cold path, stack trace
+
 ## Versions
 
 - **A**: the text of the error is made before the lookup
@@ -15,7 +17,7 @@ Problem: Look up a name and report an error with a helpful text if it is missing
 - hits: half of the names are missing: **D** (`datafusion-049`). Gain over A 16-52x, B 8.8-27x, C 1.01-1.11x.
   - If the caller needs the reason of the failure: **C** (`kafka-084`). Gain over A 15-51x, B 8.1-26x.
     - If the error must live longer than the name and the list that its text is made from: **B** (`datafusion-049`). Gain over A 1.82-1.98x.
-- Anything else: **B** (`datafusion-049`), the best over all measured cases without special needs.
+- Anything else: **B** (`datafusion-049`), the best over all measured cases without special needs. Gain over A 1.82-44x.
 
 ## Notes
 

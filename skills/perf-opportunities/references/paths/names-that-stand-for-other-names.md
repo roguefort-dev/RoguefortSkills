@@ -2,6 +2,8 @@
 
 Problem: In a program where each value has a number, find the joins whose inputs are all the same value; such a join gets the number of that value.
 
+Search words: union-find, phi, ssa
+
 ## Versions
 
 - **A**: the numbers of the inputs are compared as they are written, in one round. Not exact.
@@ -19,7 +21,7 @@ Problem: In a program where each value has a number, find the joins whose inputs
 - order: joins in any order; use: the time counts more than finding all: **A**. Gain over B 4.9-12x, C 5.2-13x, D 5.3-10x, E 1.44-1.93x.
   - If the result must be exact: **E** (`wasmtime-001`). Gain over B 3.4-6.2x, C 3.6-6.5x, D 3.6-5.2x.
     - If a join can come before one of the joins that it names: **D**. Gain over B 0.93-1.27x, C 0.97-1.36x.
-- Anything else: **B** (`wasmtime-001`), the best over all measured cases without special needs.
+- Anything else: **B** (`wasmtime-001`), the best over all measured cases without special needs. Gain over A 0.08-0.33x. Slower than A in "1 million values, in any order, inputs from close by, per join" (compiled with AVX-512).
 
 ## Notes
 

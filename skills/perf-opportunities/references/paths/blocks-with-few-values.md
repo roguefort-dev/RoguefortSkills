@@ -2,6 +2,8 @@
 
 Problem: Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values).
 
+Search words: texture compression, bc1, astc
+
 ## Versions
 
 - **A**: the full search for every block
@@ -22,7 +24,7 @@ Problem: Search the best parameters for many small blocks, some of which are sim
 - shape: many values over a wide span: Nothing to gain: all versions are close together.
   - Compiled for plain x86-64: **A**. Gain over B 0.99-1.01x, C 0.99-1.00x, D 0.99x, E 0.97-1.01x, F 0.96-1.00x, G 1.00-1.02x.
   - Compiled with AVX-512 allowed: **F** (`astcenc-029`). Gain over A 1.01-1.21x, B 1.00-1.24x, C 1.00-1.18x, D 0.98-1.09x, E 1.03x, G 1.01-1.25x.
-- Anything else: **F** (`astcenc-029`), the best over all measured cases without special needs.
+- Anything else: **F** (`astcenc-029`), the best over all measured cases without special needs. Gain over A 1.00-43x.
 
 ## Notes
 

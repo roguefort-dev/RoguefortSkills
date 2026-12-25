@@ -2,6 +2,8 @@
 
 Problem: Add many ranges of ids, which may overlap, to a set that is stored as pages of 512 bits.
 
+Search words: range fill, union, interval
+
 ## Versions
 
 - **A**: every id of every range is added, each with a search for its page
@@ -22,7 +24,7 @@ Problem: Add many ranges of ids, which may overlap, to a set that is stored as p
 - shape: ranges that cover nearly the same ids again and again: **E** (`kafka-011` + `dolphin-286`). Gain over A 5071-118905x, B 106-117x, C 42-579x, D 1.99-6.7x, F 9.9-31x.
   - If the ranges do not come in the order of their starts: **F** (`dolphin-286`). Gain over A 507-3839x, C 4.0-19x.
     - If the ids have no small known upper bound: **C** (`dolphin-286`). Gain over A 121-243x.
-- Anything else: **C** (`dolphin-286`), the best over all measured cases without special needs.
+- Anything else: **C** (`dolphin-286`), the best over all measured cases without special needs. Gain over A 3.3-243x.
 
 ## Notes
 

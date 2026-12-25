@@ -2,6 +2,8 @@
 
 Problem: Find the k best rows of a sorted list of required rows, where the rows of a second list add to the score.
 
+Search words: top-k, conjunction, upper bound, intersection
+
 ## Versions
 
 - **A**: both lists are walked for every required row

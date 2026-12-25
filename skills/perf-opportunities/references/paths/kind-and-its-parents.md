@@ -2,6 +2,8 @@
 
 Problem: Ask whether an object is of a kind or of one of the kinds that inherit from it.
 
+Search words: subtype, instanceof, class hierarchy, inheritance
+
 ## Versions
 
 - **A**: the kind of the object is followed through links from parent to parent
@@ -20,7 +22,7 @@ Problem: Ask whether an object is of a kind or of one of the kinds that inherit 
 - use: the wanted kind comes with each question: **C** (`dolphin-173`). Gain over A 3.9-34x, D 1.37-1.42x, F 1.02-1.05x, G 1.18-1.28x.
   - If there are more kinds than a word has bits: **G**. Gain over A 3.2-29x, D 1.11-1.17x.
     - If the objects cannot get another field: **D** (`haproxy-097`). Gain over A 2.8-24x.
-- Anything else: **D** (`haproxy-097`), the best over all measured cases without special needs.
+- Anything else: **D** (`haproxy-097`), the best over all measured cases without special needs. Gain over A 2.1-24x.
 
 ## Notes
 

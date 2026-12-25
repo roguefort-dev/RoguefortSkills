@@ -2,6 +2,8 @@
 
 Problem: Add separate ranges in any order, then ask which range holds a number, then throw everything away.
 
+Search words: arena, interval, bump allocator
+
 ## Versions
 
 - **A**: a sorted linked list; it is walked for each new range that does not follow the last one, and for each question
@@ -15,7 +17,7 @@ Problem: Add separate ranges in any order, then ask which range holds a number, 
 
 - use: about one question for each range: **D** (`rocksdb-004`). Gain over A 2.5-160x, B 2.7-37x, C 2.7-37x, E 0.95-1.69x, F 1.19-3.2x.
 - use: about 50 questions for each range: **E** (`rocksdb-004` + `golang-072`). Gain over A 3.0-940x, B 1.63-9.7x, C 1.53-8.6x, D 1.28-3.2x, F 3.2-9.6x.
-- Anything else: **E** (`rocksdb-004` + `golang-072`), the best over all measured cases without special needs.
+- Anything else: **E** (`rocksdb-004` + `golang-072`), the best over all measured cases without special needs. Gain over A 1.62-940x.
 
 ## Notes
 

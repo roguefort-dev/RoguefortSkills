@@ -2,6 +2,8 @@
 
 Problem: Find the k nearest vectors with an approximate walk through a graph.
 
+Search words: nearest neighbor, hnsw, beam search
+
 ## Versions
 
 - **A**: always from the same node, until no candidate can enter the list of the best

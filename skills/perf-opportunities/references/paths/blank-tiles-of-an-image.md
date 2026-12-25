@@ -2,6 +2,8 @@
 
 Problem: Cut a picture into tiles and make, encode and store each one, though many may be blank paper.
 
+Search words: uniform tile, deduplicate, png
+
 ## Versions
 
 - **A**: every tile is made, encoded and stored

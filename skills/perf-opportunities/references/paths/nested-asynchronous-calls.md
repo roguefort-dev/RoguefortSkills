@@ -2,6 +2,8 @@
 
 Problem: Await a function that awaits another one, five levels deep, when every result is ready at once.
 
+Search words: coroutine, tail call, state machine
+
 ## Versions
 
 - **A**: each called function gets a frame of its own on the heap

@@ -2,6 +2,8 @@
 
 Problem: Find a box around a mesh that is bent by moving parts (bones), new for each picture.
 
+Search words: aabb, skinning, bounding box, matrix
+
 ## Versions
 
 - **A**: all points are bent, their smallest and largest values are taken

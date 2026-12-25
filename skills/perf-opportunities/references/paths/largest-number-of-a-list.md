@@ -2,6 +2,8 @@
 
 Problem: Find the largest number of an unsorted list of floats.
 
+Search words: median, top-k, reduction, argmax
+
 ## Versions
 
 - **A**: a copy is sorted, and its last place is read

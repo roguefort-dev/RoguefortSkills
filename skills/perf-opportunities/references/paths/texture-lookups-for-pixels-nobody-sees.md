@@ -2,6 +2,8 @@
 
 Problem: Shade the pixels of triangles in blocks of 2 x 2, where some pixels of a block lie outside of the triangle and each lookup in a texture costs time.
 
+Search words: quad, helper, derivative, coverage mask, software rasterizer
+
 ## Versions
 
 - **A**: the texture is read for all four pixels of each block

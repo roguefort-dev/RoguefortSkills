@@ -2,6 +2,8 @@
 
 Problem: Write a text as JSON into an output buffer: quotes, backslashes and control characters get a backslash form, all other bytes are copied.
 
+Search words: swar, serialize
+
 ## Versions
 
 - **A**: each byte is tested and appended on its own
@@ -27,7 +29,7 @@ Problem: Write a text as JSON into an output buffer: quotes, backslashes and con
     - If memory is tight: **F** (`postgresql-125`). Gain over A 11-21x, D 0.99-1.16x, E 1.00-1.11x.
 - size: 500 bytes and more; hits: 1 special byte in 40, or more of them: **G** (`simdjson-095`). Gain over A 2.9-5.2x, B 1.51-2.4x, C 1.51-2.9x, D 1.36-2.2x, E 1.30-3.7x, F 1.16-3.4x, H 1.15-3.4x.
   - If memory is tight: **D** (`envoy-077`). Gain over A 1.50-2.7x, E 0.96-1.79x, F 0.85-1.76x, H 0.84-1.74x. Slower than F in "about 100000 bytes, one in 40 bytes" (compiled for plain x86-64), H in "about 100000 bytes, one in 40 bytes" (compiled for plain x86-64).
-- Anything else: **D** (`envoy-077`), the best over all measured cases without special needs.
+- Anything else: **D** (`envoy-077`), the best over all measured cases without special needs. Gain over A 1.01-21x.
 
 ## Notes
 

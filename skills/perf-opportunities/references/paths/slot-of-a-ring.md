@@ -2,6 +2,8 @@
 
 Problem: Put items into a ring and take them out again, one thread, with a size that is known only at run time.
 
+Search words: power of two, wrap, conditional subtract
+
 ## Versions
 
 - **A**: two places that go back to 0 with a remainder, and a count of the items; no bounds check in front of it
@@ -16,7 +18,7 @@ Problem: Put items into a ring and take them out again, one thread, with a size 
 - use: one item after the other goes in and out: **D** (`pcsx2-052` + `pebble-103`). Gain over A 2.7-3.4x, B 1.25-1.54x, C 1.18-1.47x, E 1.00x.
   - If the number of slots cannot be a power of two: **B** (`ffmpeg-116`). Gain over A 2.2-2.6x.
 - use: about 100 items at once go in or out: **F** (`duckstation-162` + `ffmpeg-116`). Gain over A 12-16x, B 5.9-6.3x, C 5.0-5.4x, D 4.8-5.3x, E 4.8-5.5x.
-- Anything else: **B** (`ffmpeg-116`), the best over all measured cases without special needs.
+- Anything else: **B** (`ffmpeg-116`), the best over all measured cases without special needs. Gain over A 1.90-2.7x.
 
 ## Notes
 

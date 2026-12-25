@@ -2,6 +2,8 @@
 
 Problem: Keep a digest of a row of values, to see whether two copies of the row are equal.
 
+Search words: hash code, xor, row hash
+
 ## Versions
 
 - **A**: all bytes of the row are hashed at each question
@@ -18,7 +20,7 @@ Problem: Keep a digest of a row of values, to see whether two copies of the row 
 - use: a part of the columns; rate: many questions between two changes: **B** (`scylladb-030`). Gain over A 2.6-269x, C 2.5-267x, D 0.97-1.15x.
 - use: a part of the columns; rate: one value changes before each question: **B** (`scylladb-030`). Gain over A 1.13-12x, C 1.12-12x, D 1.13-3.0x.
 - use: the whole row; rate: all values change before each question; size: values of 200 bytes or more: **B** (`scylladb-030`). Gain over A 1.07-1.52x, C 1.07-1.51x, D 1.06-1.26x.
-- Anything else: **B** (`scylladb-030`), the best over all measured cases without special needs.
+- Anything else: **B** (`scylladb-030`), the best over all measured cases without special needs. Gain over A 0.84-437x. Slower than A in "8 values of 8 bytes, all values replaced before each read" (compiled for plain x86-64).
 
 ## Notes
 

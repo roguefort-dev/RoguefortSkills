@@ -2,6 +2,8 @@
 
 Problem: Turn a pitch in octaves into a frequency, a constant times two to the power of the pitch.
 
+Search words: exp2, midi, oscillator, synth
+
 ## Versions
 
 - **A**: the power function of the library
@@ -20,7 +22,7 @@ Problem: Turn a pitch in octaves into a frequency, a constant times two to the p
 - use: single values, each waits for the one before: **B** (`x264-036`). Gain over A 1.21-1.23x, C 1.03-1.05x, D 1.41-1.42x, E 2.2x, F 0.94-0.96x.
 - use: a few hundred values now and then, after other data has filled the caches: **F** (`volk-047`). Gain over A 3.1-3.2x, B 3.9-4.2x, C 3.2-3.5x, D 1.58-1.63x, E 1.44-1.46x.
   - If the result must be exact: **E** (`cmsisdsp-028`). Gain over A 2.1-2.2x, B 2.7-2.9x, C 2.3-2.4x, D 1.08-1.14x.
-- Anything else: **E** (`cmsisdsp-028`), the best over all measured cases without special needs.
+- Anything else: **E** (`cmsisdsp-028`), the best over all measured cases without special needs. Gain over A 0.55-5.8x. Slower than A in "each waits for the one before" (compiled for plain x86-64).
 
 ## Notes
 

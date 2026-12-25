@@ -2,6 +2,8 @@
 
 Problem: Add the blocks of many voices into one output; each voice is called through a pointer.
 
+Search words: polyphony, mixer, audio, virtual call
+
 ## Versions
 
 - **A**: each voice writes into a buffer of its own; at the end all buffers are added

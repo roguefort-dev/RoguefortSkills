@@ -2,6 +2,8 @@
 
 Problem: Bring two copies of a table to the same state: find the rows that are missing on one side and send them.
 
+Search words: set reconciliation, merkle tree, checksum, sync, replication
+
 ## Versions
 
 - **A**: one digest for each range of 10,000 rows; if it differs, both sides send all rows of the range

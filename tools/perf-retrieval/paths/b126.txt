@@ -1,5 +1,6 @@
 == signed-compared-with-unsigned
 P For pairs of a signed and an unsigned 64-bit number, say whether the signed one is smaller.
+K mixed sign, integer compare, sql
 S within what 64-bit floats confuse: A gives wrong answers for numbers beyond 2^53 that lie close together, all other versions are exact
 A small | if numbers can lie beyond 2^53
 0 {small} both numbers are converted to 64-bit floats and compared
@@ -17,6 +18,7 @@ N G writes four answers as bytes with the bit deposit instruction, which is very
 
 == signs-of-markup-written-as-names
 P Copy a text into a page and write the signs & < > and " as their names (&amp; and so on).
+K html escape, xml, memchr
 S same
 A flag | if nothing says beforehand which texts hold no sign
 0 each byte is looked up in a table; the name of a sign or the byte itself is appended
@@ -36,6 +38,7 @@ X text-for-a-page-mostly-clean | if each text is handed on by itself, and most o
 X text-written-with-escapes | if the text is written as JSON
 == sine-and-cosine-of-angles
 P The sine and the cosine of every angle of a list of 32-bit floats.
+K sincos, range reduction, trigonometry
 S within the error of the method: E and F are right to about the last digit of a 32-bit float, D to five digits, C, G and H to two or three
 A even | if the angles do not grow by a fixed step
 0 two calls of the library for each angle
@@ -56,8 +59,11 @@ N Without AVX2, C and D are the fast ways if their error is allowed.
 N In H the step is rounded to a whole number, so the pitch is off by a tiny part of a turn for each step.
 N The errors are absolute: a sine or cosine close to zero has fewer right digits.
 X sum-of-many-sine-components | if each angle grows by a fixed step
+X cosine-of-every-angle | only the cosine is wanted, in 64-bit floats
+X tangent-of-angles | the tangent is wanted
 == sine-and-cosine-of-small-angles
 P The sine and the cosine of angles in 64-bit floats that nearly always lie within an eighth of a turn.
+K sincos, small angle, trigonometry
 S within the error of the method: D is right to about the last digit of a 64-bit float, B and C to eight digits, F to six, E to three
 A digits | if three digits are not enough
 A full | if all digits of a 64-bit float are needed
@@ -77,9 +83,11 @@ N Put the library call of B and C into a function of its own that is not inlined
 N C works on groups of 8; the last angles of a list go the way of B.
 N D is for moderate angles: the number of quarter turns must fit into 32 bits, and the error grows with it. E and F give wrong numbers for infinite and missing angles, and F also below minus 16 turns.
 X sines-with-rare-large-angles | if only the sine is needed, in 32-bit floats
+X cosine-of-every-angle | only the cosine is wanted, or the angles have any size
 
 == single-loads-of-a-slow-source
 P Many callers each load one key from a slow source that can also answer for many keys in one call.
+K dataloader, coalesce, n+1, multi get
 S same
 0 each load is a call of its own
 1 `folly-141` the first waiting load starts a timer of 1 ms; when it ends, all waiting loads go out in one call
@@ -96,6 +104,7 @@ N The source of the model answers four calls at a time as fast as one. If it get
 X when-to-flush-messages | if small messages go out and nobody waits for an answer
 == six-bit-counters-merged
 P Merge sketches of 16,384 counters of 6 bits, packed without gaps, into an array of bytes that keeps the largest value of each counter.
+K hyperloglog, unpack
 S same
 0 one counter at a time: two bytes are read, shifted and masked, and stored if the value is larger
 1 3 bytes are read as one number, which gives 4 counters
@@ -113,6 +122,7 @@ N With more sketches than the cache holds and no AVX-512, E and F are about equa
 
 == size-of-a-filter-from-an-estimate
 P Build a filter with 10 bits for each key while a file is written, though the number of its keys is only estimated beforehand.
+K bloom filter, bits per key, fold, buffer hashes, sst
 S within the share of absent keys that pass by mistake; a present key is never refused
 A keys-again | if the keys cannot be read again at the end
 0 the filter is sized from the estimate and filled while the keys come
@@ -132,6 +142,7 @@ N Reading the keys from the finished index, as D and B need it, is not in the ti
 
 == size-of-a-record-with-optional-parts
 P Step from record to record when flags in each record say which optional parts follow: find the size of each record.
+K popcount, wasm
 S same
 0 a list of the parts that are there is made, and their sizes are added
 1 a view of each part is made, empty if the part is missing, and the lengths are added; nothing is allocated
@@ -145,6 +156,7 @@ N Multiply in a wide type if the number of entries comes from a file, and test t
 
 == size-of-each-object-in-a-heap
 P Walk through a heap from object to object: the size of each one is needed to find the next.
+K heap walk, garbage collector, class pointer, sweep
 S same
 A own-word | if the first word of an object must stay a plain pointer
 0 the object points to the table of its type, that to a description, and for an array that to the description of the element
@@ -158,6 +170,7 @@ N Measured with 12 and 5,000 types, in heaps of 800 KB and 64 MB, one object in 
 
 == size-of-generated-blocks
 P Generated code: each block sets 160 bytes of state to values that are known when the block is made.
+K constant propagation, dead store, vector store, code size
 S same
 0 one store instruction with its constant for each word
 1 `pcsx2-246` the values stand in a table before the block, and all blocks jump to one shared routine that copies it with wide registers
@@ -170,6 +183,7 @@ N Measured on x86-64, blocks called in random order. The gain comes from less co
 == rare-checks-in-generated-code
 M size-of-generated-blocks
 P Generated code: each block begins with three checks that nearly never fail.
+K code cache, cold path, guard
 S same
 2 the checks stand in every block, with a jump to one place for all failures
 3 `flycast-159` the checks stand in one shared routine that every block calls first
@@ -180,6 +194,7 @@ N The shared routine made the blocks about a quarter smaller and was not faster 
 == table-read-by-generated-code
 M size-of-generated-blocks
 P Generated code reads a table at a fixed address many times in each block.
+K rip-relative, constant pool, addressing mode, base register
 S same
 A low | if the table cannot be placed below 2 GB
 A near | if the table cannot lie within 2 GB of the code
@@ -194,6 +209,7 @@ N Test that the table lies where the short form can reach it when the code is ma
 == patch-in-protected-code
 M size-of-generated-blocks
 P Change a few bytes in a large area of generated code that is kept without the right to write.
+K mprotect, tlb shootdown, write protect
 S same
 7 the whole area is made writable, changed and protected again
 8 `flycast-197` only the page with these bytes is made writable and protected again
@@ -205,6 +221,7 @@ N Measured on Windows, with one thread. No other thread may run the page while i
 == code-changes-told-to-the-system
 M size-of-generated-blocks
 P Generated code was changed in several places; the system must be told so that no processor runs old instructions.
+K patch, barrier, icache flush
 S same
 9 a call of the system after each change, for its bytes
 10 `ppsspp-249` one call after all changes, for the range that holds them all
@@ -216,6 +233,7 @@ N On x86-64 the processor itself keeps code and data in step, so a call does har
 
 == size-of-the-young-area
 P New objects go into an area whose living objects are copied out when it is full; choose its size for programs that behave differently.
+K nursery, hysteresis, oscillation, survival
 S within the size of the area and the moments of the pauses
 0 a fixed size for every program
 1 `netty-061` the size is doubled if the last pause was shorter than half the limit, and halved if it was longer than the limit
@@ -232,6 +250,7 @@ N A small fixed area keeps every pause short, but stops the program longest in a
 
 == size-read-without-the-lock
 P Under a lock, the weights of removed items are taken off a total that other threads read without the lock.
+K plain store, eviction, single writer
 S within what a reader can see: in E the total changes only after a whole group
 A all-lock | if some writer changes the total without holding the lock
 0 {all-lock} for each item a load and a store in the strongest order
@@ -247,6 +266,7 @@ N Writer and readers ran on cores that share their last cache.
 
 == size-table-before-fill
 P Put the keys of many rows into a new hash table when nobody knows how many different keys there are.
+K hash aggregation, cardinality, rehash
 S within the order of the slots: the tables end with different sizes, so a walk over them can give the keys in another order
 A last-run | if there was no earlier run over similar data
 A unique | if a key can come twice
@@ -266,6 +286,7 @@ X merge-two-hash-tables | if the entries come from another hash table
 
 == sketch-for-each-group
 P Estimate how many different values each of many groups has, with a sketch of 4,096 registers for each group.
+K hyperloglog, cardinality, sparse, distinct
 S within a few registers: B and C give exactly the registers of A, D can differ in single ones
 0 each group owns its registers from its first row on
 1 `croaring-013` `redis-072` each group begins with a list of its different hashes; when it holds more than 16, they go into registers
@@ -284,6 +305,7 @@ X six-bit-counters-merged | if ready sketches are joined and their registers are
 
 == skip-characters-of-a-set
 P Split a text into fields: skip characters of one set, then find the next character of a second set. The caller gives both sets.
+K strtok, delimiter, tokenizer
 S within the end of the text: if only blanks follow the last separator, D reports no field there, the others an empty one
 A few-patterns | if a set can have more than eight different patterns in the low halves of its characters
 0 each character is searched in the set
@@ -298,9 +320,11 @@ N Eight patterns are always enough for a set of up to eight characters.
 N In D a character can belong to only one of the two sets.
 X end-of-a-name-in-source-text | if the search is for the end of a name, with ranges known beforehand
 X first-byte-of-a-class | if the characters are known when the program is compiled
+X split-line-into-fields | one known character, such as the space, separates the fields
 
 == skip-in-difference-coded-values
 P Skip some values in a column that stores packed differences in blocks of 128, and read on from there.
+K bit packing, block skip, parquet, unpack
 S same
 0 each value is decoded and thrown away
 1 `pebble-039` `velox-097` the packed differences are added up without making the values; each one is read with one load of a word
@@ -317,6 +341,7 @@ N The loads read past the packed values: leave 16 spare bytes behind the column.
 
 == skip-runs-without-key
 P Look up a key in several sorted runs that never change, from the newest to the oldest.
+K lsm, bloom filter, one hash, sstable
 S same
 0 a binary search in each run until the key is found
 1 `pebble-081` a Bloom filter in front of each run, with the bits of a key anywhere in it; the hash is computed once for all runs
@@ -328,6 +353,7 @@ S same
 > use: each needless search is a read from disk | , false positives$ | @%
 X membership-filter-probe | if only the filter itself is the question
 X one-key-against-many-filters | if there are many runs and most of the time goes into their filters
+X one-name-in-stacked-tables | the look-up opens a merged list of all tables to find one name
 N The filters take about 10 bits for each key. Making them is not in the times.
 N The filter of E needs all keys at once and much memory while it is made, and no key can be added later.
 N Measured with 8 runs in memory, of 1,000 to 262,144 keys each.
@@ -335,6 +361,7 @@ N Making the filter of E never ends if a key, or the same 64-bit hash, is there 
 
 == skip-terminated-blocks
 P Pass on blocks of known size that each end in CR LF, from data that arrives in reads of any length.
+K chunked encoding, http, state machine, crlf, streaming
 S within the test of the end: only E notices a block that does not end in CR LF
 A trusted | if a wrong end must be noticed
 0 {trusted} a number for the rest of the block and a state for each byte of the end, all tested in each step
@@ -349,6 +376,7 @@ N B came close to D only for blocks of 20 bytes or more, best when a read held m
 
 == skip-that-may-not-pay
 P A state machine reads a text; in most states only one or two byte values lead on, and a fast search could find the next one.
+K dfa, memchr, acceleration, regex, prefilter
 S same
 1 each byte goes through the table of the state machine
 0 `re2-056` in each such state a search for the values, 16 or 32 bytes at a time, before the next step
@@ -365,6 +393,7 @@ N C and E were in no case the fastest, in either form.
 
 == sliding-sum-with-bad-values
 P Give the sum of every window of w neighbouring 64-bit floats, and NaN if the window holds a NaN or an infinite value.
+K rolling sum, sliding window, moving average, kahan
 S within rounding: a running sum of fractions collects rounding errors, and F loses more digits, because it subtracts two large sums
 0 each window is added up anew
 1 a running sum; when a bad value leaves, the window is added up anew
@@ -385,6 +414,7 @@ N Make the masks of D and G with the vector instructions of the processor (SSE2 
 
 == sliding-window-minimum
 P Give the smallest value of every window over an array of 32-bit integers.
+K monotonic deque, van herk, sliding window, rolling
 S same
 0 each window is searched anew
 1 {memory} `polars-003` in blocks as long as the window, running minima from the front and from the back are stored in two arrays; a window is the smaller of two of them
@@ -405,6 +435,7 @@ N For real numbers decide first where NaN stands in the order.
 
 == slope-of-an-error-function
 P Improve a factor x step by step until a * x fits b best over a long list; each step needs the summed error at three places near x.
+K newton, parabola, squared error, one pass, quantized
 S within rounding of the sums: the final factor agreed to about five digits
 0 a loop over all items for each of the three places, one item at a time
 1 {avx2} the same three loops with 8 lanes and four sums side by side
@@ -420,6 +451,7 @@ N If only the best factor is wanted and the error is a plain square, no steps ar
 
 == slot-in-a-table-whose-size-is-a-prime
 P Look up whole numbers in a hash table that uses the number itself as its hash and has a prime number of buckets.
+K modulo, multiply-high, fastmod
 S same
 A two-power | if the number of buckets must stay a prime
 A no-steps | if keys can come in regular steps, such as addresses
@@ -441,10 +473,12 @@ N With keys in regular steps nearly all of them fell into few buckets in E: chai
 N If strangers choose the keys, all these versions can be driven into one long chain; take a hash with a secret key.
 N A to E fold a 64-bit key to 32 bits first.
 X code-parameter-from-a-known-sum | if a quotient is wanted and only the place of its highest bit counts
+X bucket-from-hash-few-sizes | the table has open slots without chains, or only the bucket numbers are computed
 N How evenly F and G spread keys in steps changes with the step and the number of buckets. Count the entries looked at for your own keys.
 
 == slot-of-a-ring
 P Put items into a ring and take them out again, one thread, with a size that is known only at run time.
+K power of two, wrap, conditional subtract
 S same
 A two-power | if the number of slots cannot be a power of two
 0 two places that go back to 0 with a remainder, and a count of the items; no bounds check in front of it
@@ -464,17 +498,22 @@ N Measured with items of 8 bytes, in rings of 1,024 and 4 million slots.
 == ring-beside-words-of-another-thread
 M slot-of-a-ring
 P The slots of a small ring lie in one block of memory with words that another thread may write.
+K false sharing, cache line, alignment, spsc
 S same
 7 the slots begin and end right beside the other words
 8 `rocksdb-162` 128 unused bytes lie before the first and behind the last slot
 > threads: nobody writes beside the slots | ^16 slots, nobody writes beside them$
 > threads: a second thread writes beside the slots all the time | ^16 slots, a second thread writes beside them$
 X slot-of-a-ring | if the question is how a position becomes a slot
+X small-messages-through-a-ring | the slots themselves and what they hold are open
+X locks-side-by-side | the entries of one array disturb each other
+X read-fields-beside-a-written-one | a few single fields of a structure are read, not the slots of a ring
 N The ring had 16 slots of 8 bytes. In a long ring only the few slots at its ends share a line with the other words, so the gain is smaller.
 N Both threads ran on cores that share their last cache.
 
 == slot-of-a-size-known-late
 P The remainder of a signed whole number and a positive size that is known only at run time; the result has the sign of the number.
+K modulo, floor, multiply-high
 S same
 A two-power | if the size can be no power of two
 A kept-size | if a size is used only a few times, or numbers do not fit into 32 bits
@@ -491,10 +530,12 @@ N In 32 bits the smallest number has no absolute value: take it as an unsigned n
 N For the size 1 the multiplier of D is 2^64 and must be allowed to wrap to 0; the remainder is then right.
 X code-parameter-from-a-known-sum | if the quotient is wanted and only the place of its highest bit counts
 X code-parameter-for-residuals | if that quotient is the mean of the values of a block
+X time-cut-to-a-unit | the divisor is one of a few units of time, for a whole column
 N For the size 0 the operator stops the program, but B and C give a number back without a word: test the size where it is set.
 
 == slot-states-at-every-position
 P Write down the values of all slots at every position of a program, so that the state at any position can be read later.
+K snapshot, persistent, debug info
 S same
 0 {memory} all slots are written at each position
 1 `luajit-017` only slots that differ from the position before are written, as pairs of slot and value; one slot is searched backwards from position to position, a whole state is made forwards from the first one
@@ -510,6 +551,7 @@ N Test that every position gives back its exact state: a slot left out by mistak
 
 == slots-cleaned-before-the-next-use
 P The slots of a pool are used by one user after the other; the pages of a slot must be empty again before the next user gets it.
+K madvise, decay, dirty pages, lazy cleanup, munmap
 S within the moment of cleaning: each user gets clean memory, but B refuses requests that the others serve
 A spare | if nearly all slots can be in use at once
 0 the pages of a slot are given back to the system as soon as its user is done, one call for each slot
@@ -528,6 +570,7 @@ X slots-prepared-for-a-kind | if a slot can be used again without cleaning by a 
 
 == slots-of-a-page-handed-out
 P Hand out the free slots of a page one after the other; a bitmap from the last clean-up says which slots are in use.
+K ctz, slab, span, allocator
 S same
 A writable-slots | if free slots may not be written or are smaller than a pointer
 0 the marks are tested one after the other, from the slot that was given out last
@@ -544,6 +587,7 @@ N Measured with pages of 512 slots of 16 to 256 bytes, eight kinds in turn, one 
 
 == slots-of-a-pool-for-all-threads
 P Several threads take free slots from one pool and give them back; there are far more slots than the threads hold at once.
+K lock-free, treiber, aba, thread-local
 S within the choice of the slot that is given out
 A spare | if a thread must get the free slots that wait at another one
 0 one list of free slots under one lock
@@ -562,9 +606,11 @@ N Eight threads ran on two dies of the processor, two threads on one.
 N Empty the own list of C when a thread ends.
 X stack-shared-by-threads | if the shared list must be one stack, last in first out
 X spare-object-pool | if objects with contents are kept for later use
+X stack-with-separate-pushers-and-poppers | some threads only push and others only pop
 == slots-of-a-small-pool-for-all-threads
 M slots-of-a-pool-for-all-threads
 P Several threads take free slots from one pool and give them back; the threads would like to hold more slots than there are.
+K thread-local, per-cpu, stealing, contention
 S within the choice of the slot that is given out
 0 one list of free slots under one lock
 1 `jemalloc-089` lists with a lock each; a thread begins with its own and goes on to the others if that is empty; a slot goes back to its own list
@@ -579,6 +625,7 @@ N If no slot was free, the thread went on without one. That happened in all vers
 
 == slots-prepared-for-a-kind
 P A pool hands out slots that must be prepared for the kind of the request, which is dear if the slot last served another kind.
+K affinity, warm, lru, connection pool
 S within the choice of the slot
 0 the slot that has been free the longest, whatever its kind
 1 `wasmtime-031` a free slot that last held the same kind; else the one of another kind that has waited longest, and a fresh slot only if none waits

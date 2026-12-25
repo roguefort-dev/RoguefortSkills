@@ -2,6 +2,8 @@
 
 Problem: Decode a text in a prefix code (Huffman code) with codes of up to 11 bits.
 
+Search words: bit reader, entropy, inflate
+
 ## Versions
 
 - **A**: a refill of the bit buffer and one table lookup for each symbol
@@ -18,7 +20,7 @@ Problem: Decode a text in a prefix code (Huffman code) with codes of up to 11 bi
   - If the form of the coded text is given and has one stream only: **D** (`ffmpeg-268` + `ffmpeg-259`). Gain over A 3.7-5.2x, B 2.3-3.3x, C 1.66-2.1x.
 - shape: all symbols alike: **E** (`zstd-113` + `ffmpeg-259`). Gain over A 4.7-5.9x, B 2.9-3.7x, C 3.5-4.4x, D 3.4-4.1x.
   - If the form of the coded text is given and has one stream only: **B** (`ffmpeg-259`). Gain over A 1.59-1.61x, C 1.16-1.21x, D 1.06-1.40x.
-- Anything else: **D** (`ffmpeg-268` + `ffmpeg-259`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-268` + `ffmpeg-259`), the best over all measured cases without special needs. Gain over A 1.15-5.2x.
 
 ## Notes
 

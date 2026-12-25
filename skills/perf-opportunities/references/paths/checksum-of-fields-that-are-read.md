@@ -2,6 +2,8 @@
 
 Problem: A parser takes fields of different widths out of a frame, and the 16-bit CRC of the frame is needed at its end.
 
+Search words: one pass
+
 ## Versions
 
 - **A**: each byte updates the checksum while it is read
@@ -19,7 +21,7 @@ Problem: A parser takes fields of different widths out of a frame, and the 16-bi
   - Without carry-less multiplication (PCLMULQDQ): **E** (`flac-053` + `ffmpeg-111`). Gain over A 2.4-2.5x, B 2.1-2.3x, C 1.21-1.85x, D 2.1-2.3x, F 1.10-1.15x, H 0.96-1.00x.
 - size: a long file that comes from memory: **G** (`flac-053` + `ffmpeg-179`). Gain over A 1.47-1.49x, B 1.33-1.37x, C 1.11-1.16x, D 1.82-1.86x, E 1.19x, F 1.26-1.27x, H 1.17-1.19x.
   - Without carry-less multiplication (PCLMULQDQ): **C**. Gain over A 1.28-1.33x, B 1.14-1.23x, D 1.60-1.64x, E 1.03-1.07x, F 1.09-1.13x, H 1.03-1.05x.
-- Anything else: **E** (`flac-053` + `ffmpeg-111`), the best over all measured cases without special needs.
+- Anything else: **E** (`flac-053` + `ffmpeg-111`), the best over all measured cases without special needs. Gain over A 1.24-2.5x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Each entry of a table is won if one of its successors is won; find all won entries, beginning with a few known ones.
 
+Search words: fixpoint, worklist, propagation, retrograde
+
 ## Versions
 
 - **A**: the table is swept from front to back until nothing changes; the known entries stand at the end
@@ -28,6 +30,7 @@ Problem: Each entry of a table is won if one of its successors is won; find all 
 - See the path `functions-that-call-a-marked-function` if a mark goes backwards along the calls of functions.
 - See the path `passes-repeated-until-nothing-changes` if whole passes over a program are repeated, not single values.
 - See the path `values-needed-behind-a-block` if a set of values travels along the edges and not only a yes.
+- See the path `nodes-visited-until-stable` if the value of a node can change several times.
 - The order must be there already: the time to find it is not in the figures for C, D and E.
 - This holds for answers that only change in one direction (from "not known" to "won"). If an answer can be taken back, the order of the sweeps may change the result.
 - Successors were four numbers in the entry itself. If working out the successors is dear, the list (F to H) gains more.

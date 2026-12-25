@@ -2,6 +2,8 @@
 
 Problem: Find the smallest number of a column of whole numbers in which one special value (the smallest number of the type) means "missing".
 
+Search words: sentinel, blend
+
 ## Versions
 
 - **A**: a branch over each missing number, then a comparison

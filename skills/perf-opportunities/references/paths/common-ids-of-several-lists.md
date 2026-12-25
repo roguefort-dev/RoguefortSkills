@@ -2,6 +2,8 @@
 
 Problem: Find the ids that stand in all of several sorted lists.
 
+Search words: intersection, galloping, posting list, conjunction
+
 ## Versions
 
 - **A**: a general loop asks each list through an interface for its next id; each list searches by halving
@@ -15,7 +17,7 @@ Problem: Find the ids that stand in all of several sorted lists.
 
 - shape: all lists dense: **F** (`tantivy-006`). Gain over A 8.8-15x, B 4.6-8.3x, C 1.58-2.9x, D 1.79-2.7x, E 0.96-1.28x.
 - shape: one list much shorter than the others: **D** (`croaring-003`). Gain over A 3.7-15x, B 2.6-7.8x, C 1.00-1.26x, E 2.5-156x, F 1.42-6.1x.
-- Anything else: **D** (`croaring-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`croaring-003`), the best over all measured cases without special needs. Gain over A 3.6-15x.
 
 ## Notes
 

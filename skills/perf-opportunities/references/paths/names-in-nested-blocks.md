@@ -2,6 +2,8 @@
 
 Problem: Keep the names of nested blocks, where an inner name hides an outer one until its block ends.
 
+Search words: scope, symbol table, undo, shadowing
+
 ## Versions
 
 - **A**: a new hash table for each block; a search goes from the inner table outwards
@@ -15,7 +17,7 @@ Problem: Keep the names of nested blocks, where an inner name hides an outer one
 
 - shape: blocks of about the same size: **D** (`zstd-056`). Gain over A 2.0-2.8x, B 1.13-1.92x, C 1.14-1.97x, E 1.54-1.87x, F 1.03-1.25x.
 - shape: one huge block first, then many small ones: **F** (`wasmtime-006`). Gain over A 1.88-1.90x, B 1.69-1.79x, C 1.66-1.67x, D 1.39-1.40x.
-- Anything else: **F** (`wasmtime-006`), the best over all measured cases without special needs.
+- Anything else: **F** (`wasmtime-006`), the best over all measured cases without special needs. Gain over A 1.87-2.2x.
 
 ## Notes
 

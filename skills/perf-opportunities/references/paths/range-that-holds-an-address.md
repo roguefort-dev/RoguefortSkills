@@ -2,6 +2,8 @@
 
 Problem: Find which of many ranges, sorted and one behind the other, holds an address.
 
+Search words: memory map, interval, page table
+
 ## Versions
 
 - **A**: binary search over the starts of the ranges
@@ -22,7 +24,7 @@ Problem: Find which of many ranges, sorted and one behind the other, holds an ad
 - order: about 60 places again and again, as in stack traces: **E** (`golang-072`). Gain over A 6.8-11x, B 2.7-8.4x, C 6.2-16x, D 1.00-1.73x, F 1.17-1.24x, G 1.34-5.0x, H 1.60-3.1x, I 6.3-10x, J 5.7-8.8x.
   - If a few ranges lie scattered over a wide address space, so that a table over the whole space is too large: **H** (`jemalloc-006`). Gain over A 3.4-5.2x, B 1.66-3.9x, C 3.9-5.7x, I 3.3-4.2x, J 2.9-3.9x.
 - use: a table is wanted, but as small as possible (fewest bytes): **G** (`jemalloc-005`). Gain over E 4.0-16x, F 1.25-5.0x. The searches without a table need no further memory at all.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.33-3.6x.
 
 ## Notes
 

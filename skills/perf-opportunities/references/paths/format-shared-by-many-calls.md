@@ -2,6 +2,8 @@
 
 Problem: Write many numbers with a parsed format that is kept, when the width may come from the call.
 
+Search words: format string, printf
+
 ## Versions
 
 - **A**: each call copies the format, sets the width and hands on the copy
@@ -15,7 +17,7 @@ Problem: Write many numbers with a parsed format that is kept, when the width ma
 - size: a format of 32 bytes; use: calls with a format, or a mixture: **A**. Gain over B 0.91-1.00x, C 0.93-1.03x, D 0.92-0.99x.
 - size: a format of 288 bytes; use: few or no widths from the call: **B** (`fmt-012`). Gain over A 1.05-1.24x, C 0.95-1.04x, D 0.98-1.04x.
 - size: a format of 288 bytes; use: all widths from the call: **D**. Gain over A 1.07-1.21x, B 1.06-1.21x, C 1.08-1.19x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 0.94-1.27x.
 
 ## Notes
 

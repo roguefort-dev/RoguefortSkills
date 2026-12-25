@@ -2,6 +2,8 @@
 
 Problem: Copy a list of 32-bit numbers into a block of bytes that belongs to someone else, and refuse if it does not fit.
 
+Search words: bounds check, memcpy, byte order
+
 ## Versions
 
 - **A**: a function call with its own range check for each number
@@ -16,7 +18,7 @@ Problem: Copy a list of 32-bit numbers into a block of bytes that belongs to som
   - If the bytes of a number have another order there than in the processor: **D** (`h2o-070`). Gain over A 1.21-2.6x, B 1.11-1.68x.
 - size: about 200 to 5,000 numbers: **D** (`h2o-070`). Gain over A 11-20x, B 1.13-1.61x, C 0.98-1.01x, E 1.09-1.33x.
 - size: about 500,000 numbers: **B**. Gain over A 14-15x, C 1.69-1.84x, D 1.70-1.84x, E 1.05-1.14x.
-- Anything else: **D** (`h2o-070`), the best over all measured cases without special needs.
+- Anything else: **D** (`h2o-070`), the best over all measured cases without special needs. Gain over A 1.21-20x.
 
 ## Notes
 

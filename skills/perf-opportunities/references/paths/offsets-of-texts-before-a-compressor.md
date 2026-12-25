@@ -2,6 +2,8 @@
 
 Problem: Write the offsets of a text column (32 bits each) so that they take little room, and read them back as offsets.
 
+Search words: bit packing, frame of reference, arrow, string column
+
 ## Versions
 
 - **A**: the offsets as they are, through a general compressor
@@ -17,7 +19,7 @@ Problem: Write the offsets of a text column (32 bits each) so that they take lit
 - use: the time to write counts: **C**. Gain over A 1.09-7.6x, B 4.0-7.4x, D 2.3-2.6x, E 2.3-3.7x, F 2.5-10x.
 - use: the time to read counts; shape: most texts are not empty: **A**. Gain over B 21-33x, C 1.62-1.82x, D 5.2-6.3x, E 5.4-6.3x, F 6.5-9.5x.
 - use: the time to read counts; shape: most texts are empty: **C**. Gain over A 14-15x, B 11x, D 3.6-3.8x, E 3.4x, F 8.9x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.55-15x. Slower than A in "read, all of 10 bytes" (compiled for plain x86-64).
 
 ## Notes
 

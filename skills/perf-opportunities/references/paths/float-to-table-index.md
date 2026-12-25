@@ -2,6 +2,8 @@
 
 Problem: Turn a float into the index of a table, limited to the ends of the table, and read the entry.
 
+Search words: clamp, float to int, saturating, nan
+
 ## Versions
 
 - **A**: the float is limited with the minimum and maximum functions of the library, then converted
@@ -19,7 +21,7 @@ Problem: Turn a float into the index of a table, limited to the ends of the tabl
     - If values can lie further outside than one table length, or be NaN: **C** (`cmsisdsp-031`). Gain over A 2.5-7.7x, B 3.1-12x, D 2.0-8.5x, E 1.57-1.58x, F 2.0-8.3x.
   - Compiled with AVX-512 allowed: **C** (`cmsisdsp-031`). Gain over A 1.82-6.6x, B 2.7-10x, D 2.1-9.6x, E 1.73-1.74x, F 3.0x, G 0.98-1.00x.
 - use: values can be NaN or huge: **C** (`cmsisdsp-031`). Gain over A 4.6-6.0x, B 7.9-8.9x, D 6.2-6.8x, E 1.58-1.74x.
-- Anything else: **C** (`cmsisdsp-031`), the best over all measured cases without special needs.
+- Anything else: **C** (`cmsisdsp-031`), the best over all measured cases without special needs. Gain over A 1.82-7.7x.
 
 ## Notes
 

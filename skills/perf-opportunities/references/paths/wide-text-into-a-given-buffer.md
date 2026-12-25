@@ -2,6 +2,8 @@
 
 Problem: Convert 16-bit text to UTF-8 into a buffer of given size, or say that it does not fit.
 
+Search words: transcode, unicode, ascii, bounds check, encode
+
 ## Versions
 
 - **A**: a first pass computes the exact length; if that fits, a second pass writes without tests
@@ -23,11 +25,13 @@ Problem: Convert 16-bit text to UTF-8 into a buffer of given size, or say that i
 - shape: Latin with many accents, Cyrillic or Chinese; use: the text fits: **E**. Gain over A 1.02-2.5x, B 0.90-2.3x, C 0.99-1.82x, D 0.83-1.98x. Slower than B in "12 units Latin with accents, room for 3 a unit, ns per text" (compiled for plain x86-64), D in "12 units Latin with accents, room for 3 a unit, ns per text" (compiled with AVX-512).
   - If the buffer may not be changed when the text does not fit: **B** (`ffmpeg-269`). Gain over A 0.99-2.5x.
 - use: the text often does not fit: **A**. Gain over B 0.96-1.03x, C 0.67-38x, D 0.41-43x, E 0.64-38x. Slower than C in "12 units ASCII, one byte too little, ns per text" (compiled with AVX-512), D in "12 units ASCII, one byte too little, ns per text" (compiled with AVX-512), E in "12 units ASCII, one byte too little, ns per text" (compiled with AVX-512).
-- Anything else: **B** (`ffmpeg-269`), the best over all measured cases without special needs.
+- Anything else: **B** (`ffmpeg-269`), the best over all measured cases without special needs. Gain over A 0.97-2.8x.
 
 ## Notes
 
 - See the path `16-bit-text-to-utf-8-in-a-new-buffer` if you may choose the size of the buffer.
 - See the path `output-with-a-known-bound` if the question is only how to test the room of an output.
+- See the path `utf-8-to-utf-16-on-windows` if the way is from UTF-8 to 16-bit text.
+- See the path `letters-that-a-narrow-code-lacks` if the target is a code of 7 bits that lacks most letters.
 - Only for well-formed text: a half of a pair that stands alone is not handled.
 - In the cases that do not fit a single byte was missing, so C to E wrote nearly the whole text in vain.

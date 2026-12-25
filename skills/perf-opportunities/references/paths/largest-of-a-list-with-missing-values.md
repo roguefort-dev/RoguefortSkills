@@ -2,6 +2,8 @@
 
 Problem: The largest number of a list of floats, where NaN stands for a missing value.
 
+Search words: fmax, reduction
+
 ## Versions
 
 - **A**: a comparison and a branch for each number, which NaN never takes

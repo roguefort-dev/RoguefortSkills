@@ -2,6 +2,8 @@
 
 Problem: Keep a set of numbers as bits in pages of 512, and say how many members it has after each batch of changes.
 
+Search words: popcount, cardinality, dirty
+
 ## Versions
 
 - **A**: all pages are counted at each question
@@ -19,7 +21,7 @@ Problem: Keep a set of numbers as bits in pages of 512, and say how many members
 - shape: whole pages are written, once between two questions: **F**. Gain over A 1.97-78x, C 1.30-17x, E 1.22-2.9x.
 - shape: whole pages are written, several times between two questions, about 1 page in 50: **F**. Gain over A 5.8-9.7x, C 1.32-3.1x, E 1.77-2.8x.
 - shape: whole pages are written, several times between two questions, 1 page in 8 or more: **C** (`harfbuzz-050`). Gain over A 1.15-3.0x, E 2.6-3.7x, F 0.86-2.1x. Slower than F in "8 pages, 1 whole pages changed 8 times between questions: members, ns per question" (compiled with AVX-512).
-- Anything else: **E** (`croaring-053`), the best over all measured cases without special needs.
+- Anything else: **E** (`croaring-053`), the best over all measured cases without special needs. Gain over A 0.31-11605x. Slower than A in "200 pages, 100 whole pages changed 8 times between questions: members, ns per question" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find the edge from one node to another in a graph that does not change.
 
+Search words: hash table, adjacency
+
 ## Versions
 
 - **A**: a loop over the edges of the node
@@ -21,7 +23,7 @@ Problem: Find the edge from one node to another in a graph that does not change.
   - If the graph changes before there were a few searches for each edge: **A**. Gain over B 0.99-1.25x.
 - size: hundreds of edges for a node, or a few nodes with thousands: **D**. Gain over A 7.8-18x, B 3.9-6.8x, C 2.4-3.1x, E 1.01-1.57x, F 1.49-1.81x.
   - If the graph changes before there were a few searches for each edge: **B**. Gain over A 1.81-3.0x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.80-3.0x. Slower than A in "30 edges for each node: ns per search" (compiled for plain x86-64).
 
 ## Notes
 

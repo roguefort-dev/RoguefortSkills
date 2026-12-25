@@ -2,6 +2,8 @@
 
 Problem: Call the kernel that fits the instructions of the processor the program runs on.
 
+Search words: cpuid, function pointer, runtime dispatch, cpu feature
+
 ## Versions
 
 - **A**: the processor is asked in each call
@@ -22,5 +24,6 @@ Problem: Call the kernel that fits the instructions of the processor the program
 ## Notes
 
 - See the path `number-of-threads-for-a-job` if the question to the system is how many processors there are.
+- See the path `best-function-for-this-processor` if a single short function has several versions and no lock guards the choice.
 - Ask also whether the system saves the wide registers, not only whether the processor has the instructions.
 - Kernels of different width add real numbers in different order, and some round a product and a sum only once. Their sums differ in the last bits from processor to processor.

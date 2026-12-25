@@ -2,6 +2,8 @@
 
 Problem: In a compressor find the length of a match and load the four bytes behind it, at which the search goes on.
 
+Search words: match length, lz77, ctz, xor, snappy
+
 ## Versions
 
 - **A**: after the length is known it is asked again whether the match is short, and the word behind it is loaded
@@ -17,5 +19,6 @@ Problem: In a compressor find the length of a match and load the four bytes behi
 
 ## Notes
 
+- See the path `length-of-a-match` if the two places are still compared byte by byte, or matches are long.
 - The time is that of the whole compressor. No form changed it by much more than a tenth, and most of the gain lies in the case with short matches directly behind each other.
 - The longer loads read up to 8 bytes behind the match. Keep a margin at the end of the input.

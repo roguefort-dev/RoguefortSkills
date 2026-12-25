@@ -2,6 +2,8 @@
 
 Problem: Look up a whole list of keys in a flat hash table and do some work with each value.
 
+Search words: pipeline, cache miss, bulk
+
 ## Versions
 
 - **A**: one key after another
@@ -13,7 +15,7 @@ Problem: Look up a whole list of keys in a flat hash table and do some work with
 
 - size: a table that fits into the near caches (64 KB): **A**. Gain over B 0.95-1.19x, C 0.92-1.16x, D 0.96-1.06x.
 - size: a table of 8 MB or more: **D** (`seastar-082`). Gain over A 1.10-2.9x, B 1.08-1.62x, C 1.05-1.44x.
-- Anything else: **D** (`seastar-082`), the best over all measured cases without special needs.
+- Anything else: **D** (`seastar-082`), the best over all measured cases without special needs. Gain over A 0.94-2.9x.
 
 ## Notes
 

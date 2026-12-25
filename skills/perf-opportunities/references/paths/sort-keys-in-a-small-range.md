@@ -2,6 +2,8 @@
 
 Problem: Sort 64-bit time stamps that often lie close together.
 
+Search words: radix sort, merge sort, timestamp, skip digits
+
 ## Versions
 
 - **A**: a radix sort with 8 passes of one byte; each pass reads all stamps first to count
@@ -20,7 +22,7 @@ Problem: Sort 64-bit time stamps that often lie close together.
   - Compiled with AVX-512 allowed: **E** (`questdb-001` + `tigerbeetle-005`). Gain over A 1.73-2.3x, B 1.59-1.98x, C 1.18-1.74x, D 1.04-1.11x, F 0.98-0.99x, G 1.47-2.8x.
 - size: 1,000 stamps; shape: one stamp far away, or stamps over the whole range: **G**. Gain over A 1.31-1.61x, B 1.25-1.39x, C 1.14-1.40x, D 1.38-1.68x, E 1.18-1.56x, F 1.14-1.45x.
 - size: 65,000 stamps or more; shape: one stamp far away, or stamps over the whole range: **C** (`tigerbeetle-005`). Gain over A 1.07-1.27x, B 0.97-1.17x, D 1.09-1.32x, E 0.98-1.16x, F 0.98-1.06x, G 1.27-1.75x.
-- Anything else: **E** (`questdb-001` + `tigerbeetle-005`), the best over all measured cases without special needs.
+- Anything else: **E** (`questdb-001` + `tigerbeetle-005`), the best over all measured cases without special needs. Gain over A 0.92-2.3x.
 
 ## Notes
 

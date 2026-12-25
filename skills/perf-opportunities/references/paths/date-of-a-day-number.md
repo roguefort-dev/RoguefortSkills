@@ -2,6 +2,8 @@
 
 Problem: Turn a column of day numbers (days since 1970-01-01) into year, month and day.
 
+Search words: calendar, civil, gregorian, timestamp
+
 ## Versions
 
 - **A**: a loop over the years and then over the months, for each row
@@ -17,7 +19,7 @@ Problem: Turn a column of day numbers (days since 1970-01-01) into year, month a
 - order: days change from row to row; shape: all days inside the years of the table: **D** (`duckdb-100`). Gain over A 51-76x, B 2.0-7.0x, C 1.17-2.8x, E 10-12x, F 5.5-7.3x.
   - If memory is tight: **C** (`velox-094`). Gain over A 18-62x, B 1.69-2.5x, E 3.7-9.6x, F 2.3-5.7x.
 - order: days change from row to row; shape: many days outside of the 200 years: **C** (`velox-094`). Gain over A 80-164x, B 1.70-2.5x, D 4.0-9.0x, E 4.3-9.4x, F 2.3-4.6x.
-- Anything else: **C** (`velox-094`), the best over all measured cases without special needs.
+- Anything else: **C** (`velox-094`), the best over all measured cases without special needs. Gain over A 16-164x.
 
 ## Notes
 

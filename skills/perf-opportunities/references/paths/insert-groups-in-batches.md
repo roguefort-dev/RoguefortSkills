@@ -2,6 +2,8 @@
 
 Problem: Give each key its group number from a hash table and insert the keys that are not there yet.
 
+Search words: group by, aggregation
+
 ## Versions
 
 - **A**: one key after the other: hash, look up, insert if absent

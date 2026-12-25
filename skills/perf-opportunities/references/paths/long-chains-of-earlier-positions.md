@@ -2,6 +2,8 @@
 
 Problem: Walk through the earlier positions with the same hash, as a match finder of a compressor does.
 
+Search words: linked list, distance, hash chain
+
 ## Versions
 
 - **A**: a link is the absolute position of the one before, in 32 bits

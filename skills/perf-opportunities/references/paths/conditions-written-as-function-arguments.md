@@ -2,6 +2,8 @@
 
 Problem: Run a language that writes "if" and "while" as calls with blocks (functions without variables of their own) as arguments.
 
+Search words: smalltalk, inlining, closure, bytecode, interpreter
+
 ## Versions
 
 - **A**: an object is made for each block, the message is looked up, the machine calls itself for the block

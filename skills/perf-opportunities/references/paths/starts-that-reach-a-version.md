@@ -2,6 +2,8 @@
 
 Problem: Which of 64 starting points, such as the heads of branches, reach a given version through the links to the parents?
 
+Search words: reachability, bitmask, visited set, set bits
+
 ## Versions
 
 - **A**: a full search from each start, with a mark on every version seen
@@ -23,7 +25,7 @@ Problem: Which of 64 starting points, such as the heads of branches, reach a giv
 - size: hundreds of thousands of versions: **J** (`box2d-001`). Gain over B 4.4-1416x, C 4.2-1420x, E 4.9-47x, F 6.8-1243x, G 6.1-42x, H 15-68x, I 1.77-4.1x.
   - If the versions have no known order in which parents come before their children: **G** (`esbuild-003` + `git-020`). Gain over B 0.72-33x, C 0.68-34x, E 0.79-1.15x, F 1.11-30x, H 1.59-2.5x. Slower than B in "500000 versions, wanted one middle" (compiled with AVX-512), C in "500000 versions, wanted one middle" (compiled for plain x86-64), E in "500000 versions, wanted one middle" (compiled for plain x86-64).
     - If no level number is stored with a version: **F** (`esbuild-003`).
-- Anything else: **F** (`esbuild-003`), the best over all measured cases without special needs.
+- Anything else: **F** (`esbuild-003`), the best over all measured cases without special needs. Gain over A 17-132x.
 
 ## Notes
 

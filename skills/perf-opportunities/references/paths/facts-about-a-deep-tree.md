@@ -2,6 +2,8 @@
 
 Problem: Give every node of a tree a fact, such as its type, that follows from the facts of its children.
 
+Search words: type check, post-order, recursion, bottom-up
+
 ## Versions
 
 - **A**: at each node a function walks the whole part of the tree below it to work out the type
@@ -17,5 +19,6 @@ Problem: Give every node of a tree a fact, such as its type, that follows from t
 
 - See the path `facts-asked-again-after-each-edit` if several passes ask and change the tree in between.
 - See the path `does-a-group-fit-on-the-line` if the fact is a width that decides where a printed line ends.
+- See the path `value-of-a-graph-with-shared-parts` if several nodes can share a part, so that it is no tree.
 - The entry in the map (C) or the field (D) must be cleared if the node or one below it changes or is freed.
 - All versions call themselves for each level: very deep trees need a stack of their own.

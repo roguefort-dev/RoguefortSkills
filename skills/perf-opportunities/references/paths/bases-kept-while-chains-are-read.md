@@ -2,6 +2,8 @@
 
 Problem: Versions of files are stored as differences to a base, which can itself be a difference; bases that were built are kept for later reads.
 
+Search words: delta chain, lru, eviction, git
+
 ## Versions
 
 - **A**: 256 slots, picked by a hash of the number; a new base throws the old one out

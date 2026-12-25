@@ -2,6 +2,8 @@
 
 Problem: Which word of a fixed list stands at this place of the text?
 
+Search words: trie, longest match, keyword, tokenizer, dictionary
+
 ## Versions
 
 - **A**: the words are compared one after the other
@@ -15,7 +17,7 @@ Problem: Which word of a fixed list stands at this place of the text?
 - size: up to some dozen words: **B** (`re2-021`). Gain over A 1.43-8.8x, C 0.87-2.1x, D 0.92-1.59x, E 1.12-2.7x. Slower than C in "40 words, other text, hardly any word" (compiled with AVX-512).
 - size: hundreds of words; hits: a word stands at nearly every place: **E** (`haproxy-009`). Gain over A 9.7-10x, B 1.86-1.96x, C 1.61-1.62x, D 1.65-1.66x.
 - size: hundreds of words; hits: often there is no word, or one that differs in a letter: **C** (`re2-021` + `envoy-013`). Gain over A 22-57x, B 2.7-5.3x, D 2.1-3.8x, E 0.96-1.64x.
-- Anything else: **B** (`re2-021`), the best over all measured cases without special needs.
+- Anything else: **B** (`re2-021`), the best over all measured cases without special needs. Gain over A 1.43-12x.
 
 ## Notes
 

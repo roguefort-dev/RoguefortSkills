@@ -2,6 +2,8 @@
 
 Problem: Run the same graph of small tasks again for every block of data, on a team of threads that waits between the blocks.
 
+Search words: task graph, fork-join, spin, barrier, replay
+
 ## Versions
 
 - **A** `ripgrep-047`: each thread has a queue with a lock and takes from the others if its own is empty; the first tasks all go to one thread; every ready task goes through a queue
@@ -16,13 +18,14 @@ Problem: Run the same graph of small tasks again for every block of data, on a t
 - size: tasks of about 1 us; threads: 8: **D** (`pebble-126`). Gain over A 1.02-1.18x, B 1.11-1.69x, C 1.00-1.04x, E 0.90-0.99x.
 - size: tasks of about 1 us with 4 threads, or of about 5 us with 4 or 8: **A** (`ripgrep-047`). Gain over B 0.96-1.07x, C 0.96-1.00x, D 0.96-1.00x, E 0.93-1.03x.
 - threads: 1; size: tasks of 0.1 and 1 us: **A** (`ripgrep-047`). Gain over B 0.99-1.00x, C 0.99-1.01x, D 0.98-1.00x, E 0.98-1.01x.
-- Anything else: **D** (`pebble-126`), the best over all measured cases without special needs.
+- Anything else: **D** (`pebble-126`), the best over all measured cases without special needs. Gain over A 1.00-1.70x.
 
 ## Notes
 
 - See the path `tasks-that-wait-for-others` if the tasks run once and not for every block.
 - See the path `tasks-with-many-inputs` if most tasks need the results of dozens of others.
 - See the path `tasks-that-make-tasks` if tasks make new tasks and do not wait for inputs.
+- See the path `short-job-for-a-waiting-team` if the shares do not depend on each other.
 - Measured with graphs of about 300 to 800 tasks: chains, a tree that opens and closes, and a random graph. The 8 threads lay on two groups of cores with a cache each.
 - Three other changes were tried alone on top of A: joining chains into one task, sharing out the first tasks, and taking half of a queue. They helped only for chains of the smallest tasks with 8 threads.
 - Leaving out the counter for tasks with one input, or polling for a set time before a thread yields, gave no clear gain alone.

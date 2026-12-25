@@ -2,6 +2,8 @@
 
 Problem: Multiply a point of a curve by a public number, with a small table of odd multiples of this point made first.
 
+Search words: wnaf, scalar multiplication, field multiplication
+
 ## Versions
 
 - **A** `boringssl-037`: entries with scale factor 1, one modular inverse for each entry
@@ -13,7 +15,7 @@ Problem: Multiply a point of a curve by a public number, with a small table of o
 - use: the table is used once: **C** (`libsodium-037`). Gain over A 1.58-1.63x, B 1.08-1.09x.
 - use: the table is used about 4 times: **C** (`libsodium-037`). Gain over A 1.15-1.16x, B 1.01x.
 - use: the table is used 16 times or more: **A** (`boringssl-037`). Gain over B 0.96-0.99x, C 0.97-1.00x.
-- Anything else: **C** (`libsodium-037`), the best over all measured cases without special needs.
+- Anything else: **C** (`libsodium-037`), the best over all measured cases without special needs. Gain over A 1.00-1.63x.
 
 ## Notes
 

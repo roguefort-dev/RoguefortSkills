@@ -2,6 +2,8 @@
 
 Problem: Read an array of 16-bit numbers, most of them small, from a file.
 
+Search words: deserialize, varint, bulk read, byte order
+
 ## Versions
 
 - **A**: two bytes at a time are read from a buffered stream and joined

@@ -2,6 +2,8 @@
 
 Problem: Generated code has a few instructions that run only if a condition holds.
 
+Search words: predication, conditional move, if-conversion
+
 ## Versions
 
 - **A**: they stand far away in the cold area; a branch goes there and a jump comes back

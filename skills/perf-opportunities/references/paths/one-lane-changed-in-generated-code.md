@@ -2,6 +2,8 @@
 
 Problem: Generated code writes one lane of a vector that lies in memory, and the next operation needs the whole vector.
 
+Search words: store forwarding, partial write
+
 ## Versions
 
 - **A**: the lane is stored, then the whole vector is loaded again

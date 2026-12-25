@@ -2,6 +2,8 @@
 
 Problem: Work out a read position, start plus offset, not below zero and not above a limit that is a real number.
 
+Search words: clamp, nan, bounds check, floating point
+
 ## Versions
 
 - **A**: the position is turned into a float, compared with the limit and turned back, without a test of the range. Not if positions can go beyond 16,777,216 and the limit is a 32-bit float.
@@ -14,7 +16,7 @@ Problem: Work out a read position, start plus offset, not below zero and not abo
 - shape: the limit is a 32-bit float; use: a list of positions: **C** (`luajit-079`). Gain over A 0.91-0.99x, B 4.9-16x, D 0.75-1.01x. Slower than D in "1048576 positions, 32-bit float, start beyond all offsets" (compiled for plain x86-64).
 - shape: the limit is a 64-bit float; use: a list of positions: **C** (`luajit-079`). Gain over A 2.1-3.0x.
 - use: each position depends on the sample that was read at the last one: **C** (`luajit-079`). Gain over A 2.0-5.4x.
-- Anything else: **C** (`luajit-079`), the best over all measured cases without special needs.
+- Anything else: **C** (`luajit-079`), the best over all measured cases without special needs. Gain over A 0.91-5.4x.
 
 ## Notes
 

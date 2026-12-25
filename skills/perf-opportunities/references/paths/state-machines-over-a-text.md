@@ -2,6 +2,8 @@
 
 Problem: Run many small state machines one after the other over a list of glyph numbers; most machines do nothing for most numbers.
 
+Search words: opentype, bloom, shaping, digest, automaton
+
 ## Versions
 
 - **A**: the class of the number is searched by halves in a list of ranges, then the entry for state and class is read
@@ -23,7 +25,7 @@ Problem: Run many small state machines one after the other over a list of glyph 
 - size: texts of 60 to 2,000 numbers; shape: a small alphabet of 70 different numbers: **K** (`harfbuzz-006` + `mgba-197` + `jemalloc-006`). Gain over A 7.0-24x, B 1.31-10x, C 7.2-24x, D 8.1-17x, E 1.95-5.6x, F 0.99-7.3x, G 1.26-10x, H 1.22-8.0x, I 3.2-7.2x, J 1.20-1.48x.
   - If a machine acts at the end of the text or on numbers outside its classes: **F** (`mgba-197` + `jemalloc-006`). Gain over A 3.3-7.3x, B 1.23-1.49x, C 2.6-7.6x, D 2.3-8.7x, E 0.59-2.2x, G 1.18-1.47x, H 0.91-1.40x. Slower than E in "2 of 32 machines know common ids; 2,000 of 70 distinct ids, ns per id and machine" (compiled for plain x86-64).
 - size: texts of 2,000 numbers; shape: thousands of different numbers without a pattern: **F** (`mgba-197` + `jemalloc-006`). Gain over A 2.9-5.3x, B 3.4-5.7x, C 2.5-5.3x, D 2.3-4.4x, E 2.5-5.0x, G 3.4-5.7x, H 3.3-5.8x, I 2.9-5.3x, J 3.4-5.7x, K 0.99-1.03x.
-- Anything else: **F** (`mgba-197` + `jemalloc-006`), the best over all measured cases without special needs.
+- Anything else: **F** (`mgba-197` + `jemalloc-006`), the best over all measured cases without special needs. Gain over A 2.9-7.5x.
 
 ## Notes
 

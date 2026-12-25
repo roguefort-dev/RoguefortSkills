@@ -2,6 +2,8 @@
 
 Problem: Mark the entries of a table that some rows have hit, read the row number of each hit entry, and list the entries that were never hit.
 
+Search words: outer join, anti-join, hash join
+
 ## Versions
 
 - **A**: one byte for each entry
@@ -26,6 +28,7 @@ Problem: Mark the entries of a table that some rows have hit, read the row numbe
 
 ## Notes
 
+- See the path `marks-on-rows-with-equal-keys` if many stored rows have the same key, so that a probe marks a whole chain.
 - With eight threads and millions of entries, of which the same few are hit again and again, the order of A, B and C changes with the run and the size: keep what is simplest. All of them read a mark first and write it only if it is new.
 - C has a branch that is hard to guess while about half of the hits are first ones. Its merit is that it needs no memory beside the table.
 - With threads all marks are atomic values: with one bit for each entry a mark is set with an atomic OR.

@@ -2,6 +2,8 @@
 
 Problem: A server answers commands of many clients; the answer to a write may go out only after the log is on the disk.
 
+Search words: group commit, append only file, fsync, wal, redis
+
 ## Versions
 
 - **A**: each write is written to the file and synced before its reply
@@ -17,7 +19,7 @@ Problem: A server answers commands of many clients; the answer to a write may go
 - use: time for each command, or wait of a read; threads: some clients only read: **C** (`valkey-129`). Gain over A 2487-3490x, B 311-428x.
   - On one thread: **B** (`redis-175` + `duckdb-122`). Gain over A 8.0-8.2x.
 - use: wait of a write; threads: some clients only read: **B** (`redis-175` + `duckdb-122`). Gain over A 8.0-8.2x, C 0.94-1.00x.
-- Anything else: **B** (`redis-175` + `duckdb-122`), the best over all measured cases without special needs.
+- Anything else: **B** (`redis-175` + `duckdb-122`), the best over all measured cases without special needs. Gain over A 1.28-64x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Walk over several sorted lists together; for each different value, move all cursors that show it.
 
+Search words: leapfrog, k-way merge, merge join, iterator
+
 ## Versions
 
 - **A**: one pass over the cursors finds the least value, a second one moves every cursor that shows it
@@ -18,7 +20,7 @@ Problem: Walk over several sorted lists together; for each different value, move
 - size: 8 lists or more; hits: all lists hold the same values: **A**. Gain over B 1.21-1.54x, C 1.25-1.82x, D 0.71-1.39x, E 3.2-18x, F 8.1-14x. Slower than D in "64 lists, all lists equal, ns per output" (compiled with AVX-512).
 - size: about 8 lists; hits: a value is rarely in two lists: **E** (`clickhouse-009`). Gain over A 1.33x, B 1.09-1.28x, C 1.10x, D 1.25-1.39x, F 1.31-1.35x.
 - size: about 64 lists; hits: a value is rarely in two lists: **F**. Gain over A 3.5x, B 2.4x, C 2.8-2.9x, D 1.65-1.91x, E 1.29-1.35x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 0.72-2.1x. Slower than A in "8 lists, all lists equal, ns per output" (compiled for plain x86-64).
 
 ## Notes
 

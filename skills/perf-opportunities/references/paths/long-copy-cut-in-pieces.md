@@ -2,6 +2,8 @@
 
 Problem: Cut a copy that is longer than one item can hold into several items.
 
+Search words: match length, lz77, encoder, deflate
+
 ## Versions
 
 - **A**: pieces of 64 as long as more than 64 are left, then the rest, which can be too short for the cheap form

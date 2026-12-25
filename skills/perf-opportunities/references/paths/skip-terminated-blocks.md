@@ -2,6 +2,8 @@
 
 Problem: Pass on blocks of known size that each end in CR LF, from data that arrives in reads of any length.
 
+Search words: chunked encoding, http, state machine, crlf, streaming
+
 ## Versions
 
 - **A**: a number for the rest of the block and a state for each byte of the end, all tested in each step. Not if a wrong end must be noticed.

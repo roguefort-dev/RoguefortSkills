@@ -2,6 +2,8 @@
 
 Problem: Write a list of small values with a few bits for each, and count how often each value occurs.
 
+Search words: bit packing, argmax
+
 ## Versions
 
 - **A**: all values are packed, then all are counted in one table
@@ -14,7 +16,7 @@ Problem: Write a list of small values with a few bits for each, and count how of
 
 - size: up to about 65,000 values: **D** (`highway-073`). Gain over A 1.44-15x, B 1.44-15x, C 1.33-13x, E 0.90-1.03x.
 - size: millions of values, more than the caches hold: **E** (`ffmpeg-090` + `highway-073`). Gain over A 1.47-15x, B 1.48-15x, C 1.35-14x, D 1.01-1.51x.
-- Anything else: **D** (`highway-073`), the best over all measured cases without special needs.
+- Anything else: **D** (`highway-073`), the best over all measured cases without special needs. Gain over A 1.31-15x.
 
 ## Notes
 

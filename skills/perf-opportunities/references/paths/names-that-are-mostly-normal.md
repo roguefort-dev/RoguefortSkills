@@ -2,6 +2,8 @@
 
 Problem: Bring each name to its normal form: small letters, and each run of "-", "_" and "." becomes one "-"; most names have that form already.
 
+Search words: normalize, canonical, regex
+
 ## Versions
 
 - **A**: one new text with small letters, then a second one without the runs of signs
@@ -17,7 +19,7 @@ Problem: Bring each name to its normal form: small letters, and each run of "-",
 
 - hits: most names are normal: **G** (`nats-065` + `duckdb-115`). Gain over A 4.1-17x, B 1.88-7.0x, C 1.06-2.9x, D 1.41-4.4x, E 1.01-2.9x, F 1.02-1.46x, H 1.82-7.5x.
 - hits: hardly any name is normal: **H** (`abseil-084`). Gain over A 2.2-2.3x, B 1.03-1.05x, C 1.09-1.14x, D 1.44-1.47x, E 1.01-1.05x, F 1.15-1.20x, G 1.13-1.20x.
-- Anything else: **G** (`nats-065` + `duckdb-115`), the best over all measured cases without special needs.
+- Anything else: **G** (`nats-065` + `duckdb-115`), the best over all measured cases without special needs. Gain over A 1.89-17x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Walk down a tree where each node needs the range that is still possible for each key.
 
+Search words: undo, kd-tree, bounds
+
 ## Versions
 
 - **A**: both children get a new copy of all ranges

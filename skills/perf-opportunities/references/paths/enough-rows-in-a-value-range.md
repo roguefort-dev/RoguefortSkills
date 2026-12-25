@@ -2,6 +2,8 @@
 
 Problem: Say whether at least a given number of rows have a value in a range, from an index that is sorted by value and has the smallest and largest value of each block.
 
+Search words: zone map, min/max
+
 ## Versions
 
 - **A**: all values are read and counted
@@ -18,6 +20,7 @@ Problem: Say whether at least a given number of rows have a value in a range, fr
 ## Notes
 
 - See the path `rows-in-range-through-a-value-tree` if the rows themselves are needed.
+- See the path `smallest-and-largest-of-a-sorted-column` if the first and the last matching value are wanted, not a number of rows.
 - A was only counted, not timed: it reads all 4 million values, the others at most two blocks of them.
 - The number that C returns is not the real count once the limit is reached.
 - D needs exactly one value for each row.

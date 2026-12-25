@@ -2,6 +2,8 @@
 
 Problem: Work out the sine of a list of 32-bit floats, nearly all of them small angles but now and then a very large one.
 
+Search words: range reduction, payne-hanek
+
 ## Versions
 
 - **A**: a call of the library for each number

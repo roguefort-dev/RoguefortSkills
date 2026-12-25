@@ -2,6 +2,8 @@
 
 Problem: Add a short pattern that repeats itself (dither) to rows of floats.
 
+Search words: ring buffer, modulo, unaligned
+
 ## Versions
 
 - **A**: the place in the pattern is wrapped around for each entry

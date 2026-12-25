@@ -2,6 +2,8 @@
 
 Problem: A thread that has work of its own, such as the loop for the frames of a game, meets jobs that another thread could do.
 
+Search words: work stealing, main thread, condition variable
+
 ## Versions
 
 - **A**: the thread does each job itself

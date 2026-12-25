@@ -2,6 +2,8 @@
 
 Problem: Multiply two 64-bit numbers and keep all 128 bits of the product.
 
+Search words: mulx, widening, mul_hi
+
 ## Versions
 
 - **A**: one bit after the other, with shifts and additions

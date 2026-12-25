@@ -2,6 +2,8 @@
 
 Problem: Keep for each value the list of its uses while operands are replaced one by one, and visit all uses of a value now and then.
 
+Search words: use list, def-use, intrusive, ssa, linked list
+
 ## Versions
 
 - **A**: a list for each value; a use is searched in it, removed, and the rest moves down

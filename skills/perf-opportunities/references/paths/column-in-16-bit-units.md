@@ -2,6 +2,8 @@
 
 Problem: Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-bit units.
 
+Search words: utf-16, source position, language server, ascii
+
 ## Versions
 
 - **A**: a table for every line with an entry for each byte. Takes more memory.
@@ -22,7 +24,7 @@ Problem: Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-
   - If memory is tight: **D** (`duckdb-105`).
 - use: the tables are there already; shape: most lines with other characters: **A**. Gain over B 2.1-3.2x, C 2.3-3.2x, D 8.6-16x.
   - If memory is tight: **D** (`duckdb-105`).
-- Anything else: **D** (`duckdb-105`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-105`), the best over all measured cases without special needs. Gain over A 0.06-47x. Slower than A in "lines of 300, 60% mostly others, questions only" (compiled for plain x86-64).
 
 ## Notes
 

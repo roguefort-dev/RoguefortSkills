@@ -2,6 +2,8 @@
 
 Problem: Tell whether a changed key was already handed out by a walk over a hash table that goes on in small steps.
 
+Search words: cursor, snapshot, bit reversal
+
 ## Versions
 
 - **A**: a hash set of all keys handed out so far
@@ -19,7 +21,7 @@ Problem: Tell whether a changed key was already handed out by a walk over a hash
 - size: hundreds of thousands of keys: **D** (`dragonfly-005`). Gain over A 2.9-4.3x, B 0.77-1.35x, C 0.89-1.88x. Slower than B in "262144 buckets, 8 questions a step" (compiled with AVX-512), C in "262144 buckets, 8 questions a step" (compiled with AVX-512).
   - If the bucket must come from the low bits of the hash: **B**. Gain over A 2.2-4.3x, C 1.01-1.70x.
     - If the keys have no small numbers: **C** (`valkey-005` + `redis-014`). Gain over A 1.72-4.3x.
-- Anything else: **C** (`valkey-005` + `redis-014`), the best over all measured cases without special needs.
+- Anything else: **C** (`valkey-005` + `redis-014`), the best over all measured cases without special needs. Gain over A 1.72-7.7x.
 
 ## Notes
 

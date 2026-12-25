@@ -2,6 +2,8 @@
 
 Problem: Fill the table of weights of a windowed-sine filter for every phase.
 
+Search words: sinc, kaiser, bessel, symmetry, filter bank
+
 ## Versions
 
 - **A**: sine and two cosines of the library for each weight

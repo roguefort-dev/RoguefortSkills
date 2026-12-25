@@ -2,6 +2,8 @@
 
 Problem: Hold the last input for which a gate was open; the gate is 0 or 1 for each sample.
 
+Search words: sample and hold, latch, audio, blend
+
 ## Versions
 
 - **A**: a blend: y = x * g + y * (1 - g)
@@ -13,7 +15,7 @@ Problem: Hold the last input for which a gate was open; the gate is 0 or 1 for e
 
 - shape: the gate changes about every 100 samples or more seldom: **D** (`ffmpeg-025`). Gain over A 8.1-16x, B 3.1-5.7x, C 1.95-4.4x.
 - shape: the gate is open for every second sample, at random: **C** (`pcsx2-222`). Gain over A 2.7-4.7x, B 7.0-12x, D 10-17x.
-- Anything else: **C** (`pcsx2-222`), the best over all measured cases without special needs.
+- Anything else: **C** (`pcsx2-222`), the best over all measured cases without special needs. Gain over A 2.7-4.8x.
 
 ## Notes
 

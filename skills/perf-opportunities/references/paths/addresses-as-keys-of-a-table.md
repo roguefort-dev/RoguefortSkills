@@ -2,6 +2,8 @@
 
 Problem: Find an address (or another 64-bit number whose low bits are mostly zero) in a hash table with a power of two of slots.
 
+Search words: pointer hash, hash function, fibonacci hashing, alignment
+
 ## Versions
 
 - **A**: a byte hash (FNV-1a) over the 8 bytes of the address
@@ -16,7 +18,7 @@ Problem: Find an address (or another 64-bit number whose low bits are mostly zer
 - size: up to about 30,000 keys: **C** (`curl-002`). Gain over A 1.52-4.3x, B 0.89-8.1x, D 1.54-7.0x, E 0.92-1.43x, F 1.09-3.8x. Slower than B in "30000 keys, objects of an allocator: ns per question" (compiled for plain x86-64).
 - size: about a million keys; shape: objects of an allocator, or records in a row: **C** (`curl-002`). Gain over A 1.62-3.1x, B 1.03-1.38x, D 2.0-8.9x, E 0.89-2.5x, F 1.04-2.1x. Slower than E in "1000000 keys, objects of an allocator: ns per question" (compiled for plain x86-64).
 - size: about a million keys; shape: every address is the start of a page: **B** (`mesa-059`). Gain over A 2.2-2.3x, C 2.7-2.9x, E 4.2-4.4x, F 1.43-1.52x.
-- Anything else: **C** (`curl-002`), the best over all measured cases without special needs.
+- Anything else: **C** (`curl-002`), the best over all measured cases without special needs. Gain over A 0.81-4.3x. Slower than A in "1000000 keys, starts of pages: ns per question" (compiled with AVX-512).
 
 ## Notes
 

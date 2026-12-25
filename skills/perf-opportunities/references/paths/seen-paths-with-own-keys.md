@@ -2,6 +2,8 @@
 
 Problem: Give each different path in a stream a number; the map must own its keys, and the paths are only borrowed.
 
+Search words: intern, get or insert, double lookup
+
 ## Versions
 
 - **A**: each path is copied into a key of its own, looked up, and inserted if it is missing
@@ -15,7 +17,7 @@ Problem: Give each different path in a stream a number; the map must own its key
 
 - rate: about 95 of 100 paths are known already: **F** (`envoy-093`). Gain over A 2.4-5.8x, B 1.15-1.46x, C 1.15-1.47x, D 1.16-1.49x, E 2.3-5.4x.
 - rate: up to half of the paths are known already: **F** (`envoy-093`). Gain over A 1.06-1.74x, B 0.97-1.32x, C 0.93-1.32x, D 0.91-1.28x, E 0.95-1.50x.
-- Anything else: **F** (`envoy-093`), the best over all measured cases without special needs.
+- Anything else: **F** (`envoy-093`), the best over all measured cases without special needs. Gain over A 1.06-5.8x.
 
 ## Notes
 

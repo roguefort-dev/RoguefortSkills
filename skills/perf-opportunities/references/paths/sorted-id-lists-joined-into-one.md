@@ -2,6 +2,8 @@
 
 Problem: Join many sorted lists of ids of very different length into one sorted list.
 
+Search words: k-way merge, posting list, union
+
 ## Versions
 
 - **A**: all lists are written one behind the other and sorted

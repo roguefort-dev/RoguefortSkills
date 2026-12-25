@@ -2,6 +2,8 @@
 
 Problem: Compute a rough e^-x for whole numbers with 16 bits behind the point.
 
+Search words: exponential, log2, decay
+
 ## Versions
 
 - **A**: the exponential of the library in 64 bits

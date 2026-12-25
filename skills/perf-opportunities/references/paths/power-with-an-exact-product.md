@@ -2,6 +2,8 @@
 
 Problem: Raise one number to many powers in 32-bit floats, as 2 to the power of (y times log2 x).
 
+Search words: exp2, powf, precision, double
+
 ## Versions
 
 - **A**: the function powf of the library for each value

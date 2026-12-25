@@ -1,15 +1,18 @@
 == values-in-registers-during-calls
 M calls-in-generated-code
 P Generated code keeps values in registers that a called helper may overwrite, and has to bring them through several calls.
+K callee-saved, spill, calling convention, reload
 S same
 0 the registers are pushed before each call and popped after it, and written back at the end
 1 `duckstation-057` each value is written to its place in memory once, before the first call; later code reads it from there
 > size: any | ^3 calls while
 X more-values-than-kept-registers | if the question is which registers the values should live in
+X call-from-translated-code | the work of the helper is small enough to be written into the block
 N B is right only if the helpers do not change the places in memory, or if they shall see and change the values there.
 == arguments-for-a-helper
 M calls-in-generated-code
 P Generated code hands a few arguments to a helper function.
+K calling convention, function call
 S same
 2 the arguments are pushed on the stack and read from there by the helper
 3 `pcsx2-187` the arguments are put into the registers of the calling convention
@@ -18,6 +21,7 @@ N Beyond the registers of the convention (four on Windows, six on Linux) further
 == wide-result-of-a-helper
 M calls-in-generated-code
 P A helper returns a value of 16 bytes to generated code.
+K calling convention, xmm, abi
 S same
 4 the helper writes the value to a place whose address it was given; the caller loads it from there
 5 `pcsx2-240` the helper leaves the value in a vector register
@@ -26,6 +30,7 @@ N Both sides must agree on it: in C and C++ the usual Windows convention returns
 == short-compare-behind-a-pointer
 M calls-in-generated-code
 P Compare keys of 16 bytes with one wanted key inside a loop.
+K memcmp, uint128
 S same
 6 a small routine, written in assembly or generated at run time, is called through a pointer for each key
 7 `pcsx2-055` the vector compare stands in the loop as an intrinsic
@@ -34,6 +39,7 @@ N A routine that must be chosen at run time can hold the whole loop instead: the
 == leave-a-generated-block
 M calls-in-generated-code
 P A block of generated code ends and goes on in the dispatcher or in the next block, and never comes back.
+K tail call, threaded code, block linking, return stack
 S same
 8 a call instruction; the return address on the stack is dropped at the target
 9 `duckstation-215` a plain jump instruction
@@ -42,6 +48,7 @@ N Each call without its return puts one wrong entry on the return stack of the p
 == generated-function-for-one-convention
 M calls-in-generated-code
 P Generate a function that is called by compiled code with the calling convention of the system.
+K trampoline, callback, ffi
 S same
 10 the body is made for another convention; moves in front bring the arguments to its registers, and the registers it spoils are saved
 11 `ares-055` the body takes the arguments from the registers of the convention at hand
@@ -50,6 +57,7 @@ N B needs a name for each argument register that is set for each system when the
 == distance-of-a-helper-from-generated-code
 M calls-in-generated-code
 P Generated code calls a helper function.
+K far call, code size, trampoline, indirect call, literal pool
 S same
 12 the full address is loaded into a register, then a call through the register
 13 `dolphin-233` a direct call with a distance of 32 bits
@@ -59,15 +67,18 @@ N The timing is of a small loop. The shorter code of B counts more in a program 
 == more-values-than-kept-registers
 M calls-in-generated-code
 P Generated code works on more values than there are registers that a call leaves alone; calls are rare.
+K register allocation, spill, callee-saved, shrink wrap
 S same
 14 only registers that survive a call are used; the other values stay in memory, and each operation on them loads and stores
 15 `melonds-093` the registers that a call may overwrite hold values too; they are written to memory before each call and loaded after it
 > rate: about one call for every 100 operations | ^14 operations on 7
 X values-in-registers-during-calls | if several calls follow each other
+X call-from-translated-code | calls are frequent, about one instruction in 12
 N B gets worse the more calls there are: with a call after every few operations measure again.
 == place-of-a-short-side-path
 M calls-in-generated-code
 P Generated code has a few instructions that run only if a condition holds.
+K predication, conditional move, if-conversion
 S same
 16 they stand far away in the cold area; a branch goes there and a jump comes back
 17 `dolphin-290` they stand in line, and a short branch skips them
@@ -76,6 +87,7 @@ N Long pieces that hardly ever run still belong into the cold area: they would p
 == long-jump-out-of-generated-code
 M calls-in-generated-code
 P Enter generated code, and leave it from any depth straight back to the place of entry.
+K longjmp, trampoline, unwind, exit stub
 S within clean-up code: only A runs the handlers of the frames that are jumped over
 18 setjmp and longjmp of the C library, which unwinds the frames in between (Windows)
 19 the same functions with the frame given as zero, so that nothing is unwound
@@ -88,6 +100,7 @@ N Where the system checks return addresses with a second stack, that stack has t
 N C and D do not bring back the control bits for real numbers (rounding mode); setjmp and longjmp on Windows do. If the generated code changes them, save them as well.
 == calls-replaced-by-their-bodies
 P Replace each call in a list of instructions by the body of the called function, which may hold calls itself.
+K inlining, splice, intermediate representation
 S within the form of the result: D leaves it as a linked list, the others as an array with the same instructions in the same order
 A links | if the result must be an array
 0 each call is replaced in the array, then the scan starts again from the front
@@ -104,6 +117,7 @@ N F needs an order in which every function comes after those it calls. It also e
 N A body may be empty: C and D as measured put its first instruction in the place of the call, so they need an instruction that does nothing for it.
 == calls-through-an-interface
 P Call a method of an interface on objects of different classes, where each class has a list of its interfaces.
+K interface dispatch, vtable, itable, inline cache
 S within the order of the calls: E calls class by class
 A any-order | if the calls must keep their order
 0 the list of the class is searched for the interface at each call
@@ -122,6 +136,7 @@ N C needs to know the usual class, from a profile or from the first calls.
 N With a few short lists of interfaces and many classes, keep no table (`sqlite-089`).
 == candidates-compared-with-a-bucket
 P A filter names places in a text; find which strings of a bucket end at each place.
+K fingerprint, aho-corasick, multi-pattern
 S same
 0 every string of the bucket is compared byte by byte
 1 the strings are grouped by their last byte; only the group of the byte in the text is compared
@@ -133,10 +148,13 @@ S same
 > size: about 30 strings; shape: strings of 1 to 4 bytes in normal text | ^30 strings of 1 to 4 bytes, text
 > size: about 30 strings; shape: longer strings, or bytes without order, or many real hits | ^30 strings of (3 to 12 bytes|1 to 4 bytes, (random|every))
 > size: more than 100 strings | ^125 strings
+X candidates-whose-answer-is-not-needed | for many strings no rule is waiting at the moment
+X many-strings-in-a-text | there is no filter yet; the whole search is to be chosen
 N C to F read four bytes in front of the place: at the start of the text copy them into a block with room before it, and do not count a string that would begin in that room.
 N F needs a common part of all masks: one string of a single byte leaves only the last byte to hash. Give very short strings a bucket of their own.
 == candidates-until-one-is-accepted
 P Make the candidates of a state, score them, and try them from the best down until one is accepted.
+K lazy sort, quickselect, partial sort
 S within which one is accepted if several could be: from C on a remembered one is tried first, E, F and I try those with a poor score in no order, and candidates with the same score come in another order in each version
 5 all candidates are made and scored, the library sorts them, then they are tried
 6 `dav1d-004` the same with an insertion sort
@@ -158,6 +176,7 @@ N Before the remembered one is tried, make sure that it is a candidate of this s
 X choice-among-pins-of-a-package | if the first entry that meets two conditions is wanted
 == candidates-whose-answer-is-not-needed
 P A filter gives candidates (place, string); report the real ones for which at least one rule is waiting at this moment.
+K aho-corasick, multi-pattern, regex
 S same
 0 the string is compared with the text, then the rules of the string are asked one by one whether they wait
 1 `vectorscan-045` `melonds-042` the rules are asked first, one flag for each, then the string is compared
@@ -171,9 +190,13 @@ X strings-reported-once | if each string is wanted only the first time
 N The mask of waiting groups must be kept up to date at each change, before the next candidate is looked at.
 N More than 64 groups need several words; or let several rules share a bit, and ask the rules after a hit.
 X rare-requests-to-a-hot-loop | if the question is what the test for a request costs
+X candidates-compared-with-a-bucket | every string counts, and the comparison itself is slow
+X runs-of-one-byte-in-a-scan | long runs of one byte produce the many candidates
+X many-strings-in-a-text | the search for the strings itself is to be chosen
 == strings-reported-once
 M candidates-whose-answer-is-not-needed
 P A filter gives candidates (place, string); report the first real place of each string.
+K prefilter, literal
 S same
 4 the string is compared with the text, then a flag tells whether it was reported before
 5 the flag of the string is asked first, then the string is compared
@@ -188,6 +211,7 @@ N D ends the whole scan only if nothing else waits for the rest of the text.
 N D as measured needs each string in exactly one group; with several, count it in each of them and ask for all of them.
 == cascade-of-second-order-stages
 P Send a signal through a cascade of second-order filters (biquads).
+K iir, recursive filter, transposed
 S within rounding, because the sums are taken in another order
 0 b0 v + b1 x1 + b2 x2 - a1 y1 - a2 y2 as written, so that the value from the stage before goes through all additions
 1 `ffmpeg-095` the terms with old values are added first, in pairs; the value from the stage before comes in the last addition
@@ -207,6 +231,7 @@ X many-resonators-on-one-input | if all filters read the same input and their ou
 X second-order-recursion-on-a-signal | if the signal goes through one filter
 == cell-with-random-points
 P For a place in space find the distance to the nearest random point, one point in each of the 27 cells around it.
+K hash function, square root, noise, worley noise, voronoi
 S within the pattern: C and D take other random points of the same quality
 A new-pattern | if the pattern must stay as it is
 0 three hashes give the three coordinates of a point; a square root for each distance
@@ -219,6 +244,7 @@ X soft-spots-around-random-points | if the points have spots of limited radius t
 == soft-spots-around-random-points
 M cell-with-random-points
 P Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place.
+K worley noise, metaballs, cellular noise
 S within the pattern: C and D take other random points of the same quality
 A new-pattern | if the pattern must stay as it is
 4 three hashes for a point; the weight of the spot (a hash and a sine) is worked out for every cell, then the distance is compared with the radius
@@ -232,6 +258,7 @@ N The smaller the radius, the more the early compare saves.
 X glow-of-spots-on-a-row | if the spots are given and lie on a row
 == cells-of-a-tree-with-loose-bounds
 P Build a tree over points in several dimensions, whose cells have bounds, and ask it for all points in a box.
+K range query, kd-tree
 S within the shape of the tree: the cells may be cut elsewhere, the answers to queries are the same
 0 each cell takes the bounds of its parent, cut at the split
 1 `lucene-010` the same, but on every fourth level the bounds are worked out from the points
@@ -245,6 +272,7 @@ N The order of the points inside the answer may differ.
 N Work out the bounds with a compare that does not lose NaN, or keep such points out of the tree.
 == cells-that-need-the-row-above
 P Work through a grid in which each cell needs its left, upper and upper right neighbour, with several threads.
+K wavefront, thread pool, diagonal, encoder
 S same
 4 one thread, row by row
 0 {threads} the cells that do not depend on each other form a wave; all threads wait for each other after each wave
@@ -258,6 +286,7 @@ N The threads here spin while they wait and give way after a while. Waiting on a
 N E needs one number for the progress of each row; C and D need a counter for each cell and a queue with room for all cells.
 == centres-far-from-each-other
 P Pick k items one by one, each time the one furthest from all items picked so far.
+K farthest point, k-center, sampling, distance
 S within rounding: with whole numbers all pick the same items; with real numbers E and G may pick another one that is as far but for the last digits
 0 for every pick the distance of each item to all picked ones is worked out again
 1 `faiss-013` the smallest distance of each item is kept; a pick needs only the distances to the newest one
@@ -274,6 +303,7 @@ N E holds only for a distance for which no detour is shorter than the direct way
 N G was measured with small whole numbers: the differences must fit 16 bits, and their squares added in pairs 32 bits.
 == certificates-read-into-records
 P Read a certificate (nested elements with tag and length) and use some or all of its fields.
+K zero-copy, parsing, asn.1, der, x.509
 S same
 A buffer-stays | if the received buffer does not stay
 0 a general tree with a copy of each element is built first, then the record is made from it
@@ -292,6 +322,7 @@ N A and B call themselves for each level of nesting: limit the depth, or a hosti
 N D and E have fixed places in the record: a field that is too long must be refused, or stored elsewhere.
 == chain-of-array-operations
 P Work out a formula over whole arrays of real numbers, such as x * c * (2n - 1) / n - y + z.
+K expression template, temporary, loop fusion, numpy
 S within the last digits: E, F and I join the constant factors first; the others give the same bits
 1 each operation is a loop of its own that writes into new memory; the result before is freed at once
 2 the same, but all results in between are kept to the end
@@ -305,12 +336,15 @@ S within the last digits: E, F and I join the constant factors first; the others
 > size: about 10 items | ^10 items$
 > size: about 1,000 items | ^1000 items$
 > size: 30,000 items or more | ^(30000|300000|8000000) items$
+X formula-over-arrays | the formula has no constants to join, or the output may overlap an input
+X operand-computed-again-or-stored | a part of the formula is read more than once
 N One loop (H) must be written or generated for each formula. If the formula is known only at run time, blocks (G) keep the ready operations.
 N Joined factors can overflow, or lose small numbers, where the steps one by one do not. For whole numbers with a division they give another result.
 N Overwriting needs to know that nobody else holds the operand: a reference count of one, and no pointer to it on the stack.
 N One loop gives the same bits as A only if the compiler does not join a multiplication and an addition into one instruction (FMA); GCC does so by default where the processor has it.
 == chain-of-squares-modulo-a-prime
 P Square numbers of 255 bits modulo 2^255 - 19, many times in a row or for a list.
+K field arithmetic, elliptic curve
 S same
 0 `libsodium-034` a product of the number with itself in four words of 64 bits, with a carry after each partial product; the upper half comes back times 38
 1 `libsodium-034` `dotnet-124` four full words; each product of two different words is made once and doubled
@@ -320,12 +354,14 @@ S same
 > order: each square needs the one before | ^chain of 250 squares
 > order: a list of squares that do not need each other | ^list of 512 squares
 X products-modulo-a-prime-in-a-chain | if two different numbers are multiplied
+X chain-of-loose-differences | numbers are subtracted, not squared
 N The forms hold the same value in different ways between the steps, some of them above the modulus: bring it into its one form before it is compared or sent.
 N All versions take the same steps for every number, so they may be used for secrets.
 N The scaled form is for a modulus that is not close to a power of two.
 == products-modulo-a-prime-in-a-chain
 M chain-of-squares-modulo-a-prime
 P Multiply numbers of 255 bits modulo 2^255 - 19, where each product needs the one before.
+K field arithmetic, curve25519, limb, addition chain
 S same
 5 `libsodium-034` four words of 64 bits, a carry after each partial product; the upper half comes back times 38
 6 `libsodium-034` `boringssl-059` five pieces of 51 bits, carries only at the end
@@ -336,8 +372,10 @@ N Pieces of 51 bits also allow a few additions between two products without a ca
 N The scaled form is for a modulus that is not close to a power of two.
 X power-modulo-a-long-number | if the modulus has several words
 X products-and-sums-for-curve25519 | if sums and differences stand between the products
+X sum-of-loose-differences | differences are added up before the product, and their carries cost
 == change-element-of-shared-list
 P Replace one element of a packed list (length byte and text for each element) that others may still hold in its old state.
+K listpack, copy-on-write, in-place, memmove, reference count
 S same
 0 the whole list is copied, then the old element is cut out and the new one put in, with two moves of the rest
 1 a new buffer is written in one pass: the part before, the new element, the part after
@@ -352,6 +390,7 @@ N In place needs room behind the list when it grows, else the buffer is moved af
 X sets-that-follow-branches | if there is one set for each variable, and the states of several arms are joined
 == change-one-entry-of-a-published-table
 P Change entries of a table while readers keep using the versions published before.
+K copy-on-write, rcu, snapshot, versioning, persistent
 S same
 0 `aeron-051` one array; each change copies all of it
 1 `pebble-003` a list of blocks of 64 entries; a change copies the list and the blocks it touches
@@ -368,8 +407,10 @@ N Free an old version only when its last reader is gone: a reference count for e
 N Two writers at the same time lose changes: let one thread write, or publish with a compare and swap and begin again if it fails.
 N The timing is of one thread. Many readers that take and give back a version through one count also wait for each other.
 X elements-read-from-a-shared-list | if the question is how readers get at the list safely
+X readers-while-an-entry-is-rewritten | a change writes the whole value
 == changed-lines-of-two-texts
 P Find a shortest list of deleted and inserted lines between two versions of a text.
+K diff, common prefix, myers, edit distance
 S within the choice of the list: there can be several with the smallest number of changes
 0 `curl-015` every line of both texts is looked up in a table and gets a number; the search compares numbers
 1 no table: the search compares the texts of the lines
@@ -381,12 +422,14 @@ S within the choice of the list: there can be several with the smallest number o
 > shape: about 30 changes spread over the whole text | ^\d+ lines, 30 places$
 U ^numbers only | about the search itself, see the other page
 X changed-items-of-two-lists | for the search itself, and if much of the text has changed
+X edit-distance-of-short-texts | only the number of changes between two short texts is wanted
 N All versions use the search along diagonals (`v8-010`), which is quick only if there are few changes. With many changes each line is compared often, and numbers for the lines may pay again.
 N As measured they return only the number of changes. For the list itself keep the state of each round.
 N When the end is moved back to the border of a line, both texts must have a border there.
 == changed-items-of-two-lists
 M changed-lines-of-two-texts
 P Find the smallest number of deletions and insertions that turn one list of numbers into another.
+K myers, diff, edit distance
 S same
 6 a table with a cell for each pair of items, row by row
 7 `v8-010` a round for each further change; the furthest place on each diagonal is kept, and the search ends at the first solution
@@ -402,6 +445,7 @@ N These versions return the number only. For the list of changes keep a row of b
 N The masks of C take one bit for each pair of item and different number; numbers must be small, or be looked up in a table.
 == changes-stored-in-a-slow-place
 P Bring changes of values into a slow store (disk, database, network) so that it holds the last value of each key.
+K write-back, debounce, coalesce, flush, dirty
 S within the time until a change is in the store; all end with the same values
 A long-wait | if a change must be in the store after a known time
 0 each change is written at once
@@ -421,6 +465,7 @@ N Only A and C bring every single change to the store; the others leave out valu
 N F stores keys at different times, so the store can hold a mixture of values that never stood side by side. If keys belong together, write them in one step (B to E).
 == changes-to-keys-in-steps
 P Work out the last value of each key after a series of steps that each set some keys.
+K fold, compaction, backward, last write
 S same
 A small-keys | if the keys are not small whole numbers
 0 the steps are joined one after another into a growing list; each step first removes its keys from it
@@ -436,6 +481,7 @@ N Steps that delete a key need an entry that says so, and it is left out only at
 N When the round number of E comes back to 0, clear the array once.
 == channels-to-packed-bytes
 P Write samples of several channels, one array each, as one stream of 1 to 4 bytes for each sample, lowest byte first.
+K interleave, pcm, planar, byte order
 S same
 0 loops over channels and bytes inside the loop over the samples
 1 a loop for each sample size, any number of channels
@@ -454,6 +500,7 @@ X scale-all-channels-alike | for the opposite way, with a factor for each channe
 X sums-for-each-channel | if the samples of each channel are added up
 == cheap-bound-before-exact-distance
 P Find the distance from a point to the nearest of many shapes.
+K culling, sphere, signed distance, sdf
 S same
 0 the exact distance to every shape
 1 `embree-007` a circle around each shape; distance to the centre (with a root) minus radius, and the exact distance only if that is below the best so far
@@ -470,6 +517,7 @@ N D reads whole groups of four: fill up the arrays of circles, and leave out the
 X candidates-after-improvement | if a cheap test has already left a few candidates in a mask
 == cheapest-form-of-shared-values
 P Work out the cost of values, where the cost of one depends on the costs of others (a sum, or the cheaper one of two forms).
+K fixpoint, dynamic programming, relaxation, e-graph
 S same
 A short-chains | if chains of needs can be long
 0 all values are worked out in the order of their numbers, again and again until nothing changes
@@ -486,8 +534,10 @@ N The recursive form (C) can run out of stack on a long chain.
 N D and E need a list of the users of each value.
 N A and D begin with the highest number as cost of every value: the addition must stop there and not wrap round.
 X facts-spread-over-a-flow-graph | if values depend on each other in loops and joining only goes towards "unknown"
+X value-of-a-graph-with-shared-parts | the values follow from the nodes below in a single step, and only one node is asked
 == cheapest-of-several-strategies
 P Try several strategies on the whole input and take the one with the lowest cost.
+K heuristics, cost model
 S within the choice: C and D may take a strategy that is not the cheapest
 0 every strategy runs to the end, then the costs are compared
 1 `croaring-022` a run stops as soon as its cost is above the lowest one so far
@@ -500,6 +550,7 @@ N Put the strategy that wins most often first: the others then stop earlier.
 N The trial is only as good as the start of the input stands for the rest.
 == cheapest-words-under-a-prefix
 P Find the k cheapest words that begin with a prefix.
+K autocomplete, top-k, trie
 S same
 A tree | if the words cannot lie in a prefix tree with the lowest cost below each node
 0 all words with the prefix are collected and sorted by cost
@@ -516,6 +567,7 @@ N The filter was a cheap test here. If it costs much, D and E ask it for fewer w
 N Words with equal cost need a second key (here the place in the sorted list), also in the tree; else the versions return different ones.
 == check-of-types-with-shared-parts
 P Test a node and all nodes it refers to, directly or through others, where some are shared.
+K visited set, depth-first, graph traversal, dag
 S same
 A whole-graph | if a call can leave nodes out
 0 every reference is followed, so a shared node is tested once for each path to it
@@ -534,8 +586,10 @@ N When the number of E comes back to 0, clear the array once.
 N In G a call that leaves nodes out, or stops at the first failure, spoils the next one.
 N In G a node that is made between two calls must get the mark that means "not visited" in the next one.
 X items-reached-from-roots | if everything that some roots refer to is marked in one walk
+X nodes-behind-shared-inputs | the list of all nodes behind one node is wanted
 == check-sum-over-binary-polynomials
 P Work out the check sum h = (h xor block) * k over blocks of 16 bytes, with products of binary polynomials modulo one of degree 128 (GHASH, POLYVAL).
+K gcm, carry-less, pclmul
 S same
 A clmul | if the processor has no instruction for products without carries
 0 one step for each bit, with masks instead of branches
@@ -554,8 +608,10 @@ N B reads places in memory that depend on the key and the data: use it only for 
 N The shuffle of D needs SSSE3.
 N Compare a check sum with the expected one in a time that does not depend on where they differ.
 X polynomial-check-sum-of-a-message | if the sum is taken modulo 2^130 - 5 (Poly1305)
+X square-of-a-binary-polynomial | a number is multiplied by itself
 == check-sum-with-powers-made-when-needed
 P Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four blocks at once that needs powers of the key, for keys with few or many messages.
+K mac, field arithmetic
 S same
 0 {avx2} `mold-047` `h2o-075` the four-block loop from 64 bytes on; the powers are made at the first such message
 1 {avx2} `mold-047` `h2o-075` the same loop; the powers are made together with the key
@@ -575,6 +631,7 @@ X polynomial-check-sum-of-a-message | if each message has a key of its own
 == checksum-of-more-bytes
 M checksum-of-joined-blocks
 P Go on with a CRC-32 over the bytes of a further block.
+K slicing, carry-less, pclmul
 S same
 A clmul | if the processor has no instruction for products without carries
 0 one table look-up for each byte
@@ -589,6 +646,7 @@ N The tables and the constants of C fit one polynomial only.
 X crc64-of-a-large-value | for a CRC of 64 bits
 == checksum-of-joined-blocks
 P Two blocks have a CRC-32 each; find the CRC-32 of both together without reading the bytes.
+K carry-less, matrix, concatenate
 S same
 A clmul | if the processor has no instruction for products without carries
 A one-length | if the length of the second block changes
@@ -605,6 +663,7 @@ N The time of B, C and D grows with the number of ones in the length, not with t
 N Hand checksums on between the parts of a program (`rocksdb-122`), so that there is something to join.
 == child-of-a-tree-node
 P Find the child for a byte in a node of a prefix tree.
+K trie, radix tree, art, memchr
 S same
 A sorted | if the edge bytes are not kept sorted
 0 the edge bytes are compared one after the other
@@ -628,6 +687,7 @@ N G takes the least memory. With all 256 edges in order it needs no search and i
 N C and G look at the first edge at once, and E as measured has no kind for a node without edges: ask for an empty node first.
 == children-in-order-of-a-key
 P Walk a tree and visit the children of each node in the order of a key that changes from time to time.
+K tree traversal, ordered iteration, visible
 S same
 0 a new list for each node, sorted, then the recursion
 1 `bevy-110` one list for all levels: each call appends its children, sorts that part and cuts the list back at the end

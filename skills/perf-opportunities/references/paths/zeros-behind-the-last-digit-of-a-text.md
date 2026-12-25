@@ -2,6 +2,8 @@
 
 Problem: Write a number of 16 digits as text without the zeros at its end.
 
+Search words: float to string, itoa, swar, decimal, bcd
+
 ## Versions
 
 - **A**: a loop from the back, one byte at a time
@@ -16,5 +18,6 @@ Problem: Write a number of 16 digits as text without the zeros at its end.
 ## Notes
 
 - See the path `zeros-at-the-end-of-a-number` if the number itself is needed without its zeros.
+- See the path `text-of-a-number-with-few-decimals` if the whole text is still to be made from a float with at most 6 decimals.
 - Writing the digits is in all times and is their larger part in D.
 - The number zero keeps no digit in any version: treat it before.

@@ -2,6 +2,8 @@
 
 Problem: Every particle goes through six steps, most of which only some particles need.
 
+Search words: loop fission, mispredict
+
 ## Versions
 
 - **A**: a branch for each step and particle

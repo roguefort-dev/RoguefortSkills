@@ -2,6 +2,8 @@
 
 Problem: Find a key by halving in a sorted list of records, and read a counter or the whole value behind it.
 
+Search words: struct of arrays, value separation
+
 ## Versions
 
 - **A**: an array of records, each with key and value

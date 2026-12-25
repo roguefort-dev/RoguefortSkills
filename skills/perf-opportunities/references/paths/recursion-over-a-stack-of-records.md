@@ -2,6 +2,8 @@
 
 Problem: A recursion works on a stack of records and reads the records of the two levels above.
 
+Search words: aliasing, hoist, reload, local copy
+
 ## Versions
 
 - **A**: the stack and an index are passed; each access tests the bounds
@@ -18,5 +20,7 @@ Problem: A recursion works on a stack of records and reads the records of the tw
 ## Notes
 
 - See the path `positions-counted-to-a-depth` if the last level only counts.
+- See the path `pointers-that-may-overlap` if a plain loop reads a number behind a pointer.
+- See the path `totals-in-a-struct` if a plain loop adds to totals behind a pointer.
 - Leave spare records in front of the first level and behind the deepest one, because nothing tests the bounds any more.
 - The gain of the pointer is small and about the same in both builds; their targets differ only because it lies at the limit from which a version counts as better.

@@ -2,6 +2,8 @@
 
 Problem: Find the blocks of a column, each with its smallest and largest value, that may hold one of many wanted keys.
 
+Search words: zone map, min/max, pruning, statistics, bloom filter
+
 ## Versions
 
 - **A**: for each block a loop over all keys, with a branch for each
@@ -26,10 +28,11 @@ Problem: Find the blocks of a column, each with its smallest and largest value, 
 - size: 100,000 keys: **G** (`duckdb-031`). Gain over C 45-115x, D 41-134x, E 3.4-20x, F 3.1-5.7x.
   - If the wanted keys are spread over the whole range of values: nearly every block passes then: **F** (`duckdb-031`). Gain over C 14-21x, D 13-28x, E 1.10-3.5x.
     - If a block that is read in vain costs much: **C** (`datafusion-028`). Gain over D 0.88-1.35x. Slower than D in "100000 keys in three clusters, ranges in order" (compiled for plain x86-64).
-- Anything else: **C** (`datafusion-028`), the best over all measured cases without special needs.
+- Anything else: **C** (`datafusion-028`), the best over all measured cases without special needs. Gain over A 1.28-89x.
 
 ## Notes
 
+- See the path `same-filter-over-unchanged-blocks` if the filter is a simple test, and the same filters come back over the same blocks.
 - The times are those of the test alone. Reading a block costs far more than testing it: count how many blocks pass before you take E, F or G.
 - A block with missing values or with NaN needs a rule of its own.
 - Not exactly the same result: within blocks that are read in vain: A to D pass exactly the blocks whose range holds a key, E to G pass some more, none loses a block.

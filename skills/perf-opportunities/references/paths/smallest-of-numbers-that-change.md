@@ -2,6 +2,8 @@
 
 Problem: Keep the place of the smallest number of an array of 64-bit numbers while single entries change.
 
+Search words: tournament tree, segment tree
+
 ## Versions
 
 - **A**: all entries are compared again for each question
@@ -22,7 +24,7 @@ Problem: Keep the place of the smallest number of an array of 64-bit numbers whi
 - size: 16,384 entries or more:
   - Compiled for plain x86-64: **E** (`duckdb-015`). Gain over A 64-2787x, B 13-424x, C 3.5-148x, D 2.6-88x, F 0.79-1.63x. Slower than F in "16384 numbers, any entry changes: ns per step" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **F** (`tigerbeetle-003`). Gain over A 196-5089x, B 47-885x, C 7.4-182x, D 7.5-158x, E 0.68-2.1x. Slower than E in "262144 numbers, the smallest is raised: ns per step" (compiled with AVX-512).
-- Anything else: **F** (`tigerbeetle-003`), the best over all measured cases without special needs.
+- Anything else: **F** (`tigerbeetle-003`), the best over all measured cases without special needs. Gain over A 0.87-5089x. Slower than A in "64 numbers, three changes for each question: ns per step" (compiled for plain x86-64).
 
 ## Notes
 

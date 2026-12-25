@@ -2,6 +2,8 @@
 
 Problem: Divide pairs of floats and keep the quotients that lie between two limits.
 
+Search words: mask, ray
+
 ## Versions
 
 - **A**: each pair is divided, then compared; a kept quotient is appended after a branch
@@ -16,7 +18,7 @@ Problem: Divide pairs of floats and keep the quotients that lie between two limi
   - Compiled for plain x86-64: **C** (`pcsx2-198`). Gain over A 19-31x, B 17-28x, D 0.95-1.12x, E 1.18-1.42x.
   - Compiled with AVX-512 allowed: **D** (`ffmpeg-117` + `pcsx2-198`). Gain over A 24-40x, B 21-34x, C 1.15-1.22x, E 1.38-1.48x.
 - hits: half of the pairs or nearly all pass: **D** (`ffmpeg-117` + `pcsx2-198`). Gain over A 1.25-5.7x, B 1.93-5.1x, C 1.01-1.28x, E 1.24-1.81x.
-- Anything else: **C** (`pcsx2-198`), the best over all measured cases without special needs.
+- Anything else: **C** (`pcsx2-198`), the best over all measured cases without special needs. Gain over A 1.24-34x.
 
 ## Notes
 

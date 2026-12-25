@@ -2,6 +2,8 @@
 
 Problem: Evaluate a polynomial with 6 to 20 coefficients and give the result as a pair of 64-bit floats, with more digits than one float has.
 
+Search words: double-double, horner, fma, compensated, precision
+
 ## Versions
 
 - **A**: every step is a multiplication and an addition of pairs
@@ -38,6 +40,8 @@ Problem: Evaluate a polynomial with 6 to 20 coefficients and give the result as 
 ## Notes
 
 - See the path `polynomial-of-many-terms` if the digits of one float are enough.
+- See the path `square-root-as-a-pair` if a square root is wanted.
+- See the path `dot-product-with-twice-the-digits` if products of two lists are added up.
 - If the digits of one 64-bit float are enough, do all steps in plain floats: that is another result, and faster in most cases.
 - Work out the error for your own coefficients and the largest x, then take the version with the fewest steps in pairs that is still good enough.
 - The compiler must not reorder float operations in this code ("fast math"), or the pairs lose their lower part.

@@ -2,6 +2,8 @@
 
 Problem: Are those of 8 numbers that a mask marks all equal?
 
+Search words: uniform, broadcast, blend
+
 ## Versions
 
 - **A**: the marked numbers are compared with the first marked one in a loop with an exit

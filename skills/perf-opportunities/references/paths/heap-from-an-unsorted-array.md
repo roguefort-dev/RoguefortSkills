@@ -2,6 +2,8 @@
 
 Problem: Turn an unsorted array into a binary heap.
 
+Search words: bottom-up, heapify, priority queue
+
 ## Versions
 
 - **A**: every parent sinks into its place, from the last parent to the first, level after level

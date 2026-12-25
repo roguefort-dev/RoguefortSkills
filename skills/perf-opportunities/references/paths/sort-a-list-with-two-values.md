@@ -2,6 +2,8 @@
 
 Problem: Sort a list of whole numbers that often holds only two different values.
 
+Search words: three-way partition, quicksort, low cardinality
+
 ## Versions
 
 - **A**: the unstable sort of the library

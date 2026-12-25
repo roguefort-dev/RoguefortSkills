@@ -2,6 +2,8 @@
 
 Problem: Take and drop references to objects that several threads may use.
 
+Search words: biased reference counting, refcount, shared_ptr
+
 ## Versions
 
 - **A**: one atomic counter in the object
@@ -21,10 +23,11 @@ Problem: Take and drop references to objects that several threads may use.
 - threads: 4; use: all threads use the same few objects: **D** (`folly-134`). Gain over A 39-50x, B 85-114x, C 1.51-1.92x, E 41-52x, F 78-102x.
   - If an object must be freed as soon as its last reference is dropped: **C** (`varnish-117`). Gain over A 26x, B 56-59x, E 27x, F 52-53x.
     - If the shared objects do not live until the program ends: **A**. Gain over B 2.2-2.3x, E 1.04x, F 2.0x.
-- Anything else: **B** (`cpython-138`), the best over all measured cases without special needs.
+- Anything else: **B** (`cpython-138`), the best over all measured cases without special needs. Gain over A 0.44-4.7x. Slower than A in "4 threads, 8 objects of all threads" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `counters-of-many-objects` if the counters are statistics and no object is freed by them.
+- See the path `object-shared-by-all-calls` if the object surely outlives all calls.
 - The counter of the owner (`cpython-138`) needs a rule for the end: if another thread drops the last reference, nothing is freed until the owner has joined its part with the shared part.
 - Not exactly the same result: within the moment an object is freed: with D it is known only at the end.

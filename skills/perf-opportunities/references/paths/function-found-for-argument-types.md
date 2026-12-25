@@ -2,6 +2,8 @@
 
 Problem: Find the function for the two argument types of a call; if there is none for these types, both are converted to a common type.
 
+Search words: multiple dispatch, dispatch table, promotion, hash table
+
 ## Versions
 
 - **A**: a hash table with entries only for the common type; other pairs are worked out at each call
@@ -18,7 +20,7 @@ Problem: Find the function for the two argument types of a call; if there is non
   - If types have no small numbers: **C** (`numpy-024`). Gain over A 0.93-6.4x, B 0.81-5.6x, D 0.97-6.4x. Slower than B in "10000 calls, 400 pairs of types, 50% mixed, common type from a table" (compiled for plain x86-64).
 - use: thousands of calls with the same table, and the same types come some 30 times in a row: **E** (`numpy-024` + `duckdb-001`). Gain over A 3.6-6.1x, B 2.6-7.5x, C 2.5-2.9x, D 1.38-1.89x.
   - If types have no small numbers: **D** (`haproxy-080`). Gain over A 2.5-3.9x, B 1.91-4.4x, C 1.33-2.0x.
-- Anything else: **C** (`numpy-024`), the best over all measured cases without special needs.
+- Anything else: **C** (`numpy-024`), the best over all measured cases without special needs. Gain over A 0.48-6.4x. Slower than A in "20 calls, 20 pairs of types, 50% mixed, common type from a table" (compiled with AVX-512).
 
 ## Notes
 

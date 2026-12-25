@@ -2,6 +2,8 @@
 
 Problem: Bring the state of a machine back to its start: all zero except some bits.
 
+Search words: memset, memcpy
+
 ## Versions
 
 - **A**: all is cleared, then the bits are set one by one

@@ -2,6 +2,8 @@
 
 Problem: Collect the reasons for a result while it is computed; the same reason comes again and again, and each one costs work later.
 
+Search words: explanation
+
 ## Versions
 
 - **A**: every reason is appended to a list. Not if each reason must be kept only once.
@@ -22,7 +24,7 @@ Problem: Collect the reasons for a result while it is computed; the same reason 
 - use: a kept reason costs 20 ns or more later; order: other reasons come between equal ones: **F** (`redis-003`). Gain over A 3.8-15x, B 2.9-13x, C 1.04-4.6x, D 1.05-6.8x, E 1.05-11x, G 0.99-1.53x, H 1.33-5.0x.
 - use: a kept reason costs 20 ns or more later; order: no reason comes twice: **A**. Gain over B 1.00-1.03x, C 1.01-1.13x, D 1.04-1.71x, E 1.09-2.9x, F 1.02-1.37x, G 1.02-1.34x, H 1.03-2.3x.
   - If each reason must be kept only once: **F** (`redis-003`). Gain over G 0.98-1.04x, H 1.01-1.68x.
-- Anything else: **F** (`redis-003`), the best over all measured cases without special needs.
+- Anything else: **F** (`redis-003`), the best over all measured cases without special needs. Gain over A 0.07-15x. Slower than A in "20000 notes, equal none equal, use 0 ns" (compiled with AVX-512).
 
 ## Notes
 

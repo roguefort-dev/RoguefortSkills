@@ -2,6 +2,8 @@
 
 Problem: Find the end of the last complete row in a block of text, so that the rest goes to the next block.
 
+Search words: csv, memrchr, quote, newline
+
 ## Versions
 
 - **A**: a scan from the front that follows the quotes and remembers each line break outside of them

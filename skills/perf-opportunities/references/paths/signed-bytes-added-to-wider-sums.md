@@ -2,6 +2,8 @@
 
 Problem: Add rows of signed bytes to one row of 16-bit sums.
 
+Search words: nnue, widen, accumulator, sign extension
+
 ## Versions
 
 - **A**: each byte is doubled into both halves of a 16-bit lane and shifted down by 8, then added, 16 lanes at a time
@@ -23,7 +25,7 @@ Problem: Add rows of signed bytes to one row of 16-bit sums.
   - On a processor without AVX2: **E** (`ffmpeg-176`). Gain over A 1.55-1.56x, B 1.66-1.73x, C 1.51-1.54x, G 0.95-1.92x.
 - size: 8 rows or more are added together; use: the rows come from memory: **H** (`faiss-050`). Gain over A 2.8-2.9x, B 1.48-2.8x, C 2.4-2.6x, D 1.83-1.88x, E 1.76-1.85x, F 1.41-1.48x, G 1.15-1.39x.
   - On a processor without AVX2: **G** (`faiss-050`). Gain over A 2.0-2.4x, B 2.0-2.3x, C 1.84-2.2x, E 1.33-1.53x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.90-2.0x. Slower than A in "8 rows of 1024, in cache" (compiled for plain x86-64).
 
 ## Notes
 

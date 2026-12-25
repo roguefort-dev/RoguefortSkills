@@ -2,6 +2,8 @@
 
 Problem: Join ready trees of boxes under one upper tree, so that queries over all of them are fast.
 
+Search words: bvh, broadphase
+
 ## Versions
 
 - **A**: every tree is one closed entry of the upper tree
@@ -22,5 +24,6 @@ Problem: Join ready trees of boxes under one upper tree, so that queries over al
 ## Notes
 
 - See the path `parts-with-few-items` if most parts hold only a few items.
+- See the path `queries-for-some-kinds-of-items` if there is one set of items, and a query wants only some kinds.
 - The time to build the new tree over all items is not measured; it grows with the number of items and not of trees.
 - Not exactly the same result: within the order of the hits.

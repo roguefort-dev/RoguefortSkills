@@ -2,6 +2,8 @@
 
 Problem: Draw triangles that lie partly outside of the picture.
 
+Search words: clipping, guard band, software rasterizer, scissor
+
 ## Versions
 
 - **A**: the triangle is cut at the borders of the picture, and the rest is drawn as new triangles
@@ -13,7 +15,7 @@ Problem: Draw triangles that lie partly outside of the picture.
 
 - rate: up to about 40% of the triangles cross a border; size: about 60 pixels wide: **A**. Gain over B 0.99-1.11x, C 1.00-1.09x, D 0.97x.
 - size: about 600 pixels wide or more, or 60 pixels where nearly all triangles cross a border: **D** (`mesa-159` + `melonds-018` + `duckstation-174`). Gain over A 1.12-1.45x, B 1.12-3.7x, C 1.29-6.3x.
-- Anything else: **D** (`mesa-159` + `melonds-018` + `duckstation-174`), the best over all measured cases without special needs.
+- Anything else: **D** (`mesa-159` + `melonds-018` + `duckstation-174`), the best over all measured cases without special needs. Gain over A 1.03-1.45x.
 
 ## Notes
 

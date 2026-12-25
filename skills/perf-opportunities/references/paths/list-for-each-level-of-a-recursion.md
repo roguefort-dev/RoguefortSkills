@@ -2,6 +2,8 @@
 
 Problem: Fill a list for each part during a recursive walk.
 
+Search words: small vector, scratch
+
 ## Versions
 
 - **A**: a new list for each part

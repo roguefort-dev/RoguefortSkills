@@ -2,6 +2,8 @@
 
 Problem: Add or multiply two fractions in lowest terms; the result is again in lowest terms.
 
+Search words: rational, gcd, reduce
+
 ## Versions
 
 - **A**: long products, then both parts are divided by their common divisor, found by remainders
@@ -17,7 +19,7 @@ Problem: Add or multiply two fractions in lowest terms; the result is again in l
 - size: parts of hundreds of bits: **C** (`cpython-095`). Gain over A 1.28-2.8x, B 1.27-2.8x, D 0.99-1.01x.
 - use: a sum of hundreds of fractions: **E**. Gain over A 8.5-9.2x, B 8.5-9.1x, C 1.62-1.68x, D 1.61-1.66x.
   - If each partial sum must be in lowest terms: **C** (`cpython-095`). Gain over A 5.2-5.5x, B 5.2-5.4x, D 0.99x.
-- Anything else: **C** (`cpython-095`), the best over all measured cases without special needs.
+- Anything else: **C** (`cpython-095`), the best over all measured cases without special needs. Gain over A 0.75-5.5x. Slower than A in "product, 12 bits, some common factors" (compiled for plain x86-64).
 
 ## Notes
 

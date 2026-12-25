@@ -2,6 +2,8 @@
 
 Problem: Take one set of numbers away from another; both are sorted lists of separate ranges.
 
+Search words: set difference, interval, sweep
+
 ## Versions
 
 - **A**: a list of the gaps of the second set is made, then both lists are intersected
@@ -15,7 +17,7 @@ Problem: Take one set of numbers away from another; both are sorted lists of sep
 
 - order: ranges of both sets spread over the same numbers, or few ranges against many: **D** (`kafka-011`). Gain over A 1.04-8.0x, B 0.93-4.5x, C 0.88-3.1x, E 2.0-27x, F 0.93-3.1x. Slower than C in "1 without 1" (compiled for plain x86-64).
 - order: thousands of ranges on each side, and those of the second set lie close together in a small part of the numbers: **F** (`croaring-003`). Gain over A 6.1-6.3x, B 5.7-6.0x, C 2.1x, D 1.40-1.75x, E 53x.
-- Anything else: **D** (`kafka-011`), the best over all measured cases without special needs.
+- Anything else: **D** (`kafka-011`), the best over all measured cases without special needs. Gain over A 1.04-8.0x.
 
 ## Notes
 

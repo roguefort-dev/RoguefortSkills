@@ -2,6 +2,8 @@
 
 Problem: Read only those of a group of neighbouring values that a mask selects.
 
+Search words: masked load, maskload, set bits, blend
+
 ## Versions
 
 - **A**: a test and an access for each lane
@@ -17,7 +19,7 @@ Problem: Read only those of a group of neighbouring values that a mask selects.
 - shape: lanes of 32 bits: **D** (`h2o-077`). Gain over A 2.3-26x, B 6.3-11x, C 0.99-21x, E 0.98-1.00x, F 0.98-1.00x, G 0.99-1.58x.
 - shape: lanes of 8 bits: **E**. Gain over A 5.1-80x, B 12-18x, C 1.27-17x, D 1.30-1.50x.
   - If the lanes that are not selected may lie in memory that is not mapped: **D** (`h2o-077`). Gain over A 3.8-53x, B 9.2-12x, C 0.95-11x.
-- Anything else: **D** (`h2o-077`), the best over all measured cases without special needs.
+- Anything else: **D** (`h2o-077`), the best over all measured cases without special needs. Gain over A 2.3-53x.
 
 ## Notes
 

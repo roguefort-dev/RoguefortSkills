@@ -2,6 +2,8 @@
 
 Problem: For each block, try every structure with every precision and keep the pair with the smallest error.
 
+Search words: bc7, texture compression, rate-distortion, pruning
+
 ## Versions
 
 - **A**: all precisions for all structures
@@ -32,6 +34,7 @@ Problem: For each block, try every structure with every precision and keep the p
 ## Notes
 
 - See the path `precisions-tried-for-a-known-structure` if only the precision is still open.
+- See the path `pattern-with-the-best-fit` if there is one trial for each way to split the block.
 - The error of G and I is allowed to rise up to the target, so on easy blocks it is far above the best one that can be had.
 - K is exact only as long as rounding never makes the error smaller than that of the ideal line.
 - Not exactly the same result: within the loss of quality: A and K found the best pair in all blocks, B and H nearly always; C more than doubled the error for blocks with several objects.

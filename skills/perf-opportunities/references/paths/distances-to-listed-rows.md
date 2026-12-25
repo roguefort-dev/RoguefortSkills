@@ -2,6 +2,8 @@
 
 Problem: Compute the squared distances of one vector to the rows of a table whose numbers are in a list.
 
+Search words: euclidean, l2
+
 ## Versions
 
 - **A**: row by row, one running sum
@@ -22,7 +24,7 @@ Problem: Compute the squared distances of one vector to the rows of a table whos
   - Compiled for plain x86-64: **H** (`x264-065` + `liquiddsp-058`). Gain over A 2.4-3.3x, B 1.23-1.42x, C 1.55-1.68x, D 1.59-1.78x, E 1.28-1.47x, F 1.26-1.39x, G 1.25-1.41x.
   - Compiled with AVX-512 allowed: **C** (`liquiddsp-058`). Gain over A 3.1-3.5x, B 1.52-1.57x, D 1.11-1.40x, E 0.89-1.05x, F 0.89-0.99x, G 1.13-1.50x, H 1.02-1.33x. Slower than E in "400 MB, 32 rows of 768 listed, ns per row" (compiled with AVX-512), F in "400 MB, 32 rows of 768 listed, ns per row" (compiled with AVX-512).
 - size: rows of hundreds of numbers, one row in the list; use: the table is much larger than the cache: **C** (`liquiddsp-058`). Gain over A 2.2-2.8x, B 1.05-1.31x, D 1.05-1.18x, E 1.07-1.20x, F 1.19-1.21x, G 2.8-3.3x, H 2.1-2.6x.
-- Anything else: **C** (`liquiddsp-058`), the best over all measured cases without special needs.
+- Anything else: **C** (`liquiddsp-058`), the best over all measured cases without special needs. Gain over A 1.46-14x.
 
 ## Notes
 

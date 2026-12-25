@@ -2,6 +2,8 @@
 
 Problem: Compare two columns, write one bit for each row and count the rows that fail.
 
+Search words: movemask, popcount, selection
+
 ## Versions
 
 - **A**: a branch for each row that sets or clears the bit and counts

@@ -2,6 +2,8 @@
 
 Problem: Turn pixels of three bytes into grey: 0.299 r + 0.587 g + 0.114 b, rounded to a byte.
 
+Search words: luma, grayscale, rgb, fixed point
+
 ## Versions
 
 - **A**: the sum in floats
@@ -17,7 +19,7 @@ Problem: Turn pixels of three bytes into grey: 0.299 r + 0.587 g + 0.114 b, roun
   - Compiled with AVX-512 allowed: **B**. Gain over A 2.6x, C 3.6x, D 2.5x, E 2.6x.
 - size: rows of 640 pixels or more: **E** (`ffmpeg-112`). Gain over A 2.4-8.7x, B 1.03-8.2x, C 2.1-6.8x, D 1.24-1.98x.
   - On a processor without AVX2: **D** (`ffmpeg-112`). Gain over A 2.6-4.4x, B 2.5-4.1x, C 1.67-2.1x.
-- Anything else: **D** (`ffmpeg-112`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-112`), the best over all measured cases without special needs. Gain over A 1.04-4.4x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Run the rounds of a permutation of 25 words, where each word goes to another place and is turned by its own number of bits.
 
+Search words: keccak, sha3, in-place, lane
+
 ## Versions
 
 - **A**: loops read the place and the turn of each word from tables in memory

@@ -2,6 +2,8 @@
 
 Problem: Apply a curve that is slow to compute, with powers and cases, to every pixel of a picture with 8, 12 or 16 bits.
 
+Search words: interpolation, tone mapping, gamma, transfer function
+
 ## Versions
 
 - **A**: the curve is computed for each pixel
@@ -18,10 +20,11 @@ Problem: Apply a curve that is slow to compute, with powers and cases, to every 
 - size: a picture with fewer pixels than the pixel type has values, or as many: **B** (`dav1d-019` + `ffmpeg-070`). Gain over A 20-24x, C 26-6329x, D 6.6-8.0x, E 1.56-1.65x, F 0.99-1.11x.
   - If the curve is new for each picture: **D** (`libvips-033`). Gain over A 2.9-3.2x, C 3.5-921x.
     - If the result must be exact: **A**. Gain over C 1.20-301x.
-- Anything else: **C** (`dav1d-019` + `ffmpeg-070`), the best over all measured cases without special needs.
+- Anything else: **C** (`dav1d-019` + `ffmpeg-070`), the best over all measured cases without special needs. Gain over A 0.00-27x. Slower than A in "16 bits, 256 pixels" (compiled with AVX-512).
 
 ## Notes
 
+- See the path `power-curve-on-floats` if the pixels are floats.
 - B and F run the same loop. A and D read no table of full size: D was off by up to 2 steps with 8 and 12 bits, and by up to 28 of 65,536 with 16 bits.
 - E and F were measured with 16 bits only.
 - If only some values can occur, as with 12 bits in a 16-bit pixel, make the table only that long.

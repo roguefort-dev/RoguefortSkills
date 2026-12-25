@@ -2,6 +2,8 @@
 
 Problem: Run a few blocking tasks at once on threads, again and again, with pauses in which the threads have nothing to do.
 
+Search words: idle, keep-alive, timeout, spawn, thread creation
+
 ## Versions
 
 - **A**: a new thread is started for each task
@@ -13,7 +15,7 @@ Problem: Run a few blocking tasks at once on threads, again and again, with paus
 
 - size: tasks of about 50 us, or one task of about 1 us at a time: **B** (`tokio-020`). Gain over A 1.98-30x, C 0.93-1.07x, D 0.94-1.49x.
 - size: 4 or 8 tasks of about 1 us at once: **D** (`lz4-058`). Gain over A 22-62x, B 1.00-1.75x, C 1.26-2.8x.
-- Anything else: **D** (`lz4-058`), the best over all measured cases without special needs.
+- Anything else: **D** (`lz4-058`), the best over all measured cases without special needs. Gain over A 1.98-62x.
 
 ## Notes
 

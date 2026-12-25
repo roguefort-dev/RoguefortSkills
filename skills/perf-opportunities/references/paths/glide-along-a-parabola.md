@@ -2,6 +2,8 @@
 
 Problem: Give each sample of a control that glides along a parabola to its target.
 
+Search words: ramp, smoothing, forward difference, automation
+
 ## Versions
 
 - **A**: the formula from the number of the sample, in double precision
@@ -24,10 +26,12 @@ Problem: Give each sample of a control that glides along a parabola to its targe
     - If the result must be exact: **E** (`kfr-027`). Gain over A 2.1x, C 3.7-3.8x.
   - Compiled with AVX-512 allowed: **B**. Gain over A 3.0x, C 9.0-9.2x, D 9.4-9.6x, E 1.63-1.74x, F 1.20-1.26x, G 4.8-4.9x, H 1.35-1.38x.
     - If the result must be exact: **E** (`kfr-027`). Gain over A 1.73-1.85x, C 5.3-5.5x.
-- Anything else: **E** (`kfr-027`), the best over all measured cases without special needs.
+- Anything else: **E** (`kfr-027`), the best over all measured cases without special needs. Gain over A 0.74-2.1x. Slower than A in "segments of 64" (compiled with AVX-512).
 
 ## Notes
 
+- See the path `smoother-of-a-control-value` if each step goes a fixed share of the way to the target.
+- See the path `smoother-with-a-constant-gain` if each step goes a fixed share of the way to the target, and the output is multiplied by a constant.
 - For segments of many thousands of samples take B, or H instead of F: their error hardly grows with the length.
 - Set the last sample to the target itself if it has to be exact.
 - In C and D each addition waits for the one before, while the formula runs in lanes. They are only a little faster than a formula that cannot run in lanes, for instance because each sample goes straight into other work.

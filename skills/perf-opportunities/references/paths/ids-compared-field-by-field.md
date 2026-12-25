@@ -2,6 +2,8 @@
 
 Problem: Sort or search ids that consist of an index and a generation.
 
+Search words: generational index, entity, handle, packed, integer compare
+
 ## Versions
 
 - **A**: the two fields are compared one after the other
@@ -14,7 +16,7 @@ Problem: Sort or search ids that consist of an index and a generation.
 - use: a search in a list without order:
   - Compiled for plain x86-64: **B** (`meshopt-039`). Gain over A 2.2-7.2x, C 1.08-1.12x.
   - Compiled with AVX-512 allowed: **C** (`meshopt-039`). Gain over A 3.3-18x, B 1.84-2.3x.
-- Anything else: **B** (`meshopt-039`), the best over all measured cases without special needs.
+- Anything else: **B** (`meshopt-039`), the best over all measured cases without special needs. Gain over A 1.64-7.8x.
 
 ## Notes
 

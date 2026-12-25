@@ -2,6 +2,8 @@
 
 Problem: Replace each call in a list of instructions by the body of the called function, which may hold calls itself.
 
+Search words: inlining, splice, intermediate representation
+
 ## Versions
 
 - **A**: each call is replaced in the array, then the scan starts again from the front
@@ -16,7 +18,7 @@ Problem: Replace each call in a list of instructions by the body of the called f
 - size: about 200 instructions: **E**. Gain over A 2.6-23x, B 0.91-2.5x, C 2.7-3.2x, D 1.49-1.72x, F 2.1-6.7x.
 - size: thousands of instructions or more; shape: about 1 of 50 is a call: **E**. Gain over A 48-83x, B 6.4-89x, C 3.2-4.2x, D 1.86-2.2x, F 0.80-1.30x. Slower than F in "100000 instructions, 1 of 50 is a call" (compiled with AVX-512).
 - size: thousands of instructions or more; shape: about 1 of 5 is a call: **F**. Gain over B 20-218x, C 3.1-6.9x, D 2.4-4.2x, E 1.44-2.3x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 2.6-83x.
 
 ## Notes
 

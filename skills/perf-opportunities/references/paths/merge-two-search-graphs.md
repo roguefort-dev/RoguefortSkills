@@ -2,6 +2,8 @@
 
 Problem: Merge parts that each have a neighbour graph over their vectors into one graph.
 
+Search words: hnsw, vector search
+
 ## Versions
 
 - **A**: a new graph is built from nothing, one vector after the other

@@ -2,6 +2,8 @@
 
 Problem: The smallest sum of W neighbours in a long series of whole numbers.
 
+Search words: running sum, moving average, lower bound, pruning
+
 ## Versions
 
 - **A**: each window is added up anew
@@ -33,7 +35,7 @@ Problem: The smallest sum of W neighbours in a long series of whole numbers.
   - Compiled for plain x86-64: **B** (`kfr-004`). Gain over A 179-195x, C 1.26-1.55x, E 1.47-4.5x, F 1.57-5.5x, G 1.30-4.1x.
   - Compiled with AVX-512 allowed: **C** (`brotli-017`). Gain over A 86-87x, B 1.47-1.82x, E 1.41-4.9x, F 1.51-6.3x, G 1.16-4.2x.
     - If memory is tight: **B** (`kfr-004`). Gain over A 58-59x, E 0.96-2.7x, F 1.02-3.4x, G 0.73-2.3x. Slower than G in "524288 values, width 1000, slow wave" (compiled with AVX-512).
-- Anything else: **B** (`kfr-004`), the best over all measured cases without special needs.
+- Anything else: **B** (`kfr-004`), the best over all measured cases without special needs. Gain over A 1.70-195x.
 
 ## Notes
 

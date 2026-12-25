@@ -2,6 +2,8 @@
 
 Problem: Two sets of ids are kept as sorted pages of 512 bits; tell whether all ids of one are in the other.
 
+Search words: subset, roaring, containment
+
 ## Versions
 
 - **A**: every id of the smaller set is looked up in the other one
@@ -18,7 +20,7 @@ Problem: Two sets of ids are kept as sorted pages of 512 bits; tell whether all 
     - If the set does not keep the number of its ids: **E** (`croaring-022`). Gain over A 5.6-301x, B 2.2-99x, C 1.11-1.65x.
       - If the pages do not keep the number of their ids: **C** (`duckdb-101`). Gain over A 4.5-183x, B 1.44-60x.
 - hits: an id that is missing stands near the start: **C** (`duckdb-101`). Gain over A 1.50-96x, B 1.03-27x, D 1.28-88x, E 0.81-2.1x. Slower than E in "thin, 200 of 60,000; one too many at the start, ns per question" (compiled with AVX-512).
-- Anything else: **C** (`duckdb-101`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-101`), the best over all measured cases without special needs. Gain over A 1.50-194x.
 
 ## Notes
 

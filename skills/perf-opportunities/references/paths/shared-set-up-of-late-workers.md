@@ -2,6 +2,8 @@
 
 Problem: Several workers do a piece of work together that needs one set-up first, and they arrive at different times.
 
+Search words: latch, arena
+
 ## Versions
 
 - **A**: a barrier: all wait for the last worker, then one of them does the set-up

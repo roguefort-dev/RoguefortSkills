@@ -2,6 +2,8 @@
 
 Problem: For each row of one table find the newest row of a second table that has the same key and is not later.
 
+Search words: asof join, time series, merge join, galloping
+
 ## Versions
 
 - **A**: for each row a binary search by time in the second table, then backward until the key is found

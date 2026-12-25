@@ -2,6 +2,8 @@
 
 Problem: Keep the length (norm) of every remaining column of a matrix up to date, while each step removes the first item of all columns.
 
+Search words: qr, pivoting, householder, downdate
+
 ## Versions
 
 - **A**: the norms are computed anew from all remaining items after each step
@@ -16,7 +18,7 @@ Problem: Keep the length (norm) of every remaining column of a matrix up to date
   - If the input is not known to be harmless: **D** (`eigen-031`). Gain over A 0.88-2.1x. Slower than A in "large first items, 8 columns of 80" (compiled with AVX-512).
 - size: 400 rows or more: **B**. Gain over A 7.4-20x, C 1.08-1.96x, D 1.22-1.78x.
   - If the input is not known to be harmless: **D** (`eigen-031`). Gain over A 5.4-16x.
-- Anything else: **D** (`eigen-031`), the best over all measured cases without special needs.
+- Anything else: **D** (`eigen-031`), the best over all measured cases without special needs. Gain over A 0.31-16x. Slower than A in "large first items, 8 columns of 8" (compiled for plain x86-64).
 
 ## Notes
 

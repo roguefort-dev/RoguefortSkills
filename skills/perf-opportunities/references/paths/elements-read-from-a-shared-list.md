@@ -2,6 +2,8 @@
 
 Problem: Threads read elements of a list that another thread changes now and then.
 
+Search words: rcu, copy-on-write, snapshot, epoch, read-write lock
+
 ## Versions
 
 - **A**: a lock and a reference count for each read
@@ -17,12 +19,14 @@ Problem: Threads read elements of a list that another thread changes now and the
 - threads: several readers, or one reader and very frequent changes: **D** (`filament-067` + `crossbeam-007`). Gain over A 7.6-362x, B 7.5-196x, C 4.0-25x, E 1.55-1.72x, F 1.81-11x, G 1.26-287x.
   - If a reader keeps the element after the read: **F** (`duckdb-146` + `aeron-051`). Gain over A 4.2-48x, B 4.1-22x, C 1.87-3.5x, G 0.19-25x. Slower than G in "4 readers, no changes" (compiled with AVX-512).
 - threads: one reader; rate: changes seldom or never: **G** (`nats-071`). Gain over A 7.4-8.1x, B 7.2-7.8x, C 4.3-4.8x, D 1.07-1.21x, E 1.64-1.92x, F 1.09-1.27x.
-- Anything else: **F** (`duckdb-146` + `aeron-051`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-146` + `aeron-051`), the best over all measured cases without special needs. Gain over A 4.2-48x.
 
 ## Notes
 
 - See the path `readers-of-rarely-replaced-data` if the data is replaced as a whole and seldom.
 - See the path `change-one-entry-of-a-published-table` if the question is how to make the next version of the list without copying all of it.
+- See the path `list-that-only-grows-read-by-all` if nothing is ever taken away.
+- See the path `table-that-many-threads-read` if keys are looked up.
 - D and E hold only while the reader stays inside its epoch: an element that is kept longer needs a count of its own.
 - A reader of F sees the list as it was when it took the snapshot.
 - F copies the whole list for each change: for a long list that changes often this costs more than the reads gain.

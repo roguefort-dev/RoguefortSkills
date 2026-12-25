@@ -2,6 +2,8 @@
 
 Problem: Keep known versions by name and version number: add one if it is not there, and look one up.
 
+Search words: composite key, interning, entity
+
 ## Versions
 
 - **A**: a map from the name to a map from the version to a record; the record is built first, and each map is searched three times

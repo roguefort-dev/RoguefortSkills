@@ -2,6 +2,8 @@
 
 Problem: Compute 1/x for many floats when a small error is allowed.
 
+Search words: rcp, newton
+
 ## Versions
 
 - **A**: the division of the language

@@ -2,6 +2,8 @@
 
 Problem: Two columns, each with a bitmap of the rows that have a value, are joined by an operation; a row without both values gets none.
 
+Search words: validity bitmap, bitwise, columnar, null propagation
+
 ## Versions
 
 - **A**: both bits are tested for each row
@@ -25,7 +27,7 @@ Problem: Two columns, each with a bitmap of the rows that have a value, are join
 - use: a dear operation such as a division; hits: 1 in 100 rows missing, or long runs: **E** (`croaring-051`). Gain over A 1.11-2.2x, B 0.97-1.21x, C 0.98-1.22x, D 1.00-1.01x, F 0.99-1.03x, G 0.98-3.4x, H 1.15-4.2x.
 - use: a dear operation such as a division; hits: about half of the rows missing: **F** (`polars-116`). Gain over A 4.8-5.0x, B 3.4-3.9x, C 3.4-3.8x, D 3.4-3.6x, E 2.3-2.4x, G 1.86-1.92x, H 2.2-2.5x.
 - hits: nearly all rows missing: **E** (`croaring-051`). Gain over A 15-18x, B 1.62-6.6x, C 1.77-7.0x, D 1.37-1.81x, F 1.02-1.19x, G 1.65-25x, H 20-33x.
-- Anything else: **F** (`polars-116`), the best over all measured cases without special needs.
+- Anything else: **F** (`polars-116`), the best over all measured cases without special needs. Gain over A 1.07-17x.
 
 ## Notes
 

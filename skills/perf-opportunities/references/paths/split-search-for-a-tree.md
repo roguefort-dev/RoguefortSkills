@@ -2,6 +2,8 @@
 
 Problem: Find the place where each node of a tree of boxes is split, while the tree is built.
 
+Search words: bvh, sah, binning, kd-tree, median split
+
 ## Versions
 
 - **A** `box2d-002`: cheap: the items are counted in 16 bins along the widest axis, and the best border of a bin is taken

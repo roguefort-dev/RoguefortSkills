@@ -2,6 +2,8 @@
 
 Problem: Find the best pair of two settings with n values and two signs each; the total cost is a cost of each setting plus a small term that depends only on the signs.
 
+Search words: exhaustive search, rate-distortion, codebook
+
 ## Versions
 
 - **A**: four nested loops compute both costs for each pair

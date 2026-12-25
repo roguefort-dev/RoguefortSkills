@@ -1,5 +1,6 @@
 == paths-through-stages-in-lane-groups
 P Lanes that run in groups of 32 take many paths of light through several kinds of work, and at each step each path needs another kind.
+K wavefront path tracing, compact, simt, material
 S within rounding, since light from side work can be added in another order
 2 a group takes 32 paths from start to end; at each step it runs every kind of work that one of its lanes needs
 0 `ffx-046` a list of waiting paths for each kind of work; the lists are run in a fixed order, one after the other
@@ -17,6 +18,7 @@ X programs-in-groups-of-lanes | if each item needs a single program
 == branches-of-work-in-idle-lanes
 M paths-through-stages-in-lane-groups
 P Some lanes hold an item with several equal branches of work, other lanes are idle; run all branches.
+K simt, divergence, ray
 S within rounding, if the results of the branches are added up
 5 each lane runs all branches of its own item, one after the other
 6 `cycles-087` an item gives branches to idle lanes, and each lane that got one runs it on its own
@@ -28,6 +30,7 @@ N Nothing was timed: the steps are counted in a model, and every step is assumed
 
 == pattern-in-many-short-texts
 P Find the first place in a text where one of a few alternatives begins; an alternative is a list of sets of characters.
+K multi-pattern, prefilter, first byte, regex
 S same
 A four-or-more | if an alternative has fewer than four characters
 A exact-mask | if there are several alternatives, or more than four places, or the masked compare lets other texts through
@@ -47,6 +50,7 @@ N The mask is exact only if each set has the characters that differ in the maske
 
 == pattern-with-the-best-fit
 P Choose, for a block of colours, the one of 256 ways to split it into two groups whose full trial gives the smallest error.
+K bc7, texture compression, covariance
 S within the loss of fit of the versions that are marked as approximate; the others find the best one
 0 every way gets the full trial
 1 `meshopt-042` before each trial a cheap lower bound of its error is worked out; the trial is left out if the bound is not below the best error so far
@@ -66,9 +70,12 @@ N The loss of an approximate version depends on the picture. Largest rise of the
 N The bound must never lie above the error of the trial, also after rounding; take a little off.
 A small-loss | if the error may rise by a few per cent at most
 X best-of-a-list-by-a-costly-score | if the score has a cheap and an expensive part
+X refine-many-divisions | few ways are left, and each one is refined in several rounds
+X settings-tried-for-each-structure | each structure is tried with several precisions
 == ranking-of-ways-that-are-all-tried
 M pattern-with-the-best-fit
 P Rank candidates by a cheap estimate, keep a fixed number of them and give each one a full trial.
+K scoring, pruning
 S same
 10 the candidates are always ranked
 11 `astcenc-019` a test first: if as many are kept as there are, the ranking is left out
@@ -79,6 +86,7 @@ N Without the ranking the trials run in the given order; for equal errors anothe
 
 == patterns-with-fixed-parts
 P Test many short texts against a pattern that is mostly fixed text.
+K like, prefilter, regex, literal, substring search
 S same
 0 a general engine follows all states of the pattern at once, as bits of a word
 1 the states are turned into a table before the first text; one read of the table for each character
@@ -95,8 +103,10 @@ N The map must be emptied or limited, or it grows with every new text.
 N A dot stands for any byte here. If the dot of your engine does not match a line end, the plain comparisons of C must look for one, or the results differ.
 N The texts had 10 to 60 characters, and at most about 1 in 5 matched.
 X rules-that-need-one-name | if each rule asks for one exact name
+X repeated-letters-in-a-pattern | one long text is searched, and the pattern starts with a run of letters
 == permutation-driven-by-tables
 P Run the rounds of a permutation of 25 words, where each word goes to another place and is turned by its own number of bits.
+K keccak, sha3, in-place, lane
 S same
 0 loops read the place and the turn of each word from tables in memory
 1 the same loops, but the tables are constants that the compiler can see
@@ -110,6 +120,7 @@ N B is nearly as fast as D and much shorter; let the compiler see the tables bef
 
 == phase-brought-back-into-its-period
 P Add a step to a phase for each sample and bring the phase back into its period.
+K oscillator, conditional subtract, phase accumulator, fmod
 S within rounding of the step to a whole number for the version marked as approximate; if the period is no power of two, also within rounding of the product for the version with whole turns, and of the subtractions for the loop if a step is longer than a period
 0 the remainder function of the library is called for every step
 1 `liquiddsp-037` `ffmpeg-116` a test: below the period nothing, else one subtraction; the library only if that is not enough
@@ -128,6 +139,7 @@ X remainders-of-four-floats | if the values are not steps of a phase and can be 
 X value-brought-back-into-a-range | if values of any kind are brought back into a range with a lower and an upper limit
 == phases-joined-into-a-continuous-line
 P Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before.
+K phase unwrap, unwrap, running sum, rounding, floor
 S within rounding; F keeps only 32 bits for a turn
 A phases-wrapped | if a phase can lie outside of the range from -pi to pi
 0 loops add or take off one turn until the distance to the result before fits
@@ -147,6 +159,7 @@ N After a phase that is not a number, A and B start again at the raw phase, C ha
 
 == pick-from-two-images-by-mask
 P A mask chooses between two pictures that must be computed first; the output takes each pixel from one of them.
+K blend, compositing, layer, bounding box, tile
 S same
 0 both pictures are computed for a whole tile, then a loop picks for each pixel
 1 `libvips-016` a loop looks whether all mask values of the tile are equal and leaves at the first other one; if they are, only one picture is computed
@@ -159,6 +172,7 @@ N Works only if a line of a picture can be computed without the rest of the tile
 
 == picture-cut-into-tiles-of-limited-area
 P Choose the size of the tiles for a picture so that one tile fits into a small memory.
+K tile size, transpose, cache blocking
 S within the choice of tiles: each layout fits and covers the picture
 0 the longer side of the tile is divided by 2, 3, 4 ... until the tile fits
 1 `fftw-005` the longer side of the tile is halved until it fits
@@ -172,6 +186,7 @@ N The memory must hold at least the smallest tile that is allowed: else A and B 
 
 == picture-made-twice-as-large
 P Make a picture twice as large in both directions; new pixels are the mean of two neighbours.
+K upsample, chroma, interpolation, avg, half-pel
 S within rounding, if the mean of two values is not exact
 A output-readable | if the output lies in memory that is slow to read, such as memory of a graphics card
 0 all rows are made twice as wide into a buffer, then the rows between them are computed at full width
@@ -182,6 +197,7 @@ A output-readable | if the output lies in memory that is slow to read, such as m
 
 == pictures-through-a-bounded-cache
 P Draw items whose finished pictures are kept in a cache with a limit in bytes.
+K glyph cache, lru, eviction, texture atlas, sprite
 S same
 0 every picture goes into the cache; if there is no room, the cache is emptied
 3 {size-known} `skia-046` pictures above a fixed size are made in a buffer that is used again and do not touch the cache; the cache is emptied when it is full
@@ -200,6 +216,7 @@ N A picture that is larger than the whole cache must always pass by: C would loo
 
 == pieces-needed-for-a-curve
 P Work out into how many straight pieces a curve must be cut: the fourth root of an error measure, rounded up, or 0 if it is within the limit.
+K square root, logarithm, bezier, tessellation, stroke
 S same
 0 two square roots, then the comparison with the limit
 1 `liquiddsp-047` `ppsspp-187` the measure is compared with the fourth power of the limit; the roots stand in the branch behind it
@@ -215,6 +232,7 @@ N D takes longer the larger the answer is, and never ends for an infinite measur
 
 == pieces-of-values-with-headers
 P Values are stored as one or more pieces in memory whose pieces can move; each piece has a header.
+K compact, varint, memory pool
 S same
 0 each piece has its owner, its size and the next piece in its header, 24 bytes
 1 a value in one piece has only its owner in the header; the size is asked from the owner
@@ -227,6 +245,7 @@ N B and C take the same bytes. They differ when a piece is moved: C finds the si
 
 == pins-of-a-package
 P Keep known versions by name and version number: add one if it is not there, and look one up.
+K composite key, interning, entity
 S same
 A trusted-keys | if strangers choose the names, since they can make many keys fall into the same place
 A numbered-names | if names and versions have no small numbers that fit together into 64 bits
@@ -244,6 +263,7 @@ N E was timed with the numbers at hand. If names come as text, finding the numbe
 == choice-among-pins-of-a-package
 M pins-of-a-package
 P Among the entries of one name, choose the first one in the allowed range that also meets a slow condition, or else the first one in the range.
+K predicate
 S same
 5 the condition is tested for all entries, they are sorted by the answer, and the first one in the range is taken
 6 `embree-012` entries out of the range are left out first, then the rest is tested and sorted
@@ -257,6 +277,7 @@ N The early return is right because an entry that meets the condition cannot be 
 
 == pitch-in-octaves-to-a-frequency
 P Turn a pitch in octaves into a frequency, a constant times two to the power of the pitch.
+K exp2, midi, oscillator, synth
 S within a fifth of a cent; the version marked as approximate within about half a semitone
 0 the power function of the library
 2 `x264-036` a table of 8,192 steps for one octave times a table of whole octaves, 64 KB
@@ -275,6 +296,7 @@ N The library function for a power of two, exp2, is what compilers make of A; it
 
 == pixels-between-four-texels
 P Mix 16 bytes from four rows with two weights of 0 to 256, first along x, then along y.
+K bilinear, lerp, saturating, fixed point, warp
 S within two steps of a byte
 0 bytes are widened to 16 bits once and stay so through all three steps; made narrow at the end
 1 exact products in 32 bits, rounded once at the end
@@ -288,6 +310,7 @@ N D has nearly the mean error of B, and in the build for plain x86-64 it takes l
 
 == pixels-inside-a-small-triangle
 P Give every pixel inside a triangle a number; the edges are whole numbers, and the box around the triangle is known.
+K barycentric, edge function, texture filtering, bounding box
 S same
 0 every pixel of the box is tested with two products for each edge
 1 every pixel of the box is tested, and the edge values are moved on by an addition
@@ -307,6 +330,7 @@ X triangles-smaller-than-a-pixel | if many triangles cover no pixel or cannot be
 X triangles-with-a-depth-test | if each pixel also has a depth and its colour takes work
 == pixels-of-a-square-inside-all-planes
 P Find which of the 16 pixels of a 4 x 4 square lie inside all edges, as a mask of 16 bits.
+K coverage mask, edge function, rasterizer, movemask
 S same
 0 for each pixel all edges are evaluated
 1 `ffmpeg-088` for each edge a plain loop over the 16 pixels, and the masks are joined
@@ -320,6 +344,7 @@ N Edge values must fit into 32 bits.
 
 == place-in-a-text-made-of-pieces
 P Input lies in many pieces; after a token the reader wants its place as piece and offset.
+K rope, input buffer, cursor
 S same
 A pieces-stay | if pieces are added, cut or joined while places are asked
 0 the lengths are taken off one after the other, from the first piece on
@@ -336,6 +361,7 @@ N The time of A grows with the distance from the start, so its gain depends on w
 
 == place-in-the-list-of-recent-values
 P Write each value as its place in the list of recently used values, then move it to the front.
+K move to front, mtf, entropy coding, rank
 S same
 A small-numbers | if the values are not small numbers that can be the index of a table
 A length-known | if the length of the stream has no known limit
@@ -351,6 +377,7 @@ N The tree of D grows with the length of the stream, 4 bytes for each step. Stre
 
 == place-of-a-digest-in-a-sorted-list
 P Find the place of an id of 20 bytes in a sorted list, or learn that it is not there.
+K interpolation search, fanout table, git, sha
 S same
 A even-keys | if the first bytes of the ids are not spread evenly, as they are in a hash value
 A batches | if ids are asked one at a time
@@ -375,6 +402,7 @@ N Nearly all ids that were asked for stood in the list. I and J keep no answer f
 
 == places-from-a-sorted-order
 P The numbers of the items in sorted order are known; find for each item its place in this order.
+K inverse permutation, rank, scatter, argsort
 S same
 0 the order is sorted a second time, with a comparison that reads through it
 1 {memory} `highway-006` number and place are packed into one 64-bit number, and these are sorted
@@ -387,6 +415,7 @@ N The order must hold every number from 0 to n - 1 once.
 == answers-back-to-the-old-order
 M places-from-a-sorted-order
 P Values were computed in sorted order; bring them back to the order the items had before.
+K permutation, unsort, scatter
 S same
 A inverse-at-hand | if the place of each item is not known yet from an earlier use of the same order
 4 the order is sorted a second time, and the values are read through the result
@@ -400,6 +429,7 @@ N The table of G takes 4 bytes for each item for as long as it is kept.
 
 == places-in-old-pages-to-look-at-again
 P Every store into old memory is noted, so that a later pass visits each stored slot once.
+K remembered set, write barrier, card table
 S same
 A slot-tells | if a slot does not show whether its value has been visited already
 0 the address goes into a log of fixed size; when it is full, its entries become bits for each page
@@ -413,6 +443,9 @@ A slot-tells | if a slot does not show whether its value has been visited alread
 > size: a few thousand stores before each pass; shape: slots that are not neighbours | ^2,000 stores, (slots anywhere|400 slots again and again|20 busy pages)$
 > size: about a hundred thousand stores before each pass; shape: slots anywhere, most are stored once | ^100,000 stores, slots anywhere$
 > size: about a hundred thousand stores before each pass; hits: the same slots or a few pages again and again | ^100,000 stores, (400 slots again and again|20 busy pages)$
+X objects-that-reach-into-the-next-page | whole pages are marked as changed
+X flags-of-changed-parts | it is enough to know which part of the heap has changed
+X stores-of-young-objects-into-old-ones | the question is whether a store must be noted at all
 N The bits of G take 1/64 of the memory that they describe, always; the bits of B only for pages with a store.
 N With several threads the bits must be set by an atomic operation, or each thread needs its own log.
 A stores-limited | if the number of stores between two passes has no known limit
@@ -421,6 +454,7 @@ N The old memory had 32 MB. The pass of G looks at one bit for each 512 bytes of
 
 == places-of-the-few-nonzero-values
 P List the places of the values that are not zero in a block of 64 numbers of 16 bits.
+K coefficient, movemask, trailing zeros, jpeg, entropy
 S same
 0 each value is tested, with a branch
 1 the place is always written, and the end moves on by the test
@@ -438,6 +472,7 @@ N The table of G takes 4 KB.
 X mostly-zero-bytes-times-a-small-matrix | if the values are multiplied with a small matrix afterwards
 == plain-text-with-few-marks
 P Copy a text, drop each backslash and turn each line end into a space.
+K unescape, memchr, attribute
 S same
 0 each character is looked at and appended on its own
 1 room is asked for once, each character is written, and the end moves on unless it is a backslash; no branch
@@ -453,6 +488,7 @@ N F needs marks that keep the length, such as one character for another; marks t
 
 == planes-to-pixels-and-back
 P Join four planes of samples, bytes or floats, into packed pixels.
+K interleave, rgba, unpack, planar, swizzle
 S same
 0 for each pixel the four samples are copied one by one
 1 the same loop, written so that the compiler can use vectors: slices of one known length, no other work inside
@@ -470,6 +506,7 @@ N The pixels behind the last whole group were copied one by one. In rows of 30 b
 == packed-pixels-split-into-planes
 M planes-to-pixels-and-back
 P Split packed pixels of three channels, bytes or floats, into planes.
+K deinterleave, rgb, planar, soa
 S same
 5 for each channel a pass over the row, one sample at a time
 6 the same passes, written so that the compiler can use vectors
@@ -487,6 +524,7 @@ N A and C were kept from becoming vectors on purpose. A plain loop in your progr
 
 == pointer-stores-reported-while-marking
 P While a garbage collector marks, every store of a reference must tell it the new target.
+K write barrier, concurrent mark, garbage collection, snapshot
 S within the objects that stay marked although nothing refers to them any more; every object in use is marked
 A container-read-again | if the fields of a container cannot be read again at the end of the marking
 0 each store sets the mark bit of the target by an atomic operation and queues the target if it was not marked
@@ -506,6 +544,7 @@ N Timed with one thread. The atomic operation of A costs more when several threa
 X stores-of-young-objects-into-old-ones | if the collector has to know which old objects refer to young ones
 == pointers-loaded-from-a-file
 P A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run.
+K relocation, self-relative, mmap, fixup, position independent
 S same
 A base-at-use | if other code needs real addresses in the table
 0 full addresses, and a list of two bytes for each place that must be corrected
@@ -524,6 +563,7 @@ N Here every word of the table is a pointer; with other words between them B sti
 
 == pointers-that-may-overlap
 P A loop multiplies a list by a number behind a pointer and writes to another list; the compiler must assume that the output can overlap the number.
+K aliasing, restrict, hoist, local copy
 S same
 A no-overlap | if the output can really overlap the input
 0 plain pointers without a promise; the number is read in each step
@@ -534,10 +574,12 @@ X totals-in-a-struct | if the loop writes running totals through a pointer
 N Compilers test at the start of such a simple loop whether the lists overlap, and use vectors if they do not.
 N B and C give another result than A if the output does overlap the number.
 X sums-of-lists-with-different-widths | if the lists have numbers of different widths
+X recursion-over-a-stack-of-records | a function calls itself and gets a stack and an index
 
 == totals-in-a-struct
 M pointers-that-may-overlap
 P A loop writes a list and adds to totals that live in a struct behind a pointer.
+K aliasing, local copy, accumulator, hoist
 S same
 A no-overlap | if the output can really overlap the struct
 3 the totals in the struct are read and written in each step
@@ -545,11 +587,13 @@ A no-overlap | if the output can really overlap the struct
 4 {no-overlap} `ppsspp-065` the totals are copied into local variables, and written back once after the loop
 > size: any | items, totals in a struct, 
 X pointers-that-may-overlap | if the loop only reads through a second pointer
+X recursion-over-a-stack-of-records | the function calls itself for the next level
 N Write a largest value as a maximum without a condition. A store into the struct that stands behind an `if` kept a compiler from vectors, even with the promise.
 
 == sums-of-lists-with-different-widths
 M pointers-that-may-overlap
 P Add a list of bytes and a list of 16-bit numbers place by place into a list of 32 bits, and sum up both lists.
+K loop fusion, aliasing, widen, reduction, auto-vectorization
 S same
 5 one loop does all of it, with a sum of 64 bits
 6 `ppsspp-218` a loop for each width, with sums of 32 bits that are emptied after each 65,536 items
@@ -560,6 +604,7 @@ N The output must not overlap the two lists: B reads them again after it has bee
 
 == pieces-for-a-pool-of-workers
 P Cut one picture into pieces for a pool of threads so that it is done as early as possible.
+K tile, band, thread pool, load balance
 S same
 A costs-known | if the cost of a piece cannot be estimated before it runs
 0 the picture is cut as fine as allowed, 48 pieces at most
@@ -579,6 +624,7 @@ X pieces-of-work-on-several-threads | if the pieces are given and the question i
 == pieces-of-several-pictures-at-once
 M pieces-for-a-pool-of-workers
 P Several pictures are in flight in a pool of threads; choose into how many pieces each one is cut.
+K parallel, pipeline, latency, frame threading
 S same
 7 each picture is cut into 8 x 4 pieces
 8 `svtav1-119` 8 x 4 pieces, but only 4 bands as soon as at least half as many pictures are in flight as there are cores
@@ -597,6 +643,7 @@ A depth-fixed | if the number of pictures in flight is fixed, because each one t
 == threads-for-the-stages-of-a-pipeline
 M pieces-for-a-pool-of-workers
 P Work goes through several stages; choose how many threads each stage gets.
+K bottleneck, throughput, balance, backpressure
 S same
 12 {memory} every stage has the same fixed number of threads, 25
 13 the cores are shared out equally among the stages

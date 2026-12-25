@@ -2,6 +2,8 @@
 
 Problem: There are more sorted files than one merge can take; merge some of them first, so that a last merge can take the rest.
 
+Search words: merge sort, fan-in, external sort, spill
+
 ## Versions
 
 - **A**: as many files as possible are merged from the front of the list, until one merge can take the rest

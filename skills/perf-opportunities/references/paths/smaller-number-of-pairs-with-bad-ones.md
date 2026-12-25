@@ -2,6 +2,8 @@
 
 Problem: Take the smaller number of each pair of floats; if one is NaN, take the other one.
 
+Search words: fmin, blend
+
 ## Versions
 
 - **A**: a chain of tests with an early return for each, as real jumps

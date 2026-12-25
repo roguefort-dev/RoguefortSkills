@@ -2,6 +2,8 @@
 
 Problem: Show for each file of a folder the last version that changed it.
 
+Search words: history, git log, tree diff
+
 ## Versions
 
 - **A**: for each file, the versions are searched from the newest back until one has changed it
@@ -21,6 +23,7 @@ Problem: Show for each file of a folder the last version that changed it.
 ## Notes
 
 - See the path `changes-grouped-by-file` if the lists of G must be made first.
+- See the path `versions-that-changed-a-path` if one path is asked for, and all versions that changed it.
 - The versions lie in one line without branches.
 - G does not contain the time to make its lists; H does. The lists need an entry for each new change. They pay after about three questions about folders with files that never changed again, and only after hundreds of questions if all files changed lately.
 - D, E and F keep a mark for each file; two searches at the same time need marks of their own. E needs a list of the changed folders for each version.

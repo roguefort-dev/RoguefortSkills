@@ -2,6 +2,8 @@
 
 Problem: Decide for samples or blocks of samples whether their level is above a limit given in decibels.
 
+Search words: log, envelope, compressor
+
 ## Versions
 
 - **A**: magnitude and 20 * log10 for each sample, then the comparison

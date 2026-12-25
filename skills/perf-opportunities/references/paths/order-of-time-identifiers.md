@@ -2,6 +2,8 @@
 
 Problem: Sort time-based identifiers of 16 bytes, whose order looks at the bytes of the time in another sequence than they are stored in.
 
+Search words: uuid, sort key, byte shuffle, radix sort, bswap
+
 ## Versions
 
 - **A**: the comparison goes byte after byte, in the sequence of the order

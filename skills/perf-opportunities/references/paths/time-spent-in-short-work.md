@@ -2,6 +2,8 @@
 
 Problem: Find out how much time all pieces of one kind of work take together.
 
+Search words: metrics, statistics, relaxed, instrumentation, rdtsc
+
 ## Versions
 
 - **A**: the clock of the system is read before and after each piece
@@ -29,6 +31,7 @@ Problem: Find out how much time all pieces of one kind of work take together.
 
 - See the path `time-shares-of-short-sections` if several kinds of short work follow each other and only their shares are wanted.
 - See the path `waits-for-a-lock-measured` if the work is taking a lock.
+- See the path `count-in-many-threads` if the times are there, and adding them to counters that threads share is what costs.
 - If only the number of pieces is wanted, count them and read no clock (`postgresql-215`): that took no measurable time.
 - The cycle counter gives cycles, not nanoseconds: compare it with the clock once at the start of the program. Around very short pieces the processor can move instructions past the reading.
 - One reading of the clock took about 20 ns here (Windows). On another system measure it first.

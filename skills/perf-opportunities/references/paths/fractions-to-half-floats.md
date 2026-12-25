@@ -2,6 +2,8 @@
 
 Problem: Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded.
 
+Search words: half float, half precision, clz, conversion
+
 ## Versions
 
 - **A**: a loop finds the leading bit, then the rest is shifted into place

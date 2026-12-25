@@ -2,6 +2,8 @@
 
 Problem: The total length of all texts of a column, lying in one block of bytes, when each text is quoted and each quote in it doubled.
 
+Search words: csv, escape, popcount
+
 ## Versions
 
 - **A**: quotes counted in each text
@@ -12,7 +14,7 @@ Problem: The total length of all texts of a column, lying in one block of bytes,
 
 - hits: no quote in the whole block: **B** (`duckdb-110`). Gain over A 3.9-166x, C 1.78-2.8x.
 - hits: at least one quote: **C** (`polars-077`). Gain over A 1.97-87x, B 1.96-88x.
-- Anything else: **C** (`polars-077`), the best over all measured cases without special needs.
+- Anything else: **C** (`polars-077`), the best over all measured cases without special needs. Gain over A 1.97-87x.
 
 ## Notes
 

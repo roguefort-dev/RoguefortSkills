@@ -2,6 +2,8 @@
 
 Problem: Rules look at the class of the items of a sequence from several places; the class comes from the id of the item by a list of ranges.
 
+Search words: lookup, glyph
+
 ## Versions
 
 - **A**: a binary search in the ranges at every look
@@ -23,7 +25,7 @@ Problem: Rules look at the class of the items of a sequence from several places;
   - If no table can be made ahead, because the ranges change all the time or the ids are too wide: **C** (`dolphin-080`). Gain over A 1.64-3.3x, B 1.16-1.52x, D 1.27-2.8x, E 1.46-3.1x.
 - rate: about 20 looks at each item: **F** (`duckstation-099`). Gain over A 5.9-20x, B 1.27-2.0x, C 0.90-1.65x, D 2.1-15x, E 6.1-19x. Slower than C in "12 ranges, 3000 items, scattered ids, 20 looks at each, ns per question" (compiled for plain x86-64).
   - If no table can be made ahead, because the ranges change all the time or the ids are too wide: **C** (`dolphin-080`). Gain over A 6.4-12x, B 1.21-1.42x, D 2.2-9.0x, E 6.7-11x.
-- Anything else: **D** (`jemalloc-006`), the best over all measured cases without special needs.
+- Anything else: **D** (`jemalloc-006`), the best over all measured cases without special needs. Gain over A 0.88-5.6x. Slower than A in "12 ranges, 3000 items, scattered ids, 20 looks at each, ns per question" (compiled with AVX-512).
 
 ## Notes
 

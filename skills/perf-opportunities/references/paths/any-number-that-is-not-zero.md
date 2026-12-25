@@ -2,6 +2,8 @@
 
 Problem: Is any number of a list not zero?
 
+Search words: nonzero, all zero
+
 ## Versions
 
 - **A**: a compare and a branch for each number, with an exit at the first hit
@@ -15,7 +17,7 @@ Problem: Is any number of a list not zero?
 
 - size: about 16 numbers: **C** (`eigen-061`). Gain over A 1.28-2.2x, B 1.00-1.02x, D 1.00-2.3x, E 1.00-2.3x, F 0.99-2.4x.
 - size: about 100 numbers or more: **D** (`memchr-021`). Gain over A 1.28-11x, B 1.00-101x, C 0.93-100x, E 0.99-1.00x, F 0.97-8.3x.
-- Anything else: **D** (`memchr-021`), the best over all measured cases without special needs.
+- Anything else: **D** (`memchr-021`), the best over all measured cases without special needs. Gain over A 0.94-11x.
 
 ## Notes
 

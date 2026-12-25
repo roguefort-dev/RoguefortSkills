@@ -2,6 +2,8 @@
 
 Problem: Keep for each of thousands of places how many runs are left until the next examination, and how often it has failed.
 
+Search words: bit field, backoff, countdown, gc, warmup
+
 ## Versions
 
 - **A**: two fields of 32 bits: the runs left and the current wait

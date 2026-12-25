@@ -1,6 +1,7 @@
 # part b029-b: programs task-graph-run-for-every-block to tiles-of-a-picture-that-hardly-changes
 == task-graph-run-for-every-block
 P Run the same graph of small tasks again for every block of data, on a team of threads that waits between the blocks.
+K task graph, fork-join, spin, barrier, replay
 S same
 2 `ripgrep-047` each thread has a queue with a lock and takes from the others if its own is empty; the first tasks all go to one thread; every ready task goes through a queue
 9 `ffmpeg-227` one queue with a lock for all threads; a thread runs one of the tasks that it made ready at once
@@ -17,10 +18,12 @@ N Leaving out the counter for tasks with one input, or polling for a set time be
 X tasks-that-wait-for-others | if the tasks run once and not for every block
 X tasks-with-many-inputs | if most tasks need the results of dozens of others
 X tasks-that-make-tasks | if tasks make new tasks and do not wait for inputs
+X short-job-for-a-waiting-team | the shares do not depend on each other
 N In D and E both ends of a queue are numbers of 16 bits in one word, so a queue can take at most 65,535 tasks in one round.
 
 == tasks-behind-a-blocked-worker
 P A task on a worker thread starts other tasks and then blocks, while the new tasks lie in the queue of that worker.
+K work stealing, async, handoff, scheduler
 S same
 A told | if the code cannot tell the pool before it blocks
 A free-wait | if the thread sleeps in a call of the system or of a library while it waits, so that it cannot run other tasks
@@ -44,6 +47,7 @@ X tasks-that-make-tasks | if no task blocks
 
 == tasks-ordered-by-what-they-read-and-write
 P Each task names the things that it reads and writes; work out which tasks must wait for which, so that the others can run at the same time.
+K dependency graph, ecs, scheduler, conflict, access
 S same
 1 each pair of tasks is compared, thing by thing
 2 `bevy-127` each pair of tasks is compared with sets of bits, one bit for each thing
@@ -61,6 +65,7 @@ X jobs-with-conflicts-in-threads | if the question is how the threads run jobs w
 
 == tasks-that-make-tasks
 P Worker threads run small tasks, and tasks make new ones for the same workers.
+K work stealing, deque, thread pool, fork-join, lock-free
 S same
 0 one queue with a lock for all workers; new tasks go back into it
 2 `ripgrep-047` a queue for each worker; new tasks go to the own queue, an empty worker takes from the others; the shared queue only takes tasks from outside, and its lock is taken for each look
@@ -76,6 +81,7 @@ X bag-of-items-for-several-threads | if the workers only store items and take an
 X one-queue-for-all-workers | if one thread hands out all jobs
 X task-graph-run-for-every-block | if each task waits for the results of others
 X tasks-behind-a-blocked-worker | if a task blocks while its new tasks wait
+X parallel-call-inside-a-parallel-job | the tasks call a parallel routine, such as a library with threads of its own
 > threads: 4; size: tasks with almost no work; shape: one task makes all others | ^4 workers, one task makes all others, no work
 > threads: 12; shape: one task makes all others | ^12 workers, one task makes all others
 N If one task makes all others, they all lie in one queue, and the other workers must take them from there. With 12 workers it paid to take half of it and not one task.
@@ -84,6 +90,7 @@ N If each task made two, it made no difference which end the others take from; w
 
 == template-filled-for-every-match
 P Fill a template such as "\2, \1" for each match in a text and append it to the result.
+K regex, replacement, substitution, parse once, capture group
 S same
 A few-templates | if new templates arrive all the time, so that a table of prepared ones seldom holds the one that is asked for
 0 the template is read again for each match, its pieces are joined to a new text, and that is appended
@@ -101,6 +108,7 @@ N The templates here were ASCII. All versions but D read a template byte by byte
 
 == text-behind-the-last-possible-end
 P A state machine reads a text and reports matches; every match ends with one of a few known bytes.
+K dfa, memrchr, automaton, last occurrence, prefilter
 S same
 0 the machine reads the whole text
 1 `harfbuzz-006` the text is searched for the end bytes first, and skipped if it has none
@@ -109,6 +117,8 @@ S same
 > hits: no end byte in the text | no end byte
 > hits: the last end byte lies in the first half of the text | (last one at a tenth|at the middle)
 > hits: end bytes occur up to the last tenth of the text | (at nine tenths|to the end)
+X machine-that-fell-behind | a few line ends anywhere kill the machine
+X machine-with-few-states | any byte can end a match
 N This holds only if the machine can report nothing without one of these bytes. Work out the set from the machine.
 N If the text goes on in a next piece, the state at the end of the text is needed, and the rest must be read after all.
 N Searching from behind byte by byte was often slower than reading the whole text.
@@ -116,6 +126,7 @@ N Measured with texts of 40 bytes to 16 KB.
 
 == text-column-that-holds-numbers
 P Store a column of texts in blocks of 1,024 values, where the texts are often numbers, addresses or a few words, so that every text comes back exactly.
+K compression, fsst, columnar, front coding, encoding
 S same
 0 always the texts and their lengths
 1 `duckdb-071` a dictionary with codes of one byte if a block has at most 255 different texts, else text
@@ -138,6 +149,7 @@ N For free text all versions store and load the same bytes with the same code; d
 
 == text-for-a-page-mostly-clean
 P Replace the characters & < > " ' of a text by names such as &amp; and hand the text on; most texts hold none of them.
+K html escape, memchr, borrow, copy-on-write
 S same
 A either | if the caller always needs a new text and cannot take the old one instead
 0 always a new text that grows character by character
@@ -158,6 +170,7 @@ N A version that can return the text itself needs a caller that keeps this text 
 
 == text-message-assembly
 P Build a text message from a status line, header fields and a body, and send it.
+K http, writev, single buffer, format, string builder
 S same
 A parts | if the send call takes only one buffer
 0 a formatting routine makes a text for each line; the lines are joined and copied into the send buffer
@@ -173,6 +186,7 @@ N The send call itself was not timed. With E it gets two parts, and the body mus
 
 == text-of-a-number-with-few-decimals
 P Write 32-bit floats with a fixed number of decimals (at most 6) and without zeros at the end.
+K float to string, itoa, printf, fixed point, precision
 S same
 A bounded | if a number may be 100 million or more, infinite or NaN, or if more than 6 decimals are wanted
 0 the general routine of the library makes a new text; the zeros at its end are cut and it is appended
@@ -186,10 +200,12 @@ N Tested with values up to 100,000. A 64-bit float does not keep the exact produ
 N The product must be rounded to even on a tie, as the library does.
 N If numbers can be out of these limits, test for that first and send them to the general routine.
 X decimal-text-of-a-number | if whole numbers are written
+X zeros-behind-the-last-digit-of-a-text | the 16 digits stand there already and only the zeros at the end must go
 N All versions write a small negative number that is rounded to zero as "0", without its sign.
 
 == text-order-of-a-language
 P Compare or sort texts by the rules of a language: letters first, then accents, then upper and lower case.
+K collation, sort key, unicode, ascii, icu
 S same
 0 the general way for every script looks up the weights of each character
 1 `v8-087` characters of a small table are compared in a short loop; at the first other character the general way goes on from there
@@ -206,6 +222,7 @@ N If the language joins two characters to one letter, C must go back before the 
 
 == text-test-on-coded-rows
 P Find the rows of a column whose text contains a given piece; the texts are stored as codes into a dictionary.
+K substring search, like, columnar
 S same
 0 the text of each row is tested
 3 `duckdb-093` a text is tested when its code is met for the first time, and the answer is kept
@@ -223,6 +240,7 @@ N D and E must know that the dictionary is still the same, by a number or by hol
 
 == text-that-refers-to-its-parts-twice
 P Write out a text that is stored as a tree of joined parts, in which the same part can be used several times.
+K rope, flatten, dag, concatenation
 S same
 A whole | if the text is not one short part that is repeated from its beginning to its end
 0 every use of a part is visited, by a function that calls itself
@@ -242,6 +260,7 @@ N A tree made by adding one part after another can be as deep as it has parts. A
 
 == text-with-both-neighbours
 P Go over a text in a loop that needs the byte before and the byte behind each place, with 0 outside of the text.
+K sentinel, bounds check, boundary, peeled
 S same
 A own-buffer | if the bytes next to the text cannot be written, or another thread may read them
 0 each round tests for both ends of the text
@@ -258,6 +277,7 @@ X short-filter-over-blocks-of-a-stream | if the data come in blocks and the neig
 
 == text-with-many-places-replaced
 P Replace known, sorted places of a text by another text and give the result as a new text.
+K splice, substitution, single pass
 S same
 0 every stretch between two places becomes a text of its own; at the end all are joined
 1 the text is copied byte by byte, with a test for the next place
@@ -273,6 +293,7 @@ N F also copies the new text with 16 bytes at a time, so it needs a copy of it w
 
 == text-without-forbidden-bytes
 P Find the first control character (below 32, or 127) in a text, or tell that there is none.
+K swar, sse2
 S same
 0 two comparisons for each byte
 1 `sqlite-100` a table with 256 entries is asked for each byte
@@ -292,6 +313,7 @@ N The tab counts as forbidden here. If it is allowed, take it out of the mask.
 
 == text-written-with-escapes
 P Write a text as JSON into an output buffer: quotes, backslashes and control characters get a backslash form, all other bytes are copied.
+K swar, serialize
 S same
 A mark | if nothing is known about the text from an earlier pass
 0 each byte is tested and appended on its own
@@ -317,6 +339,7 @@ X copy-text-with-rare-escapes | if the escapes are read back
 == text-handed-on-with-escapes
 M text-written-with-escapes
 P Hand a text on in JSON form (quotes, backslashes and control characters with a backslash) to a caller that takes any buffer.
+K writer, stream
 S same
 8 a new text is always written, byte by byte
 9 `envoy-077` the first special byte is searched; if there is none, the text itself is handed on, else a new text is made: search the next special byte, copy the piece before it, again and again
@@ -331,6 +354,7 @@ X text-for-a-page-mostly-clean | if the text goes into a page of HTML
 
 == texts-for-known-numbers
 P Give the text for one of about a thousand numbers, such as error numbers, that are all known when the program is built.
+K perfect hash, string table, sparse
 S same
 0 a hash map is filled at every start of the program
 1 `curl-012` a constant table of numbers and pointers to the texts, sorted; binary search
@@ -352,6 +376,7 @@ N In the whole runs of a program the constant tables were in the cache.
 
 == texts-that-share-a-beginning
 P Unpack a list of texts that is stored as "this many bytes of the text before, then this rest", and give the place and length of each text.
+K prefix compression, front coding, parquet
 S same
 A alive | if the packed source may be freed or changed while the texts are in use
 A together | if single texts are freed while others are still in use
@@ -362,12 +387,14 @@ A together | if single texts are freed while others are still in use
 > shape: sorted paths, nearly every text shares a part with the one before | paths, sorted
 > shape: words that share nothing, or mostly such | (words, nothing shared|a mix)
 > shape: many equal texts in a row | equal texts in a row
+X dictionary-with-shared-endings | the question is how to store the words and how to look one up
 N Measured with 2,000 and 200,000 texts.
 N If the list comes from outside, test that no text asks for more bytes than the text before it has.
 N In B and D a text can point into the memory of the text before it, so that one must live as long.
 
 == texts-with-cleared-padding
 P Write texts one after the other so that each one begins at a multiple of 8 bytes, with zeros in the gap.
+K alignment, memcpy, page boundary, over-read, zero fill
 S same
 A over-read | if up to 7 bytes behind a text must not be read
 0 the zeros are written byte by byte behind the text
@@ -384,6 +411,7 @@ N For an empty text D, E and F must not touch the 8 bytes before the room.
 
 == texts-with-one-of-several-related-parts
 P Tell whether a path must be cleaned: it contains "/./" or "/../", or ends in "/." or "/..".
+K path normalization, swar, memchr, dot segments
 S same
 0 four searches, one after the other, each byte by byte
 1 four searches of the library
@@ -400,6 +428,7 @@ N The same idea fits any group of patterns that all contain one rare piece.
 
 == texture-lookups-for-pixels-nobody-sees
 P Shade the pixels of triangles in blocks of 2 x 2, where some pixels of a block lie outside of the triangle and each lookup in a texture costs time.
+K quad, helper, derivative, coverage mask, software rasterizer
 S same
 A no-gradient | if a neighbour in the block needs the looked-up value, for example for the size of the step to the next pixel
 0 the texture is read for all four pixels of each block
@@ -412,6 +441,7 @@ N This was a model on a processor. On a graphics chip the test itself costs near
 
 == thin-slanted-items-in-a-tree
 P Find the first of many thin slanted items (hair, cables) that a ray hits, with a tree of boxes.
+K oriented bounding box, bvh, obb, ray tracing
 S within rounding at the rim of an item: with D a few rays in 10,000 hit another item or none
 0 a tree of upright boxes
 1 {memory} a node over at most 64 items gets a box turned along its items if that box has less than half of the surface of the upright one
@@ -424,9 +454,12 @@ S within rounding at the rim of an item: with D a few rays in 10,000 hit another
 N Measured with 20,000 and 200,000 items. D makes the tree four times as large, and building it was not timed.
 N C needs a box with its three directions for each item.
 X curves-mostly-outside-the-view | if curves are cut into lines for drawing
+X batch-that-falls-apart | the items fill their boxes, and the rays of a group go different ways
+X nearest-item-in-box-tree | the items fill their boxes well, and the order of the visits counts
 
 == threads-for-a-small-job
 P Jobs of any size, from 64 to 8 million items, come to a pool of 8 waiting threads; decide how many of them share a job.
+K thread pool, granularity, wakeup, parallel for, grain size
 S same
 0 always all 8 threads
 1 always one thread
@@ -449,6 +482,7 @@ X parallel-loop-hand-out | if the question is how the pieces reach the threads
 X pieces-of-work-on-several-threads | if the work consists of separate pieces of uneven length
 == threads-for-short-runs
 P Run a few blocking tasks at once on threads, again and again, with pauses in which the threads have nothing to do.
+K idle, keep-alive, timeout, spawn, thread creation
 S same
 0 a new thread is started for each task
 1 `tokio-020` idle threads are kept for some time and take the next tasks; a new one starts only if more tasks wait than threads are idle
@@ -462,6 +496,7 @@ N The times are the middle of many rounds, since single rounds of the same versi
 
 == threads-on-a-wide-or-square-product
 P Share out a matrix product among 8 waiting threads.
+K gemm, matrix multiply, blas, load balance
 S same
 0 each thread gets a strip of rows of the result
 1 each thread gets a strip of columns of the result
@@ -470,12 +505,14 @@ S same
 > shape: one side of the result is 8 times as long as the other or more | ^(24 x 4096|4096 x 24|384 x 3072|3072 x 384)
 > shape: a square result of 384 rows with 256 steps, or of 1,536 rows | ^(384 x 384, 256|1536 x 1536)
 U ^(96 x 96|384 x 384, 64) | with so little work the best cut differed between the two builds and between two runs
+X wide-matrix-packed-in-slices | the time goes into packing, or the product runs on one thread
 N Where one side is much longer, the best grid is the same cut as the strips across the longer side.
 N For square results strips of columns and the grid were close to each other. The grid needs no knowledge of the shape beforehand. With 384 rows and only 64 steps this held in the plain build alone.
 N Each thread copied its parts of both factors to a buffer of its own. The matrices were stored by rows.
 
 == threads-share-computed-tiles
 P Several threads ask for tiles of a picture that take long to compute; each tile that is asked for has to be there once it is needed.
+K single flight, contention
 S same
 0 a missing tile is computed while the lock of the store is held
 3 {memory} `nats-071` each thread has a store of its own and computes every tile that it needs
@@ -494,6 +531,7 @@ N B computes a tile again for each thread that wants it. The memory of all store
 
 == threads-that-share-a-core
 P Choose the number of threads for a job on cores that offer two processors each.
+K smt, hyperthreading, physical cores, affinity, cpu count
 S same
 0 one thread for each processor that the system names, so two on each core
 1 `highway-106` one thread for each core
@@ -505,6 +543,7 @@ N With a block of 637 KB for each thread, of which two do not fit into the cache
 
 == three-steps-over-a-picture
 P Send a picture through three steps in a row (blur of 3 x 3, sharpen, tone curve), each of which needs the rows around a pixel.
+K stencil, line buffer, overlapped tiling, halide
 S same
 0 each step runs over the whole picture; the row is looked up for every sample
 1 `nginx-092` the same, with the pointers to the rows taken before the loop over a row
@@ -526,6 +565,7 @@ N Up to 1920 x 1080 the time of D was that of C; what it saves there is memory. 
 
 == tiles-of-a-picture-that-hardly-changes
 P Finished tiles of a picture lie in a small fast buffer; bring them into the picture in main memory, where most tiles are the same as in the last picture.
+K emulation, dirty, blit, checksum
 S within some changed tiles that B leaves as they were: about 5 to 15 of 100 changed tiles, those with small changes
 0 every tile is written
 3 {approximate} `dolphin-081` a checksum over 64 words of the tile is compared with the one of the last picture; an equal tile is not written

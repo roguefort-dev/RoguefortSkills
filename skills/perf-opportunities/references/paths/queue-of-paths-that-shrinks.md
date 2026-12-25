@@ -2,6 +2,8 @@
 
 Problem: Many paths take one step in each round, and some end in each round; go on until all have ended.
 
+Search words: compact, swap-remove, active list, wavefront
+
 ## Versions
 
 - **A**: each place has a flag; every round walks all places and passes over the dead ones
@@ -16,7 +18,7 @@ Problem: Many paths take one step in each round, and some end in each round; go 
 - rate: about 30 in 100 paths end in each round: **B** (`haproxy-012`). Gain over A 1.52-1.92x, C 1.40-2.2x, D 1.12-1.47x, E 1.17-1.41x, F 1.00-1.35x.
 - rate: about 3 in 100 paths end in each round: **F** (`entt-002`). Gain over A 1.68-4.0x, B 1.03-1.29x, C 1.78-4.5x, D 1.25-1.47x, E 1.42-1.74x.
   - If other code holds the place of a path: **B** (`haproxy-012`). Gain over A 1.59-3.1x.
-- Anything else: **B** (`haproxy-012`), the best over all measured cases without special needs.
+- Anything else: **B** (`haproxy-012`), the best over all measured cases without special needs. Gain over A 1.52-3.1x.
 
 ## Notes
 

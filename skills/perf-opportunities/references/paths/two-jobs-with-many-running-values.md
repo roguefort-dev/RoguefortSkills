@@ -2,6 +2,8 @@
 
 Problem: Run two jobs over the same range of items, each of which keeps several running values in vector registers.
 
+Search words: loop fusion, loop fission, register pressure, spill
+
 ## Versions
 
 - **A** `sqlite-014`: one loop that does both jobs for each item

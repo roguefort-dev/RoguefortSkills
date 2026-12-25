@@ -2,6 +2,8 @@
 
 Problem: Compute with an array of 128-bit numbers of which most would fit into 64 bits.
 
+Search words: decimal, uint128, narrow, overflow check, multiplication
+
 ## Versions
 
 - **A**: every value is computed in 128 bits

@@ -2,6 +2,8 @@
 
 Problem: Multiply one 4 x 4 matrix with two vectors and add the two results.
 
+Search words: matrix multiply
+
 ## Versions
 
 - **A**: two products of matrix and vector, then the sum

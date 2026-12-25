@@ -2,6 +2,8 @@
 
 Problem: Make a short-lived object that holds a list of numbers whose greatest length is known.
 
+Search words: small buffer, flexible array, capacity, inline storage
+
 ## Versions
 
 - **A**: the object holds a list on the heap

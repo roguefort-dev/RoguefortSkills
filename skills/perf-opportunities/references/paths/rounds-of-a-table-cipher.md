@@ -2,6 +2,8 @@
 
 Problem: Encrypt blocks with a cipher whose rounds replace bytes through a table and then mix the columns, such as AES.
 
+Search words: gf(2^8)
+
 ## Versions
 
 - **A**: byte by byte: 16 loads from a table of 256 bytes, then doublings in the field for each byte. Its time depends on the input: not for secrets.
@@ -20,7 +22,7 @@ Problem: Encrypt blocks with a cipher whose rounds replace bytes through a table
 - use: one or a few blocks after other work: **G** (`envoy-103` + `h2o-073`). Gain over A 1.21-3.0x, B 1.18-2.2x, C 1.14-1.96x, D 1.11-1.94x, E 2.4-14x, F 1.22-2.5x.
   - If the processor has no instruction for this cipher: **D** (`zstd-067`). Gain over A 1.04-2.1x, B 1.03-1.34x, C 1.01-1.05x, E 2.2-7.1x, F 1.04-1.62x.
     - If the input is secret: **F** (`highway-024`). Gain over E 2.0-5.6x.
-- Anything else: **F** (`highway-024`), the best over all measured cases without special needs.
+- Anything else: **F** (`highway-024`), the best over all measured cases without special needs. Gain over A 0.88-1.37x. Slower than A in "tables in the cache" (compiled with AVX-512).
 
 ## Notes
 

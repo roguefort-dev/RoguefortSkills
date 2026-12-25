@@ -2,6 +2,8 @@
 
 Problem: Keep a timeout for each of many connections: activity moves the deadline, and each tick reports those that are due.
 
+Search words: idle timeout, timer wheel, lru, timer, linked list
+
 ## Versions
 
 - **A**: a deadline in each connection; every tick looks at all of them
@@ -29,7 +31,7 @@ Problem: Keep a timeout for each of many connections: activity moves the deadlin
   - Compiled with AVX-512 allowed: **A**. Gain over B 8.1x, C 6.3x, D 1.80x, E 1.02x, F 1.89x, G 1.08x.
 - size: 4,096 timers or more; shape: timeouts of different lengths: **F** (`aeron-009`). Gain over A 2.0-20x, B 12-18x, C 4.9-10x, D 1.44-5.7x, E 0.81-1.78x, G 0.91-6.0x. Slower than E in "4096 timers, 64 active per tick, mixed durations" (compiled for plain x86-64).
   - If a timeout can be as long as the wheel has slots, one for each tick, or longer: **E** (`h2o-006`). Gain over A 1.56-15x, B 8.2-20x, C 3.8-7.2x, D 1.12-4.0x, G 0.70-4.4x. Slower than G in "4096 timers, 64 active per tick, mixed durations" (compiled with AVX-512).
-- Anything else: **E** (`h2o-006`), the best over all measured cases without special needs.
+- Anything else: **E** (`h2o-006`), the best over all measured cases without special needs. Gain over A 0.67-55x. Slower than A in "8 timers, 1 active per tick, mixed durations" (compiled with AVX-512).
 
 ## Notes
 

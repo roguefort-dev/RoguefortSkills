@@ -2,6 +2,8 @@
 
 Problem: Find the place of a time-based identifier of 16 bytes in a sorted list, when the order looks at the bytes in another sequence than they are stored in.
 
+Search words: uuid, byte shuffle, bswap, composite key
+
 ## Versions
 
 - **A**: each comparison goes byte after byte, in the sequence of the order

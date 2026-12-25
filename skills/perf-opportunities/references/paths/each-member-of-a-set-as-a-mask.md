@@ -2,6 +2,8 @@
 
 Problem: Go through the members of a 64-bit set and use each one as a mask with a single bit.
 
+Search words: isolate, lowest set bit, blsi, trailing zeros, clear lowest
+
 ## Versions
 
 - **A**: the index of the lowest bit is found, a one is shifted to it, and the bit is cleared with that mask

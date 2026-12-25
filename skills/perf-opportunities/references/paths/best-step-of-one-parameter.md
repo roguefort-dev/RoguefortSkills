@@ -2,6 +2,8 @@
 
 Problem: Find the best of 64 steps of one parameter, where the cost of a step needs a loop over all samples.
 
+Search words: golden section, grid search
+
 ## Versions
 
 - **A**: the cost of all 64 steps

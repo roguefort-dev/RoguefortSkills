@@ -2,6 +2,8 @@
 
 Problem: Many threads need the present time at every step and read a clock now and then.
 
+Search words: clock_gettime, coarse clock, timestamp, cached time
+
 ## Versions
 
 - **A**: every thread writes each time it has read to a shared place, and all read it there

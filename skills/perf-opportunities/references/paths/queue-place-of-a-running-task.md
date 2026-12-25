@@ -2,6 +2,8 @@
 
 Problem: One thread puts tasks into a ring of limited size, eight workers take them; all tasks should be done soon.
 
+Search words: mpmc, wakeup, thread pool, condition variable, bounded
+
 ## Versions
 
 - **A**: the place in the ring is given back when the task is done; places become free in the order of the ring
@@ -21,6 +23,8 @@ Problem: One thread puts tasks into a ring of limited size, eight workers take t
 ## Notes
 
 - See the path `thread-that-fills-a-full-ring` if the thread that puts the tasks in should be free soon.
+- See the path `one-queue-for-all-workers` if all jobs are short, and the queue itself is what costs.
+- See the path `submit-tasks-to-sleeping-workers` if the workers sleep, and waking them is what costs.
 - Nothing was timed: a model counts units of a clock. Assumed: eight workers, 6 units for a task, 600 for a long one, 1 unit to put a task in, 2,000 tasks. The cost of the copies, of the index and of the turn numbers is not counted, so B and E can differ from A and D in a real program.
 - The gain comes from small rings, in which a long task blocks the places behind it. With 256 places it was small when one task in 100 was long, and none when one in 20 was.
 - In D to F a task that fails after its place was given back must still be counted as done, or the end never comes.

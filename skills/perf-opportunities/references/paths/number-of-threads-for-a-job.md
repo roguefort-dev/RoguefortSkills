@@ -2,6 +2,8 @@
 
 Problem: Decide in each call of a routine whether one thread or all processors do the job.
 
+Search words: startup, cpu count
+
 ## Versions
 
 - **A**: the number of processors is asked first, then the size of the job is tested
@@ -13,7 +15,7 @@ Problem: Decide in each call of a routine whether one thread or all processors d
 - size: jobs too small for a second thread: **B**. Gain over A 408-410x, C 1.14-1.15x.
 - size: jobs large enough for all processors: **C** (`duckstation-260`). Gain over A 357-410x, B 357-408x.
   - If the number of processors for this program can change while it runs: **A**. Gain over B 1.00x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.00-410x.
 
 ## Notes
 

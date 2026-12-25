@@ -2,6 +2,8 @@
 
 Problem: Take a pixel at a place between four pixels of a turned or scaled picture, in whole numbers.
 
+Search words: bilinear interpolation, texture sampling, affine
+
 ## Versions
 
 - **A**: for each pixel four products of x, y and their complements; then one weighted sum for each channel
@@ -18,7 +20,7 @@ Problem: Take a pixel at a place between four pixels of a turned or scaled pictu
 - hits: hardly any place lies exactly on a pixel (turned); shape: positions in 1/256 of a pixel, 1 channel:
   - Compiled for plain x86-64: **E** (`skia-072`). Gain over A 1.38-1.39x, B 1.30-1.31x, C 1.09-1.16x, D 1.38-1.39x.
   - Compiled with AVX-512 allowed: **C** (`snes9x-093`). Gain over A 2.1x, B 1.88-1.90x, D 2.1x, E 1.47-1.48x.
-- Anything else: **E** (`skia-072`), the best over all measured cases without special needs.
+- Anything else: **E** (`skia-072`), the best over all measured cases without special needs. Gain over A 0.98-1.62x.
 
 ## Notes
 

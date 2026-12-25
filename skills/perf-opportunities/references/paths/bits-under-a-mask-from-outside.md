@@ -2,6 +2,8 @@
 
 Problem: Pack together the bits of a word that a mask selects, with another mask for each word.
 
+Search words: pext, bit extract, compress, bmi2
+
 ## Versions
 
 - **A**: a loop over all bits with a branch on each bit of the mask

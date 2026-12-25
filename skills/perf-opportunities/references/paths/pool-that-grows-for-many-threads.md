@@ -2,6 +2,8 @@
 
 Problem: Threads take blocks of memory from a pool that asks the system for 1 MB whenever it is empty.
 
+Search words: arena, allocator, contention, per-thread, doubling
+
 ## Versions
 
 - **A**: one pool with one lock; what is left at the end of a piece of 1 MB is lost if the next block does not fit
@@ -16,7 +18,7 @@ Problem: Threads take blocks of memory from a pool that asks the system for 1 MB
 - threads: 4 or 8; size: blocks of 1 to 100 KB: **B** (`varnish-103`). Gain over A 1.08-1.18x, C 1.07-1.20x, D 0.94-1.02x.
 - use: memory taken; size: blocks of 1 to 100 KB (fewest MB): **C** (`embree-064`). Gain over A 1.04-1.17x, B 1.08-1.17x, D 1.00x.
   - If a block must be as long as it was asked for: **A**. Gain over B 1.00-1.12x.
-- Anything else: **B** (`varnish-103`), the best over all measured cases without special needs.
+- Anything else: **B** (`varnish-103`), the best over all measured cases without special needs. Gain over A 1.00-2.1x.
 
 ## Notes
 

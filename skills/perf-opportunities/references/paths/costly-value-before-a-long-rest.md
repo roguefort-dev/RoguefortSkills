@@ -2,6 +2,8 @@
 
 Problem: The answer for a key needs a costly first value and then a long rest, which is often left out; keep answers in a table, since keys come again.
 
+Search words: lookup
+
 ## Versions
 
 - **A**: an entry is written when the whole answer is ready

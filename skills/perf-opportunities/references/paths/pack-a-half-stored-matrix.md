@@ -2,6 +2,8 @@
 
 Problem: Copy a symmetric matrix, of which only one half is stored, into strips of 8 rows for a kernel.
 
+Search words: triangular, transpose, cache blocking, gemm
+
 ## Versions
 
 - **A**: the missing half is filled in in a full copy first, and the strips are cut from that
@@ -16,7 +18,7 @@ Problem: Copy a symmetric matrix, of which only one half is stored, into strips 
   - If memory is tight: **D** (`openblas-055` + `cmsisdsp-039`). Gain over A 1.44-1.53x, B 1.36-1.47x, C 1.14-1.37x.
 - size: about 128 rows: **D** (`openblas-055` + `cmsisdsp-039`). Gain over A 4.2-4.7x, B 3.4x, C 1.11-1.42x, E 0.98-1.00x.
 - size: 500 rows or more: **C** (`openblas-055`). Gain over A 7.9-8.4x, B 1.71-2.7x, D 0.97-1.03x, E 1.20-1.60x.
-- Anything else: **D** (`openblas-055` + `cmsisdsp-039`), the best over all measured cases without special needs.
+- Anything else: **D** (`openblas-055` + `cmsisdsp-039`), the best over all measured cases without special needs. Gain over A 1.44-8.6x.
 
 ## Notes
 

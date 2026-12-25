@@ -2,6 +2,8 @@
 
 Problem: Make a block of memory that two programs can map, use it and drop it.
 
+Search words: shared memory, mmap, memfd, shm
+
 ## Versions
 
 - **A**: a mapped file in a folder

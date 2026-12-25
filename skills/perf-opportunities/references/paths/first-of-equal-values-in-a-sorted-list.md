@@ -2,6 +2,8 @@
 
 Problem: Find the first of several equal values in a sorted list.
 
+Search words: conditional move, upper bound, lower bound
+
 ## Versions
 
 - **A**: a binary search that stops at a match if the value before it is another one

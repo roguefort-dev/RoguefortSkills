@@ -2,6 +2,8 @@
 
 Problem: Give each task a large table that contains only zeros.
 
+Search words: memset, calloc, mmap
+
 ## Versions
 
 - **A**: one thread writes zeros over the whole table
@@ -24,10 +26,11 @@ Problem: Give each task a large table that contains only zeros.
 - size: hundreds of MB; use: only the wait for the empty table counts; rate: few tasks write at all: **F** (`jemalloc-125`). Gain over A 15-27x, B 12-13x, C 12x, D 1.52-2.4x, E 1.25-1.31x, G 2.4-3.4x.
 - size: hundreds of MB; use: only the wait for the empty table counts; rate: half of the tasks or more write: **G** (`dolphin-285`). Gain over A 2.2-4.0x, B 2.1-3.8x, C 2.2-3.9x, D 2.1-2.5x, E 1.84-2.3x, F 1.50-1.79x.
 - size: hundreds of MB; use: the time of the writes counts too: **F** (`jemalloc-125`). Gain over A 1.25-26x, B 1.21-12x, C 1.24-12x, D 1.31-2.4x, E 1.22-1.30x, G 1.42-3.4x.
-- Anything else: **F** (`jemalloc-125`), the best over all measured cases without special needs.
+- Anything else: **F** (`jemalloc-125`), the best over all measured cases without special needs. Gain over A 1.25-27x.
 
 ## Notes
 
+- See the path `first-use-of-large-buffer` if the code asks the allocator for a new zeroed buffer for each job, and it is not settled that one buffer is kept.
 - Every write must set the flag (in F the one of its part), also a write through a pointer that was handed out.
 - G moves the cost to the first write of each page. The table can get another address, so no old pointer to it may stay in use.
 - The tasks write only a few thousand numbers each. If a task writes everywhere, the flags of F save nothing.

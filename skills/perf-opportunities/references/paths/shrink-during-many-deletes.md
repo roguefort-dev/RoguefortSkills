@@ -2,6 +2,8 @@
 
 Problem: Delete many keys of an open hash table in one go; the table is allowed to get smaller.
 
+Search words: bulk delete, rehash, rebuild, tombstone
+
 ## Versions
 
 - **A**: after each delete the table is tested, and halved if it is nearly empty
@@ -14,7 +16,7 @@ Problem: Delete many keys of an open hash table in one go; the table is allowed 
 - rate: 60% of the keys are deleted: **A**. Gain over B 0.98-1.00x, C 0.97-1.00x, D 0.96-1.00x.
 - rate: 99% of the keys are deleted: **D**. Gain over A 1.46-2.2x, B 1.44-2.1x, C 1.08-1.19x.
   - If memory is tight: **C** (`redis-030`). Gain over A 1.35-1.87x, B 1.33-1.79x.
-- Anything else: **C** (`redis-030`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-030`), the best over all measured cases without special needs. Gain over A 1.00-1.87x.
 
 ## Notes
 

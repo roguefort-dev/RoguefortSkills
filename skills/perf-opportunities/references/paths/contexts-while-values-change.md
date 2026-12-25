@@ -2,6 +2,8 @@
 
 Problem: Go through a list of small numbers from the last to the first and lower some by one; the choice depends on a sum over later neighbours, which may just have changed.
 
+Search words: trellis, rate-distortion, quantization
+
 ## Versions
 
 - **A**: the sum over the neighbours made again for each number
@@ -20,7 +22,7 @@ Problem: Go through a list of small numbers from the last to the first and lower
   - If the result must be exact: **C** (`astcenc-026`). Gain over A 1.04-1.50x, B 1.03-1.50x, D 0.81-1.01x, E 1.02-1.33x. Slower than D in "16 x 16, dense start, 0 percent change: ns per block" (compiled for plain x86-64).
 - shape: half full or full blocks; rate: 30 percent or more of the numbers are lowered: **F** (`svtav1-016`). Gain over A 2.8-6.2x, B 2.8-6.3x, C 2.2-6.9x, D 2.2-6.8x, E 1.57-6.0x.
   - If the result must be exact: **E** (`ffmpeg-030`). Gain over A 0.94-3.9x, B 0.98-3.9x, C 1.04-1.41x, D 1.01-1.40x.
-- Anything else: **E** (`ffmpeg-030`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffmpeg-030`), the best over all measured cases without special needs. Gain over A 0.76-3.9x. Slower than A in "16 x 16, few numbers, 30 percent change: ns per block" (compiled for plain x86-64).
 
 ## Notes
 

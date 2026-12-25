@@ -2,6 +2,8 @@
 
 Problem: Test up to eight bytes at a place in a text: each must be equal to a value under a mask, or must not be. Bytes behind the end of the text count as passed.
 
+Search words: xor, prefix match, page boundary
+
 ## Versions
 
 - **A**: one byte after the other, with a test for the end at each
@@ -17,7 +19,7 @@ Problem: Test up to eight bytes at a place in a text: each must be equal to a va
 - shape: all eight bytes inside the text; hits: most candidates fail: **C** (`vectorscan-081`). Gain over A 3.5-6.6x, B 1.13-1.42x, D 1.04-1.12x, E 0.98-1.78x, F 0.97-1.65x, G 1.05-1.15x.
 - shape: all eight bytes inside the text; hits: most candidates pass: **E** (`vectorscan-081` + `vectorscan-070`). Gain over A 1.74-1.86x, B 1.52-1.56x, C 1.21-1.24x, D 1.26-1.27x, F 1.06-1.16x, G 1.26-1.28x.
 - shape: about one candidate in four lies near the end of the text: **G** (`vectorscan-081` + `vectorscan-070`). Gain over A 1.19-2.5x, B 1.42-1.64x, C 1.08-1.23x, D 1.20-1.51x, E 1.06-1.65x, F 1.12-1.75x.
-- Anything else: **C** (`vectorscan-081`), the best over all measured cases without special needs.
+- Anything else: **C** (`vectorscan-081`), the best over all measured cases without special needs. Gain over A 1.11-6.6x.
 
 ## Notes
 

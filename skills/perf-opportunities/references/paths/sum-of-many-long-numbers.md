@@ -2,6 +2,8 @@
 
 Problem: Add up a list of whole numbers of 256 bits; the sum fits into 256 bits.
 
+Search words: bignum, decimal, limb, addition, adc
+
 ## Versions
 
 - **A**: four words of 64 bits; each carry is taken from an addition with 128 bits
@@ -19,4 +21,5 @@ Problem: Add up a list of whole numbers of 256 bits; the sum fits into 256 bits.
 
 - See the path `products-and-sums-for-curve25519` if products are formed between the sums.
 - See the path `difference-that-needs-one-more-bit` if long numbers are subtracted.
+- See the path `two-long-numbers-added` if two numbers of any length give a new number, and the question is how much room it gets.
 - Leaving the carries for later was not clearly ahead of B in any size.

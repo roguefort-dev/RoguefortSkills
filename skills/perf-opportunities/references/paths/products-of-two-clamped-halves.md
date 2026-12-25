@@ -2,6 +2,8 @@
 
 Problem: Clamp two halves of 16-bit numbers to 0 to 255, multiply them in pairs, shift by 9 and store bytes, which a dot product with signed weights reads next.
 
+Search words: saturating, min/max, nnue
+
 ## Versions
 
 - **A**: a plain loop with two clamps, a product and a shift

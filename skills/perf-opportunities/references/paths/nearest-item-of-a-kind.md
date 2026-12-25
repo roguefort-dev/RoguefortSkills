@@ -2,6 +2,8 @@
 
 Problem: For items of a row, find the last one before them that is of a certain kind.
 
+Search words: bit scan, leading zeros, predecessor
+
 ## Versions
 
 - **A**: a walk back from each item that asks

@@ -2,6 +2,8 @@
 
 Problem: Visit a hash table one bucket for each call; the caller keeps a cursor and works between two calls.
 
+Search words: incremental
+
 ## Versions
 
 - **A** `redis-014`: the cursor counts in reversed bit order; a call visits the entries of its bucket and returns the next cursor

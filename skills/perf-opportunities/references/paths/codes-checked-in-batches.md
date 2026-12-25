@@ -2,6 +2,8 @@
 
 Problem: Translate codes through a table and report codes that lie outside of it.
 
+Search words: lookup, bounds check
+
 ## Versions
 
 - **A**: each code is tested before it is used

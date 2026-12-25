@@ -2,6 +2,8 @@
 
 Problem: List the positions of the used slots, or of the rows that pass a test.
 
+Search words: selection vector, set bits, movemask, compress store
+
 ## Versions
 
 - **A**: a branch for each slot
@@ -20,5 +22,5 @@ Problem: List the positions of the used slots, or of the rows that pass a test.
 
 - See the path `one-record-for-each-set-bit` if the flags are already bits in a word.
 - See the path `changed-places-of-a-small-board` if two arrays are compared.
-- See the path `positions-of-true-bytes` if the flags are bytes of 0 and 1.
+- See the path `positions-of-true-bytes` if the flags already lie in an array of bytes of 0 and 1: there the test is done and only the list is made.
 - B, E and F write past the count: leave room for one more position in B, for 8 in E, for a whole vector in F.

@@ -2,6 +2,8 @@
 
 Problem: Find the k cheapest words that begin with a prefix.
 
+Search words: autocomplete, top-k, trie
+
 ## Versions
 
 - **A**: all words with the prefix are collected and sorted by cost
@@ -18,7 +20,7 @@ Problem: Find the k cheapest words that begin with a prefix.
   - If the words cannot lie in a prefix tree with the lowest cost below each node: **C** (`tantivy-010`). Gain over A 1.12-7.9x, B 1.07-1.44x.
 - size: thousands of words below the prefix; use: best 50, or a filter that lets one word in 10 pass: **C** (`tantivy-010`). Gain over A 2.8-11x, B 1.59-1.86x, D 3.7-5.9x, E 1.81-2.9x.
 - size: thousands of words below the prefix; use: a filter that lets hardly any word pass: **A**. Gain over B 1.02-1.03x, C 1.00-1.05x, D 110-116x, E 26-36x.
-- Anything else: **C** (`tantivy-010`), the best over all measured cases without special needs.
+- Anything else: **C** (`tantivy-010`), the best over all measured cases without special needs. Gain over A 0.96-20x.
 
 ## Notes
 

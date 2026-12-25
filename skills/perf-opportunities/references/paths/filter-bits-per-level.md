@@ -2,6 +2,8 @@
 
 Problem: A store has several levels, each about ten times as large as the one above; share out the memory for the filters that save reads.
 
+Search words: bloom filter, lsm, monkey, false positive, bits per key
+
 ## Versions
 
 - **A**: each filter has 10 bits for each key

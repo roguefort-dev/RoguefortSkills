@@ -2,6 +2,8 @@
 
 Problem: Find the median or another quantile of one unsorted list of floats.
 
+Search words: quickselect, percentile, nth_element, selection
+
 ## Versions
 
 - **A**: a copy is sorted, and one place is read
@@ -15,7 +17,7 @@ Problem: Find the median or another quantile of one unsorted list of floats.
 - size: 1,000 values; order: not sorted: **B** (`sqlite-008`). Gain over A 2.5-6.9x, C 4.4-5.6x, D 8.3-11x, E 1.03-1.43x.
 - size: 100,000 values or more; order: not sorted: **E** (`polars-005`). Gain over A 2.8-26x, B 1.24-2.1x, C 3.2-12x, D 1.57-2.7x.
 - order: often sorted already: **A**. Gain over B 2.7-3.9x, C 1.23-1.42x, D 2.3-38x, E 1.38-5.4x.
-- Anything else: **E** (`polars-005`), the best over all measured cases without special needs.
+- Anything else: **E** (`polars-005`), the best over all measured cases without special needs. Gain over A 0.18-26x. Slower than A in "1000 sorted, median" (compiled with AVX-512).
 
 ## Notes
 

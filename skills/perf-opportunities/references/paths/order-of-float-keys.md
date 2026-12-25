@@ -2,6 +2,8 @@
 
 Problem: Give the numbers of the items of a list in the order of a 32-bit float key.
 
+Search words: radix sort, argsort, depth sort
+
 ## Versions
 
 - **A**: records of 32 bytes are sorted by a stable comparison of their keys
@@ -29,7 +31,7 @@ Problem: Give the numbers of the items of a list in the order of a 32-bit float 
   - If the result must be exact: **G** (`tigerbeetle-005` + `meshopt-015` + `highway-006`). Gain over A 3.9-13x, B 1.98-9.7x, C 6.9-12x, D 2.4-3.2x, E 1.36-2.6x, F 0.77-1.48x, H 0.98-1.00x, I 1.29-1.70x, J 1.09-1.46x. Slower than F in "50000 items, 16 different values (ns)" (compiled with AVX-512).
 - size: 50,000 items or more; shape: keys of both signs: **G** (`tigerbeetle-005` + `meshopt-015` + `highway-006`). Gain over A 12-13x, B 8.9-9.6x, C 11-12x, D 3.0-3.2x, E 2.5-2.7x, F 1.25-1.27x, H 0.99-1.01x, I 1.66-1.69x, J 1.33-1.40x.
 - order: the list is usually sorted already: **H** (`onetbb-006` + `tigerbeetle-005` + `meshopt-015` + `highway-006`). Gain over A 2.2-4.7x, B 1.69-2.8x, C 1.99-3.6x, D 1.29-1.99x, E 22-26x, F 15-28x, G 10-85x, I 16-35x, J 13-33x, K 3.7-24x.
-- Anything else: **D** (`highway-006`), the best over all measured cases without special needs.
+- Anything else: **D** (`highway-006`), the best over all measured cases without special needs. Gain over A 1.41-5.8x.
 
 ## Notes
 

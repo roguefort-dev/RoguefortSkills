@@ -2,6 +2,8 @@
 
 Problem: Test whether a text is ASCII, and if so store each group of 8 characters in 7 bytes.
 
+Search words: septet, gsm, pext
+
 ## Versions
 
 - **A**: a loop tests the characters one by one, and a second loop puts their bits into the output one character at a time
@@ -18,7 +20,7 @@ Problem: Test whether a text is ASCII, and if so store each group of 8 character
     - If up to 16 bytes behind the text and the output cannot be read and written: **B** (`dragonfly-116`). Gain over A 1.04-1.47x.
 - size: about 1,000 characters or more: **F** (`dragonfly-116` + `simdjson-068`). Gain over A 19-24x, B 8.4-20x, C 1.75-2.1x, D 1.54-1.76x, E 0.93-1.17x.
   - If up to 16 bytes behind the text and the output cannot be read and written: **B** (`dragonfly-116`). Gain over A 1.21-2.4x.
-- Anything else: **B** (`dragonfly-116`), the best over all measured cases without special needs.
+- Anything else: **B** (`dragonfly-116`), the best over all measured cases without special needs. Gain over A 1.04-2.4x.
 
 ## Notes
 

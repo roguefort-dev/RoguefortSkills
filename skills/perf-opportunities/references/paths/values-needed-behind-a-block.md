@@ -2,6 +2,8 @@
 
 Problem: Find out which values are still needed at the start and at the end of each block, by going through the blocks until nothing changes.
 
+Search words: liveness, dataflow, worklist, postorder
+
 ## Versions
 
 - **A**: all blocks from the first to the last, again and again; each word of a set is tested with a branch
@@ -16,7 +18,7 @@ Problem: Find out which values are still needed at the start and at the end of e
 - size: up to 400 blocks: **E** (`ffmpeg-022` + `zstd-079`). Gain over A 14-183x, B 9.3-76x, C 1.02-4.8x, D 1.23-3.3x, F 0.91-1.11x.
 - size: 2,000 blocks, up to 128 values: **C** (`stockfish-023`). Gain over A 215-216x, B 250-277x, D 1.32-1.36x, E 2.6-3.0x, F 2.8-3.2x.
 - size: 2,000 blocks, about 1,000 values: **D** (`stockfish-023` + `zstd-079`). Gain over A 260-275x, B 106-120x, C 1.20-1.27x, E 2.1-2.2x, F 2.2x.
-- Anything else: **E** (`ffmpeg-022` + `zstd-079`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffmpeg-022` + `zstd-079`), the best over all measured cases without special needs. Gain over A 14-183x.
 
 ## Notes
 

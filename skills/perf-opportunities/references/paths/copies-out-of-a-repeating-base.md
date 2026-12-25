@@ -2,6 +2,8 @@
 
 Problem: Write a text as copies out of an older version and new bytes, where the older version may repeat itself a lot.
 
+Search words: hash chain, delta compression, lz77
+
 ## Versions
 
 - **A**: every place of the base with the same hash is tried, and a match ends at the limit of one record
@@ -22,7 +24,7 @@ Problem: Write a text as copies out of an older version and new bytes, where the
 - shape: tables with many equal rows and zeros; use: the size of the difference counts (lowest share): **D** (`git-004`). Gain over A 1.00-1.18x, B 1.12-1.24x, C 1.29-1.32x, E 1.05-1.12x, F 1.00-1.01x, G 1.05-1.12x, H 1.80-3.0x.
 - shape: source text; use: the size of the difference counts (lowest share): **F** (`zstd-015` + `git-004` + `lz4-004`). Gain over A 1.03-1.78x, B 1.03-1.78x, C 1.04-1.79x, D 1.01-1.03x, E 1.01-1.03x, G 1.04-1.17x, H 1.01-1.04x.
 - shape: nothing in common (random bytes): **G** (`zstd-015` + `git-004` + `zstd-021`). Gain over A 10-11x, B 11-12x, C 11-12x, D 10-11x, E 11-12x, F 11-12x, H 11-13x.
-- Anything else: **G** (`zstd-015` + `git-004` + `zstd-021`), the best over all measured cases without special needs.
+- Anything else: **G** (`zstd-015` + `git-004` + `zstd-021`), the best over all measured cases without special needs. Gain over A 0.43-16x. Slower than A in "source text, records up to 65535" (compiled with AVX-512).
 
 ## Notes
 

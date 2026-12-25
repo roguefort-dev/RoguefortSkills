@@ -2,6 +2,8 @@
 
 Problem: One thread puts tasks into a ring of limited size, eight workers take them; the thread should have put in its last task soon.
 
+Search words: bounded queue, backpressure, mpmc, ring buffer, blocking
+
 ## Versions
 
 - **A**: the place in the ring is given back when the task is done; places become free in the order of the ring
@@ -21,6 +23,7 @@ Problem: One thread puts tasks into a ring of limited size, eight workers take t
 ## Notes
 
 - See the path `queue-place-of-a-running-task` if the end of all tasks counts.
+- See the path `queue-with-threads-on-both-sides` if several threads put items in, and the claim of a place is what costs.
 - Nothing was timed: a model counts units of a clock. Assumed: eight workers, 6 units for a task, 600 for a long one, 1 unit to put a task in, 2,000 tasks. The cost of the copies, of the index and of the turn numbers is not counted.
 - If memory is tight take D: up to 16 places it is nearly as good as F, with 64 a little worse, with 256 clearly worse.
 - If tasks come in faster than the workers can do them for ever, a larger ring only fills later.

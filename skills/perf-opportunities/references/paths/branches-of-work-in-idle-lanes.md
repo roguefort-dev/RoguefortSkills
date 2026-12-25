@@ -2,6 +2,8 @@
 
 Problem: Some lanes hold an item with several equal branches of work, other lanes are idle; run all branches.
 
+Search words: simt, divergence, ray
+
 ## Versions
 
 - **A**: each lane runs all branches of its own item, one after the other

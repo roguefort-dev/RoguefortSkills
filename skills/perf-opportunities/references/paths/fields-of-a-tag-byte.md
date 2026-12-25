@@ -2,6 +2,8 @@
 
 Problem: Take kind, length and distance out of a tag byte and the bytes behind it, item after item.
 
+Search words: lz77, snappy, decompress, literal
+
 ## Versions
 
 - **A**: a branch for each of the four kinds, with its own shifts and masks
@@ -23,5 +25,6 @@ Problem: Take kind, length and distance out of a tag byte and the bytes behind i
 
 ## Notes
 
+- See the path `short-appends-with-several-tests` if the fields are known, and the tests before each copy are what costs.
 - B to J read up to four bytes behind every tag, A only behind that of a long literal: the input needs readable bytes behind its end.
 - This is the reading of the tags alone. Whether length and distance stay inside the buffers must still be tested.

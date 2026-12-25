@@ -2,6 +2,8 @@
 
 Problem: Test many short texts against a pattern that is mostly fixed text.
 
+Search words: like, prefilter, regex, literal, substring search
+
 ## Versions
 
 - **A**: a general engine follows all states of the pattern at once, as bits of a word
@@ -18,11 +20,12 @@ Problem: Test many short texts against a pattern that is mostly fixed text.
 - shape: the pattern can begin anywhere; hits: the same few hundred texts come again and again: **F** (`mesen2-098`). Gain over A 3.4-3.5x, B 1.22-1.29x, C 1.48-1.56x, D 1.58-1.68x, E 1.00-1.02x.
   - If memory is tight: **B**. Gain over A 2.7-2.8x, C 1.20-1.22x, D 1.29-1.30x.
 - shape: the pattern can begin anywhere; hits: the texts differ: **B**. Gain over A 2.7-2.8x, C 1.22-1.23x, D 1.25-1.26x, E 4.7-5.2x, F 3.2-3.8x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.66-2.8x.
 
 ## Notes
 
 - See the path `rules-that-need-one-name` if each rule asks for one exact name.
+- See the path `repeated-letters-in-a-pattern` if one long text is searched, and the pattern starts with a run of letters.
 - The time to build the table is not measured; a pattern can also need far more states in the table than it has parts, so set a limit.
 - The map must be emptied or limited, or it grows with every new text.
 - A dot stands for any byte here. If the dot of your engine does not match a line end, the plain comparisons of C must look for one, or the results differ.

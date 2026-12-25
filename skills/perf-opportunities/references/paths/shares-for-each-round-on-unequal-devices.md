@@ -2,6 +2,8 @@
 
 Problem: Devices of different speed share the work of each round, and each round ends with the last of them.
 
+Search words: load balance, heterogeneous, multi-gpu
+
 ## Versions
 
 - **A**: fixed shares from a rating of the devices

@@ -2,6 +2,8 @@
 
 Problem: Divide a long number by one word.
 
+Search words: bignum, reciprocal, barrett, multiply-high, limb
+
 ## Versions
 
 - **A**: the library divides two words by one for each word
@@ -18,4 +20,5 @@ Problem: Divide a long number by one word.
 
 ## Notes
 
+- See the path `remainders-by-the-same-long-number` if only the remainders are wanted, or the divisor is longer than one word.
 - The instruction faults if the quotient does not fit one word, so the remainder must go in as the upper word. Test for a divisor of zero first, in every version.

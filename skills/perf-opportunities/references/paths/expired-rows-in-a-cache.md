@@ -2,6 +2,8 @@
 
 Problem: A cache holds rows read from a disk; some of the rows have expired but are still on the disk.
 
+Search words: ttl, stale, invalidation, eviction
+
 ## Versions
 
 - **A**: every row that is read goes into the cache

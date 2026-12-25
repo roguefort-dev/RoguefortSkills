@@ -1,5 +1,6 @@
 == objects-marked-through-a-graph
 P Starting from a few roots, mark every object that can be reached through references, as a garbage collector does.
+K cache miss, mark stack, garbage collection
 S same
 A kind-known | if it is not known, when an object gets its memory, whether it can hold references
 A repainted | if an object that was not reached can stay alive with its old mark
@@ -18,6 +19,7 @@ N With B, every object that was not reached must be freed or repainted before th
 X table-rows-found-then-added | if all row numbers are known before the rows are read
 == objects-of-a-list-each-once
 P From a list of pointers with repeats, make the list of the different objects, in the order in which they first appear.
+K visited set, mark
 S same
 A own-field | if the objects have no free field, or several threads do this at the same time
 A numbered | if the objects have no small numbers
@@ -37,6 +39,7 @@ N E touches no object. That is why it wins when the objects do not fit into the 
 X everything-reached-from-a-few-nodes | if the objects lead to further objects that also belong to the result
 == objects-that-depend-on-a-changed-one
 P One of up to 64 things changes; find and mark all units that depend on it. Between two changes some units are replaced.
+K invalidation, reverse index, dependency tracking
 S same
 0 the units are linked in a list; each is opened, and its word of 64 bits is tested
 1 an array of pointers to the units; each unit is opened
@@ -53,6 +56,7 @@ N In C a unit moves when the array grows, so nobody may keep its address.
 
 == objects-that-reach-into-the-next-page
 P A table names the first object of each page; visit every object that touches one of the changed pages.
+K card table, remembered set, dirty card
 S same
 A in-order | if the changed pages do not come in rising order
 0 for each changed page all objects that touch it are visited, so an object over several pages is visited several times
@@ -61,11 +65,14 @@ A in-order | if the changed pages do not come in rising order
 3 `sqlite-052` each object has a number of the round in which it was visited last
 > shape: only objects much smaller than a page | small objects, \d+% of the pages$
 > shape: some or all objects are longer than a page | (an array|large arrays), \d+% of the pages$
+X flags-of-changed-parts | the flags themselves are written and collected
+X places-in-old-pages-to-look-at-again | single slots are noted, not pages
 N If a second visit changes the result, as with a sum or a count, only B and D are right. C still visits an object twice that lies over a gap between two ranges.
 N D needs a number for each object. Clear them all once when the number of the round wraps around.
 
 == objects-whose-fields-come-later
 P Objects are made before it is known how many fields they will get; the fields come one by one and are read later.
+K size class, hidden class, slack
 S same
 A kind-known | if objects that are made at the same place in the program cannot be told from others
 0 a small block with four places for each object, and a growing list for the fields that do not fit
@@ -80,6 +87,7 @@ N If a few objects of a kind are much larger than the rest, D keeps giving the l
 
 == objects-written-as-text-by-shape
 P Write records as JSON text; many records share a shape, which is a list of names. Some names are hidden or need an escape.
+K serialize, quote, stringify, hidden class
 S same
 A shape-fixed | if the names of a shape can change after its first use
 0 each name is tested byte by byte for each record
@@ -92,6 +100,7 @@ A shape-fixed | if the names of a shape can change after its first use
 
 == occurrences-of-a-character-in-16-bit-text
 P Count how often one character stands in a text of 16-bit units.
+K popcount, utf-16, reduction
 S same
 A low-character | if the character can be 0 or above 254
 0 a loop with a branch for each hit, which the compiler does not turn into vectors
@@ -109,6 +118,7 @@ N A was kept from vectors on purpose, by a barrier in the loop that costs a litt
 
 == offsets-refreshed-after-each-change
 P Blocks stand one behind the other; the offset of a block is the sum of the sizes before it. Sizes change, and offsets are read.
+K fenwick, dirty, invalidation
 S same
 A sums-only | if something reads the offsets as a plain table
 0 `rocksdb-088` all offsets are worked out again after each change
@@ -126,6 +136,7 @@ N If nearly all offsets are read after each batch, B should win (not measured): 
 
 == oldest-unused-cache-entry
 P A full cache must drop an entry that nobody uses at the moment, the one that was used longest ago if possible.
+K clock, lru, eviction, buffer pool, second chance
 S within the choice of the entry: A and B always drop the oldest unused one, C and D often another; the values that are returned are the same
 0 all entries are looked at for the oldest one without a user
 1 `rocksdb-102` only entries without a user stand in the list; its first one is dropped, and an entry leaves the list while it is used
@@ -136,6 +147,7 @@ X designed-filters-shared-by-users | if few entries are kept, each takes long to
 N Measured on one thread. With several threads, D writes only a counter for a hit, while B and C change a shared list.
 N Every version needs an answer for the case that all entries are in use: A and B see it at once, C and D search without end unless they give up after some tries. Here C tries again when its five tries fail.
 X uses-noted-by-many-readers | if the question is how hits of several threads are noted
+X purge-with-pinned-entries | a pass after each step drops entries until a limit is kept
 == one-algorithm-on-several-lane-types
 P Is any byte of a block at most a given small limit? The search must run on processors with and without vectors.
 S same
@@ -150,6 +162,7 @@ N The trick with eight bytes in an integer holds for limits below 127; for other
 == smallest-signed-byte-without-its-instruction
 M one-algorithm-on-several-lane-types
 P Find the smallest of many signed bytes; plain x86-64 has no instruction for the minimum of signed bytes.
+K xor, sign flip, sse2, sse4
 S same
 A sse41 | on a processor without SSE4.1
 4 a plain loop, left to the compiler
@@ -164,6 +177,7 @@ N B and C take whole blocks of 16 bytes. For the rest use a last block that over
 == first-place-of-a-byte-without-a-mask-instruction
 M one-algorithm-on-several-lane-types
 P Find the first place of a byte with vectors, on a processor that has no instruction to collect one bit from each lane.
+K movemask, neon, shift narrow, trailing zeros
 S same
 A mask-instruction | if the processor cannot collect the top bits of all lanes with one instruction
 0 a loop over the bytes
@@ -176,8 +190,10 @@ X smallest-signed-byte-without-its-instruction | if another instruction is missi
 N Measured on x86-64, where the mask instruction exists; B and C do without it.
 N B to D look at whole blocks of 16 bytes. Search a shorter rest with A.
 X position-of-a-byte-in-sixteen | if the processor can collect one bit from each lane
+X lanes-to-a-number | all hits are walked over or counted, or the compare result is there already
 == one-bit-of-a-wide-register
 P Make a vector in which only bit n is set, to switch or test one bit of a set that lives in a register.
+K bitboard, xor
 S same
 0 a byte is written into a block of zeros in memory, and the block is loaded
 1 `pcsx2-262` a load without alignment slides over a small table with one row for each of the eight bits of a byte
@@ -195,6 +211,7 @@ N The number must lie inside the register. Beyond it E and F give an empty vecto
 
 == one-choice-from-a-long-index-reply
 P Read a long JSON index with thousands of records, find the newest one whose rule fits, and use a few of its fields.
+K parsing, lazy parsing, partial parse, reverse scan
 S same
 A reply-stays | if the text of the reply cannot stay in memory while the records are used
 0 the reply becomes a general tree first; then every field of every record is parsed
@@ -219,6 +236,7 @@ N If a record names a field twice, A takes the first one and the others the last
 X repeated-text-parsing | if a whole column of texts is parsed and texts repeat
 == one-colour-through-a-mask
 P Blend one premultiplied colour into a row of premultiplied 8-bit pixels through a mask with 8 bits for each pixel.
+K alpha blending, coverage, src over, glyph
 S same
 0 each channel is multiplied, divided by 255 as a floating-point number and rounded
 1 `libvips-050` the same with whole numbers: add and shift in place of the division
@@ -237,6 +255,7 @@ N Full pixels can be stored without a blend only if the colour itself is opaque.
 X premultiply-by-alpha | if a picture is only multiplied by its own alpha
 == one-counter-for-many-threads
 P Count events in one counter or in a few hundred, which several threads raise.
+K per-cpu, sharded, metrics, false sharing
 S within the error of the counts: A and D are exact, B is off by up to about 1% and C by 10 to 20%
 0 an atomic addition for each event
 3 {approximate} `redis-082` exact up to a few thousand; then a larger step is added with a falling chance, by one atomic addition
@@ -256,6 +275,7 @@ X count-from-many-threads | if the total of a few counters is wanted and each th
 X three-counters-for-each-event | if each event raises three counters
 == one-frequent-case-among-many
 P Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others.
+K branch prediction, sort by type, jump table
 S same
 A any-order | if the items must be handled in the order of the list
 0 a switch over the kind, which the compiler makes into a table of addresses
@@ -270,6 +290,7 @@ N D needs memory for a copy of the items.
 
 == one-key-against-many-filters
 P Many files have a Bloom filter each; ask for one key which files may hold it.
+K lsm, sst, one hash, fingerprint
 S within the false hits: a file that holds the key is always named, others wrongly in about 1 of 100 cases
 0 the key is hashed again for each probe, with another seed
 1 `rocksdb-040` one hash for each file; the probes follow by adding a step
@@ -286,18 +307,22 @@ N F and G need at least one block for each file, also for a file without keys.
 X skip-runs-without-key | if the runs themselves are searched as well
 == one-machine-from-many-strings
 P Build one state machine that finds many plain strings in one pass over a text.
+K aho-corasick, automaton, trie, failure link, multi-pattern
 S same
 0 a machine for each string; the product of two machines is made, one string after the other
 1 the same products, but pairs first, then pairs of pairs
 2 the general way: a state is a set of places in the strings, and new sets are looked up in a hash table
 3 `vectorscan-040` a tree of common beginnings; one pass over it, level by level, adds the links back
 > size: any | ^\d+ strings of \d+ to \d+: ns per string$
+X many-strings-in-a-text | the time to search the text counts
+X long-chains-of-states | the machine exists, and it is too large or too slow to run
 N D works only for plain strings. A to C also hold for patterns.
 N The states of D can have other numbers than those of A to C, and strings that end at the same place can be named in another order. The count of the states and the hits are the same.
 N Measured with strings of six different letters and eight places in the row of each state.
 
 == one-of-a-few-files-in-a-folder
 P Find which of a few possible file names exists in a folder, for example a file with settings.
+K open, readdir, syscall, file system, listing
 S same
 A spelling-free | if the file system ignores upper and lower case and the exact spelling matters
 0 the folder is listed, and each entry is compared with the names
@@ -316,16 +341,19 @@ N B and C stop at the first name that exists. If one of the first names of the l
 == file-names-looked-up-beside-a-listing
 M one-of-a-few-files-in-a-folder
 P A program lists a folder for its own use and also needs to know which of a few file names exists there.
+K directory, readdir, stat, probing, system call
 S same
 3 the folder is listed, and then listed again to look for the names
 4 `oxc-116` the folder is listed, and the system is asked for each name; after a hit the folder is listed once more for the spelling
 5 `ripgrep-060` the names are looked up in the list that is there
 > size: any | the list is needed anyway$
 X one-of-a-few-files-in-a-folder | if nobody needs the list
+X facts-about-many-files | size, times or kind of the files are needed, not only whether a name exists
 N The list shows the folder at one moment. A file that is made later is missed.
 
 == one-of-many-allowed-combinations
 P A file name carries a few values for each of three parts; is any combination of them in a list of allowed ones?
+K posting list, tuple, intersection, tag
 S same
 A few-systems | if one part has more than 64 different values
 0 each allowed combination is compared with each combination of the file
@@ -346,6 +374,7 @@ X names-through-a-chain-of-scopes | if one name is searched in several scopes, o
 X stored-files-without-a-reader | if the entries are wanted to which nothing refers
 == one-of-many-lights-by-importance
 P For a point, choose one of many lights by chance, so that lights that matter more are chosen more often, and return the chance with it.
+K light sampling, alias table, cdf, reservoir
 S within the noise of an estimate: each version has the right mean, but another scatter
 A lights-stay | if lights change between two choices, so that nothing can be prepared
 0 one pass adds up what each light gives here; a second pass finds the chosen one
@@ -368,6 +397,7 @@ N For a hundred thousand lights no version is recommended. The loops of A to C t
 X weak-lights-tested-by-chance | if every strong light is tested and only the weak ones are left to chance
 == one-of-many-words-at-this-place
 P Which word of a fixed list stands at this place of the text?
+K trie, longest match, keyword, tokenizer, dictionary
 S same
 0 the words are compared one after the other
 1 `re2-021` a table by the first letter gives the few words that begin with it
@@ -382,6 +412,7 @@ N E loads eight bytes at a time, so the text needs at its end at least as many s
 
 == one-pass-of-a-byte-sort
 P One stable pass of a radix sort: count the values of one byte of each key, then move all keys to their places.
+K counting sort, scatter, write combining
 S same
 0 one table of counters; one key after the other
 1 one table, and each update is an atomic addition
@@ -401,9 +432,11 @@ N D is slow for short inputs because its tables of exactly 1 KB make loads and s
 N The threads were running and waiting for work. Starting them for each pass costs far more than a pass over a few thousand keys.
 N C to F were measured with lengths that eight divides. Count and move the last keys of other lengths apart; in D to F they belong to the last of the eight parts, or the sort is not stable.
 X radix-sort-row-numbers | for the whole sort of row numbers by a key
+X move-ids-to-buckets-by-a-far-key | only ids are moved, and the key lies in other memory
 == values-of-one-byte-counted
 M one-pass-of-a-byte-sort
 P Count how often each of the 256 values of a byte occurs in a list of keys.
+K radix sort, store forwarding, counting sort
 S same
 0 one table of counters; one key after the other
 1 one table, and each update is an atomic addition
@@ -421,6 +454,7 @@ N C to F take four or eight keys at a time. Count the rest of other lengths one 
 
 == one-range-over-many-rows
 P Rows are sent in order of their keys together with ranges that delete older rows; the reader finds out which rows are left.
+K range tombstone, sweep, delete range, lsm, interval
 S same
 0 before each row a piece of every range that covers it is sent, from the row to the end of the range
 1 each range is sent once, when it begins; the reader keeps all that are active and looks at them for each row
@@ -434,6 +468,7 @@ N After a page break, the piece that is active must be sent again.
 
 == one-set-inside-another
 P Is every member of one hash set also in another one?
+K set containment, subset, intersection
 S same
 A filter-kept | if the sets keep no filter, or members are taken out without making the filter anew
 0 the second set is copied, and all members are looked up
@@ -451,6 +486,7 @@ X ids-in-any-of-two-large-sets | if the two sets are to be joined into one
 == two-sets-with-a-common-member
 M one-set-inside-another
 P Do two hash sets have a member in common?
+K disjoint, intersection, probe
 S same
 A filter-kept | if the sets keep no filter
 5 the set of the common members is made, and its size is looked at
@@ -467,6 +503,7 @@ N With thousands of members in both sets take D as well. With equal sizes C does
 X ids-in-any-of-two-large-sets | if the two sets are to be joined into one
 == one-value-put-in-place-of-another
 P In a program with many uses of values, replace some values by others, pair after pair.
+K replace all uses, union-find, forwarding, ssa
 S same
 A not-read-between | if the program is read between two replacements, or a value that was replaced comes back as the new value of a later pair
 0 all uses are looked at for each pair
@@ -478,6 +515,7 @@ A not-read-between | if the program is read between two replacements, or a value
 > rate: some dozen pairs; shape: about 1 in 10 uses stands far away | , 30 pairs, 10% of the uses far away$
 > rate: one pair for about 20 uses; shape: the uses of each value stand near each other | , (1000|15000) pairs, 0% of the uses far away$
 > rate: one pair for about 20 uses; shape: about 1 in 10 uses stands far away | , (1000|15000) pairs, 10% of the uses far away$
+X uses-moved-to-another-value | the number of uses of the new value is asked after each replacement
 N After a pair, the range of the new value must cover both ranges, or later pairs miss uses.
 N The time to make the lists of D is counted. It pays off sooner if the lists are there anyway.
 N Chains of pairs (a becomes b, b becomes c) need the table of E to be followed to its end.
@@ -487,6 +525,7 @@ N A was measured with all uses in one array, like C. If each block holds its use
 
 == open-file-cache
 P Each request needs an open file and its size; the same files are asked for again and again, and some do not exist.
+K file descriptor, open file cache, stat, negative cache, lru
 S within the time for which an old state of a file is accepted: A always sees the present one
 A may-be-old | if the next request must see a change of the file
 A in-rounds | if the requests do not come in rounds of an event loop, all of them received before their round begins
@@ -509,6 +548,7 @@ N How old an answer may be decides between B, C and D. The gain grows with the n
 == parsed-file-used-again
 M open-file-cache
 P A small text file is needed in parsed form again and again, and it seldom changes.
+K mtime, stat, config, content hash
 S same
 A time-tells | if the file can change without another time or size
 8 the file is read and parsed each time
@@ -519,6 +559,7 @@ N Times of files are coarse: if the change is about as recent as one step of tha
 
 == openings-without-a-closing-mark
 P Go through a text with comments and similar parts: for each opening mark find the next closing mark of its kind, or see that there is none.
+K parser, quadratic, backtracking, json
 S same
 0 each opening starts a search that goes to the end of the text if there is no closing mark
 1 `kafka-013` after a search without a hit, a flag for this kind of mark says that no more searches are needed
@@ -531,6 +572,7 @@ N The time of A grows with the square of the length if closing marks are missing
 X structure-of-json-text | if the structure of a JSON text is wanted
 == operand-computed-again-or-stored
 P An operand such as sqrt(a) / b is read several times in a larger expression; work it out at each read, or once into memory. It has no side effects.
+K cost model, temporary, expression template
 S same
 A reads-in-one-loop | if the reads stand in different loops that cannot be joined
 0 the operand is worked out again for each read
@@ -541,12 +583,14 @@ A reads-in-one-loop | if the reads stand in different loops that cannot be joine
 > use: the operand is read twice or more; shape: one addition or something as cheap; size: the data fit into the first cache | ^addition, 1000 items, (2|4|64) reads$
 > use: the operand is read two to four times; shape: one addition or something as cheap; size: the data are larger than the first cache | ^addition, 100000 items, [24] reads
 > use: the operand is read twice or more; shape: a root, a division, an exponential or dearer | ^(root and division|exponential), \d+ items, (2|4|64) reads$
+X chain-of-array-operations | each intermediate result is read once
 N C chooses A or B by itself; take it if number and price of the reads are known only to a library or a template.
 N Keep the memory of B. Taking it anew for each expression can cost more than the work it saves.
 N If the first result is written over an input of the operand, A reads changed values at the next read; B does not.
 
 == one-small-file-of-a-remote-archive
 P A program needs one small file out of an archive that lies on a server; the directory of the archive stands at its end.
+K zip, range request, http, central directory, partial read
 S same
 A offered | if the server does not offer the small file beside the archive
 A parts | if the server cannot send a part of a file
@@ -569,6 +613,7 @@ X parts-of-a-remote-file-with-an-index | if several parts of a file with an inde
 == broken-transfer-of-a-large-file
 M one-small-file-of-a-remote-archive
 P A long transfer breaks before its end and must be finished.
+K resume, retry, checkpoint, range request
 S same
 A parts | if the server cannot send a part of a file
 11 the transfer starts again from the first byte
@@ -580,6 +625,7 @@ N Nothing was timed: 30 ms for each round trip and 20 MB/s are assumed, and each
 
 == one-timer-for-many-deadlines
 P Many entries each have a deadline; a timer must take them out when they are due.
+K timer heap, timer wheel, sleep, timerfd, expire
 S within the time by which an entry goes too late: F more than a second, E a little less, the others none
 A late-is-fine | if entries must go at their exact time
 A equal-lifetimes | if entries live for different times
@@ -593,12 +639,14 @@ A equal-lifetimes | if entries live for different times
 > use: each entry gets its deadline once | ^(steady|busy|same lifetime|sinking): timer operations$ | @per 1000
 > use: the deadlines of living entries are moved again and again | ^touched: timer operations$ | @per 1000
 U : late (on average|at most)$ | how late entries go is said with the result, not weighed against the number of operations
+X entries-with-own-lifetimes | the question is how the entries are kept so that the due ones are found
 N Counted in a model, not timed: starting, moving and cancelling a timer count as one operation each. A and B also keep a timer in memory for each entry.
 N C to F need the entries in an order by deadline, G only in the order of use.
 
 == one-counter-with-one-writer
 M one-counter-for-many-threads
 P Count events in one counter, or in a few hundred, that only one thread ever writes, while others may read them.
+K plain store, relaxed, metrics
 S within the error of the counts: A and B are exact, C is off by up to about 1% and D by 10 to 20%
 0 an atomic addition for each event
 1 a plain load, add and store
@@ -608,5 +656,6 @@ S within the error of the counts: A and B are exact, C is off by up to about 1% 
 > rate: tens of nanoseconds of other work between two events | ^\d+ counters, 1 threads, other work between$
 U ^\d+ counters, 6 threads, | several writers have their own page
 X one-counter-for-many-threads | if several threads raise the same counter
+X count-kept-by-one-thread | there is one counter, and one event follows right after the other
 N If other threads read the counter, B needs a load and a store that cannot be torn (atomic, but without a lock).
 N C and D only save memory: large counts fit into few bits.

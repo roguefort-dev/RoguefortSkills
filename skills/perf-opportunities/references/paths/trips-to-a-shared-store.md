@@ -2,6 +2,8 @@
 
 Problem: Each thread keeps a private stock of units from a shared store; decide how many units to fetch when the stock is empty.
 
+Search words: per-cpu, thread cache, refill, slow start, allocator
+
 ## Versions
 
 - **A**: one unit for each miss

@@ -2,6 +2,8 @@
 
 Problem: Find all values that a generator gives more than once.
 
+Search words: duplicates, collections
+
 ## Versions
 
 - **A**: all values are stored and sorted, and neighbours are compared

@@ -2,6 +2,8 @@
 
 Problem: Work goes through several stages; choose how many threads each stage gets.
 
+Search words: bottleneck, throughput, balance, backpressure
+
 ## Versions
 
 - **A**: every stage has the same fixed number of threads, 25. Takes more memory.

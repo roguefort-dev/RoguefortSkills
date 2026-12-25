@@ -2,6 +2,8 @@
 
 Problem: A reader walks over many elements and wants those that were changed since its last look; writes and look are counted together.
 
+Search words: dirty, version counter, change detection, query
+
 ## Versions
 
 - **A**: the time of the last change (64 bits) beside the time of the addition, all elements tested
@@ -20,7 +22,7 @@ Problem: A reader walks over many elements and wants those that were changed sin
 - rate: one element in 50 or fewer is changed between two looks; order: in a few runs: **G** (`pebble-041`). Gain over A 5.3-334x, B 5.2-165x, C 5.2-164x, D 2.1-55x, E 0.87-12x, F 9.5-305x, H 0.91-4.6x. Slower than E in "1048576 elements, 2% written in 4 runs" (compiled for plain x86-64).
   - If several readers look, each at times of its own: **E** (`bevy-083` + `bevy-064` + `bevy-027`). Gain over A 2.7-187x, B 2.7-92x, C 2.7-92x, D 1.04-28x.
 - rate: nearly all elements are changed between two looks: **B** (`bevy-083`). Gain over A 1.01-1.30x, C 0.95-0.98x, D 0.88-0.96x, E 1.05-1.12x, F 1.10-1.13x, G 1.25-1.43x, H 1.62-1.68x. Slower than D in "4096 elements, all written" (compiled with AVX-512).
-- Anything else: **E** (`bevy-083` + `bevy-064` + `bevy-027`), the best over all measured cases without special needs.
+- Anything else: **E** (`bevy-083` + `bevy-064` + `bevy-027`), the best over all measured cases without special needs. Gain over A 0.81-187x. Slower than A in "4096 elements, 2% written, spread out" (compiled for plain x86-64).
 
 ## Notes
 

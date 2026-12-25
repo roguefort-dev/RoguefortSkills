@@ -2,6 +2,8 @@
 
 Problem: Divide many sums by one number that is only known at run time, with rounding to the nearest: the average of blocks of pixels.
 
+Search words: multiply-high, magic number, reciprocal, box filter
+
 ## Versions
 
 - **A**: a whole-number division for each sum

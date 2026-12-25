@@ -2,6 +2,8 @@
 
 Problem: The packed size in bits of n values at a level, where a level packs plain bits, or three or five values together with some bits more.
 
+Search words: trit, quint, bise, astc
+
 ## Versions
 
 - **A**: a branch on the kind of level, then a division that rounds up
@@ -14,7 +16,7 @@ Problem: The packed size in bits of n values at a level, where a level packs pla
 
 - size: up to about 200 values: **D** (`ffmpeg-069`). Gain over A 2.4-10x, B 1.94-2.0x, C 1.43-1.93x, E 1.11-1.24x.
 - size: up to about 100,000 values: **C** (`astcenc-031` + `jpegturbo-041`). Gain over A 4.1-5.1x, B 1.39-1.57x, D 1.40-1.72x.
-- Anything else: **D** (`ffmpeg-069`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-069`), the best over all measured cases without special needs. Gain over A 2.4-10x.
 
 ## Notes
 

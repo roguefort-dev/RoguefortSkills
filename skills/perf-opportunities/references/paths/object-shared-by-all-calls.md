@@ -2,6 +2,8 @@
 
 Problem: Let every call use an object that lives longer than all calls and that all threads share.
 
+Search words: reference count, shared_ptr, borrow, refcount, singleton
+
 ## Versions
 
 - **A**: every call copies the counted pointer and drops it at its end
@@ -21,5 +23,8 @@ Problem: Let every call use an object that lives longer than all calls and that 
 
 ## Notes
 
+- See the path `owners-counted-by-their-own-thread` if the objects must be counted because their end is not known.
+- See the path `handle-passed-to-a-call` if the handles of an object stay with one thread, or its end is open.
+- See the path `references-held-in-variables` if an interpreter moves references between variables all the time.
 - B and D need someone who holds the object until the last call has ended.
 - In C the object lives until every thread has given up its own pointer.

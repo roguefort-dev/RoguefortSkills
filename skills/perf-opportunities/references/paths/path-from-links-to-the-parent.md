@@ -2,6 +2,8 @@
 
 Problem: Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent.
 
+Search words: linked list, join, string builder
+
 ## Versions
 
 - **A**: a text for each level goes into a list, the list is reversed and joined
@@ -23,4 +25,4 @@ Problem: Build the path of a node ("$.orders.items.price") when each node knows 
   - Compiled with AVX-512 allowed: **G** (`dotnet-033`). Gain over A 14x, B 1.68x, C 7.3x, D 2.2x, E 2.0x, F 1.33x, H 2.2x.
 - size: hundreds of levels; order: nodes one after another, as a walk visits them: **H** (`postgresql-111`). Gain over A 25-26x, B 4.2-4.5x, C 17-18x, D 5.3-5.7x, E 5.1x, F 3.1-3.2x, G 2.2-2.3x.
   - If nodes are renamed or moved: **G** (`dotnet-033`). Gain over A 11-12x, B 1.94-1.98x, C 7.5-8.3x, D 2.5x, E 2.3-2.4x, F 1.38-1.46x.
-- Anything else: **G** (`dotnet-033`), the best over all measured cases without special needs.
+- Anything else: **G** (`dotnet-033`), the best over all measured cases without special needs. Gain over A 4.4-14x.

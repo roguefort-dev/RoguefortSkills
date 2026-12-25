@@ -2,6 +2,8 @@
 
 Problem: Encrypt a message with a stream of key bytes and make a check sum over the encrypted bytes.
 
+Search words: aead, chacha, poly1305, gcm, interleave
+
 ## Versions
 
 - **A**: two passes: the whole message is encrypted, then the whole result is read again

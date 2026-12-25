@@ -2,6 +2,8 @@
 
 Problem: Say how fast something runs at the moment, from measurements of an amount and the time since the last one, each off by up to 30%.
 
+Search words: moving average, ewma, throughput, bandwidth estimate
+
 ## Versions
 
 - **A**: the last 10 measurements are kept in a list and added up for each question
@@ -17,7 +19,7 @@ Problem: Say how fast something runs at the moment, from measurements of an amou
 - use: the error counts; shape: even times between measurements (lowest share): **E** (`kafka-037` + `nginx-012`). Gain over A 0.94-1.18x, B 0.94-1.18x, C 0.81-1.40x, D 0.78-1.46x. Slower than C in "constant speed: error" (compiled for plain x86-64), D in "constant speed: error" (compiled for plain x86-64).
   - If the times between measurements differ widely: **A**. Gain over B 1.00x, C 0.86-1.19x, D 0.83-1.24x. Slower than C in "constant speed: error" (compiled for plain x86-64), D in "constant speed: error" (compiled for plain x86-64).
 - use: the error counts; shape: times from 0.1 to 300 ms, and the speed changes (lowest share): **C** (`v8-111`). Gain over A 1.29-2.2x, B 1.29-2.2x, D 1.01-1.39x, E 1.08-2.0x.
-- Anything else: **D** (`v8-111` + `box2d-035`), the best over all measured cases without special needs.
+- Anything else: **D** (`v8-111` + `box2d-035`), the best over all measured cases without special needs. Gain over A 0.56-2.2x. Slower than A in "a new speed every 2 s, irregular times, asked after 50" (compiled with AVX-512).
 
 ## Notes
 

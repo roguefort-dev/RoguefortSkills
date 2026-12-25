@@ -2,6 +2,8 @@
 
 Problem: Store many items in a database when a step can fail for a reason that passes, such as a lock that is held by somebody else.
 
+Search words: retry, savepoint, deadlock
+
 ## Versions
 
 - **A**: a transaction for each item; after a failure the item is tried again
@@ -17,7 +19,7 @@ Problem: Store many items in a database when a step can fail for a reason that p
 - rate: no failure or at most 1 step in 10,000: **E** (`disruptor-048`). Gain over A 37-39x, B 1.00-1.01x, C 1.28-1.35x, D 4.6-4.8x, F 1.00-5.0x, G 1.35-1.68x.
 - rate: 1 step in 1,000 to 1 in 100 fails: **C** (`disruptor-048` + `aeron-029`). Gain over A 18-28x, B 1.28x, D 2.3-3.4x, E 1.10-1.14x, F 19-20x, G 3.9-12x.
 - rate: 1 step in 10 fails: **D** (`disruptor-048` + `aeron-029`). Gain over A 6.3x, E 1.49x, F 6.3x, G 6.3x.
-- Anything else: **E** (`disruptor-048`), the best over all measured cases without special needs.
+- Anything else: **E** (`disruptor-048`), the best over all measured cases without special needs. Gain over A 4.2-39x.
 
 ## Notes
 

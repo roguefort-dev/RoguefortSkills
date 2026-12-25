@@ -2,6 +2,8 @@
 
 Problem: Find for each event of a trace the place where the same key comes again.
 
+Search words: hash table, last access, reuse distance
+
 ## Versions
 
 - **A**: a list of all places is collected for each key, and the next one is taken from it

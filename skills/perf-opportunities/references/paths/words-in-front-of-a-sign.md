@@ -2,6 +2,8 @@
 
 Problem: Find all places in a text where a fixed text, such as "@" or "-Jan-", stands behind letters or digits.
 
+Search words: regex, inner literal, prefilter, memmem, backtracking
+
 ## Versions
 
 - **A**: the pattern is tried at each place: a run of letters is taken as a whole, and if the sign does not follow, one letter after the other is given back; then the search starts again one place later
@@ -25,5 +27,6 @@ Problem: Find all places in a text where a fixed text, such as "@" or "-Jan-", s
 ## Notes
 
 - See the path `start-of-a-pattern-of-classes` if the pattern has no fixed sign, only classes of letters.
+- See the path `repeated-letters-in-a-pattern` if the fixed text behind the letters consists of such letters itself, as in [a-z]+ing.
 - The plain form needs time that grows with the square of the length of a run.
 - Do not walk back past the end of the last match.

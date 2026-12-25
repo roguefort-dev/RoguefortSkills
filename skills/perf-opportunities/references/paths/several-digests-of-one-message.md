@@ -2,6 +2,8 @@
 
 Problem: Make several blocks of output from one message with a hash function; only the last step differs from block to block.
 
+Search words: hash state, midstate, xof, finalization, blake3
+
 ## Versions
 
 - **A**: the message is hashed again for each block of output
@@ -12,7 +14,7 @@ Problem: Make several blocks of output from one message with a hash function; on
 
 - size: one block of output, or a message that fits into one step: **A**. Gain over B 0.94-1.04x, C 0.90-1.03x. Slower than C in "message of 32 bytes, 32 blocks of output" (compiled with AVX-512).
 - size: two blocks of output or more, from a message of a thousand bytes or more: **B** (`boringssl-018`). Gain over A 1.86-33x, C 0.94-1.01x.
-- Anything else: **B** (`boringssl-018`), the best over all measured cases without special needs.
+- Anything else: **B** (`boringssl-018`), the best over all measured cases without special needs. Gain over A 0.96-33x.
 
 ## Notes
 

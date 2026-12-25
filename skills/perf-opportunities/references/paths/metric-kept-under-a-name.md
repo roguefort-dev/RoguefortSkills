@@ -2,6 +2,8 @@
 
 Problem: Count events in a metric that has a name in a report.
 
+Search words: handle, registry
+
 ## Versions
 
 - **A**: each event looks the metric up by its name in a table

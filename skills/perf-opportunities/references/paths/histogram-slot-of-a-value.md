@@ -2,6 +2,8 @@
 
 Problem: Find the slot of a histogram for a value; the slots divide each doubling into four equal parts.
 
+Search words: log2, bucket, bit scan, hdr histogram, percentile
+
 ## Versions
 
 - **A**: a search by halves in the list of limits
@@ -22,7 +24,7 @@ Problem: Find the slot of a histogram for a value; the slots divide each doublin
     - If the limits of the slots are given and follow no such rule: **G** (`aeron-070`). Gain over A 3.1-17x, B 1.79-2.4x, C 3.8-4.9x.
 - hits: one in ten values outside the slots: **F**. Gain over A 22-27x, B 3.0-3.7x, C 6.9-33x, D 1.51-1.75x, E 1.13-1.59x, G 1.53-1.88x, H 19-24x.
   - If the limits of the slots are given and follow no such rule: **G** (`aeron-070`). Gain over A 12-16x, B 1.69-2.0x, C 4.2-18x.
-- Anything else: **G** (`aeron-070`), the best over all measured cases without special needs.
+- Anything else: **G** (`aeron-070`), the best over all measured cases without special needs. Gain over A 2.4-17x.
 
 ## Notes
 

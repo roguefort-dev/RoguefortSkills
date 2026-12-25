@@ -2,6 +2,8 @@
 
 Problem: Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
 
+Search words: background free, destructor, thread pool
+
 ## Versions
 
 - **A**: the caller frees all parts itself

@@ -2,6 +2,8 @@
 
 Problem: Tell whether one known file belongs to the files of a few patterns.
 
+Search words: regex, glob, set membership
+
 ## Versions
 
 - **A**: all files that match are collected by a walk of the tree, then the path is searched among them

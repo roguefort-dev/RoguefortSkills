@@ -2,6 +2,8 @@
 
 Problem: A move-to-front list of up to 256 symbols.
 
+Search words: permutation, bzip2, mtf
+
 ## Versions
 
 - **A**: entries moved back one by one

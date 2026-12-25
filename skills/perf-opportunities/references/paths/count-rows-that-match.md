@@ -2,6 +2,8 @@
 
 Problem: Count the numbers of a column that are above a limit.
 
+Search words: threshold, filter, branchless, popcount
+
 ## Versions
 
 - **A**: the positions of the matching rows are put on a list, the length of the list is the answer
@@ -16,7 +18,7 @@ Problem: Count the numbers of a column that are above a limit.
   - On a processor without AVX2: **B** (`duckdb-095`). Gain over A 1.20-26x, C 0.88-1.17x. Slower than C in "4000000 rows of 32 bits, 99% match" (compiled for plain x86-64).
 - size: numbers of 8 bits: **E**. Gain over A 22-252x, B 3.0-23x, C 4.2-12x, D 1.20-1.37x.
   - On a processor without AVX2: **C** (`highway-073`). Gain over A 3.4-20x, B 1.88-1.94x.
-- Anything else: **B** (`duckdb-095`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckdb-095`), the best over all measured cases without special needs. Gain over A 1.20-74x.
 
 ## Notes
 

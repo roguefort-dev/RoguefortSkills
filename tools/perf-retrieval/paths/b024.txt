@@ -2,6 +2,7 @@
 
 == rejected-versions-of-a-package
 P A search for package versions rejects one version after another; keep the rejected ones and find the newest that is left.
+K semver, package manager, resolver
 S same
 A known-list | if versions can be added to the list of known versions while the set is in use
 0 each rejection is a tiny range of its own in a sorted list of ranges; the search for the newest version steps over one version at a time
@@ -20,8 +21,10 @@ N The time also holds one joining of the set with a second one at the end.
 X objects-behind-some-but-not-others | if you list what can be reached from one version and not from another
 X versions-ahead-and-behind | if the versions are those of a history with branches
 X versions-inside-rejected-ranges | if the rejected versions are given as ranges
+X newest-version-inside-a-range | no versions are rejected one by one; a single range is given
 == relation-asked-by-all-threads
 P Many threads ask again and again whether one type is derived from another; types change seldom or never.
+K subtype, isinstance, class hierarchy, rcu, lock-free
 S same
 A fixed | if types can change while the program runs
 0 one read-write lock around the table of types, then a walk up the parents
@@ -40,6 +43,7 @@ X answers-in-a-small-shared-cache | if the threads should share one cache of ans
 == paged-set-inside-another
 M relations-of-two-paged-sets
 P Two sets of ids are kept as sorted pages of 512 bits; tell whether all ids of one are in the other.
+K subset, roaring, containment
 S same
 A total | if the set does not keep the number of its ids
 A page-counts | if the pages do not keep the number of their ids
@@ -58,6 +62,7 @@ X ids-in-any-of-two-large-sets | for the union
 == range-of-one-paged-set-into-another
 M relations-of-two-paged-sets
 P Put all ids of a set that lie in a range into another set; both are sorted pages of 512 bits.
+K roaring, copy range
 S same
 5 every number of the range is looked up in the source, and added if it is there
 6 the ids are read out of the words of the source with a count of trailing zeros and added one by one
@@ -72,6 +77,7 @@ N The target was empty before each measurement. New pages are put into a sorted 
 
 == remainder-of-a-huge-power-of-ten
 P Work out the remainder of a decimal number, digits times a power of ten, by 2^61 - 1.
+K modular reduction, mersenne, modular exponentiation
 S same
 0 the long number is built and divided word by word
 1 the remainder is multiplied by ten for each step of the exponent
@@ -89,6 +95,7 @@ N The digits before the power were one word here, up to 18 of them. Bring longer
 
 == remainders-by-the-same-long-number
 P Bring many products below the same long number: remainders of numbers with twice as many words of 64 bits.
+K barrett, modular reduction, montgomery, bignum, reciprocal
 S same
 A one-word | if the divisor has more than one word
 0 a long division for each number, with the division instruction of the processor for each word
@@ -107,9 +114,12 @@ N The inverse of the whole divisor as it is made here is wrong for a power of tw
 N If the divisor is secret, the time of all these versions tells something about it.
 X product-brought-below-a-long-modulus | if the modulus is known when the program is compiled
 X power-modulo-a-long-number | if many products follow each other with an odd modulus
+X long-number-over-one-word | the quotient is wanted, and the divisor is a single word
+X product-of-two-numbers-modulo-a-third | all numbers have at most 64 bits
 
 == remainders-of-four-floats
 P Bring groups of four floats into a period whose size is known only at run time, with the sign of the value.
+K fmod, wrap, floor, reciprocal
 S within rounding: with quotients up to a hundred the error is a few millionths of the size, with quotients near a million it reaches a twentieth of the size, and about one result in a hundred lands at the other end of the period
 A below-two | if a value can be two periods away from zero or more
 A exact | if the result must be the exact remainder, or if quotients can reach two billion
@@ -124,10 +134,12 @@ A exact | if the result must be the exact remainder, or if quotients can reach t
 N B to E give a useless number if the quotient does not fit into 32 bits, and for infinity and "not a number".
 N D was as exact as C in these runs. E was no more exact than C at quotients near a million, because the quotient itself is rounded.
 X phase-brought-back-into-its-period | if a phase grows by a step for each sample
+X value-brought-back-into-a-range | the range goes from a lower to an upper end, or mostly the value lies inside already
 N In B to E the quotient can be rounded up when the value is close to a multiple of the size. The result then has the wrong sign or is as large as the size itself: test for it if this does harm.
 
 == remember-matched-rows
 P Mark the entries of a table that some rows have hit, read the row number of each hit entry, and list the entries that were never hit.
+K outer join, anti-join, hash join
 S same
 A free-bit | if row numbers can need their highest bit
 0 one byte for each entry
@@ -138,6 +150,7 @@ A free-bit | if row numbers can need their highest bit
 > threads: 1; hits: few entries are hit, or the same few again and again | ^(1,000|100,000|8,000,000) slots, (one in 50|few slots)
 > threads: 8; size: 100,000 entries; hits: as many hits as entries, spread evenly, or one entry in 20 is hit | ^100,000 slots, eight threads, (each hit about once|one in 20 hit)$
 > threads: 8; size: 8 million entries or more; hits: one entry in 20 is hit | ^(8,000,000|50,000,000) slots, eight threads, one in 20 hit$
+X marks-on-rows-with-equal-keys | many stored rows have the same key, so that a probe marks a whole chain
 N With eight threads and millions of entries, of which the same few are hit again and again, the order of A, B and C changes with the run and the size: keep what is simplest. All of them read a mark first and write it only if it is new.
 N C has a branch that is hard to guess while about half of the hits are first ones. Its merit is that it needs no memory beside the table.
 N With threads all marks are atomic values: with one bit for each entry a mark is set with an atomic OR.
@@ -150,6 +163,7 @@ N While the marks of C or D are set, every other reader of the row numbers must 
 
 == renamed-files-paired
 P After a change of a folder tree some files are missing and others are new; find for each new file the missing one that it came from.
+K rename detection, content hash, git, diff
 S within the partner that is chosen: F takes a missing file with the same base name if the contents are at least three quarters alike, even if another one is more alike
 A most-alike | if each new file must get the missing file that is most alike
 0 for each pair of files the lines of both are put into tables and the common ones are counted
@@ -171,15 +185,18 @@ N In all runs half of the files had moved unchanged. Without such files E saves 
 == renamed-files-each-used-once
 M renamed-files-paired
 P Pair new files with missing files by how much they are alike, best pairs first, and use each missing file only once.
+K rename detection, similarity, git, priority queue
 S within the pairs: a new file whose four best partners are all taken gets none, although a fifth one may exist
 6 the scores of all pairs are kept and sorted
 7 `speexdsp-020` only the four best scores of each new file are kept and sorted
 > use: number of scores that are kept | scores kept$ | @scores
 N Both take the same time: comparing the contents costs far more than the sort. B is about memory. The pairs were the same in these runs.
 X renamed-files-paired | if a missing file can be the source of several new files, and for faster ways to compare them
+X renamed-files-in-a-merge | the task is a merge, where only files that the other side changed matter
 
 == reorder-axes-of-an-array
 P Copy an array with several axes into another order of its axes.
+K transpose, permute, tensor, tile, numpy
 S same
 0 for each item of the output the place in the input is worked out from its number
 1 one loop for each axis, with a step for each
@@ -196,6 +213,7 @@ N Measured with items of 4 bytes.
 
 == repeat-short-pattern
 P Fill a stretch of memory by repeating the 1 to 16 bytes just before it, as a decompressor does when source and target overlap.
+K lz77, overlapping copy, memset, pattern fill
 S same
 A room | if nothing may be written behind the end, not even a few bytes that are overwritten later
 A ssse3 | if the processor has no byte shuffle (SSSE3)
@@ -221,6 +239,7 @@ N Without a byte shuffle and with about 600 bytes, F is ahead only at distances 
 X text-that-refers-to-its-parts-twice | if the text is a tree of parts that are used several times
 == repeated-key-lookup
 P Look up many keys in a sorted table, where a key is often equal or close to the one before.
+K finger search, galloping
 S same
 0 a binary search for each key
 1 `haproxy-080` the last key and its place are kept, and compared first
@@ -241,6 +260,7 @@ X rising-keys-in-a-sorted-list | if the keys always rise
 X cubic-curve-read-at-a-moving-place | if the place is on a smooth curve through points
 == repeated-name-in-a-list
 P Tell whether a name stands twice in a list of names, such as parameters or the keys of an object.
+K quadratic, linear search
 S same
 A strangers | if strangers choose the names and lists can be long
 0 each name is compared with all earlier ones
@@ -264,6 +284,7 @@ N Names with the same first letter, last letter and length set the same bit in E
 
 == repeated-operations-in-straight-code
 P Find operations in a list of straight code that were worked out before with the same inputs, and turn them into copies.
+K value numbering, common subexpression, cse, hash table
 S within the code that comes out: A to C give the same one, D another one that computes the same values
 3 `sqlite-138` a list of the known operations is searched for each new one, and entries whose variables are written again are taken out
 4 a hash table that is emptied at each call with unknown effects
@@ -281,6 +302,7 @@ N Only operations without effects may be replaced. A call with unknown effects m
 
 == repeated-text-parsing
 P Parse a column of texts such as dates, where the same text can stand again and again.
+K distinct, timestamp, dictionary
 S same
 0 every text is parsed
 1 `duckdb-094` the last text and its value are kept
@@ -303,6 +325,7 @@ N In B and C an empty text stands for a place that is still empty, so an empty t
 == repeats-counted-in-one-scan
 M repeats-counted-together
 P Many counters wait for the same byte that ends a run, each with its own start and its own bounds; report every place where a count lies within them.
+K regex, bounded repeat, memchr
 S same
 0 each counter tests every byte for itself
 1 each counter searches the end of the run for itself, 16 bytes at a time
@@ -315,6 +338,7 @@ X runs-counted-with-a-byte-each | if every counter is ended by a byte of its own
 == runs-counted-with-a-byte-each
 M repeats-counted-together
 P Each of several counters is ended by a byte of its own and reports when its run has reached a length; the reports must come in the order of their places.
+K regex, event queue, countdown, sorted
 S within the order of reports that belong to one place
 A at-once | if a report must be given while the text is still read
 0 each byte is tested by all counters
@@ -327,6 +351,7 @@ X repeats-counted-in-one-scan | if all counters wait for the same byte
 
 == repeats-of-the-last-value-decoded
 P Decode a stream in which a token means "the last value again, n times"; store the values or add them to the last output.
+K rle, run-length, parquet, memset
 S same
 A no-runs | if the stream does not say before that it has no runs
 0 the last value comes from a window of the last 64 values, which is written for each value
@@ -338,6 +363,8 @@ A no-runs | if the stream does not say before that it has no runs
 > hits: one token in three is a run of 1 to 4 | ^1 in 3 a run
 > hits: one token in eight is a run of 4 to 12 | ^1 token in 8
 > hits: long runs of 16 values or more | ^(half runs of 16|1 in 100 a run)
+X presence-runs-of-a-column | runs of present and missing rows are written
+X flags-stored-as-runs-to-a-bitmap | the runs hold flags of one bit
 N D has to compare the length of a run with the room that is left in the output before it writes.
 N A to C take a run of length 0 for an endless one as they are written here: refuse such a token, or test for it.
 N B to D know the last value only. If a token can copy from farther back, the window has to be written, too.
@@ -345,6 +372,7 @@ N With many short runs A and B are nearly alike: keep what you have.
 
 == replace-one-character
 P Replace one byte value by another in a column of texts that lies in one block of bytes.
+K swar, memchr, memcpy
 S same
 0 each row is copied byte by byte, with a test for each
 1 `duckdb-115` in each row the next match is searched 16 bytes at a time, and the stretch before it is copied
@@ -363,6 +391,7 @@ N Test first whether the old and the new value are the same: then a plain copy i
 X wide-letter-found-by-one-byte | if one letter is looked for in a text with 16 bits for each
 == replies-built-whole-or-in-pieces
 P Write a nested reply as JSON and send it; most replies are small, and some may be a megabyte.
+K http, buffer pool, chunked, serialize
 S same
 A memory | if large replies must not lie in memory as a whole
 0 a writer that stops anywhere when its buffer of 16 KB is full, and goes on after the buffer is sent
@@ -380,6 +409,7 @@ X output-of-unknown-length | if the whole output is needed in one piece
 == found-values-kept-until-the-reply
 M replies-of-many-values
 P Copy the values that a request with many keys has found, keep them until the reply is made, then free them.
+K arena, bump allocator, bulk free, free list, slab
 S same
 0 a block of its own for each value
 3 `redis-094` 200 bytes in the request object, a block of its own for what does not fit
@@ -395,10 +425,14 @@ N The kept buffer of G stays as large as the largest request was: shrink it now 
 N A buffer that grows moves its values: keep places and not addresses, as D, F and G do. The chunks of E never move.
 X reply-with-its-length-in-front | for writing the reply
 X destination-that-lends-its-memory | if the values can be written straight to where they are needed
+X memory-for-one-callback | the memory is needed only until a function returns
+X small-objects-from-a-block | the objects are nodes of a few sizes that are made in large numbers
+X free-a-tree-of-many-objects | the objects form a tree, and freeing it takes the time
 
 == reply-with-its-length-in-front
 M replies-of-many-values
 P Write a reply of many numbers and short texts whose total length stands in front of it.
+K length prefix, backpatch, serialize
 S within the form of the length: E writes it as decimal digits and a line end, the others as four bytes
 A digits | if the length has to be a number of fixed width
 7 a string for each value, appended to a body, which is appended to the reply
@@ -417,6 +451,7 @@ X record-behind-its-length | if records are nested
 
 == replies-that-wait-for-the-log
 P A server answers commands of many clients; the answer to a write may go out only after the log is on the disk.
+K group commit, append only file, fsync, wal, redis
 S same
 0 each write is written to the file and synced before its reply
 1 `redis-175` `duckdb-122` all commands that are ready are carried out, one sync covers their writes, then all replies go out
@@ -433,6 +468,7 @@ N The command loop of C keeps asking for new commands while it waits for the dis
 
 == requests-allowed-per-key
 P Allow each key a given number of requests per second and reject the rest.
+K rate limit, token bucket, sliding window, throttle, sharded
 S within the way of counting: only A looks at exactly one second. B to E let a burst through at once and then the limit on average; F and G reject by chance above the limit, so that it holds on average
 A each-key | if every key must be limited, even when strangers send very many keys
 5 the times of the requests of the last second are kept for each key
@@ -453,9 +489,11 @@ X limit-distinct-keys | if the number of different keys is limited
 N In F and G a key that was quiet before can send twice its limit at once before chance starts to reject.
 N The tables of E to G must have room for all keys whose time or count has not run out. Here most of the millions of keys came less than once a second.
 X pace-a-sender | if one sender keeps to a rate
+X pace-senders-on-several-threads | one limit holds for all threads together
 == requests-allowed-by-several-copies
 M requests-allowed-per-key
 P Several copies of the data each decide alone whether a request over the limit is accepted; work is wasted if only some of them accept it.
+K rate limit, quorum, load shedding, replica
 S within the way of counting: A to C let bursts through, D and E reject by chance, so that the limit holds on average
 0 `kafka-169` each copy keeps credits for the key
 1 `memcached-144` each copy keeps credits in whole ticks
@@ -470,6 +508,7 @@ X requests-allowed-per-key | for one server, and for the time of each question
 X pace-a-sender | if one sender keeps to a rate
 == requests-for-a-flush-from-many-callers
 P Many callers ask for the data written so far to be flushed; a flush takes seconds, and its result may serve several of them.
+K group commit, fsync, coalesce, single flight
 S within the time that is covered: A, B and C cover everything up to the request, D and E tell a time that can be older
 A told | if everything up to the request must be covered, or the caller cannot work with a time up to which the data is safe
 0 a flush for each request, one after another
@@ -487,6 +526,7 @@ X expired-hot-key | if the shared result is a cached value
 
 == residuals-into-a-bit-stream
 P Write small differences into a bit stream, each as a code for its size followed by its low bits, highest bit first.
+K huffman, bit writer, jpeg, variable-length code, magnitude
 S same
 A table | if there is no room for a table with an entry for each possible value
 0 two writes for each value, and the writer stores byte by byte
@@ -510,6 +550,7 @@ N The differences are numbers without a sign here. Turn the sign into the lowest
 X stream-behind-a-partial-byte | if whole bytes are appended behind a partly used one
 == response-replaced-while-the-sound-goes-on
 P Replace the long response of a convolution in blocks while sound runs through it, without a block that takes too long.
+K crossfade, partitioned convolution, reverb, real-time
 S within the blocks right after the change: A and D switch from one block to the next, B and C play a mixture of the old and the new response for a while
 A mixture | if old and new parts must never be heard together
 0 all parts of the new response are transformed in one block
@@ -519,6 +560,7 @@ A mixture | if old and new parts must never be heard together
 > use: the slowest block | , slowest block$
 > use: blocks until the whole new response is heard | , blocks until complete$ | @blocks
 U mean block while loading$ | the slowest block decides whether the sound breaks off
+X long-response-under-a-deadline | the response stays the same and the convolution itself is slow
 N D needs memory for a second response. The thread that plays the sound must not free the old one: give it back to the other thread.
 N The other thread kept a core of its own busy here. If it shares the core with the sound, it can delay a block.
 N A sudden switch can be heard as a click: fade between the old and the new output.
@@ -526,6 +568,7 @@ N The time of each block is the lowest of 7 runs, so delays by the system are no
 
 == rest-of-a-private-buffer
 P A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area?
+K tlab, bump allocator, waste, garbage collection
 S within the places of the objects
 0 the rest is thrown away and a new buffer taken
 1 `dotnet-208` if more than 1/64 of the buffer is left, the object goes to the shared area and the buffer is kept
@@ -543,6 +586,7 @@ N An object that is larger than the whole buffer goes to the shared area in ever
 
 == restore-block-order
 P Eight threads filter the blocks of a column; the kept rows must stand in the output in the order of the input.
+K ordered output, morsel
 S same
 A twice | if the test cannot be done twice, or gives another answer the second time
 0 {threads} each thread filters into buffers of its own, then one thread appends them in order
@@ -564,6 +608,7 @@ N The costly test was four multiplications of 64 bits. D does it twice, which is
 
 == result-of-a-device-that-must-be-asked-for
 P Wait for a result of a device that has to be asked whether it is ready.
+K fence, polling, backoff, gpu, busy-wait
 S same
 A signal | if the device cannot send an event
 0 it is asked again and again, and the time slice is given away in between
@@ -585,6 +630,7 @@ N The time slice is counted as if no other thread wants to run. If one does, A l
 
 == result-of-the-best-try
 P Try several filters on a block, keep the result of the best one.
+K png, encoder
 S same
 A place | if the result has to stand at a fixed place
 0 the best filter is applied once more at the end
@@ -602,6 +648,7 @@ N The filters were quick here. The slower the filter, the less the copies of C c
 
 == results-of-branches-to-rows
 P Each row took one of several branches, and each branch gave a dense array of results; put the results back in the order of the rows.
+K zip, coalesce, scatter, selection vector, case when
 S same
 A row-lists | if the list of rows of each branch no longer exists
 0 the results of each branch are spread to the full length, then combined with the output so far
@@ -616,6 +663,7 @@ N Every row must have a branch. In E a row that is in no list keeps what was in 
 
 == results-remembered-for-several-arguments
 P Remember the results of a function with several arguments, and find the result again when the same arguments come.
+K cache key, hash table, tuple
 S same
 0 the arguments become a list of shared nodes, each found or made through a hash table; the last node is the key of a second table
 1 `duckstation-244` one hash of all arguments; they are compared in place with those of the entry, and copied only when an entry is added

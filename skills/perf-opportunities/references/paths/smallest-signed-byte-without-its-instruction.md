@@ -2,6 +2,8 @@
 
 Problem: Find the smallest of many signed bytes; plain x86-64 has no instruction for the minimum of signed bytes.
 
+Search words: xor, sign flip, sse2, sse4
+
 ## Versions
 
 - **A**: a plain loop, left to the compiler

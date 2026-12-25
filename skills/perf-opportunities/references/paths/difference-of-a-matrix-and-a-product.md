@@ -2,6 +2,8 @@
 
 Problem: Compute a matrix minus the product of two others.
 
+Search words: matrix multiply, gemm, schur
+
 ## Versions
 
 - **A**: the product goes to a new temporary matrix, then the subtraction
@@ -13,7 +15,7 @@ Problem: Compute a matrix minus the product of two others.
 
 - shape: the result is another matrix: **C** (`eigen-025`). Gain over A 1.03-1.70x, B 1.00-1.08x.
 - shape: the result replaces the first matrix: **D** (`eigen-025`). Gain over B 1.00-1.95x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.01-1.57x.
 
 ## Notes
 

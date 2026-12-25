@@ -2,6 +2,8 @@
 
 Problem: Keep for each node which parents point to it, and answer how many edges come in and whether there is more than one parent.
 
+Search words: small vector, back-reference, predecessor
+
 ## Versions
 
 - **A**: a list with an entry for each edge

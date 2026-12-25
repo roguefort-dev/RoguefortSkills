@@ -2,6 +2,8 @@
 
 Problem: Look up names that stand in a text of 16-bit units in a table that holds its names as bytes, and add the new ones.
 
+Search words: utf-16, atom, latin-1, string pool
+
 ## Versions
 
 - **A**: each name is converted into a new block of memory; then its bytes are hashed, one step for each letter, and compared
@@ -15,7 +17,7 @@ Problem: Look up names that stand in a text of 16-bit units in a table that hold
 - size: names of about 8 letters: **B** (`duckstation-244`). Gain over A 2.8-3.1x, C 1.16-1.27x, D 2.7-2.9x, E 1.13-1.44x.
 - size: names of 40 to 90 letters: **E** (`abseil-107` + `abseil-061`). Gain over A 3.1-4.1x, B 2.7-3.4x, C 2.0-2.9x, D 1.87-2.3x.
   - If the hash of the table cannot be changed: **C** (`abseil-107`). Gain over A 1.40-1.54x, B 1.17-1.36x.
-- Anything else: **C** (`abseil-107`), the best over all measured cases without special needs.
+- Anything else: **C** (`abseil-107`), the best over all measured cases without special needs. Gain over A 1.40-2.5x.
 
 ## Notes
 

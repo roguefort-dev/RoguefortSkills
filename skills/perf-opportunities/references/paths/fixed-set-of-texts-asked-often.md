@@ -2,6 +2,8 @@
 
 Problem: Tell whether a text is one of a fixed set, and which one.
 
+Search words: perfect hash, keyword, string match
+
 ## Versions
 
 - **A**: an open hash table; all bytes of the text are hashed
@@ -26,7 +28,7 @@ Problem: Tell whether a text is one of a fixed set, and which one.
 - size: 500 texts or more; use: the time to build counts: **A**. Gain over B 0.93-1.46x, C 13-63x, G 161-515x, H 697-1086x, I 699-1083x.
 - size: up to about 30 texts; use: memory counts (fewest bytes): **F**.
 - size: 500 texts or more; use: memory counts (fewest bytes): **A**. Gain over B 1.00x, C 1.00x, G 1.50-2.2x, H 8.0-16x, I 8.0-16x.
-- Anything else: **B** (`ripgrep-031`), the best over all measured cases without special needs.
+- Anything else: **B** (`ripgrep-031`), the best over all measured cases without special needs. Gain over A 0.69-2.4x. Slower than A in "20000 paths: building" (compiled for plain x86-64).
 
 ## Notes
 

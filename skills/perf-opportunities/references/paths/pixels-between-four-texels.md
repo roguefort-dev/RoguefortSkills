@@ -2,6 +2,8 @@
 
 Problem: Mix 16 bytes from four rows with two weights of 0 to 256, first along x, then along y.
 
+Search words: bilinear, lerp, saturating, fixed point, warp
+
 ## Versions
 
 - **A**: bytes are widened to 16 bits once and stay so through all three steps; made narrow at the end

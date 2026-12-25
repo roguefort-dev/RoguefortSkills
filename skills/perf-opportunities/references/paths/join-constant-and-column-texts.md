@@ -2,6 +2,8 @@
 
 Problem: Build a text for each row from constant pieces and the texts of columns.
 
+Search words: concat, concatenate, string builder
+
 ## Versions
 
 - **A**: an empty text for each row, to which one part after the other is appended
@@ -20,7 +22,7 @@ Problem: Build a text for each row from constant pieces and the texts of columns
   - If the storage order is given: **C** (`envoy-150`). Gain over A 1.79-2.4x, B 1.65-2.1x.
 - size: texts of 50 to 200 bytes; shape: no two constants stand next to each other: **E** (`duckdb-084` + `croaring-002`). Gain over A 4.8-6.5x, B 4.6-6.4x, C 1.73-3.3x, D 1.19-5.8x, F 0.99-1.01x, G 0.98-1.04x.
   - If the storage order is given: **C** (`envoy-150`). Gain over A 1.97-3.4x, B 1.89-3.4x.
-- Anything else: **C** (`envoy-150`), the best over all measured cases without special needs.
+- Anything else: **C** (`envoy-150`), the best over all measured cases without special needs. Gain over A 1.71-3.4x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Raise the sample rate by 4, 8 or 32.
 
+Search words: oversampling, half-band, polyphase, upsample, interpolation
+
 ## Versions
 
 - **A**: doubled again and again, each time with the steep filter that the first step needs
@@ -19,5 +21,6 @@ Problem: Raise the sample rate by 4, 8 or 32.
 
 - See the path `rate-lowered-by-a-large-factor` if the rate falls.
 - See the path `rate-raised-by-a-broken-factor` if the factor is not a power of two.
+- See the path `row-made-longer-with-mirrored-weights` if each output needs only 5 inputs.
 - The transform was a plain one of radix 2; a good library is faster, so its loss is at most the one shown.
 - Not exactly the same result: within what the filters leave of wrong tones: at least 101 dB below the tone, a little different for each version.

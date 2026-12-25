@@ -1,5 +1,6 @@
 == wide-names-in-a-table-of-bytes
 P Look up names that stand in a text of 16-bit units in a table that holds its names as bytes, and add the new ones.
+K utf-16, atom, latin-1, string pool
 S same
 A hash | if the hash of the table cannot be changed
 0 each name is converted into a new block of memory; then its bytes are hashed, one step for each letter, and compared
@@ -16,6 +17,7 @@ X entry-that-is-mostly-there | if the key has the right form already and only th
 
 == wide-rows-in-sorted-order
 P Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches.
+K parquet, take, external sort
 S same
 0 `datafusion-091` `duckdb-034` only the key and the place of each row are sorted; then one output column after the other is filled with a jump into the batches for each value
 1 `datafusion-091` `duckdb-034` `duckdb-116` the same, with a prefetch for the row that comes 32 places later
@@ -33,6 +35,7 @@ X merge-rows-of-many-columns | if the inputs are sorted already and only have to
 
 == wide-sums-of-small-values
 P Compute with an array of 128-bit numbers of which most would fit into 64 bits.
+K decimal, uint128, narrow, overflow check, multiplication
 S same
 0 every value is computed in 128 bits
 1 `sqlite-121` each value is tested; if it fits, the instruction for 64 bits does the work
@@ -54,6 +57,7 @@ X products-that-may-not-fit | if single products of 64-bit numbers are tested
 
 == wide-text-into-a-given-buffer
 P Convert 16-bit text to UTF-8 into a buffer of given size, or say that it does not fit.
+K transcode, unicode, ascii, bounds check, encode
 S same
 A touch | if the buffer may not be changed when the text does not fit
 0 a first pass computes the exact length; if that fits, a second pass writes without tests
@@ -70,9 +74,12 @@ N Only for well-formed text: a half of a pair that stands alone is not handled.
 N In the cases that do not fit a single byte was missing, so C to E wrote nearly the whole text in vain.
 X 16-bit-text-to-utf-8-in-a-new-buffer | if you may choose the size of the buffer
 X output-with-a-known-bound | if the question is only how to test the room of an output
+X utf-8-to-utf-16-on-windows | the way is from UTF-8 to 16-bit text
+X letters-that-a-narrow-code-lacks | the target is a code of 7 bits that lacks most letters
 
 == widest-signed-number-of-a-block
 P Find how many bits the widest of a block of signed 32-bit numbers needs, sign included.
+K bit width, leading zeros, reduction, block floating point
 S same
 A narrow | if the numbers do not fit into 16 bits
 0 the smallest and the largest number are kept with two branches for each value
@@ -92,6 +99,7 @@ X width-that-fits-most-values | if a few large numbers may be stored apart
 
 == width-of-packed-numbers
 P Choose the form in which blocks of 32-bit numbers are packed with one width for each block, pack them and unpack them.
+K bit packing, frame of reference, patched
 S same
 0 the width is that of the largest number
 1 `duckdb-070` the smallest number is taken off first
@@ -114,6 +122,7 @@ X widest-signed-number-of-a-block | if the numbers have a sign and only the widt
 
 == width-that-fits-most-values
 P Find the width in bits for packing a block of numbers when the few that do not fit are stored apart.
+K patched, pfor, exception, bit packing, bit width
 S same
 0 the 8 largest numbers are kept in a sorted list; the width of the smallest of them is the answer
 1 a copy of the block is sorted; then it is known how many numbers lie above each width
@@ -134,6 +143,7 @@ X width-of-packed-numbers | if no number may be stored apart
 
 == window-over-the-whole-partition
 P Give every row the sum and the largest value of the partition it belongs to.
+K window function, partition by, hash aggregation, self join
 S same
 0 for each row the general code reads all rows of its frame again
 1 `duckdb-014` `polars-004` a running sum and a queue of candidates for the largest value, which are moved on from row to row
@@ -146,6 +156,7 @@ X total-over-a-long-moving-window | if the frame moves with the row
 
 == word-behind-a-match
 P In a compressor find the length of a match and load the four bytes behind it, at which the search goes on.
+K match length, lz77, ctz, xor, snappy
 S same
 0 after the length is known it is asked again whether the match is short, and the word behind it is loaded
 1 `snappy-019` the function that finds the length also returns whether it left through the exit for short matches; each exit goes on with its own writer
@@ -154,11 +165,13 @@ S same
 4 `snappy-019` `snappy-035` `zstd-081` the same with the choice pinned to a conditional move
 5 `snappy-019` `snappy-035` the same with the choice pinned to a branch
 > shape: text, records, long runs, short periods or short matches in a row | ns per KB$
+X length-of-a-match | the two places are still compared byte by byte, or matches are long
 N The time is that of the whole compressor. No form changed it by much more than a tenth, and most of the gain lies in the case with short matches directly behind each other.
 N The longer loads read up to 8 bytes behind the match. Keep a margin at the end of the input.
 
 == word-in-16-bit-text-any-case
 P Count the places where a word stands in a text of 16-bit units, in any mix of large and small ASCII letters.
+K case-insensitive, substring search, utf-16, rare byte
 S same
 0 at each place letter after letter is compared, both forms
 1 `postgresql-021` Horspool: a table with 256 entries says how far to go on after the letter under the end of the word
@@ -177,6 +190,7 @@ X closing-tag-in-a-string | if a fixed phrase that begins with a rare sign is lo
 X string-that-begins-with-a-run | if the word looked for begins with a run of equal bytes
 == words-in-front-of-a-sign
 P Find all places in a text where a fixed text, such as "@" or "-Jan-", stands behind letters or digits.
+K regex, inner literal, prefilter, memmem, backtracking
 S same
 A apart | if the part in front has no fixed length and can hold the fixed text itself
 0 the pattern is tried at each place: a run of letters is taken as a whole, and if the sign does not follow, one letter after the other is given back; then the search starts again one place later
@@ -195,9 +209,11 @@ U ^letters and @, words of 2000, no sign, 1048576 | A, B and H were not run ther
 N The plain form needs time that grows with the square of the length of a run.
 N Do not walk back past the end of the last match.
 X start-of-a-pattern-of-classes | if the pattern has no fixed sign, only classes of letters
+X repeated-letters-in-a-pattern | the fixed text behind the letters consists of such letters itself, as in [a-z]+ing
 
 == work-after-overlapping-requests
 P Fetch 32 blocks from a slow source and decode each of them.
+K thread pool, async, concurrency
 S same
 1 one request after the other, each block decoded as it arrives
 0 all requests are sent at once; one thread waits for the replies and decodes them
@@ -210,6 +226,7 @@ N D has only as many requests on the way as it has threads.
 
 == work-buffer-from-a-shared-table
 P Give each job a work buffer for a short time, with several threads that run jobs at the same time.
+K scratch, object pool, thread-local, free list, lock-free
 S same
 A numbered | if the threads have no numbers
 A small | if the buffer is too large for the stack
@@ -228,9 +245,12 @@ N With 2 KB of work in each job D to G lay close together; A, B and H stayed far
 N H allocated 64 KB with the heap of Windows for each job. Another allocator can differ.
 X buffers-borrowed-by-several-threads | if a buffer is returned by another thread than the one that took it
 X data-of-each-thread-in-a-pool | if the threads belong to a pool that knows its workers
+X freed-numbers-shared-by-threads | the numbers are kept for any time, and a thread can hold many of them
+X spare-object-pool | threads end after a few uses, or a job can hold more than one object
 
 == work-buffer-of-changing-size
 P Give each job a work buffer of the size it asks for; the sizes change from job to job.
+K scratch, arena, size class, capacity
 S same
 A written | if a job reads bytes that it has not written
 0 one container is set to the size of each job; bytes that are added are cleared
@@ -250,6 +270,7 @@ N New buffers came from the heap of Windows. Another allocator can differ.
 == keys-sorted-on-threads-and-used-in-order
 M work-given-to-several-threads
 P Sort many keys and use them one after the other in that order.
+K incremental sort, lazy sort, stream
 S same
 0 one thread sorts all keys
 1 {threads} 8 threads sort a part each; one thread merges the 8 parts with a heap and uses the keys
@@ -269,18 +290,21 @@ X last-merge-of-a-parallel-sort | if two sorted parts are left, or equal keys mu
 == table-of-keys-built-and-asked-by-threads
 M work-given-to-several-threads
 P Join two lists: put the keys of the smaller one into a hash table and look up each key of the larger one.
+K hash join, radix partition, build side, chained
 S same
 0 one thread builds the table and looks up all keys
 4 {threads memory} each of 8 threads builds the whole table for itself and looks up its part of the keys
 5 {threads} `postgresql-043` 8 threads fill one table together with an atomic exchange for each key; when it is full, all read it without a lock
 > size: a table of 1,000 keys, 5,000 keys to look up | ^join of 1000 with
 > size: a table of 200,000 keys, a million keys to look up | ^join of 200000 with
+X parts-and-slots-from-one-hash | the keys are split into parts already, and each part has a table of its own
 N The threads were awake already. A pool that sleeps costs more at each start.
 N All threads must have finished the table before one of them looks up a key.
 
 == pieces-of-work-on-several-threads
 M work-given-to-several-threads
 P Share out pieces of work among several threads, so that all of them are done as early as possible.
+K atomic counter, dynamic scheduling, mutex, work stealing
 S same
 A never | if it is not known which trials never win
 6 one thread does one piece after the other
@@ -308,10 +332,12 @@ X pieces-for-a-pool-of-workers | if the question is how fine to cut the work
 X settings-tried-on-a-picture | if each trial works on a large picture
 X jobs-with-conflicts-in-threads | if pieces share data in no regular pattern
 X job-handed-to-another-thread | if one thread has to go on while others do the work
+X uneven-shares-of-threads | the threads are there already, and the slowest one decides because items differ in cost
 
 == job-handed-to-another-thread
 M work-given-to-several-threads
 P A thread that has work of its own, such as the loop for the frames of a game, meets jobs that another thread could do.
+K work stealing, main thread, condition variable
 S same
 12 the thread does each job itself
 13 {threads} a new thread is started for each job
@@ -329,6 +355,7 @@ X hand-items-to-other-thread | if the question is how the items reach the other 
 == settings-read-by-all-threads
 M work-given-to-several-threads
 P Let 8 threads look up settings that do not change any more after the start of the program.
+K read-only, frozen, lock-free, configuration
 S same
 A frozen | if a setting can still change while the threads run
 21 {threads} the table of settings is behind a lock
@@ -343,6 +370,7 @@ X table-that-many-threads-read | if keys are added now and then
 == timers-set-by-every-thread
 M work-given-to-several-threads
 P Let 8 threads set and cancel timers all the time.
+K timer wheel, sharded, per-cpu, mutex
 S same
 A own | if a timer is often cancelled by another thread than the one that set it
 24 {threads} one timer wheel behind a lock
@@ -355,6 +383,7 @@ N A timer of another thread is cancelled by a message to its owner, who has to r
 == one-log-written-by-many-sources
 M work-given-to-several-threads
 P Bring the items of 8 sources into one log.
+K fan-in, consumer
 S within the order of the items of different sources; the items of one source stay in order
 27 {threads} a thread for each source; each takes the lock of the log for every item
 28 {threads} the sources send every item through a channel to one thread that writes the log
@@ -367,6 +396,7 @@ N The one thread began to write when the sources had finished, so the two steps 
 == list-of-idle-workers
 M work-given-to-several-threads
 P Keep a list of idle workers; a worker puts itself on it, and whoever has work takes one from it.
+K lifo, wakeup, treiber, thread pool
 S same
 33 `tokio-081` a list behind a plain lock
 32 a stack without a lock: an atomic exchange of the head, with a counter against reuse
@@ -379,6 +409,7 @@ X stack-shared-by-threads | if the list stays hot and the question is which stac
 
 == work-limit-for-every-step
 P Look for the next wanted item from each place of a list, and stop when a limit for all steps together is used up.
+K bounds check, countdown, regex, step budget, check once
 S same
 A exact | if no step may be done after the limit is used up
 0 the limit is a field in memory that is lowered and tested at every step
@@ -396,6 +427,7 @@ X tree-of-links-from-untrusted-data | if the limit protects a walk through hosti
 
 == work-list-of-limited-size
 P Mark all objects of a heap that can be reached, with a list of objects whose children are still to be visited.
+K mark stack, depth-first, tracing, worklist
 S same
 A during | if no memory may be asked for while the marking runs
 0 the list has 1,024 places; an object that finds no place is only marked, and afterwards passes over the whole heap look for such objects
@@ -412,6 +444,7 @@ N Keep the pass over the heap as a way out for the case that no memory can be ha
 
 == work-memory-filled-in-several-passes
 P Fill a large work area in one or more passes, as the hash of a password does, and leave no secret in it.
+K argon2, memory hard, page fault, huge page, zeroing
 S same
 A public | if anything in the memory is secret
 0 the area is cleared, each pass is added to it, and at the end it is erased twice
@@ -429,6 +462,7 @@ X multiply-large-matrices | if sums are gathered in an area that needs no erasin
 
 == worker-started-for-each-request
 P Give each request an instance of a program, such as a sandbox, that needs time to start.
+K snapshot, prewarm, cold start
 S same
 A private | if a request may find nothing that an earlier request has left
 0 a new instance for each request
@@ -448,6 +482,7 @@ X slots-prepared-for-a-kind | if instances are prepared before the request comes
 
 == workers-for-a-changing-load
 P Choose how many of 32 cores work on a job whose load changes.
+K autoscaling, hill climbing, concurrency, utilization
 S same
 A known | if the load of the next step cannot be known
 0 always all 32
@@ -469,6 +504,7 @@ X threads-for-short-runs | if the question is when to start the first threads
 
 == workers-over-a-forward-source
 P Let several threads work on the tiles of a picture whose source can only be read forward, row after row.
+K scanline, decode, producer, sliding, lazy image
 S same
 0 {threads} each thread takes every n-th tile
 1 {threads} `ffmpeg-222` a free thread takes the next tile under a short lock
@@ -483,6 +519,7 @@ X rows-of-uneven-length-in-threads | if the source can be read at any place
 
 == write-to-translated-code
 P When a program writes into memory that also holds its code, throw away the translated blocks that are wrong now.
+K self-modifying code, smc, page protection, invalidation
 S same
 0 all translated blocks of the page of 4 KB are thrown away
 1 a write to any page with code throws away all translated blocks of the program
@@ -499,6 +536,7 @@ N F reads the old bytes before each write to code.
 
 == writers-and-a-flush-of-memory
 P Writers fill a limited memory whose contents are written to a slower disk in the background; decide when to write out and when to hold the writers back.
+K dirty page, throttle, checkpoint, backpressure, buffer pool
 S same
 0 all of the memory is written out when it is full; the writers stop until it is free again
 2 the writing starts when the memory is 90% full
@@ -518,6 +556,7 @@ X cleaning-paid-by-those-who-take | if those who ask for memory do the cleaning 
 
 == written-lines-pushed-out-of-the-cache
 P Bring a range of memory that was just written out of the caches, so that a device that does not look into them sees it.
+K cache flush, clwb, clflush, dma, coherence
 S same
 A back | if the processor reads next what the device has written there
 A writers | if not all code that writes to the range can be changed
@@ -534,6 +573,7 @@ X large-copy-on-threads | if no device is there and only a large copy is to be f
 
 == yield-from-long-work
 P Let a long loop on a shared thread look for other work about every half millisecond.
+K preemption, cooperative, time slicing, budget, clock
 S same
 A known | if the items do not all cost about the same, or their cost is not known
 A timer | if no other thread or signal can tick
@@ -558,6 +598,7 @@ N The longest stretch was about half a millisecond with a clock and about one wi
 
 == young-objects-that-survive
 P Empty a full area for new objects: move the living ones, first to a spare area or directly to the area for old objects.
+K scavenge, nursery, young generation, copying collector
 S same
 A pages | if the area for new objects cannot consist of separate pages
 A lasting | if the program cannot say which data will stay
@@ -578,6 +619,7 @@ X size-of-the-young-area | if the size of the area is the question
 
 == a-part-for-every-other-node
 P Each of many nodes has a part of its data for every other node; exchange all parts.
+K all-to-all, transpose
 S same
 0 each node sends all its messages at once and has a buffer for each one that comes in
 1 `fftw-039` in each round every node exchanges with one fixed partner, with one buffer that is used again
@@ -590,6 +632,7 @@ N If the cost of a message is waiting and not work, sending all at once is bette
 
 == batches-taken-out-of-a-buffer
 P Gather items in a list and hand each full batch to a consumer that takes the items over.
+K allocator, flush
 S same
 0 the whole list is given away, and an empty one is begun
 1 the whole list is given away, and the new one gets the known size at once
@@ -603,6 +646,7 @@ N Large new lists came from the heap of Windows. Another allocator can differ.
 
 == best-overlap-of-a-weighted-block
 P Compare a weighted block of sound with a longer signal at many places and find the place where it fits best.
+K cross-correlation, lag, pitch, decimation
 S same
 0 for each place the sum of weight times block times signal
 1 `cmsisdsp-007` the same sum for 4 places in one pass
@@ -618,6 +662,7 @@ X correlation-at-many-lags | if there are no weights
 
 == best-pattern-of-a-mirrored-set
 P Find the stored pattern that is closest to a short piece of a signal, in a set that holds the negative of each pattern too.
+K codebook, vector quantization, dot product, nearest
 S same
 0 the squared distance to every pattern
 1 `speexdsp-003` half of the stored energy of each pattern minus its dot product with the piece

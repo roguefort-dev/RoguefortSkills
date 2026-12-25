@@ -2,6 +2,8 @@
 
 Problem: Write whole numbers of 128 or 256 bits in decimal.
 
+Search words: bignum, itoa, radix
+
 ## Versions
 
 - **A**: one wide division by ten for each digit

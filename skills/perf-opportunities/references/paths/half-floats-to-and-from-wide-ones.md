@@ -2,6 +2,8 @@
 
 Problem: Convert floats of 16 bits into floats of 32 bits.
 
+Search words: half precision, f16c, half float
+
 ## Versions
 
 - **A**: sign, exponent and digits are taken apart; a loop shifts the digits of subnormal numbers
@@ -21,7 +23,7 @@ Problem: Convert floats of 16 bits into floats of 32 bits.
   - On a processor without F16C: **E** (`ispc-018`). Gain over A 24-25x, B 17x, C 3.1-3.3x, D 15-17x.
     - On a processor without AVX2: **C** (`ffmpeg-070`). Gain over A 8.2x, B 5.7x, D 5.5x.
       - If memory is tight: **D** (`ispc-018`). Gain over A 1.48x, B 1.02x.
-- Anything else: **D** (`ispc-018`), the best over all measured cases without special needs.
+- Anything else: **D** (`ispc-018`), the best over all measured cases without special needs. Gain over A 1.31-1.54x.
 
 ## Notes
 

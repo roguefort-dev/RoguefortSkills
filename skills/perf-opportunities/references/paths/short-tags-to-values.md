@@ -2,6 +2,8 @@
 
 Problem: Find the value of a tag of 2 to 8 letters in a table of known tags.
 
+Search words: hash table, perfect hash, exif
+
 ## Versions
 
 - **A**: a general binary search over texts, with a call through a pointer for each comparison; it stops when it meets the tag
@@ -21,7 +23,7 @@ Problem: Find the value of a tag of 2 to 8 letters in a table of known tags.
   - If tags can be added while the program runs: **E** (`haproxy-009` + `croaring-054`). Gain over A 2.3-4.3x, B 2.3-4.2x, C 2.5-4.6x, D 1.19-2.6x, F 1.02-1.18x.
 - order: the same tag comes many times in a row: **G** (`haproxy-009` + `croaring-054`). Gain over A 7.8-15x, B 7.1-15x, C 12-25x, D 2.5-4.9x, E 2.1-4.6x, F 2.1-2.5x, H 1.02-1.06x.
   - If tags can be added while the program runs: **F** (`duckdb-094` + `haproxy-009` + `croaring-054`). Gain over A 3.7-6.1x, B 3.4-6.0x, C 6.0-10x, D 1.20-1.98x, E 1.01-1.83x.
-- Anything else: **E** (`haproxy-009` + `croaring-054`), the best over all measured cases without special needs.
+- Anything else: **E** (`haproxy-009` + `croaring-054`), the best over all measured cases without special needs. Gain over A 1.70-4.3x.
 
 ## Notes
 

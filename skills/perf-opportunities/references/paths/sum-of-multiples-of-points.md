@@ -2,6 +2,8 @@
 
 Problem: Add up multiples of several points on a curve, with factors that everybody may know.
 
+Search words: multi-scalar multiplication, straus, shamir
+
 ## Versions
 
 - **A**: each multiple on its own, bit by bit, then the sum. Its time depends on the input: not for secrets.

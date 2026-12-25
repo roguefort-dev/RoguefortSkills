@@ -2,6 +2,8 @@
 
 Problem: Build a Bloom filter of the right size for a stream of keys whose number is known only at the end.
 
+Search words: false positive
+
 ## Versions
 
 - **A**: the hashes of all keys are kept in a list; at the end the filter is sized and filled

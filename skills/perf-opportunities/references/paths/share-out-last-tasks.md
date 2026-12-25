@@ -2,6 +2,8 @@
 
 Problem: Some tasks of many rows each go to a fixed team of threads; in the last round most threads would have nothing to do.
 
+Search words: work stealing, load balance, thread pool, makespan
+
 ## Versions
 
 - **A**: each free thread takes the next whole task
@@ -16,7 +18,7 @@ Problem: Some tasks of many rows each go to a fixed team of threads; in the last
 - size: 16 or 60 tasks of the same length for 8 threads: **A**. Gain over B 1.00-1.09x, C 0.96-1.04x, D 0.95-2.2x, E 0.95-1.41x.
 - size: 9 or 16 tasks of uneven length for 8 threads: **E** (`faiss-094`). Gain over A 1.13-1.27x, B 1.07-1.23x, C 1.08-1.23x, D 1.07-1.21x.
 - size: 60 tasks of uneven length for 8 threads: **A**. Gain over B 0.96-1.01x, C 0.97-0.99x, D 1.19-1.49x, E 0.94-1.00x.
-- Anything else: **C** (`polars-104`), the best over all measured cases without special needs.
+- Anything else: **C** (`polars-104`), the best over all measured cases without special needs. Gain over A 0.96-7.7x.
 
 ## Notes
 

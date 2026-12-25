@@ -2,6 +2,8 @@
 
 Problem: Write whole numbers as text with its length in front, as in "$3\r\n123\r\n".
 
+Search words: redis, itoa, bulk string, digits
+
 ## Versions
 
 - **A**: a format string

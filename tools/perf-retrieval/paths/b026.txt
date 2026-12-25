@@ -2,6 +2,7 @@
 
 == shader-graph-on-a-small-interpreter
 P A graph of small operations (add, multiply, mix by a weight, noise) from an editor is turned into instructions, which an interpreter runs for every point.
+K node graph, constant folding, register allocation, vm
 S same
 A finite | if a side with weight 0 can be infinite or NaN and that must show in the result
 0 every node becomes an instruction, and each number is loaded by an instruction of its own
@@ -23,6 +24,7 @@ X constant-graphs-in-an-interpreter | if whole graphs give the same number for e
 == constant-graphs-in-an-interpreter
 M shader-graph-on-a-small-interpreter
 P Interpret one of many small programs for each point, when some of the programs give the same number for every point.
+K shader, uniform, sdf
 S same
 8 the inputs of the point are made and the program runs, also if it only returns a number
 9 `envoy-083` a program that folds to one number is stored as this number; a test of it comes before the inputs are made
@@ -33,6 +35,7 @@ X shader-graph-on-a-small-interpreter | for programs that depend on the point
 
 == shadow-of-a-box
 P Draw the soft shadow of a box: a filled box of one colour, blurred by the mean over a window of 2r + 1 pixels each way.
+K box blur, rounded rectangle, nine-patch, separable
 S same
 A kept | if the radius changes from one box to the next
 0 `ffmpeg-015` the box is filled into an empty picture, then one pass along the rows and one along the columns add up the whole window for each pixel
@@ -51,6 +54,7 @@ N In F the first box with a new radius still costs as much as in E.
 
 == shape-for-each-block
 P Find the cheapest way to cut a square block into parts, when the cost of every part of every shape has to be worked out from its samples.
+K variance, integral image, superblock, av1
 S same
 0 every part of every shape is worked out
 1 `x264-006` a shape is given up as soon as its parts cost more than the best shape so far
@@ -73,6 +77,7 @@ N The table of F must be emptied for each block.
 
 == share-out-last-tasks
 P Some tasks of many rows each go to a fixed team of threads; in the last round most threads would have nothing to do.
+K work stealing, load balance, thread pool, makespan
 S same
 0 each free thread takes the next whole task
 1 `polars-104` the last task is cut into as many pieces as there are threads
@@ -89,6 +94,7 @@ X blocks-of-uneven-size-as-tasks | if there are many small tables and starting a
 
 == shared-map-read-write-mix
 P Several threads look up and change entries of one table.
+K concurrent map, sharding, read-write lock, striped
 S same
 A whole | if the whole table must be read or changed in one step
 0 one table behind a mutex
@@ -105,8 +111,10 @@ N The cost of a write in D grows with the table; measured up to 4,096 entries.
 N Measured with a cheap hash and the threads busy with nothing else. With more work between two steps the locks wait less.
 X copy-of-a-whole-hash-table | to make the copy of the table
 X updates-of-a-shared-map | if nearly every step changes an entry
+X table-that-many-threads-read | keys are only added
 == shared-records-in-a-stream
 P A stream names records by number and holds each record itself behind its first use; the reader has to find the records it already knows.
+K object table, serialize, back-reference
 S same
 A format | if writer and reader cannot both change to a new format
 A bounded | if a number in the stream can be very large: the array is as long as the largest number
@@ -123,6 +131,7 @@ N The writer of C and D needs a table of its own that gives each record its plac
 
 == shared-resource-made-once
 P Every request of several threads needs a table that is dear to make and never changes.
+K lazy initialization, call_once, double-checked
 S same
 A eager | if the table is rarely needed or the start of the program may not take longer
 2 each request takes a lock and makes the table if it is missing
@@ -136,6 +145,7 @@ N Measured with threads that did nothing but ask for the table. With more work b
 
 == shared-set-up-of-late-workers
 P Several workers do a piece of work together that needs one set-up first, and they arrive at different times.
+K latch, arena
 S same
 A divisible | if the set-up cannot be cut into parts
 0 a barrier: all wait for the last worker, then one of them does the set-up
@@ -150,6 +160,7 @@ X shared-resource-made-once | if the result of the set-up is kept for all later 
 
 == short-and-long-jumps
 P Write machine code in which a jump has a short form with a small reach and a long form, and every jump must reach its target.
+K branch relaxation, assembler, jump encoding, fixpoint
 S within the length of the code: every jump reaches its target, but the bytes differ
 A larger | if the code must be as small as possible
 0 all jumps begin short; the code is laid out, those that do not reach become long, and this repeats until all fit
@@ -167,6 +178,7 @@ X jumps-to-the-next-block | to leave out jumps that lead to the very next place
 
 == short-appends-with-several-tests
 P A decoder of a packed stream (as in Snappy) appends short runs and copies to its output; several conditions decide whether it may copy a fixed 16 bytes.
+K decompress, lz77, wild copy, literal, slop
 S same
 0 long runs are asked for first, then room in the output, bytes in the input and the length of the run
 1 `lz4-032` the length of the run is tested before room and input
@@ -175,11 +187,14 @@ S same
 4 `lz4-032` `lz4-030` `ffmpeg-269` `snappy-027` runs that are split over two pieces of input are copied directly, without a try at the fast way
 5 `lz4-032` `lz4-030` `ffmpeg-269` `snappy-027` the test for the end of the input is repeated at the end of each branch
 > size: any | , ns per item$
+X fields-of-a-tag-byte | the time goes into the fields of the tag
+X literals-and-copies-decoded | the whole loop of the decoder can change
 N The order of the tests decides little here. D and E were about a tenth faster than A when half of the items are short runs and the input comes in pieces of 300 bytes or more, a few hundredths in most other cases, and slower than A with pieces of about 30 bytes. F was slower than E everywhere.
 N The copy of 16 bytes needs 16 bytes of room in the output and 16 readable bytes in the input. The tests for both must stay.
 
 == short-codes-as-integers
 P Give each text of a column of short codes its number from a table that holds all codes.
+K perfect hash, dictionary, airport
 S same
 0 the bytes of the text are hashed, then length and bytes are compared
 1 `polars-037` texts of up to 15 bytes are loaded with their length as one key of 16 bytes, which is hashed and compared whole
@@ -195,6 +210,7 @@ N The hash is a cheap one without a secret: strangers who choose the codes can m
 
 == short-codes-turned-around
 P Turn codes of 1 to 15 bits around, so that the last bit comes first, for a list of codes with their lengths.
+K bit reversal, huffman, canonical, deflate
 S same
 0 a loop moves one bit in each step
 1 `highway-024` a table of 16 entries turns four bits at a time, one code after the other
@@ -206,10 +222,12 @@ S same
 N The turned code must be shifted right by 16 minus its length; a length of 0 needs a case of its own if it can occur.
 N E gets much of its speed from the instructions that the compiler may use. In a build for every x86-64 processor it is far behind F.
 X codes-in-counting-order-turned-around | if the codes are being made from a list of lengths
+X table-of-a-prefix-code-made-for-each-block | the look-up table of a decoder is made from the lengths
 
 == codes-in-counting-order-turned-around
 M short-codes-turned-around
 P Make the codes of a prefix code from a list of lengths, with each code turned around so that its last bit comes first.
+K huffman, canonical, bit reversal, deflate
 S same
 6 a counter for each length is kept in turned form; to add one, the carry runs down from the top bit
 7 `brotli-035` `liquiddsp-026` the counters count upwards as usual, and each code is turned with a table of 256 entries
@@ -221,6 +239,7 @@ X short-codes-turned-around | if the codes exist already
 X table-of-a-prefix-code-made-for-each-block | if the look-up table is filled with the codes
 == short-critical-section-lock
 P Several threads change a small record, one thread at a time, for a few nanoseconds each.
+K spin lock, mutex, backoff, critical section
 S same
 A turns | if every thread must get its turn, also when more threads want the lock than the machine has processors
 A spin | if waiting threads must leave the processor to others, or have different priorities
@@ -239,9 +258,11 @@ N With 96 threads some threads of E and F got next to no turns in a whole second
 N With 24 threads the slowest thread of F did a quarter to a third of the mean, that of G often less than half.
 N Measured on Windows. The library of another system has another mutex.
 X lock-of-an-object-with-one-owner | if nearly always the same thread takes the lock
+X stored-entry-decoded-under-a-lock | the lock is held while data is decoded or other work is done that needs no lock
 
 == short-filter-over-an-array
 P Slide a filter with 3 to 32 weights over an array of 64-bit floats; every output is a sum of products.
+K fir, convolution, numpy
 S within the rounding of 64-bit sums
 0 `liquiddsp-058` a tuned routine for sums of products, with several sums side by side and a choice of instructions at run time, is called for each output
 1 a plain loop over the weights for each output
@@ -258,6 +279,7 @@ X long-filter-on-whole-numbers | for whole numbers and many weights
 
 == short-hash-in-a-tagged-table
 P Use a 32-bit hash with a hash table that takes the place from the low bits and a tag of 7 bits from the top bits of a 64-bit hash.
+K hash mixing, crc, swiss table, hash function
 S same
 0 the 32 bits are widened with zeros, so every entry has the same tag
 1 `bevy-063` the 32 bits are used twice, as the low and the high half
@@ -271,6 +293,7 @@ X index-from-keys-in-regular-steps | if the keys are whole numbers and no hash e
 
 == short-job-for-a-waiting-team
 P A program cuts a job of some microseconds into one share for each thread of a team, starts them and waits until all are done.
+K fork-join, spin, barrier, thread pool, wakeup
 S same
 A cores | if other work needs the cores while there is no job
 0 the caller wakes one sleeping worker for each share and sleeps until the last share is done
@@ -286,8 +309,11 @@ N D, E and F need a core for each thread. With more threads than cores a looking
 X launch-a-group-and-wait | for many small tasks instead of one share for each thread
 X submit-tasks-to-sleeping-workers | if single tasks go into a queue and nobody waits for them together
 X threads-for-a-small-job | if the question is whether a job is worth more than one thread
+X group-of-threads-told-to-stop | each thread gets an order of its own that it must carry out, such as to stop
+X task-graph-run-for-every-block | the shares depend on each other
 == short-jobs-behind-long-ones
 P A few workers serve jobs of very different length, and short jobs should not wait behind long ones.
+K shortest job first, size-aware, scheduling, tail latency
 S same
 A shares | if the share of the work that each kind has is not known or can change
 A lengths | if the length of a job is not known before it runs
@@ -310,6 +336,7 @@ N In E a long job can wait very long while short ones keep coming.
 
 == short-lists-by-falling-score
 P Put lists of up to 64 records (a 32-bit score and a 32-bit move) in falling order of the score; records with equal scores keep their order.
+K insertion sort, sorting network, move ordering, chess
 S same
 A small | if a score can be 2^25 or more above or below 0
 0 the stable sort of the library
@@ -339,6 +366,7 @@ X sort-few-small-items | if there are never more than 8 items, a float key and r
 X visit-hit-children | if the items are the hit children of a node and come with a mask
 == short-lists-of-short-values
 P Keep many short lists of byte strings of 1 to 20 bytes; append to them, read a value by its number and walk through them.
+K listpack, packed, small object, redis, compact encoding
 S same
 A short | if a value can be longer than 255 bytes
 0 a linked list with a node for each value
@@ -359,6 +387,7 @@ N Changing or removing a value in the middle was not timed; in C, D and E it mov
 
 == short-references-to-objects
 P Look up keys in a search tree whose nodes refer to each other.
+K arena, pointer compression, node size, b-tree
 S same
 A array | if the nodes cannot all lie in one array
 A segments | if the nodes cannot be placed in large aligned pieces of memory
@@ -376,6 +405,7 @@ X short-references-in-a-list | for a list of references that is walked or writte
 == short-references-in-a-list
 M short-references-to-objects
 P Keep a long list of references to small objects; walk through the objects in the order of the list, or write new references.
+K pointer compression, 32-bit, base plus offset, cache miss
 S same
 A base | if the objects do not lie within one reserved range of memory
 A segments | if the objects cannot be placed in large aligned pieces of memory
@@ -391,6 +421,7 @@ X short-references-to-objects | for the nodes of a search tree
 
 == short-runs-into-padded-output
 P Append many short runs of bytes, each with its own length, to one output.
+K memcpy, small copy, wild copy
 S same
 A padding | if there are no 64 spare bytes behind the input and the output
 0 the copy routine of the library, with the exact length
@@ -416,6 +447,7 @@ X decode-short-runs | for packed runs of values
 
 == short-scratch-in-each-call
 P A function that is called very often needs some working memory for numbers in each call.
+K thread-local, alloca, small buffer
 S same
 A nested | if the function can be called again while it still uses the memory
 A caller | if the callers cannot hand the memory in
@@ -437,6 +469,7 @@ X large-scratch-in-a-small-function | if the memory must be empty at the start o
 == object-with-room-for-the-most
 M short-scratch-in-each-call
 P Make a short-lived object that holds a list of numbers whose greatest length is known.
+K small buffer, flexible array, capacity, inline storage
 S same
 6 the object holds a list on the heap
 7 {memory} `dolphin-078` the object holds an array for the greatest length and a count
@@ -449,6 +482,7 @@ X short-scratch-in-each-call | for working memory of a function
 == several-buffers-in-one-call
 M short-scratch-in-each-call
 P A function needs three buffers of known size in each call.
+K arena, scratch, single allocation
 S same
 A caller | if the callers cannot hand the memory in
 8 three blocks from the heap in each call
@@ -462,6 +496,7 @@ X short-scratch-in-each-call | if one buffer is enough
 
 == short-tags-to-values
 P Find the value of a tag of 2 to 8 letters in a table of known tags.
+K hash table, perfect hash, exif
 S same
 A fixed | if tags can be added while the program runs
 0 a general binary search over texts, with a call through a pointer for each comparison; it stops when it meets the tag
@@ -485,6 +520,7 @@ X few-fields-by-name | if the names of one request are taken in and only a few a
 == rare-patterns-in-short-texts
 M short-tags-to-values
 P Before the usual work on a short text, find out whether one of 40 rare patterns of 5 to 12 letters, each with a hyphen at its front, stands in it.
+K prefilter, bitmask, substring search
 S same
 A one-hyphen | if a pattern can stand behind the second hyphen of a text
 8 every pattern is searched in every text
@@ -496,6 +532,7 @@ N How much is gained depends on how many texts are shorter than the shortest pat
 
 == short-texts-in-a-prefix-code
 P Decode short texts in a fixed prefix code (as in the headers of HTTP/2), whose codes have 5 to about 16 bits.
+K hpack, huffman, dfa
 S same
 0 a tree, with one step down for each bit
 1 `ffmpeg-258` a table for each level of 8 bits; an entry holds a character or the next table
@@ -514,6 +551,7 @@ X next-symbol-of-a-prefix-code | for codes of up to 11 bits that change from blo
 X long-text-in-a-prefix-code | if the texts are long
 == short-texts-into-fixed-slots
 P Copy each text of a column into a slot of 16 bytes: its length, then up to 12 bytes of text with zeros behind them; longer texts keep their first 4 bytes and their place.
+K german string, string view, masked load, umbra
 S same
 A padding | if there are no 16 readable bytes behind the last text
 A page | if tools that report reads outside of a buffer must run without an exception
@@ -528,9 +566,11 @@ A page | if tools that report reads outside of a buffer must run without an exce
 N F and G are equally fast; F is simpler.
 N The mask must clear the bytes of the next text, or slots of equal texts will not be equal.
 X equality-of-short-texts | to compare such slots
+X order-of-short-texts | the views are there and are compared or sorted
 
 == shortest-digits-of-a-double
 P Turn 64-bit floats into their shortest decimal that reads back to the same number, as whole digits and a power of ten.
+K ryu, schubfach, grisu, float to string
 A sure | if some numbers can fail the try
 S within the last digit where two shortest decimals are equally near
 0 the number is printed into a text on the heap, and the text is read back
@@ -548,9 +588,11 @@ N F and G are equally fast as long as the try succeeds. In G a number that fails
 N The try in F and G has a limit of size, above which the scaled number is no longer exact.
 N The table of powers was made before; that time is not counted.
 X decimal-floats-in-few-bits | to pack such numbers
+X shortest-text-of-a-double | the text itself is wanted
 
 == show-a-frame-buffer
 P Show the frame that an emulator or a decoder has made: 16-bit pixels in rows that are longer than the picture.
+K texture upload, pitch, row length, framebuffer
 S same
 A format | if the toolkit cannot draw this pixel format
 A frame | if the toolkit cannot take a row length, or the frame can change while it is drawn
@@ -565,6 +607,7 @@ N Memory for new images came from the system for each frame. How dear that is di
 
 == shrink-during-many-deletes
 P Delete many keys of an open hash table in one go; the table is allowed to get smaller.
+K bulk delete, rehash, rebuild, tombstone
 S same
 0 after each delete the table is tested, and halved if it is nearly empty
 1 after each delete the table is tested, and gets the size that fits
@@ -580,6 +623,7 @@ X inserts-while-a-table-shrinks | if the shrink is spread over later calls
 == inserts-while-a-table-shrinks
 M shrink-during-many-deletes
 P A hash table has just begun to move into a smaller one, a few keys with each call, when many new keys arrive.
+K rehash
 S same
 4 the shrink goes on to its end; then the small table grows again, step by step
 5 all keys are moved at once into one table that is large enough
@@ -594,6 +638,7 @@ X entries-hashed-again-on-growth | to move the entries into a larger table
 
 == signal-for-a-waiting-reader
 P One thread puts messages into a ring and another reads them; the reader sleeps when nothing is there.
+K spsc, wakeup, futex, store-load
 S same
 A idle | if the reader must not wake up while nothing comes
 A late | if a message must be read within microseconds after a pause
@@ -615,8 +660,10 @@ N The times of messages 1 us or 50 us apart contain the pause itself, so they ca
 X partners-that-wake-each-other | if two tasks answer each other in turn
 X signal-to-one-waiting-thread | if the question is which object of Windows carries the signal
 X wait-for-next-item | for how long the reader looks before it sleeps
+X hand-items-to-other-thread | the items go through a queue under a lock
 == signed-bytes-added-to-wider-sums
 P Add rows of signed bytes to one row of 16-bit sums.
+K nnue, widen, accumulator, sign extension
 S same
 0 each byte is doubled into both halves of a 16-bit lane and shifted down by 8, then added, 16 lanes at a time
 1 a plain loop that the compiler turns into wide registers

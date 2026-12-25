@@ -2,6 +2,8 @@
 
 Problem: Multiply a vector of unsigned bytes (0 to 127) with a full matrix of signed bytes; the results have 32 bits.
 
+Search words: dot product, matrix vector, vnni, maddubs, neural network
+
 ## Versions
 
 - **A**: two plain loops, the compiler may turn the inner one into lanes
@@ -39,6 +41,7 @@ Problem: Multiply a vector of unsigned bytes (0 to 127) with a full matrix of si
 
 ## Notes
 
+- See the path `mostly-zero-bytes-times-a-small-matrix` if most inputs are zero, as behind a layer that clamps its values: there the zeros are skipped.
 - See the path `dot-of-four-floats` if the numbers are floats and the matrix has four rows.
 - Input bytes above 127 overflow the 16-bit products of byte multiply-add; the dot-product instruction has no such limit.
 - The dot-product instruction needs VNNI beside AVX-512 (or AVX-VNNI).

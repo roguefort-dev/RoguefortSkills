@@ -2,6 +2,8 @@
 
 Problem: Several pictures are in flight in a pool of threads; choose into how many pieces each one is cut.
 
+Search words: parallel, pipeline, latency, frame threading
+
 ## Versions
 
 - **A**: each picture is cut into 8 x 4 pieces

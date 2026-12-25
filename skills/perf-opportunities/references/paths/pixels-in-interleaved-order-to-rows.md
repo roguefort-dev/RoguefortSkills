@@ -2,6 +2,8 @@
 
 Problem: Write a picture out row by row that is stored with the bits of x and y interleaved.
 
+Search words: morton, z-order, swizzle, tile, texture
+
 ## Versions
 
 - **A**: the place of each pixel is made from x and y, bit by bit

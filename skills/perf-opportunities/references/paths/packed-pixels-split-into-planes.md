@@ -2,6 +2,8 @@
 
 Problem: Split packed pixels of three channels, bytes or floats, into planes.
 
+Search words: deinterleave, rgb, planar, soa
+
 ## Versions
 
 - **A**: for each channel a pass over the row, one sample at a time
@@ -22,7 +24,7 @@ Problem: Split packed pixels of three channels, bytes or floats, into planes.
 - shape: floats, rows of more than a hundred pixels: **F** (`volk-035`). Gain over A 3.0-5.1x, B 1.20-2.1x, C 2.4-3.9x, D 0.95-2.0x.
   - On a processor without AVX2: **D** (`sqlite-014`). Gain over A 2.2-2.5x, B 1.04-1.18x, C 1.72-1.93x.
 - shape: floats, rows of about 30 pixels: **D** (`sqlite-014`). Gain over A 1.92-3.0x, B 1.05-1.45x, C 1.30-2.0x, F 1.15-1.19x.
-- Anything else: **D** (`sqlite-014`), the best over all measured cases without special needs.
+- Anything else: **D** (`sqlite-014`), the best over all measured cases without special needs. Gain over A 1.26-17x.
 
 ## Notes
 

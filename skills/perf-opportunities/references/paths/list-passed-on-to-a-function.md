@@ -2,6 +2,8 @@
 
 Problem: Hand a list of numbers to a function that only reads it.
 
+Search words: span, iterator
+
 ## Versions
 
 - **A**: the list is copied for the call

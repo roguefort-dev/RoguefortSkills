@@ -2,6 +2,8 @@
 
 Problem: Compare keys of 16 bytes with one wanted key inside a loop.
 
+Search words: memcmp, uint128
+
 ## Versions
 
 - **A**: a small routine, written in assembly or generated at run time, is called through a pointer for each key

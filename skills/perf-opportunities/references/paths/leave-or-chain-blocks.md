@@ -2,6 +2,8 @@
 
 Problem: Run a program that is cut into prepared blocks, where the next block is known only at the end of each one.
 
+Search words: interpreter, block linking, jump cache
+
 ## Versions
 
 - **A**: each block returns to an outer loop, which looks up the next block and calls it

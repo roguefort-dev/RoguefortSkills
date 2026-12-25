@@ -2,6 +2,8 @@
 
 Problem: Add up what a number written as a run of ones and a zero costs under a chance that adapts after each bit.
 
+Search words: rate-distortion, cabac, unary, entropy
+
 ## Versions
 
 - **A**: the state of the chance and the likely bit are two fields; a loop looks up cost and next state for each bit

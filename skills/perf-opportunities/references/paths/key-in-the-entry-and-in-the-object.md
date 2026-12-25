@@ -2,6 +2,8 @@
 
 Problem: Look up entries of a cache whose value lies in a second object that also holds the key.
 
+Search words: tagged pointer, spin lock, pointer chasing, inline key
+
 ## Versions
 
 - **A**: the entry holds the key, the place of the object, the weight and the state

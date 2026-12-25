@@ -2,6 +2,8 @@
 
 Problem: Rows are sent in order of their keys together with ranges that delete older rows; the reader finds out which rows are left.
 
+Search words: range tombstone, sweep, delete range, lsm, interval
+
 ## Versions
 
 - **A**: before each row a piece of every range that covers it is sent, from the row to the end of the range
@@ -13,7 +15,7 @@ Problem: Rows are sent in order of their keys together with ranges that delete o
 
 - size: about ten rows under one range: **B**. Gain over A 1.67-2.1x, C 2.2-2.3x, D 1.95-2.0x.
 - size: a hundred rows or more: **D** (`pebble-006` + `rocksdb-024`). Gain over A 5.0-403x, B 0.87-3.0x, C 1.12-1.63x. Slower than B in "100 rows, 10 ranges, in one go" (compiled with AVX-512).
-- Anything else: **D** (`pebble-006` + `rocksdb-024`), the best over all measured cases without special needs.
+- Anything else: **D** (`pebble-006` + `rocksdb-024`), the best over all measured cases without special needs. Gain over A 0.86-403x. Slower than A in "10 rows, 1 ranges, in one go" (compiled for plain x86-64).
 
 ## Notes
 

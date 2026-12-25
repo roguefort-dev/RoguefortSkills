@@ -2,6 +2,8 @@
 
 Problem: Share out pieces of work among several threads, so that all of them are done as early as possible.
 
+Search words: atomic counter, dynamic scheduling, mutex, work stealing
+
 ## Versions
 
 - **A**: one thread does one piece after the other
@@ -38,6 +40,7 @@ Problem: Share out pieces of work among several threads, so that all of them are
 - See the path `settings-tried-on-a-picture` if each trial works on a large picture.
 - See the path `jobs-with-conflicts-in-threads` if pieces share data in no regular pattern.
 - See the path `job-handed-to-another-thread` if one thread has to go on while others do the work.
+- See the path `uneven-shares-of-threads` if the threads are there already, and the slowest one decides because items differ in cost.
 - The machine had 12 cores. The threads of the pool were awake and spun. A pool that sleeps needs larger pieces to pay.
 - If the pieces read from a disk or use much memory, share out that load too.
 - If a range that was left out holds the best setting after all, F gives another result. If two settings are equally good, decide by their place in the list and not by the thread that was first.

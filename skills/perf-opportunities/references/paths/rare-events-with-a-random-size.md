@@ -2,6 +2,8 @@
 
 Problem: For each sample, let an event of random size happen with a given chance (noise pulses); all other samples are 0.
 
+Search words: geometric distribution, logarithm, poisson
+
 ## Versions
 
 - **A**: one random number decides, a second one gives the size; the state of the generator stays behind a pointer
@@ -16,7 +18,7 @@ Problem: For each sample, let an event of random size happen with a given chance
 
 - rate: about 1 event in 5,000 samples: **F** (`jemalloc-026`). Gain over A 9.6-47x, B 11-50x, C 9.4-45x, D 9.5-45x, E 8.1-43x, G 2.3-12x.
 - rate: 1 event in 50 samples, up to one in two: **G** (`highway-080` + `supercollider-058`). Gain over A 4.1-24x, B 4.4-24x, C 3.6-6.1x, D 3.6-6.1x, E 3.3-9.1x, F 1.34-41x.
-- Anything else: **G** (`highway-080` + `supercollider-058`), the best over all measured cases without special needs.
+- Anything else: **G** (`highway-080` + `supercollider-058`), the best over all measured cases without special needs. Gain over A 3.6-24x.
 
 ## Notes
 

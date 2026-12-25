@@ -2,6 +2,8 @@
 
 Problem: Find where a ray first goes below a height field.
 
+Search words: ray march, displacement, parallax, terrain
+
 ## Versions
 
 - **A**: 512 equal steps, the first one below the ground is the hit

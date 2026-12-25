@@ -2,6 +2,8 @@
 
 Problem: Fill a table with the cost of every number of n bits, where each bit has its own cost for 0 and for 1.
 
+Search words: prefix code, bit cost
+
 ## Versions
 
 - **A**: for each entry a loop over its bits

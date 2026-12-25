@@ -2,6 +2,8 @@
 
 Problem: Find the slot of a whole number in a hash table with open addressing, when the keys may follow a pattern.
 
+Search words: hash function, linear probing, fibonacci, mixer, multiply
+
 ## Versions
 
 - **A**: the low bits of the key
@@ -19,7 +21,7 @@ Problem: Find the slot of a whole number in a hash table with open addressing, w
 - shape: keys that are multiples of 8, in blocks of neighbours: **D** (`abseil-061`). Gain over A 0.99-1.81x, B 1.70-3.0x, C 1.01-1.80x, E 1.06-1.23x, F 1.13-1.69x, G 0.96-1.30x, H 0.83-1.63x. Slower than H in "200,000 keys, multiples of 8 in blocks of neighbours: lookup" (compiled for plain x86-64).
 - shape: keys that are multiples of a large power of two, or whole numbers kept as floats of 64 bits: **D** (`abseil-061`). Gain over B 7.8-9.7x, C 1.08-2.3x, E 0.79-1.87x, F 1.04-2.3x, G 0.84-1.48x, H 0.91-2.2x. Slower than E in "200,000 keys, multiples of 4,096: fill, per key" (compiled with AVX-512), G in "1,000 keys, multiples of 4,096: fill, per key" (compiled for plain x86-64).
 - shape: two small numbers in the two halves of a key: **G**. Gain over C 1.62-3.5x, D 1.09-1.63x, E 1.19-1.72x, F 1.15-1.75x, H 1.01-1.82x.
-- Anything else: **G**, the best over all measured cases without special needs.
+- Anything else: **G**, the best over all measured cases without special needs. Gain over A 0.25-1.63x. Slower than A in "1,000 keys, neighbours without gaps: fill, per key" (compiled with AVX-512).
 
 ## Notes
 

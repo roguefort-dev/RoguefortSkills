@@ -2,6 +2,8 @@
 
 Problem: Add one to the counter of a metric whose name is made of a fixed part, the name of an object and a status.
 
+Search words: prometheus, contention, intern
+
 ## Versions
 
 - **A**: the full name is built for each event and looked up in a map behind one lock
@@ -23,7 +25,7 @@ Problem: Add one to the counter of a metric whose name is made of a fixed part, 
     - If the code that counts has no object at hand to which the metric belongs: **C** (`envoy-164`). Gain over A 7.4x, B 1.58x, D 3.2x.
   - Compiled with AVX-512 allowed: **G** (`envoy-161` + `kafka-174`). Gain over A 133x, B 19x, C 18x, D 52x, E 3.3x, F 1.12x.
     - If the code that counts has no object at hand to which the metric belongs: **C** (`envoy-164`). Gain over A 7.4x, B 1.05x, D 2.9x.
-- Anything else: **D** (`envoy-079`), the best over all measured cases without special needs.
+- Anything else: **D** (`envoy-079`), the best over all measured cases without special needs. Gain over A 2.3-15x.
 
 ## Notes
 

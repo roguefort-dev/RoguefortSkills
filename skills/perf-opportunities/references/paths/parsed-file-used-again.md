@@ -2,6 +2,8 @@
 
 Problem: A small text file is needed in parsed form again and again, and it seldom changes.
 
+Search words: mtime, stat, config, content hash
+
 ## Versions
 
 - **A**: the file is read and parsed each time

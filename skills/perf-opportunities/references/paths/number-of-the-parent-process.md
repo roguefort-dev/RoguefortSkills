@@ -2,6 +2,8 @@
 
 Problem: Find the number of the process that started this one, on Windows.
 
+Search words: toolhelp, getppid, ntquery, system call
+
 ## Versions
 
 - **A**: a list of all processes is made and searched for this one

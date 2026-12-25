@@ -2,6 +2,8 @@
 
 Problem: A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run.
 
+Search words: relocation, self-relative, mmap, fixup, position independent
+
 ## Versions
 
 - **A**: full addresses, and a list of two bytes for each place that must be corrected
@@ -20,7 +22,7 @@ Problem: A file holds tables of pointers into the same file; after loading, the 
   - If other code needs real addresses in the table:
     - Compiled for plain x86-64: **A**. Gain over B 0.90-0.98x, C 0.98-1.45x, D 0.93-0.99x.
     - Compiled with AVX-512 allowed: **B** (`clickhouse-055`). Gain over A 1.00-1.19x, C 0.97-1.71x, D 0.99-1.06x.
-- Anything else: **B** (`clickhouse-055`), the best over all measured cases without special needs.
+- Anything else: **B** (`clickhouse-055`), the best over all measured cases without special needs. Gain over A 1.00-3.7x.
 
 ## Notes
 

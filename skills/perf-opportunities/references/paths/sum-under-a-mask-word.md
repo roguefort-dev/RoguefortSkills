@@ -2,6 +2,8 @@
 
 Problem: Add up the values of a column whose bit is set; the bits stand in words of 32 or 64.
 
+Search words: selection vector, set bits, null bitmap
+
 ## Versions
 
 - **A**: for each value a mask is made from its bit by a shift with its number; the value is added under the mask
@@ -20,7 +22,7 @@ Problem: Add up the values of a column whose bit is set; the bits stand in words
 - hits: half of the bits or more are set; shape: whole numbers of 64 bits:
   - Compiled for plain x86-64: **F** (`polars-116`). Gain over A 1.17-7.4x, B 1.19-7.4x, C 1.19-7.2x, D 1.03-7.3x, E 1.37-7.4x.
   - Compiled with AVX-512 allowed: **A**. Gain over B 2.7-25x, C 2.6-24x, D 4.4-5.2x, E 4.2-26x, F 2.0-2.3x.
-- Anything else: **F** (`polars-116`), the best over all measured cases without special needs.
+- Anything else: **F** (`polars-116`), the best over all measured cases without special needs. Gain over A 0.44-25x. Slower than A in "262144 64-bit numbers, words of 64, half set" (compiled with AVX-512).
 
 ## Notes
 

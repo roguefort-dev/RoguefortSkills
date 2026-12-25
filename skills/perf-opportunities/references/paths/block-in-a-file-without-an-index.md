@@ -2,6 +2,8 @@
 
 Problem: Find the block with a given sample in a file of blocks of different sizes, each of which starts with the number of its first sample.
 
+Search words: seek, interpolation search, flac
+
 ## Versions
 
 - **A**: block after block is read from the front

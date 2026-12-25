@@ -2,6 +2,8 @@
 
 Problem: Hand out single random numbers of 32 bits from a generator that makes blocks of 64 bytes (a cipher).
 
+Search words: csprng, chacha, refill
+
 ## Versions
 
 - **A**: a block is made for each number; the rest becomes the next key or is thrown away
@@ -20,7 +22,7 @@ Problem: Hand out single random numbers of 32 bits from a generator that makes b
 - use: a new generator for a single number, the seed is there: **H** (`ffmpeg-007`). Gain over A 1.48-7.6x, B 1.52-8.1x, C 1.51-7.7x, D 10-37x, E 10-37x, F 10-36x, G 41-144x.
   - If nobody may be able to foretell the numbers: **A**. Gain over B 1.02-1.07x, C 1.02x, D 4.9-6.9x, E 4.8-6.9x, F 4.8-6.9x, G 19-28x.
 - use: as little memory for each generator as possible (fewest bytes): **A**. Gain over B 3.1x, C 3.1x, D 30x, E 30x, F 30x, G 115x, H 7.3x.
-- Anything else: **C** (`redis-161`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-161`), the best over all measured cases without special needs. Gain over A 0.98-7.9x.
 
 ## Notes
 

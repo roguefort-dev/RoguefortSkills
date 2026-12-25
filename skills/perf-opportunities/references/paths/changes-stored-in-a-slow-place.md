@@ -2,6 +2,8 @@
 
 Problem: Bring changes of values into a slow store (disk, database, network) so that it holds the last value of each key.
 
+Search words: write-back, debounce, coalesce, flush, dirty
+
 ## Versions
 
 - **A**: each change is written at once

@@ -2,6 +2,8 @@
 
 Problem: Decide for each message whether a sender may send now, so that it keeps to a rate with short bursts.
 
+Search words: token bucket, gcra, rate limit, throttle, limiter
+
 ## Versions
 
 - **A**: a list of the last sends, from which the used allowance is worked out at each call
@@ -16,7 +18,7 @@ Problem: Decide for each message whether a sender may send now, so that it keeps
   - If the result must be exact: **B** (`envoy-122`). Gain over A 13-19x, C 3.0-3.4x.
 - hits: one limiter that nearly always says yes: **B** (`envoy-122`). Gain over A 24-51x, C 4.3x, D 1.11-1.13x, E 2.7x.
 - size: a thousand limiters or more; hits: they nearly always say yes: **B** (`envoy-122`). Gain over A 13-56x, C 1.15-1.84x, D 1.12-1.18x, E 3.3-11x.
-- Anything else: **B** (`envoy-122`), the best over all measured cases without special needs.
+- Anything else: **B** (`envoy-122`), the best over all measured cases without special needs. Gain over A 13-56x.
 
 ## Notes
 

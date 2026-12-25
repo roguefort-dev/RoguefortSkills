@@ -2,6 +2,8 @@
 
 Problem: Join four planes of samples, bytes or floats, into packed pixels.
 
+Search words: interleave, rgba, unpack, planar, swizzle
+
 ## Versions
 
 - **A**: for each pixel the four samples are copied one by one
@@ -16,7 +18,7 @@ Problem: Join four planes of samples, bytes or floats, into packed pixels.
 - shape: bytes, rows of more than a hundred pixels: **E** (`volk-037`). Gain over A 15-17x, B 1.96-17x, C 29-32x, D 1.42-1.55x.
   - On a processor without AVX2: **D** (`volk-037`). Gain over A 11x, B 11x, C 21x.
 - shape: bytes, rows of about 30 pixels, too short for a group of 32: **D** (`volk-037`). Gain over A 1.39-1.53x, B 1.40-1.54x, C 2.3-2.6x, E 1.50-1.95x.
-- Anything else: **D** (`volk-037`), the best over all measured cases without special needs.
+- Anything else: **D** (`volk-037`), the best over all measured cases without special needs. Gain over A 1.39-11x.
 
 ## Notes
 

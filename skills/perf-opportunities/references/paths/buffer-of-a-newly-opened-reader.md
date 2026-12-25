@@ -2,6 +2,8 @@
 
 Problem: Open a reader with a buffer of its own that may hold data of an earlier use.
 
+Search words: zeroing, uninitialized, memset
+
 ## Versions
 
 - **A**: the buffer is filled with zeros when a reader is opened
@@ -12,7 +14,7 @@ Problem: Open a reader with a buffer of its own that may hold data of an earlier
 - use: the reader loads and reads something; size: a buffer of 1,024 samples: **B** (`zstd-056`). Gain over A 1.44-1.47x.
 - use: the reader loads and reads something; size: a buffer of tens of thousands of samples: **B** (`zstd-056`). Gain over A 35x.
 - use: the reader is closed without a read: **B** (`zstd-056`). Gain over A 41-2643x.
-- Anything else: **B** (`zstd-056`), the best over all measured cases without special needs.
+- Anything else: **B** (`zstd-056`), the best over all measured cases without special needs. Gain over A 1.44-2643x.
 
 ## Notes
 

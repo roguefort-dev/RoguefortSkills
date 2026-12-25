@@ -2,6 +2,8 @@
 
 Problem: Pick one random item from a hash table whose buckets hold up to 7 items; many buckets may be empty.
 
+Search words: rejection sampling, uniform, srandmember, bias
+
 ## Versions
 
 - **A**: a random bucket, and from there on to the next one that is not empty; then a random item of it. Not if every item must have the same chance.

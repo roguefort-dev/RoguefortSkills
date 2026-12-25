@@ -2,6 +2,8 @@
 
 Problem: Call many small units of a sound engine one after the other for blocks of samples; each multiplies its input by a gain that is either one number or a signal.
 
+Search words: dsp graph, specialization, audio, virtual call
+
 ## Versions
 
 - **A**: for each sample the unit is asked again whether its gain is a signal
@@ -18,7 +20,7 @@ Problem: Call many small units of a sound engine one after the other for blocks 
 - size: blocks of one sample: **H** (`duckstation-341` + `duckdb-109`). Gain over A 1.43-1.71x, B 1.45-1.64x, C 1.09-1.32x, D 1.51-1.67x, E 1.12-1.25x, F 1.52-1.73x, G 1.18-1.31x.
   - If the kind of the gain or the size of the blocks can change after the unit was made: **E** (`pffft-006` + `duckdb-109`). Gain over A 1.28-1.36x, B 1.30-1.31x, C 0.97-1.05x, D 1.34-1.35x, F 1.36-1.38x, G 1.05-1.06x.
 - size: blocks of 4 to 1,024 samples: **D** (`duckdb-109`). Gain over A 1.06-3.9x, B 0.93-1.17x, C 0.92-1.15x, E 0.94-1.04x, F 0.99-1.04x, G 1.00-1.21x, H 1.00-1.72x.
-- Anything else: **D** (`duckdb-109`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-109`), the best over all measured cases without special needs. Gain over A 0.95-3.9x.
 
 ## Notes
 

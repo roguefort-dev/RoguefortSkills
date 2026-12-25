@@ -2,6 +2,8 @@
 
 Problem: Find the first control character (below 32, or 127) in a text, or tell that there is none.
 
+Search words: swar, sse2
+
 ## Versions
 
 - **A**: two comparisons for each byte
@@ -18,7 +20,7 @@ Problem: Find the first control character (below 32, or 127) in a text, or tell 
 - size: about 2,000 bytes:
   - Compiled for plain x86-64: **G** (`memchr-022` + `memchr-021`). Gain over A 12x, B 8.3x, C 3.0x, D 2.7x, E 1.17x, F 1.12x.
   - Compiled with AVX-512 allowed: **E** (`memchr-022`). Gain over A 12x, B 6.2x, C 2.2x, D 2.1x, F 1.10x, G 1.16x.
-- Anything else: **E** (`memchr-022`), the best over all measured cases without special needs.
+- Anything else: **E** (`memchr-022`), the best over all measured cases without special needs. Gain over A 4.4-12x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Child rows lie in another table than their parents, in any order; give the parents of a list of child rows, each once and in order.
 
+Search words: set bits, hash table, join
+
 ## Versions
 
 - **A**: the key of each child is looked up in a hash table of the parents, then the hits are sorted and repeats are dropped

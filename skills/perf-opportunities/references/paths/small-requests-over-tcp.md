@@ -2,6 +2,8 @@
 
 Problem: Send a small request with a header and a body over a connection and wait for its answer.
 
+Search words: nagle, delayed ack, writev, coalesce
+
 ## Versions
 
 - **A**: header and body are written with one call each, and the connection has its default settings
@@ -17,5 +19,6 @@ Problem: Send a small request with a header and a body over a connection and wai
 
 - See the path `requests-over-kept-connections` for what a new connection costs.
 - See the path `one-way-stream-of-small-writes` if nobody waits for an answer.
+- See the path `burst-flush-limit` if many messages wait in a queue and nobody waits for an answer to each one.
 - C and D took the same time: the setting matters only if a request is written in several pieces.
 - Measured between two threads on one machine with Windows. Over a real network the first version can also wait for the delayed answer of the other side, up to a few hundred milliseconds.

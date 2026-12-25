@@ -2,6 +2,8 @@
 
 Problem: Find the smallest number of deletions and insertions that turn one list of numbers into another.
 
+Search words: myers, diff, edit distance
+
 ## Versions
 
 - **A**: a table with a cell for each pair of items, row by row
@@ -18,7 +20,7 @@ Problem: Find the smallest number of deletions and insertions that turn one list
 - size: thousands of items; rate: 1 in 10 changed: **B** (`v8-010`). Gain over A 17-23x, C 1.96-2.1x.
 - size: about 100 items or more; rate: half or more changed: **C**. Gain over A 7.9-17x, B 8.7-156x.
   - If memory is tight: **A**. Gain over B 0.85-12x. Slower than B in "numbers only, 3000 lines, half changed" (compiled for plain x86-64).
-- Anything else: **B** (`v8-010`), the best over all measured cases without special needs.
+- Anything else: **B** (`v8-010`), the best over all measured cases without special needs. Gain over A 0.08-5087x. Slower than A in "numbers only, 12 lines, all different" (compiled with AVX-512).
 
 ## Notes
 

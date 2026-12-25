@@ -2,6 +2,8 @@
 
 Problem: Read the elements of a long list that may lie in one block or in several.
 
+Search words: chunked, deque, contiguous
+
 ## Versions
 
 - **A**: one block

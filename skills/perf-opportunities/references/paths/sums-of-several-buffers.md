@@ -2,6 +2,8 @@
 
 Problem: Work out sums of 2 to 8 buffers, some with a gain, that come from a description at run time.
 
+Search words: mixer, bytecode, node graph, interpreter
+
 ## Versions
 
 - **A**: a tree of operations: one pass over the samples for each addition and each gain
@@ -13,7 +15,7 @@ Problem: Work out sums of 2 to 8 buffers, some with a gain, that come from a des
 
 - shape: no term has a gain: **B** (`sqlite-129`). Gain over A 1.13-1.38x, C 0.93-1.40x, D 1.50-2.6x.
 - shape: about half of the terms have a gain: **C** (`kfr-009`). Gain over A 1.31-2.0x, B 1.12-1.46x, D 1.63-3.4x.
-- Anything else: **C** (`kfr-009`), the best over all measured cases without special needs.
+- Anything else: **C** (`kfr-009`), the best over all measured cases without special needs. Gain over A 0.86-2.0x. Slower than A in "2 to 4 plain terms, blocks of 64" (compiled with AVX-512).
 
 ## Notes
 

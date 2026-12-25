@@ -2,6 +2,8 @@
 
 Problem: Sort groups of 2 to 8 items by a 32-bit float; each item also holds a 32-bit number.
 
+Search words: sorting network, insertion sort, bvh, small sort
+
 ## Versions
 
 - **A**: the sort of the library is called for each group
@@ -27,7 +29,7 @@ Problem: Sort groups of 2 to 8 items by a 32-bit float; each item also holds a 3
   - Compiled with AVX-512 allowed: **G** (`kfr-021`). Gain over A 3.7-4.1x, B 5.4-6.5x, C 1.36-1.49x, D 1.40-1.57x, E 3.5-4.3x, F 0.90-1.08x.
 - size: groups of 2 to 8, sizes mixed; order: random: **G** (`kfr-021`). Gain over A 2.4-2.7x, B 3.0-3.3x, C 1.45-1.70x, D 1.16-1.25x, E 2.5-2.7x, F 1.01-1.17x.
 - order: sorted, or two neighbours exchanged: **A**. Gain over B 0.93-1.38x, C 0.89-2.4x, D 0.78-2.6x, E 1.19-2.2x, F 1.13-1.73x, G 0.98-1.87x. Slower than C in "3 items, nearly sorted, ns per group" (compiled with AVX-512), D in "4 items, nearly sorted, ns per group" (compiled with AVX-512).
-- Anything else: **G** (`kfr-021`), the best over all measured cases without special needs.
+- Anything else: **G** (`kfr-021`), the best over all measured cases without special needs. Gain over A 0.54-5.1x. Slower than A in "6 items, nearly sorted, ns per group" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Compute a column in which some results are missing, and a bitmap that says which ones are there.
 
+Search words: validity bitmap, null bitmap, nullable, two pass
+
 ## Versions
 
 - **A**: a bit is set or cleared for each row
@@ -18,10 +20,14 @@ Problem: Compute a column in which some results are missing, and a bitmap that s
   - Compiled for plain x86-64: **C** (`duckdb-061`). Gain over A 2.4x, B 0.98-1.02x, D 1.54-1.62x, E 1.73-1.77x.
   - Compiled with AVX-512 allowed: **D** (`ffmpeg-260`). Gain over A 3.6-3.7x, B 1.66-1.76x, C 1.66-1.73x, E 1.12-1.35x.
 - use: a cheap function such as a sum; rate: 1 in 10 results or more is missing: **D** (`ffmpeg-260`). Gain over A 1.69-17x, B 0.82-16x, C 1.22-20x, E 1.09-1.39x. Slower than B in "sum that may overflow, 1024 rows, 10% missing: ns per row" (compiled for plain x86-64).
-- Anything else: **D** (`ffmpeg-260`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-260`), the best over all measured cases without special needs. Gain over A 0.84-17x. Slower than A in "division, 1048576 rows, 50% missing: ns per row" (compiled with AVX-512).
 
 ## Notes
 
+- See the path `column-built-value-by-value` if the values come from outside, one by one or as a list.
+- See the path `aggregate-with-missing-values` if the column is only read and added up.
+- See the path `smallest-of-a-column-with-missing-values` if the column is only read for its smallest value.
+- See the path `rows-put-at-places-with-their-bits` if existing items are copied to other places.
 - C counts as the same result if no bitmap means that all rows are there. Readers of the column can then leave out their own tests; that was not timed.
 - E runs the function on every row. Give it a harmless input where the real one is not allowed, such as 1 in place of a divisor of 0.
 - In D the value of a missing row must be chosen without a branch. The compiler may turn the choice into a branch; look at the machine code if the missing rows lie at random.

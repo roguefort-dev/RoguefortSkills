@@ -2,6 +2,8 @@
 
 Problem: Search by trial a multiplier for each of 64 masks that sends all subsets of the mask to places in a table without a conflict.
 
+Search words: epoch, memset, magic bitboard, perfect hash
+
 ## Versions
 
 - **A**: random start; the whole table is cleared before each trial

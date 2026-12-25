@@ -2,6 +2,8 @@
 
 Problem: Write nested lists as text, with each element on a line of its own that is indented by its level.
 
+Search words: pretty print, json, serializer
+
 ## Versions
 
 - **A**: the line break with its spaces is built for each list; all pieces are collected in a list and joined at the end

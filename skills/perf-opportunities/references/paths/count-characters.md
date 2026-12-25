@@ -2,6 +2,8 @@
 
 Problem: Count the characters of a text in valid UTF-8.
 
+Search words: strlen, code point, popcount, continuation byte
+
 ## Versions
 
 - **A**: a step from character to character by the length that the first byte tells
@@ -19,7 +21,7 @@ Problem: Count the characters of a text in valid UTF-8.
   - Compiled with AVX-512 allowed: **D** (`polars-072`). Gain over A 4.7-29x, B 1.43-1.71x, C 1.10-1.19x, E 2.0-29x, F 1.23-2.8x.
 - size: about a million bytes; hits: only ASCII: **E** (`duckdb-105`). Gain over A 32-53x, B 4.4-33x, C 1.39-1.61x, D 1.59-3.6x, F 1.00x.
 - size: about a million bytes; hits: some or all characters are longer: **C** (`polars-072`). Gain over A 24-149x, B 3.1-20x, D 1.14-2.2x, E 24-150x, F 0.99-1.00x.
-- Anything else: **D** (`polars-072`), the best over all measured cases without special needs.
+- Anything else: **D** (`polars-072`), the best over all measured cases without special needs. Gain over A 1.31-131x.
 
 ## Notes
 

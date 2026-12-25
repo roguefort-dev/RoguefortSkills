@@ -2,6 +2,8 @@
 
 Problem: Code a long list of settings, where a setting costs less if a history of the settings before holds it; the list is cut into parts for several threads.
 
+Search words: range coder
+
 ## Versions
 
 - **A**: one thread goes through the whole list with one history

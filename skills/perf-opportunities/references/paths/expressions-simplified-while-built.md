@@ -2,6 +2,8 @@
 
 Problem: Fold constants, join equal expressions and apply simple rules in a list of expressions in which operands come before their users.
 
+Search words: peephole, constant folding, value numbering, one pass
+
 ## Versions
 
 - **A**: three passes over all expressions (constants, equal ones, rules), again until a round changes nothing

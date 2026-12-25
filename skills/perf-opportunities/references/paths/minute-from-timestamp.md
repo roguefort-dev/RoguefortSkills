@@ -2,6 +2,8 @@
 
 Problem: Work out only the minute of the local time from seconds since 1970, for a column of rows and one time zone.
 
+Search words: modulo, calendar
+
 ## Versions
 
 - **A**: a table with the start of each local day and the change of the clock inside it; one lookup for each row

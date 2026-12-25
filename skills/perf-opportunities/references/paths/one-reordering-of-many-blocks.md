@@ -2,6 +2,8 @@
 
 Problem: Bring the items of many blocks into the same fixed new order.
 
+Search words: permute, transpose, channel order
+
 ## Versions
 
 - **A**: the items are gathered into a second buffer and copied back

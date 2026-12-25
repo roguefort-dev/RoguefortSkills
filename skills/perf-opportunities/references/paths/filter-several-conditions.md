@@ -2,6 +2,8 @@
 
 Problem: Keep the rows that pass three tests on three columns.
 
+Search words: conjunction, selection vector, predicate, short circuit
+
 ## Versions
 
 - **A**: row by row; the next test runs only if the one before passed
@@ -29,4 +31,5 @@ Problem: Keep the rows that pass three tests on three columns.
 
 - See the path `rows-that-match-any-condition` if one matching condition is enough.
 - See the path `several-filters-one-after-another` if the filters are functions on whole items.
+- See the path `order-of-conditions-learned` if the best order is not known before, or some conditions are slow.
 - F is a fixed order: it is right only as long as the third test is the one that drops the most.

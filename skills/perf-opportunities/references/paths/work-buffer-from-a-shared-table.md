@@ -2,6 +2,8 @@
 
 Problem: Give each job a work buffer for a short time, with several threads that run jobs at the same time.
 
+Search words: scratch, object pool, thread-local, free list, lock-free
+
 ## Versions
 
 - **A**: a table of buffers under one lock
@@ -23,6 +25,8 @@ Problem: Give each job a work buffer for a short time, with several threads that
 
 - See the path `buffers-borrowed-by-several-threads` if a buffer is returned by another thread than the one that took it.
 - See the path `data-of-each-thread-in-a-pool` if the threads belong to a pool that knows its workers.
+- See the path `freed-numbers-shared-by-threads` if the numbers are kept for any time, and a thread can hold many of them.
+- See the path `spare-object-pool` if threads end after a few uses, or a job can hold more than one object.
 - E and F give the same buffer to a job that is started inside another job of the same thread. Use C or D there.
 - The table of F needs room for every thread that ever comes, and the identity of a finished thread may be given to a new one.
 - With 2 KB of work in each job D to G lay close together; A, B and H stayed far behind with several threads.

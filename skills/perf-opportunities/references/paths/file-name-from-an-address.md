@@ -2,6 +2,8 @@
 
 Problem: Cut the file name out of an address: end at "?" or "#", start behind the last "/", decode percent signs.
 
+Search words: url, basename, percent-encoding, parsing
+
 ## Versions
 
 - **A**: a scan for each of the four signs, byte by byte; the name is always decoded into a new text, byte by byte
@@ -18,8 +20,9 @@ Problem: Cut the file name out of an address: end at "?" or "#", start behind th
 - hits: about 1 in 100 addresses holds "?", "#" or "%": **G** (`duckdb-115` + `fmt-008`). Gain over A 7.5-18x, B 2.1-7.3x, C 1.52-17x, D 1.28-18x, E 1.11-1.96x, F 1.20-2.3x, H 0.98-1.02x.
   - On a processor without AVX2: **E** (`curl-010` + `fmt-008`). Gain over A 6.8-9.1x, B 1.86-3.7x, C 1.37-8.2x, D 1.16-9.0x, F 1.09-1.18x.
 - hits: 30 in 100 addresses or more hold "?", "#" or "%": **E** (`curl-010` + `fmt-008`). Gain over A 6.1-8.2x, B 2.8-3.4x, C 9.3-11x, D 6.9-8.0x, F 1.89-3.3x, G 1.39-3.2x, H 1.45-3.1x.
-- Anything else: **E** (`curl-010` + `fmt-008`), the best over all measured cases without special needs.
+- Anything else: **E** (`curl-010` + `fmt-008`), the best over all measured cases without special needs. Gain over A 6.1-9.8x.
 
 ## Notes
 
+- See the path `far-letters-behind-percent-signs` if nothing is cut out or decoded, only the question for bytes above 127 is asked.
 - The view is only good as long as the address stays in memory.

@@ -2,6 +2,8 @@
 
 Problem: Find the rows of a column whose text contains a given piece; the texts are stored as codes into a dictionary.
 
+Search words: substring search, like, columnar
+
 ## Versions
 
 - **A**: the text of each row is tested
@@ -14,7 +16,7 @@ Problem: Find the rows of a column whose text contains a given piece; the texts 
 
 - size: no more texts than rows: **E** (`duckdb-093`). Gain over A 1.66-56x, B 1.25-6.2x, C 1.12-26x, D 1.13-5.3x.
 - size: about 100 times as many texts as rows: **A**. Gain over B 0.98-1.00x, C 69-70x, D 69-70x, E 69-71x.
-- Anything else: **E** (`duckdb-093`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckdb-093`), the best over all measured cases without special needs. Gain over A 0.01-56x. Slower than A in "1000 rows in batches of 1000, 100000 texts" (compiled for plain x86-64).
 
 ## Notes
 

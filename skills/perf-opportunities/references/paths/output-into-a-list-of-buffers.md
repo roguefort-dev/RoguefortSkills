@@ -2,6 +2,8 @@
 
 Problem: Write runs of bytes one after the other into a list of buffers, where a run may cross from one buffer to the next.
 
+Search words: iovec, buffer chain, memcpy
+
 ## Versions
 
 - **A**: the place is a buffer number and an offset; the list is read again for each piece

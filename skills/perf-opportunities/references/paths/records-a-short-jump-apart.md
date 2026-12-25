@@ -2,6 +2,8 @@
 
 Problem: Read small records from a file; between two records some bytes are skipped.
 
+Search words: seek, buffered read, pread
+
 ## Versions
 
 - **A**: a buffered reader that empties its buffer at each jump
@@ -17,7 +19,7 @@ Problem: Read small records from a file; between two records some bytes are skip
 - size: gaps of about 5,000 bytes, buffer of 8 KB: **B** (`ffmpeg-241`). Gain over A 1.97-1.98x, C 1.19-1.23x, D 1.38x.
 - size: gaps of about 5,000 bytes, buffer of 128 KB: **C** (`zstd-034`). Gain over A 12x, B 1.09-1.10x, D 4.2-4.3x.
 - size: gaps of about 100,000 bytes: **D**. Gain over A 1.54-3.8x, B 1.51-2.3x.
-- Anything else: **B** (`ffmpeg-241`), the best over all measured cases without special needs.
+- Anything else: **B** (`ffmpeg-241`), the best over all measured cases without special needs. Gain over A 1.02-151x.
 
 ## Notes
 

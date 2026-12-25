@@ -2,6 +2,8 @@
 
 Problem: Step from item to item in a compressed stream (as in Snappy) in which a tag byte gives the kind and the length of each item.
 
+Search words: decompress, branchless
+
 ## Versions
 
 - **A**: the size of each item comes from a table with 256 entries, one for each tag

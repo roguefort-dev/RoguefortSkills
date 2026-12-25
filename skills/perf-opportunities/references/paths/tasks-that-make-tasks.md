@@ -2,6 +2,8 @@
 
 Problem: Worker threads run small tasks, and tasks make new ones for the same workers.
 
+Search words: work stealing, deque, thread pool, fork-join, lock-free
+
 ## Versions
 
 - **A**: one queue with a lock for all workers; new tasks go back into it
@@ -19,7 +21,7 @@ Problem: Worker threads run small tasks, and tasks make new ones for the same wo
   - Compiled for plain x86-64: **D** (`ripgrep-047` + `tokio-011`). Gain over A 1.49x, B 1.11x, C 1.12x.
   - Compiled with AVX-512 allowed: **B** (`ripgrep-047`). Gain over A 1.42x, C 1.04x, D 0.97x.
 - threads: 12; shape: one task makes all others: **D** (`ripgrep-047` + `tokio-011`). Gain over A 2.2-4.8x, B 1.15-3.2x, C 1.74-3.5x.
-- Anything else: **D** (`ripgrep-047` + `tokio-011`), the best over all measured cases without special needs.
+- Anything else: **D** (`ripgrep-047` + `tokio-011`), the best over all measured cases without special needs. Gain over A 0.97-104x.
 
 ## Notes
 
@@ -27,6 +29,7 @@ Problem: Worker threads run small tasks, and tasks make new ones for the same wo
 - See the path `one-queue-for-all-workers` if one thread hands out all jobs.
 - See the path `task-graph-run-for-every-block` if each task waits for the results of others.
 - See the path `tasks-behind-a-blocked-worker` if a task blocks while its new tasks wait.
+- See the path `parallel-call-inside-a-parallel-job` if the tasks call a parallel routine, such as a library with threads of its own.
 - In B, C and D every queue still has a lock. Queues without locks were not timed here.
 - The 12 workers lay on two groups of cores with a cache each. The first tasks came from a thread that is no worker.
 - If one task makes all others, they all lie in one queue, and the other workers must take them from there. With 12 workers it paid to take half of it and not one task.

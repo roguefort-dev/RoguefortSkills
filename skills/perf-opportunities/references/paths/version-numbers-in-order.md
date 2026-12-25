@@ -2,6 +2,8 @@
 
 Problem: Compare or sort versions that are lists of one to five numbers; a missing number counts as zero.
 
+Search words: semver, sort key, normalized key, package manager, tuple
+
 ## Versions
 
 - **A**: the shorter list is thought to end in zeros; number by number
@@ -17,7 +19,7 @@ Problem: Compare or sort versions that are lists of one to five numbers; a missi
 - use: two versions are compared; rate: at most 1 in 100 does not fit into four numbers below 65,535: **E** (`melonds-028`). Gain over A 2.6-2.9x, B 2.6-3.9x, C 2.6-3.9x, D 3.2-3.4x.
 - use: a list is sorted; rate: at most 1 in 100 does not fit into four numbers below 65,535: **F** (`melonds-028`). Gain over A 2.0-5.0x, B 2.2-6.0x, C 2.2-6.1x, D 2.1-5.1x, E 1.01-2.0x, G 0.83-1.09x. Slower than G in "sort 800, all of three parts" (compiled with AVX-512).
 - use: any; rate: about 3 in 10 do not fit into four numbers below 65,535: **A**. Gain over B 1.24-1.34x, C 1.24-1.38x, D 1.11-1.50x, E 0.88-1.11x, F 0.88-1.09x, G 0.88-1.09x. Slower than E in "sort 800, 30% do not fit" (compiled for plain x86-64), F in "sort 800, 30% do not fit" (compiled for plain x86-64), G in "sort 800, 30% do not fit" (compiled for plain x86-64).
-- Anything else: **E** (`melonds-028`), the best over all measured cases without special needs.
+- Anything else: **E** (`melonds-028`), the best over all measured cases without special needs. Gain over A 0.90-2.9x.
 
 ## Notes
 

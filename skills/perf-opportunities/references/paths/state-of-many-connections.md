@@ -2,6 +2,8 @@
 
 Problem: Keep a record for each open connection: every event changes some counters and times, and a timer looks through the times of all connections.
 
+Search words: soa, struct of arrays, cache line, hot cold
+
 ## Versions
 
 - **A**: one record holds everything, in the order in which the fields were added, with flags of a byte between wide fields and room for the longest key and digest there is
@@ -24,6 +26,7 @@ Problem: Keep a record for each open connection: every event changes some counte
 
 ## Notes
 
+- See the path `small-records-between-long-buffers` if each record is followed by a long buffer of its own.
 - The way from D to C is `duckstation-283`: keys of a known largest size stand in the record itself, and each event saves two steps through memory.
 - The counters in the 64 bytes of E have 32 bits: they wrap at 4 GB, so add them to wide ones from time to time.
 - In E a connection is a number, not an address. A number that is used again needs a mark for its generation.

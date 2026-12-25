@@ -1,5 +1,6 @@
 == is-this-object-permanent
 P Tell for each reference whether its object is one of the permanent ones, which never move and never die.
+K immortal, garbage collector, address range, tag bit
 S same
 A one-range | if permanent objects can lie anywhere in the heap
 0 the flag in the header of the page that holds the object
@@ -16,6 +17,7 @@ N C needs aligned objects, and every reader of a reference must clear the bit.
 == is-it-one-known-object
 M is-this-object-permanent
 P Compare many references with one well-known object, such as the value true.
+K pointer comparison
 S same
 A fixed-address | if the address of the object is known only when the program runs
 6 the address is read again from a table of roots for each comparison
@@ -29,6 +31,7 @@ N If the address is found when the program runs but cannot change during the loo
 
 == item-passed-between-two-tasks
 P Pass items from a writing task to a reading task when all tasks take turns on one thread.
+K channel, wakeup, async, coroutine, yield
 S same
 A buffered | if the writer may go on only after its item was taken
 A others-wait | if the other tasks must get their turns while items are passed
@@ -44,6 +47,7 @@ N If the two tasks of B never sleep, the others get no turn at all. Limit how ma
 X partners-that-wake-each-other | if two tasks answer each other while other tasks compute, on one or more threads
 == items-crowded-in-a-grid-cell
 P Build a tree over boxes from short grid codes when many boxes may lie in one cell of the grid.
+K lbvh, morton, median split, bvh
 S within the order in which a query finds the items
 0 30-bit codes sorted once; a run of equal codes is cut in the middle
 1 `embree-015` a run of equal codes gets new codes, relative to its own bounds, and is sorted again
@@ -58,6 +62,7 @@ N The depth of the trees of A and C is limited by the bits of the code and the n
 
 == items-in-the-lowest-and-highest-bucket
 P For each of many scales, round the scaled values and add up the squared rounding error of all, of those in the lowest and of those in the highest bucket.
+K quantization
 S within the rounding of the sums
 A never-falls | if the mapping can turn a larger value into a smaller bucket
 0 lowest and highest are followed while reading; a branch restarts the sum at each new extreme
@@ -76,6 +81,7 @@ N In D a value that lies right on the limit of a bucket can be counted in the ot
 == copy-written-in-a-short-or-long-form
 M items-in-two-formats
 P Write each copy of a compressed stream in 2 bytes if its distance is small, else in 3 bytes.
+K lz4, lz77, back-reference, varint, encoder
 S same
 A spare-byte | if two bytes behind the output may not be written
 0 a branch on the distance, then byte by byte
@@ -97,6 +103,7 @@ N All lengths were 4 to 11, which the short form can hold. If others occur, the 
 == number-in-as-few-bytes-as-needed
 M items-in-two-formats
 P Write numbers in as many bytes as each needs, 1 to 4, behind a tag that tells the count.
+K leb128, bit scan, bit width, vint
 S same
 A spare-bytes | if 3 bytes behind the output may not be written
 6 a loop writes the low byte and shifts until nothing is left
@@ -110,6 +117,7 @@ N The bit scan of B is wrong for zero. Set the lowest bit for the scan, or keep 
 == long-copy-cut-in-pieces
 M items-in-two-formats
 P Cut a copy that is longer than one item can hold into several items.
+K match length, lz77, encoder, deflate
 S within the place of the cuts; what is decoded is the same
 9 pieces of 64 as long as more than 64 are left, then the rest, which can be too short for the cheap form
 10 `snappy-007` the last full piece is made shorter, so that the rest is at least 4 long
@@ -120,6 +128,7 @@ U ^(half|1 in 10|9 in 10|all are far|near and far|lengths|1 or 2|1 to 4) | other
 X copy-written-in-a-short-or-long-form | for the writing of one item
 == items-named-by-a-mask
 P Go through the set bits of small masks and work on the item that each bit names, somewhere in a large array.
+K cache miss, pointer chasing
 S same
 0 no prefetch
 1 `seastar-082` before the work on an item, the next one is prefetched into the first cache and the one after it into the second
@@ -135,6 +144,7 @@ N F needs the masks and numbers of the next group before this group is done.
 X table-slot-known-before-the-work | if there is one slot in each step, and its number is known before longer work
 == items-picked-by-checked-places
 P Copy the items that a list of places names, where a place below zero counts from the end and a wrong place is an error.
+K take, bounds check, fancy indexing, numpy
 S same
 0 each place is tested right before its item is copied; a branch handles places below zero
 1 `sqlite-110` one pass; the length is added under a mask of the sign, then one unsigned comparison
@@ -153,6 +163,7 @@ N C to G read the list of places twice or more. Nobody may change it in between,
 
 == items-reached-from-roots
 P Mark all records that can be reached from some roots, and go through the references of each once.
+K visited set, reachability, garbage collector, dead code
 S same
 A any-order | if the records must be visited in the order of the original
 0 the mark is in the record and is tested when a number leaves the work list; all marks are cleared before
@@ -170,8 +181,10 @@ N When the number of the round wraps around, C and G must clear all marks once.
 N E and F need one bit for each record, D eight, the others 32 as written here.
 A numbered | if the records are known by address only and have no small numbers
 X objects-marked-through-a-graph | if the objects lie anywhere in a large memory and must be opened to see their references
+X inputs-named-many-times | a hash set of the nodes on the open path is kept against cycles
 == items-that-arrive-at-the-front
 P Build a list whose new items mostly go to its front, then read it in order.
+K prepend, linked list, deque
 S same
 0 one array with its free room at the end; an item for the front moves all others
 1 `v8-136` one array with its free room in front; an item for the end moves all others while there is room in front
@@ -186,6 +199,7 @@ S same
 N A, B and E keep the items in one piece of memory. C and D give the reader two pieces.
 == items-that-cover-a-row
 P List the items whose range of rows covers a given row, in the order of the items.
+K interval, sweep, line table, linked list
 S same
 A in-order | if rows are not asked one after the other from the first to the last
 2 every item is tested for each row
@@ -205,6 +219,7 @@ N C needs items that lie inside the first and last row. Cut them to these rows f
 
 == items-that-cross-each-row
 P Visit, for every row of an image, the items that reach into this row.
+K scanline, bucket, sweep, active edge, sprite
 S within the order in which the items of a row are visited
 A item-order | if the items of a row must be visited in the order of their first rows
 A row-order | if a row must be finished before the next one begins
@@ -225,6 +240,7 @@ N A visit was one sum here, or an addition to 16 cells of the row. The largest g
 X segments-that-cross | if the crossings between the segments are wanted
 == jobs-that-wait-under-overload
 P Decide what a queue in front of a few workers does when more jobs arrive than can be done and callers give up after a while. All figures are counts and waits from a model, not timings of real code.
+K load shedding, admission, timeout, backpressure
 S within the choice of the jobs that fail; every rule lets other jobs fail
 A refusal | if no job may be refused or dropped before its time is over
 A late-is-useless | if an answer still has a use after the caller gave up
@@ -251,6 +267,7 @@ N The waits count only jobs that were answered in time. Under overload some rule
 
 == jobs-the-caller-could-do
 P Do a short job for a caller that waits for the answer, when there is a queue with a few workers.
+K inline execution, thread pool, caller runs
 S same
 A no-limit | if the number of jobs at one time must stay limited, for memory or for a resource
 A any-thread | if the job can run only on a thread of the pool
@@ -265,6 +282,7 @@ A any-thread | if the job can run only on a thread of the pool
 N With B, as many jobs as slots and workers together can run at one time. Take the slots out of the same limit if that is too many.
 == join-codes-of-two-dictionaries
 P Join two columns of texts that are stored as codes, each with a dictionary of its own.
+K dictionary encoding, hash join, remap, columnar
 S same
 0 the text of every row is hashed and compared, on both sides
 1 `duckdb-093` the right side is grouped by code; the hash of each entry of the left dictionary is kept, texts are still compared
@@ -278,6 +296,7 @@ X counts-over-parts-with-own-dictionaries | if equal texts are counted over many
 X dictionaries-merged-into-one | if the parts must become one column with one dictionary
 == join-constant-and-column-texts
 P Build a text for each row from constant pieces and the texts of columns.
+K concat, concatenate, string builder
 S same
 A spare-bytes | if 16 bytes behind each piece cannot be read, or behind the output cannot be written
 0 an empty text for each row, to which one part after the other is appended
@@ -293,6 +312,7 @@ A spare-bytes | if 16 bytes behind each piece cannot be read, or behind the outp
 N The places are numbers of 32 bits, so one buffer holds less than 4 GB.
 == joins-in-a-row-with-filters
 P Send rows through three joins, one after the other, where each join drops the rows without a partner.
+K hash join, bloom, selectivity, probe
 S same
 A dense-keys | if the keys of a table are spread over a range far wider than their number
 0 a Bloom filter in front of each table, tested bit by bit, right before the lookup in this table
@@ -315,6 +335,7 @@ X probe-multi-column-keys | if there is one lookup and the key has several colum
 == join-table-from-the-smaller-side
 M joins-in-a-row-with-filters
 P Find all pairs of equal keys of two unsorted lists with a hash table.
+K hash join
 S same
 A any-order | if the pairs must come in the order of the right list
 9 the table is always built from the left list
@@ -325,6 +346,7 @@ U ^three joins | another job
 X joins-in-a-row-with-filters | for filters in front of joins that drop many rows
 == jumps-to-the-next-block
 P Write machine code block by block without jumps that lead to the very next place.
+K fall-through, block layout, jump threading, linking
 S same
 A next-known | if the block that follows is not known yet when a block is written
 0 all jumps are written; later the needless ones are cut out one by one, and the code behind moves up each time
@@ -336,6 +358,7 @@ A next-known | if the block that follows is not known yet when a block is writte
 N Fill in the distances of the jumps after the last block, when all places are final.
 == keep-the-last-rows
 P Keep the last n rows of a stream of batches, where each row must be converted.
+K ring buffer
 S same
 A input-stays | if a batch is gone when the next one arrives, or the kept rows are read in between
 0 all rows of a batch are converted and appended, then the front is cut off
@@ -350,6 +373,7 @@ N B needs an n of at least 1. D keeps whole batches in memory until the end, als
 
 == kernel-for-this-processor
 P Call the kernel that fits the instructions of the processor the program runs on.
+K cpuid, function pointer, runtime dispatch, cpu feature
 S same
 A start-step | if no code can run before the first call
 0 the processor is asked in each call
@@ -362,12 +386,14 @@ A start-step | if no code can run before the first call
 > size: any | ^[18] threads, \d+ numbers$
 U ^thread count, | another job: number-of-threads-for-a-job
 X number-of-threads-for-a-job | if the question to the system is how many processors there are
+X best-function-for-this-processor | a single short function has several versions and no lock guards the choice
 N Ask also whether the system saves the wide registers, not only whether the processor has the instructions.
 N Kernels of different width add real numbers in different order, and some round a product and a sum only once. Their sums differ in the last bits from processor to processor.
 
 == number-of-threads-for-a-job
 M kernel-for-this-processor
 P Decide in each call of a routine whether one thread or all processors do the job.
+K startup, cpu count
 S same
 A fixed-count | if the number of processors for this program can change while it runs
 7 the number of processors is asked first, then the size of the job is tested
@@ -380,6 +406,7 @@ X kernel-for-this-processor | if the question is which instructions the processo
 X pool-for-a-short-command | if a command has several jobs of its own
 == kernels-for-two-directions
 P Predict a block along a slant from the column at its left, when a kernel for the row above exists already.
+K intra prediction, transpose, directional
 S same
 A ssse3 | if the processor has no SSSE3
 0 a plain loop over all samples, with place and weight computed for each
@@ -392,6 +419,7 @@ N C reads up to 14 bytes behind the last sample that it needs. The slants were a
 
 == key-already-passed-by-a-scan
 P Tell whether a changed key was already handed out by a walk over a hash table that goes on in small steps.
+K cursor, snapshot, bit reversal
 S same
 A numbered | if the keys have no small numbers
 A high-bits | if the bucket must come from the low bits of the hash
@@ -408,6 +436,7 @@ N C and D tell whether the bucket of a key was passed. A key that was inserted t
 X scan-a-table-in-small-steps | for the scan itself
 == key-of-a-tiny-square
 P Make a key for each 2 x 2 square of 8-bit samples of a picture.
+K hash function, block matching, crc
 S within the value of the key; equal squares always get equal keys
 A sse42 | if the processor has no SSE4.2
 0 a checksum of the four bytes with a table
@@ -425,6 +454,7 @@ N E needs only SSE2. Write it out: the compiler did not make this form from the 
 == last-equal-tiny-square
 M key-of-a-tiny-square
 P Find for each 2 x 2 square of a picture the last place before it with the same square, through a hash table.
+K hash chain, block matching, crc, intra block copy
 S same
 A sse42 | if the processor has no SSE4.2
 0 a checksum with a table is key and slot; no sample is compared again, because a checksum of 32 bits over 4 bytes has no collisions
@@ -441,6 +471,7 @@ N The table needs more slots than the picture has different squares, or the sear
 
 == key-to-server-mapping
 P Send each key to one of n servers so that few keys move when a server is added.
+K consistent hashing, jump hash, rendezvous, sharding
 S within the choice of the server; each form sends a key somewhere else
 A last-only | if a server can leave from the middle of the list
 A all-may-move | if keys must stay where they are when the number of servers changes
@@ -461,6 +492,7 @@ N The time for a change is that of building the whole ring or table anew.
 
 == keyed-digest-of-short-messages
 P Compute a keyed digest (HMAC with SHA-256) for each message.
+K copy of the state, common prefix
 S same
 A sha | if the processor has no SHA instructions
 0 the two blocks made from the key are hashed again for every message
@@ -473,6 +505,7 @@ A sha | if the processor has no SHA instructions
 N The saved states are as secret as the key. Clear them when the key is given up.
 == keys-in-rising-order-through-a-tree
 P Look up a batch of words in a tree with one node for each character.
+K trie, automaton, spell check
 S same
 A any-order | if the answers must come in the order of the questions
 0 every word starts at the root
@@ -487,6 +520,7 @@ N The path of B and C needs room for the longest word.
 == batch-of-keys-in-a-sorted-list
 M keys-in-rising-order-through-a-tree
 P Look up a batch of words in a sorted list of words.
+K galloping, dictionary
 S same
 A any-order | if the answers must come in the order of the questions
 A sorted-batch | if the words of a batch come in any order
@@ -504,6 +538,7 @@ N The list held 200,000 words. A batch of 100 words touches so few of them that 
 X rising-keys-in-a-sorted-list | if the keys are numbers that come in rising order
 == keys-of-a-request-on-other-threads
 P Answer a request for several keys when each part of the keys belongs to one thread.
+K fan-out, sharding, mget
 S same
 A shared-parts | if only the owner may touch its part
 0 a message to the owner of each key, one after the other, also for the own keys
@@ -524,6 +559,7 @@ N If owners send requests too, an owner that waits for answers must go on servin
 
 == keys-that-an-attacker-chose
 P Find the slot for a 32-bit key in a hash table whose keys come from outside.
+K hash function, seed, hash flooding, multiply-shift, siphash
 S same
 A trusted-keys | if somebody can choose the keys to do harm
 0 {trusted-keys} times 31, then the low bits
@@ -539,6 +575,7 @@ A trusted-keys | if somebody can choose the keys to do harm
 > hits: keys that nobody chose to do harm; use: the time to build counts | ^keys (random|in a row|multiples of 4,096|two letters in the high bits), table built, ns per key$
 > hits: keys chosen to fall into the same slots; use: the time to build counts | ^keys chosen .*, table built, ns per key$
 X index-from-keys-in-regular-steps | if the keys are harmless but lie in regular steps
+X keys-with-equal-hashes | the keys are texts or longer than one machine word, or a second table or a tree for crowded places is possible
 N With D, E, G and H the order of the slots differs from table to table. Do not write it to a file or rely on it.
 N The seed must be random and must stay secret. None of these hashes is made against somebody who can measure the time of many lookups; take a keyed hash such as SipHash there.
 N E needs a limit for the number of rebuilds, or a larger table after a few. In a nearly full table no seed keeps every key within 64 steps, and the building never ends.
@@ -547,6 +584,7 @@ N On keys chosen against one of A, B, C or F that function looks at about 1,000 
 
 == keys-that-arrive-in-order
 P Insert keys into a tree with sorted leaves when they often arrive in rising order.
+K b-tree, bulk load, fill factor
 S same
 0 the leaf is searched for each key, and a full leaf is split in halves
 1 `h2o-013` the last leaf is tried before any search; a full leaf is split in halves

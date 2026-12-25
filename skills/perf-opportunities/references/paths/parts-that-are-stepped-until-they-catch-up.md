@@ -2,6 +2,8 @@
 
 Problem: A main loop brings several parts up to the present time; each has to do some steps, and is called through a pointer.
 
+Search words: tick, function call, virtual call, scheduler
+
 ## Versions
 
 - **A**: a call for each step, until the part has caught up

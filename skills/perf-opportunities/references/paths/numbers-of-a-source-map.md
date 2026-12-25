@@ -2,6 +2,8 @@
 
 Problem: Write signed numbers as base-64 characters with 5 bits in each, lowest bits first, as in source maps.
 
+Search words: vlq, varint, zigzag, base64, continuation
+
 ## Versions
 
 - **A**: a loop with three questions for each character: is more to come, is there room in the output, is this the end
@@ -16,7 +18,7 @@ Problem: Write signed numbers as base-64 characters with 5 bits in each, lowest 
 - size: mostly one or two characters for each number: **E** (`mesen2-166`). Gain over A 1.50-3.8x, B 1.53-4.2x, C 1.21-3.6x, D 1.12-3.5x, F 1.47-3.0x.
 - size: numbers of any size: **F** (`folly-154`). Gain over A 1.81-3.5x, B 2.1-4.0x, C 1.74-3.4x, D 2.1-4.1x, E 1.72-3.4x.
   - On a processor without BMI2: **A**. Gain over B 1.13-1.14x, C 0.94-0.97x, D 1.15-1.20x, E 0.95-0.99x.
-- Anything else: **E** (`mesen2-166`), the best over all measured cases without special needs.
+- Anything else: **E** (`mesen2-166`), the best over all measured cases without special needs. Gain over A 1.01-3.8x.
 
 ## Notes
 

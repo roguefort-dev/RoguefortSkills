@@ -2,6 +2,8 @@
 
 Problem: Go over a text in a loop that needs the byte before and the byte behind each place, with 0 outside of the text.
 
+Search words: sentinel, bounds check, boundary, peeled
+
 ## Versions
 
 - **A**: each round tests for both ends of the text
@@ -17,7 +19,7 @@ Problem: Go over a text in a loop that needs the byte before and the byte behind
   - Compiled for plain x86-64: **E**. Gain over A 1.07-3.0x, B 1.27x, C 1.19-1.20x, D 1.03-1.09x.
   - Compiled with AVX-512 allowed: **A**. Gain over B 1.32-1.94x, C 1.24-1.86x, D 1.08-1.64x, E 1.07-1.56x.
 - use: a count that the compiler can put into lanes; size: 500 bytes and more: **E**. Gain over A 3.0-14x, B 1.00-1.38x, C 0.98-1.21x, D 0.97-1.08x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.64-14x. Slower than A in "count in lanes, 2 to 32 bytes: ns per text" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Unpack a column of 64-bit whole numbers that is stored in blocks with as few bits for each number as possible.
 
+Search words: bit packing, frame of reference
+
 ## Versions
 
 - **A**: the difference to the number before is stored, minus the smallest difference of the block, which is found without regard to the sign
@@ -19,7 +21,7 @@ Problem: Unpack a column of 64-bit whole numbers that is stored in blocks with a
   - If the stored form is given: **B** (`duckdb-070`). Gain over A 1.00-7.5x.
 - use: the size counts; shape: random numbers (fewest bits per number): **E** (`duckdb-070`). Gain over A 1.59x, B 1.03x, D 1.03x.
   - If the stored form is given: **B** (`duckdb-070`). Gain over A 1.55x.
-- Anything else: **C** (`duckdb-070` + `arrow-077`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-070` + `arrow-077`), the best over all measured cases without special needs. Gain over A 1.00-5.9x.
 
 ## Notes
 

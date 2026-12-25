@@ -2,6 +2,8 @@
 
 Problem: Run a machine that looks for long strings in a text; most of its states have a single way forward.
 
+Search words: aho-corasick, trie
+
 ## Versions
 
 - **A**: a table with a row of 256 entries for each state, one step for each byte
@@ -28,4 +30,5 @@ Problem: Run a machine that looks for long strings in a text; most of its states
 ## Notes
 
 - See the path `rows-that-are-nearly-equal` if any two states can differ in a few entries, not only those of a chain.
+- See the path `one-machine-from-many-strings` if the time to build the machine counts.
 - The states of a chain agree on wrong bytes, for example, if the first byte of a string stands nowhere else in it.

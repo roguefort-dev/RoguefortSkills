@@ -2,6 +2,8 @@
 
 Problem: For each node of an expression find the first rule whose pattern of two or three levels fits; a condition on the constants is tested last.
 
+Search words: pattern matching, decision tree, e-graph, optimizer
+
 ## Versions
 
 - **A**: one rule after the other is compared with the tree
@@ -16,7 +18,7 @@ Problem: For each node of an expression find the first rule whose pattern of two
 - size: hundreds of rules: **D** (`mesa-002`). Gain over A 55-89x, B 8.9-14x, C 1.19-2.0x.
   - If a node can come before its inputs, or if inputs change without a new pass over their users: **C** (`wasmtime-040`). Gain over A 42-47x, B 6.9-7.9x.
     - If memory is tight: **B** (`nats-002`). Gain over A 5.9-6.4x.
-- Anything else: **B** (`nats-002`), the best over all measured cases without special needs.
+- Anything else: **B** (`nats-002`), the best over all measured cases without special needs. Gain over A 2.7-6.4x.
 
 ## Notes
 

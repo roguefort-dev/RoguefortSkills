@@ -2,6 +2,8 @@
 
 Problem: Unpack a window of a compressed picture whose blocks can only be read one after the other.
 
+Search words: decode, seek, partial decode, jpeg, crop
+
 ## Versions
 
 - **A**: the whole picture is unpacked, then the window is cut out
@@ -17,7 +19,7 @@ Problem: Unpack a window of a compressed picture whose blocks can only be read o
 - shape: a window of a quarter of the picture in the middle: **E** (`jpegturbo-013` + `mesen2-099` + `pcsx2-143`). Gain over A 3.5-3.7x, B 2.6-2.7x, C 1.08-1.15x, D 1.08-1.13x.
   - If the picture is read for the first time: **C** (`jpegturbo-013`). Gain over A 3.1-3.3x, B 2.3-2.5x, D 0.97-1.01x.
 - shape: the whole picture: **A**. Gain over B 0.99-1.00x, C 0.99-1.00x, D 0.98-1.00x, E 0.98-1.02x.
-- Anything else: **C** (`jpegturbo-013`), the best over all measured cases without special needs.
+- Anything else: **C** (`jpegturbo-013`), the best over all measured cases without special needs. Gain over A 1.00-42x.
 
 ## Notes
 

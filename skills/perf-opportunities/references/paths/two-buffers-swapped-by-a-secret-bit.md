@@ -2,6 +2,8 @@
 
 Problem: Swap two buffers or leave them as a secret bit says, without showing by time or addresses which of both was done.
 
+Search words: conditional swap, side channel, cswap, montgomery ladder
+
 ## Versions
 
 - **A**: byte by byte with a mask from the bit; the mask is hidden from the compiler for each byte

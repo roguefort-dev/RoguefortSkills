@@ -2,6 +2,8 @@
 
 Problem: Turn a text that is stored with 7 bits for each character back into bytes.
 
+Search words: gsm, sms, pdep, septet, swar
+
 ## Versions
 
 - **A**: one character at a time from a small store of bits

@@ -2,6 +2,8 @@
 
 Problem: Find the longest run of set bits in a list of 64-bit words.
 
+Search words: bit trick, leading zeros, clz
+
 ## Versions
 
 - **A**: a test for each bit
@@ -17,7 +19,7 @@ Problem: Find the longest run of set bits in a list of 64-bit words.
 - rate: about one bit in eight set, at random: **E** (`golang-002`). Gain over A 7.0-9.4x, B 1.17-3.1x, C 2.9-3.2x, D 2.5-3.8x, F 1.21-1.26x.
 - rate: about seven bits in eight set, at random: **F** (`golang-002`). Gain over A 2.6-4.9x, B 1.70-2.3x, C 1.16-1.79x, D 1.02-1.86x, E 1.24-1.86x.
 - shape: long runs and long gaps: **C**. Gain over A 6.6-8.4x, B 1.92-2.8x, D 0.95-1.21x, E 2.2-2.8x, F 1.70-2.4x.
-- Anything else: **F** (`golang-002`), the best over all measured cases without special needs.
+- Anything else: **F** (`golang-002`), the best over all measured cases without special needs. Gain over A 2.6-8.5x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Give each job a work buffer of the size it asks for; the sizes change from job to job.
 
+Search words: scratch, arena, size class, capacity
+
 ## Versions
 
 - **A**: one container is set to the size of each job; bytes that are added are cleared
@@ -17,7 +19,7 @@ Problem: Give each job a work buffer of the size it asks for; the sizes change f
 
 - shape: the size changes from job to job: **C** (`curl-060`). Gain over A 1.09-1.88x, B 1.25-1.90x, D 0.94-1.01x, E 0.97-1.06x, F 1.64-11x, G 1.58-13x, H 1.37-9.9x.
 - shape: all jobs have the same size: **A**. Gain over B 1.25-1.90x, C 1.00-1.01x, D 1.00x, E 1.00x, F 1.85-3.9x, G 1.89-4.3x, H 1.53-3.2x.
-- Anything else: **C** (`curl-060`), the best over all measured cases without special needs.
+- Anything else: **C** (`curl-060`), the best over all measured cases without special needs. Gain over A 0.99-1.88x.
 
 ## Notes
 

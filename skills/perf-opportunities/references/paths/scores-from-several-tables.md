@@ -2,6 +2,8 @@
 
 Problem: Give each candidate of a list a score that is the sum of entries from several tables.
 
+Search words: move ordering, history, chess
+
 ## Versions
 
 - **A**: the sum is kept in the record of the candidate, and all table indexes are computed again for each candidate

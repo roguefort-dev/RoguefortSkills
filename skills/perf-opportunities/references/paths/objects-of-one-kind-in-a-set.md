@@ -2,6 +2,8 @@
 
 Problem: List all objects of one kind out of a set of objects that is stored as bits.
 
+Search words: set bits, type index, git
+
 ## Versions
 
 - **A**: the bit of every object is tested, then its kind

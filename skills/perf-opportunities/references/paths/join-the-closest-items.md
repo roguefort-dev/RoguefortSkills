@@ -2,6 +2,8 @@
 
 Problem: Reduce a set of weighted points to a few by joining close pairs.
 
+Search words: clustering, centroid, sketch
+
 ## Versions
 
 - **A**: all pairs are looked at before each join of the closest pair
@@ -14,7 +16,7 @@ Problem: Reduce a set of weighted points to a few by joining close pairs.
 - size: up to about 800 items: **C** (`brotli-013`). Gain over A 13-44x, B 1.59-4.5x, D 1.89-2.5x.
   - If the result must be exact: **D**. Gain over A 5.3-21x.
 - size: about 2,000 items: **D**. Gain over A 54-61x, B 5.2-5.6x, C 0.91-0.99x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 5.3-61x.
 
 ## Notes
 

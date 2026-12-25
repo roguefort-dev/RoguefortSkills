@@ -2,6 +2,8 @@
 
 Problem: Copy a list in reverse order.
 
+Search words: permute, reverse copy
+
 ## Versions
 
 - **A**: one item after the other, from the last to the first

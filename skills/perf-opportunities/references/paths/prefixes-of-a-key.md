@@ -2,6 +2,8 @@
 
 Problem: Find all stored prefixes with which a key begins, the shortest first.
 
+Search words: trie, longest prefix, router, nested
+
 ## Versions
 
 - **A**: the key is compared with each prefix, and the prefixes are sorted by length
@@ -15,7 +17,7 @@ Problem: Find all stored prefixes with which a key begins, the shortest first.
 
 - hits: some keys begin with a stored prefix, others with a letter that no prefix begins with: **D** (`envoy-013` + `nginx-008`). Gain over A 1.65-3142x, B 1.76-4.8x, C 1.03-1.63x, E 1.34-17x, F 1.72-6.5x.
 - hits: every key already begins with a letter that no prefix begins with: **B** (`nginx-008`). Gain over A 5.8-12575x, C 0.91-1.10x, D 1.01-1.27x, E 4.8-37x, F 5.2-20x.
-- Anything else: **D** (`envoy-013` + `nginx-008`), the best over all measured cases without special needs.
+- Anything else: **D** (`envoy-013` + `nginx-008`), the best over all measured cases without special needs. Gain over A 1.65-10742x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Handlers of a batch of events may close any object, also one that has further events in the same batch.
 
+Search words: use-after-free, epoll, callback
+
 ## Versions
 
 - **A**: each object counts its users; when it is freed, the rest of the batch is searched for its events
@@ -15,7 +17,7 @@ Problem: Handlers of a batch of events may close any object, also one that has f
   - If objects must really be freed or have different sizes: **B** (`uws-029`). Gain over A 1.09-1.19x.
 - rate: about 1 in 5 events closes an object: **C** (`nginx-039`). Gain over A 1.84-3.0x, B 1.63-1.98x, D 1.12-1.36x.
   - If objects must really be freed or have different sizes: **B** (`uws-029`). Gain over A 1.13-1.66x.
-- Anything else: **B** (`uws-029`), the best over all measured cases without special needs.
+- Anything else: **B** (`uws-029`), the best over all measured cases without special needs. Gain over A 1.09-1.66x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Search a set of data parts of different length with a pool of threads, where every task costs a fixed amount to start.
 
+Search words: task granularity, bin packing, executor
+
 ## Versions
 
 - **A**: a task for each part, in the order of the list
@@ -20,7 +22,7 @@ Problem: Search a set of data parts of different length with a pool of threads, 
 - size: about 200,000 rows, or a few parts with millions; use: the work of all threads counts: **A**. Gain over B 1.00x, C 0.94-0.99x, D 0.92-0.99x, E 0.93-1.05x.
 - size: hundreds of parts, each of about 1,000 rows; use: the end of the last task counts: **E** (`eigen-119`). Gain over A 4.0x, B 4.0x, C 1.49x, D 3.2x.
   - If a part can only be searched as a whole: **C** (`lucene-128`). Gain over A 2.7x, B 2.7x, D 2.2x.
-- Anything else: **C** (`lucene-128`), the best over all measured cases without special needs.
+- Anything else: **C** (`lucene-128`), the best over all measured cases without special needs. Gain over A 0.76-2.8x. Slower than A in "20 parts, all of 200,000 rows, until the last task ends".
 
 ## Notes
 

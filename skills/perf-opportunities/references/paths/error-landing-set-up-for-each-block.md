@@ -2,6 +2,8 @@
 
 Problem: Small blocks of work can meet a rare fatal error that ends them from deep inside.
 
+Search words: exception, longjmp, trap, unwind
+
 ## Versions
 
 - **A**: setjmp of the library before each block
@@ -14,7 +16,7 @@ Problem: Small blocks of work can meet a rare fatal error that ends them from de
 
 - size: a block takes a few nanoseconds: **D**. Gain over A 1.70-1.73x, B 1.57-1.60x, C 1.14x, E 1.00x.
 - size: a block takes longer: **A**. Gain over B 1.00-1.01x, C 1.00-1.01x, D 0.96-1.00x, E 0.96-1.00x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.00-1.73x.
 
 ## Notes
 

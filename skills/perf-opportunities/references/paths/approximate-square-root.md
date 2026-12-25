@@ -2,6 +2,8 @@
 
 Problem: Compute sqrt(x) for many floats from 0 up when a small error is allowed.
 
+Search words: rsqrt, newton
+
 ## Versions
 
 - **A**: the root of the language

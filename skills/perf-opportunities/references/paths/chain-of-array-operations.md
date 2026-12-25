@@ -2,6 +2,8 @@
 
 Problem: Work out a formula over whole arrays of real numbers, such as x * c * (2n - 1) / n - y + z.
 
+Search words: expression template, temporary, loop fusion, numpy
+
 ## Versions
 
 - **A**: each operation is a loop of its own that writes into new memory; the result before is freed at once
@@ -20,10 +22,12 @@ Problem: Work out a formula over whole arrays of real numbers, such as x * c * (
 - size: about 1,000 items: **I** (`sqlite-014` + `filament-027`). Gain over A 3.5-4.3x, B 3.4-4.4x, C 2.4-3.9x, D 3.5-4.4x, E 1.83-2.0x, F 1.41-1.59x, G 2.4-3.7x, H 1.03-2.1x.
   - If the result must be exact: **H** (`sqlite-014`). Gain over A 2.0-3.4x, B 2.1-3.3x, C 1.87-2.3x, D 2.1-3.4x, G 1.78-2.3x.
 - size: 30,000 items or more: **H** (`sqlite-014`). Gain over A 4.1-9.1x, B 4.1-11x, C 1.48-2.0x, D 1.53-9.0x, E 2.5-6.4x, F 1.07-1.58x, G 1.35-1.73x, I 0.85-1.08x. Slower than I in "30000 items" (compiled for plain x86-64).
-- Anything else: **H** (`sqlite-014`), the best over all measured cases without special needs.
+- Anything else: **H** (`sqlite-014`), the best over all measured cases without special needs. Gain over A 2.0-9.1x.
 
 ## Notes
 
+- See the path `formula-over-arrays` if the formula has no constants to join, or the output may overlap an input.
+- See the path `operand-computed-again-or-stored` if a part of the formula is read more than once.
 - One loop (H) must be written or generated for each formula. If the formula is known only at run time, blocks (G) keep the ready operations.
 - Joined factors can overflow, or lose small numbers, where the steps one by one do not. For whole numbers with a division they give another result.
 - Overwriting needs to know that nobody else holds the operand: a reference count of one, and no pointer to it on the stack.

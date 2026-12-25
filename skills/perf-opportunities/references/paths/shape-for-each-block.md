@@ -2,6 +2,8 @@
 
 Problem: Find the cheapest way to cut a square block into parts, when the cost of every part of every shape has to be worked out from its samples.
 
+Search words: variance, integral image, superblock, av1
+
 ## Versions
 
 - **A**: every part of every shape is worked out
@@ -20,7 +22,7 @@ Problem: Find the cheapest way to cut a square block into parts, when the cost o
   - If the result must be exact: **C** (`x264-005` + `x264-006`). Gain over A 4.1-82x, B 2.4-24x, D 2.6-52x, E 1.53-16x, F 2.7-55x.
 - shape: smooth pictures: **C** (`x264-005` + `x264-006`). Gain over A 1.75-6.1x, B 1.54-3.6x, D 1.11-3.9x, E 0.98-2.4x, F 1.14-4.1x, G 0.89-1.47x, H 0.94-1.36x, I 1.41-3.3x. Slower than G in "smooth, price 60: ns per sample" (compiled for plain x86-64).
 - shape: pictures with detail or noise: **D** (`pcsx2-086`). Gain over A 1.57-1.58x, B 1.48-1.64x, C 0.96-1.59x, E 0.93-1.06x, F 1.03-1.05x, G 0.93-1.23x, H 1.44-1.63x, I 1.32-1.59x.
-- Anything else: **C** (`x264-005` + `x264-006`), the best over all measured cases without special needs.
+- Anything else: **C** (`x264-005` + `x264-006`), the best over all measured cases without special needs. Gain over A 0.99-82x.
 
 ## Notes
 

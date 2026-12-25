@@ -2,6 +2,8 @@
 
 Problem: Store hundreds of versions of a file, most of them as differences to another version, and rebuild any of them.
 
+Search words: delta chain, packfile, git, compression, depth
+
 ## Versions
 
 - **A**: every version is stored whole. Takes more memory.

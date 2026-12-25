@@ -2,6 +2,8 @@
 
 Problem: Add up what the ids of a block of 8 name, when a block often holds fewer than 8.
 
+Search words: sentinel, embedding
+
 ## Versions
 
 - **A**: the unused places hold a marker; the marker is searched for to get the count, then a loop
@@ -19,7 +21,7 @@ Problem: Add up what the ids of a block of 8 name, when a block often holds fewe
 - size: tens of thousands of blocks or more; hits: 1 to 8 ids in a block: **H** (`box2d-029`). Gain over A 2.2-5.2x, B 1.42-1.67x, C 1.51-2.7x, D 1.41-2.9x, E 0.91-1.47x, F 1.00-1.07x, G 1.05-1.21x.
   - On a processor without AVX2: **E** (`box2d-029`). Gain over A 3.1-5.7x, B 1.51-1.66x, C 1.72-2.9x, D 1.75-3.1x.
 - hits: all blocks full: **C**. Gain over A 1.02-2.0x, B 1.12-1.65x, D 0.90-1.50x, E 0.90-1.44x, F 0.95-1.05x, G 0.97-1.20x, H 0.92-0.99x. Slower than E in "30000 blocks, all full, table of 4096, ns per block" (compiled for plain x86-64).
-- Anything else: **E** (`box2d-029`), the best over all measured cases without special needs.
+- Anything else: **E** (`box2d-029`), the best over all measured cases without special needs. Gain over A 0.84-5.7x. Slower than A in "1000 blocks, 1 to 8 ids, table of 4096, ns per block" (compiled with AVX-512).
 
 ## Notes
 

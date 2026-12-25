@@ -2,6 +2,8 @@
 
 Problem: Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place.
 
+Search words: worley noise, metaballs, cellular noise
+
 ## Versions
 
 - **A**: three hashes for a point; the weight of the spot (a hash and a sine) is worked out for every cell, then the distance is compared with the radius

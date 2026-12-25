@@ -2,6 +2,8 @@
 
 Problem: Find the last present entry inside a window of rows that ends at each row.
 
+Search words: bit scan, forward fill, last value, window function
+
 ## Versions
 
 - **A**: a walk over the whole window
@@ -16,7 +18,7 @@ Problem: Find the last present entry inside a window of rows that ends at each r
   - If the rows are asked in any order: **C** (`x264-098`). Gain over A 3.6-4.5x, B 2.7-25x, D 0.91-2.3x.
 - shape: large windows, and hardly any entry present: **E** (`duckdb-014`). Gain over B 544-552x, C 7.3-70x, D 3.3-3.6x.
   - If the rows are asked in any order: **D** (`pebble-041` + `x264-098`). Gain over B 162-165x, C 2.2-19x.
-- Anything else: **D** (`pebble-041` + `x264-098`), the best over all measured cases without special needs.
+- Anything else: **D** (`pebble-041` + `x264-098`), the best over all measured cases without special needs. Gain over A 1.92-4.1x.
 
 ## Notes
 

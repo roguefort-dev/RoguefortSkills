@@ -2,6 +2,8 @@
 
 Problem: Keep events that are due within the next few places of a clock, and fire them when the clock moves on.
 
+Search words: timer wheel, bucket, event queue, ring
+
 ## Versions
 
 - **A**: a list sorted by the due place
@@ -19,7 +21,7 @@ Problem: Keep events that are due within the next few places of a clock, and fir
 - rate: one event for each place: **E** (`tokio-003`). Gain over A 2.4-2.6x, B 1.85-1.90x, C 1.02-1.36x, D 0.83-1.16x, F 1.17-1.20x, G 1.41-4.0x. Slower than D in "one for each place, 4 events: ns per trigger" (compiled with AVX-512).
 - rate: one event every 8 places: **E** (`tokio-003`). Gain over A 1.62-1.66x, B 1.32-1.37x, C 2.6-2.9x, D 1.60-1.61x, F 2.3-2.4x, G 1.92-2.0x.
 - rate: one event every 200 places: **A**. Gain over B 1.20-1.23x, C 8.8-9.6x, D 4.6-4.7x, E 1.71-1.72x, F 11x, G 2.2-2.3x.
-- Anything else: **E** (`tokio-003`), the best over all measured cases without special needs.
+- Anything else: **E** (`tokio-003`), the best over all measured cases without special needs. Gain over A 0.58-3.1x. Slower than A in "one every 200 places: ns per trigger" (compiled with AVX-512).
 
 ## Notes
 

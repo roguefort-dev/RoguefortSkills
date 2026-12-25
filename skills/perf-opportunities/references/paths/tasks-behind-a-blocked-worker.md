@@ -2,6 +2,8 @@
 
 Problem: A task on a worker thread starts other tasks and then blocks, while the new tasks lie in the queue of that worker.
 
+Search words: work stealing, async, handoff, scheduler
+
 ## Versions
 
 - **A**: the queue stays with the blocked worker; nobody else looks into it
@@ -20,7 +22,7 @@ Problem: A task on a worker thread starts other tasks and then blocks, while the
   - If the code cannot tell the pool before it blocks: **C** (`ripgrep-047`). Gain over B 1.04-78x, E 1.69-3.4x, F 0.93-1.16x.
 - use: a task waits for an answer from outside, and the tasks that it made should end soon: **F** (`ripgrep-047` + `filament-060`). Gain over A 15-30x, B 1.18-16x, C 1.14-3.9x, D 1.10-3.9x, E 2.9-5.7x.
   - If the thread sleeps in a call of the system or of a library while it waits, so that it cannot run other tasks: **C** (`ripgrep-047`). Gain over A 7.5-24x, B 1.03-4.3x, D 0.94-1.00x.
-- Anything else: **C** (`ripgrep-047`), the best over all measured cases without special needs.
+- Anything else: **C** (`ripgrep-047`), the best over all measured cases without special needs. Gain over A 7.5-24x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Write formatted text to any kind of output: a growing list, a counter, a field of fixed length.
 
+Search words: printf, virtual call, iterator
+
 ## Versions
 
 - **A**: the formatter calls a function pointer for each byte
@@ -17,7 +19,7 @@ Problem: Write formatted text to any kind of output: a growing list, a counter, 
   - If the formatter must exist only once in the program, not once for each kind of output: **D** (`fmt-088`). Gain over A 2.4-69x.
 - use: the bytes are only counted: **C** (`fmt-089`). Gain over A 8.9-6203x, B 1.00-1.61x, D 5.5-66x.
   - If the formatter must exist only once in the program, not once for each kind of output: **D** (`fmt-088`). Gain over A 1.58-94x.
-- Anything else: **D** (`fmt-088`), the best over all measured cases without special needs.
+- Anything else: **D** (`fmt-088`), the best over all measured cases without special needs. Gain over A 0.97-94x.
 
 ## Notes
 

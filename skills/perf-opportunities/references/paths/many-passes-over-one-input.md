@@ -2,6 +2,8 @@
 
 Problem: Run a hundred passes over one sequence of ids; each pass looks for its own small set of ids and replaces or counts them.
 
+Search words: bitmask
+
 ## Versions
 
 - **A**: every pass goes over the whole sequence
@@ -18,7 +20,7 @@ Problem: Run a hundred passes over one sequence of ids; each pass looks for its 
 - size: sequences of 40 ids or more: **F** (`tantivy-009`). Gain over A 0.92-35x, B 0.88-12x, C 0.88-12x, D 0.89-12x, E 0.92-29x, G 0.84-1.01x. Slower than B in "1 of 50 can apply, 400 ids each; 40 of text of 80 distinct ids, ns per pass" (compiled for plain x86-64), C in "1 of 50 can apply, 400 ids each; 40 of text of 80 distinct ids, ns per pass" (compiled for plain x86-64), D in "1 of 50 can apply, 400 ids each; 40 of text of 80 distinct ids, ns per pass" (compiled for plain x86-64), G in "a third can apply, 6 ids each; 40 of text of 80 distinct ids, ns per pass" (compiled with AVX-512).
   - If the ids are not numbers from a small known range: **D** (`harfbuzz-002`). Gain over A 0.98-6.0x, B 1.00-1.26x, C 0.99-1.27x, E 0.99-5.0x.
 - size: sequences of about 40 ids; shape: few different ids; hits: one pass in 50 can apply, up to 30 ids each: **D** (`harfbuzz-002`). Gain over A 9.7-10x, B 1.29x, C 1.10-1.11x, E 7.8-8.4x, F 1.40-1.69x, G 1.41-1.64x.
-- Anything else: **D** (`harfbuzz-002`), the best over all measured cases without special needs.
+- Anything else: **D** (`harfbuzz-002`), the best over all measured cases without special needs. Gain over A 0.83-10x. Slower than A in "nearly all can apply, only counting; 5 of text of 80 distinct ids, ns per pass" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: One part makes numbers in a loop of its own, and another one takes them.
 
+Search words: generator, ring buffer, yield, iterator
+
 ## Versions
 
 - **A**: a switch to the maker and back for each number

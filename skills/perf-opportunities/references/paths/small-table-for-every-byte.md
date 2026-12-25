@@ -2,6 +2,8 @@
 
 Problem: Replace every byte of a list by an entry of a small constant table of 16 to 128 bytes.
 
+Search words: pshufb, vpermb, hex digits, nibble
+
 ## Versions
 
 - **A**: a load from the table for each byte
@@ -25,5 +27,6 @@ Problem: Replace every byte of a list by an entry of a small constant table of 1
 ## Notes
 
 - See the path `table-of-16-numbers` for tables with 16 entries of 32 bits.
+- See the path `bytes-as-hexadecimal-with-separators` if the bytes still have to be split into two digits, or separators stand between them.
 - The last vector ends with the last byte and does some bytes twice. This needs a list of at least one vector and an output that is not the input; shorter lists go byte by byte.
 - For a table of 16 bytes the same shuffle exists for 16 bytes at a time with SSSE3; that was not measured.

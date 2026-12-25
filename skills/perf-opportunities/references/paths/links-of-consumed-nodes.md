@@ -2,6 +2,8 @@
 
 Problem: Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently.
 
+Search words: ring buffer, generational, garbage collection, write barrier
+
 ## Versions
 
 - **A**: a consumed node still points to the next one
@@ -16,5 +18,6 @@ Problem: Items pass through a linked queue in a language with a garbage collecto
 
 ## Notes
 
+- See the path `stores-of-young-objects-into-old-ones` if the store of the collector itself is to be made cheaper.
 - The numbers are nodes moved to the old generation in a model of a collector, not times. One dead node that has become old keeps the next one alive, and so on.
 - A reader that walks the queue must know that a cut link means "consumed" and not "end".

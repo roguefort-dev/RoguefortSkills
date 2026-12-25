@@ -2,6 +2,8 @@
 
 Problem: Run small checks for each hit; a check has up to five parts (smallest place, largest place, bytes to compare, a report, a switch to set), and any of them can be missing.
 
+Search words: bytecode, interpreter, flags, regex
+
 ## Versions
 
 - **A**: one function that asks for each part whether it is there

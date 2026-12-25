@@ -1,5 +1,6 @@
 == packed-half-byte-counters
 P Merge two arrays of 4-bit counters, two in each byte, by the larger value of each pair.
+K count-min sketch, nibble, hyperloglog
 S same
 0 a loop over the counters: shift, mask, compare with a branch, put back
 1 `velox-107` a loop over the bytes: the upper halves and the lower halves are compared apart and joined again; the compiler makes vectors of it
@@ -16,6 +17,7 @@ N With about 16 counters one target took many arrays one after the other. Its co
 
 == packed-numbers-of-one-width
 P Read a run of whole numbers that all have the same width of 1 to 31 bits and lie in memory without gaps.
+K bit unpacking, bit-packed, frame of reference, unaligned
 S same
 0 a loop over the bytes of each number, with a test for the end each time
 1 `pebble-039` one load of 8 bytes for each number, then a shift and a mask; the end is tested each time
@@ -36,6 +38,7 @@ X numbers-as-differences-in-blocks | if you can still choose how the numbers are
 X random-read-of-small-integers | if single numbers at random places are read
 == packed-samples-to-channels
 P Turn packed samples of 24 bits, highest byte first, channels one after another, into one array of 32-bit numbers for each channel.
+K deinterleave, pcm, big endian, pshufb, int24
 S same
 A sse41 | without SSE4.1
 0 a first pass turns the bytes of the input round, a second one puts them together, with a loop over the channels inside
@@ -53,6 +56,7 @@ X channels-to-packed-bytes | for the way back
 X sums-for-each-channel | if the samples of each channel are added up
 == packed-times-compared-field-by-field
 P Say which of two packed values, such as a version with a major number, a minor number and a build, comes first.
+K semver, composite key, integer compare, comparator
 S same
 0 both values are taken apart into all fields, then the fields are compared in turn
 1 `redis-049` a field is taken out only when the fields before it were equal
@@ -69,6 +73,7 @@ N The kept numbers were read from a list of their own. The time to make them is 
 
 == packing-of-a-product-in-blocks
 P Multiply matrices in cache blocks, when the whole right matrix fits into one packed block.
+K gemm, panel, blas, inner block
 S same
 0 the right matrix is packed again for each block of rows of the left one
 1 `eigen-032` it is packed in front of the loop over the blocks of rows, once
@@ -81,6 +86,7 @@ X product-with-a-short-inner-size | if the inner size is only a few numbers
 == wide-matrix-packed-in-slices
 M packing-of-a-product-in-blocks
 P Multiply by a wide matrix that must be packed into panels first.
+K gemm, matrix multiply, blas
 S same
 2 the whole block is packed, then all panels are used
 3 `kfr-012` each panel is packed and used at once by the first rows; later rows find it packed
@@ -89,10 +95,12 @@ S same
 > size: any | ^slices,
 N The one small buffer saves the memory of the packed block, but with few rows it was a little slower in every run. Apart from that the versions take nearly the same time, so choose by memory.
 X packing-of-a-product-in-blocks | if the same matrix is packed again and again
+X threads-on-a-wide-or-square-product | the product is shared among threads
 
 == product-with-a-short-inner-size
 M packing-of-a-product-in-blocks
 P Multiply matrices whose inner size is short, so that a packed panel fills only a corner of the first cache.
+K blocking, tile, gemm, cache blocking
 S same
 6 the few rows of one tile walk over all panels, then the next few rows
 7 `eigen-048` as many rows as the first cache can hold stay on a panel before the next one
@@ -102,9 +110,11 @@ S same
 > shape: inner size of 16 or more | ^thin, 240 rows x (16|64|128) x
 N With thousands of columns the many rows cost more than they save: keep the limit.
 X packing-of-a-product-in-blocks | if the same matrix is packed again and again
+X lower-triangle-times-matrix | one factor is a triangle with zeros above it
 
 == page-out-of-a-sorted-list
 P Give one page of a list in sorted order, such as rows 20 to 40, the last 20 rows or only the first one; equal rows keep their order.
+K top-k, partial sort, quickselect
 S same
 0 a stable sort of everything, then the page is cut out
 1 an unstable sort of everything with the row number as the last key
@@ -130,9 +140,11 @@ X numbers-whose-equals-look-the-same | if the whole list is wanted
 N The quicksort that goes on only in some parts has no guard here: a bad order can make it take quadratic time. Change to another way after too many cuts.
 N Cut the page to the length of the list first; an empty list has no first row. Keys that can be "not a number" need a fixed order, or the versions differ.
 X scored-lists-joined-in-order | if the scores must first be added up from several lists
+X first-rows-when-the-first-column-is-sorted | the rows arrive in the order of their first sort column
 == numbers-whose-equals-look-the-same
 M page-out-of-a-sorted-list
 P Sort a list of plain numbers, where nobody can tell two equal ones apart.
+K unstable sort, quicksort, pattern-defeating, duplicates
 S same
 9 a list of row numbers is sorted, stable, by the numbers they point to, and the numbers are then fetched in this order
 10 a stable sort of the numbers
@@ -145,6 +157,7 @@ X page-out-of-a-sorted-list | if only a part of the sorted list is shown, or row
 X quicksort-with-the-first-item-as-pivot | if the list is sorted by a quicksort of your own
 == pages-missing-in-a-cache
 P Read a range of pages through a cache, where some pages are there and the others must come from the disk.
+K buffer pool, coalesce, read-ahead, vectored, block cache
 S same
 0 one request to the disk for each missing page
 1 `rocksdb-140` one request for each run of missing pages; the pages are copied out of the block
@@ -164,6 +177,7 @@ N Measured with ranges of 32 pages of 4 KB and one request after the other. A di
 X ranges-read-from-a-remote-file | if nothing is in a cache and the wanted parts have gaps between them
 == pages-of-a-mapped-file
 P List the records of a mapped file and send each one with a number that is worked out on the way.
+K mmap, scan, offset, header
 S same
 0 the number is written into the record in the mapped file, and the record is sent from there
 1 `aeron-129` the record is copied into the reply, and the number is written there
@@ -176,6 +190,7 @@ N Measured on Windows with each record on a page of its own, after the pages wer
 == memory-shared-by-two-programs
 M pages-of-a-mapped-file
 P Make a block of memory that two programs can map, use it and drop it.
+K shared memory, mmap, memfd, shm
 S same
 2 a mapped file in a folder
 4 a mapped temporary file: the system is told to keep it in memory if it can
@@ -188,6 +203,7 @@ N Measured on Windows with blocks of 4 and 64 MB that are written four times. At
 == buffer-mapped-for-each-transfer
 M pages-of-a-mapped-file
 P Write data into a buffer that is shared by mapping, again and again.
+K mmap, persistent mapping, upload, staging
 S same
 6 map, copy, unmap for each transfer
 7 `duckstation-074` the buffer is mapped once and stays mapped
@@ -198,6 +214,7 @@ N Measured on Windows.
 
 == pages-to-fill-after-a-clean-up
 P After a clean-up many pages have free places; choose the page that takes the next new objects.
+K slab, allocator, fragmentation, fullest first, sweep
 S within the choice of the page: the objects lie at other places
 0 the pages in the order of the list
 1 the emptiest page first
@@ -209,9 +226,11 @@ S within the choice of the page: the objects lie at other places
 N In the measured mixes of short and long lives, with up to about 300 pages, the number of pages held differs by a few percent on average, so the order of the list is good enough. Only the emptiest page first holds clearly more while the living set shrinks. Count the pages of your own program before you change it.
 X page-for-a-new-object | if pages get free places all the time and not only at a clean-up
 X live-objects-in-sparse-pages | if objects may be moved
+X room-found-by-cleaning-pages | the pages are not cleaned yet, and it is open which one to clean first
 
 == pairs-between-two-trees
 P Find all overlapping pairs between the items of two trees of boxes.
+K collision, bvh, broadphase
 S within the order of the pairs
 0 two nodes that overlap: the node of the first tree is always opened
 1 the node of the second tree is always opened
@@ -226,6 +245,7 @@ S within the order of the pairs
 > shape: the first set is much smaller, or its items are much larger | ^(100 with 50K|200 large with 50K|1K very large with 50K|200 huge with 50K|300 with 100K|20K with 20K, first items 8 times as wide),
 > shape: the second set is much smaller, or its items are much larger | ^(50K with 100|50K with 200 large|100K with 300),
 > shape: one set lies crowded in a corner of the other | ^(dense 50K inside a corner of 1K|1K with dense 50K in its corner),
+X queries-for-some-kinds-of-items | there is one tree and single query boxes, and only some kinds of items count
 N Always opening the same tree is many times slower if that tree is the large or the crowded one. Opening the larger node is never far behind and needs no knowledge of the sets.
 N Decide what happens when one of the two nodes is a leaf: then the other one is opened.
 N In two of four runs of the build with AVX-512 the nodes with four children were much slower, for a reason that is not known. Then they lost to two children in about half of the cases with unequal sets, but never with sets that are alike. Measure both on your machine.
@@ -233,6 +253,7 @@ N Treat an empty tree by itself, and with four children for each node also a tre
 
 == pairs-checked-after-an-insertion
 P A node keeps a short sorted list of neighbours in which no two may be too close to each other; after each insertion find the one that has to go.
+K distance, pruning, hnsw, vector search
 S same
 0 all pairs of the list are tested again
 1 `faiss-018` each element has a mark "tested against all in front of it"; only pairs with a new one are tested
@@ -246,6 +267,7 @@ N With marks: a walk that stops at a pair has not compared the elements in front
 
 == pairs-held-by-several-rows
 P Find the pairs of numbers that occur in two or more rows, unless the work would be above a limit.
+K hash table, inverted index, common subexpression
 S same
 0 all pairs of all rows are counted in a hash table, then the work is compared with the limit
 1 `redis-038` the work is worked out from the lengths of the rows and compared with the limit first
@@ -263,6 +285,7 @@ N The numbers were counted in an array with a place for each possible number. La
 X renamed-files-paired | to find for each file the one that is most alike
 == pairs-saved-across-a-border
 P Save registers in pairs of 16 bytes in the frame of a function and load them again.
+K alignment, stack frame, prologue, cache line
 S same
 A roomy | if frames must stay small
 0 the pairs stand right behind the local variables, wherever these end
@@ -277,6 +300,7 @@ N The slow case comes and goes with the place where the stack begins, so it show
 
 == parallel-call-inside-a-parallel-job
 P A part of a parallel job calls a routine that would like to use several threads itself.
+K thread pool, work stealing, deadlock, fork-join
 S same
 0 the routine starts threads of its own inside each part
 1 `openblas-085` the routine sees that it runs inside a parallel job and uses one thread
@@ -285,12 +309,14 @@ S same
 > size: about 1,000 numbers for each part | ^\d+ parts of 1000$
 > size: 30,000 numbers or more for each part; threads: at most half as many outer parts as threads in the team | ^[24] parts of (30000|1000000)$
 > size: 30,000 numbers or more for each part; threads: as many outer parts as threads in the team | ^8 parts of (30000|1000000)$
+X tasks-that-make-tasks | the inner work is not a parallel routine but new tasks for the same workers
 N The time is for sums of whole numbers. Sums of floats differ in the last bits when they are cut in another way.
 N With one team, a part must not block while it waits for its small parts: it helps or gives its thread back.
 N Measured with a team of 8 threads that wait without going to sleep.
 
 == parallel-loop-hand-out
 P Cut a loop over an array into pieces and hand them to threads that run already.
+K fork-join, work sharing, dynamic scheduling
 S same
 0 a closure on the heap for each piece, sent through a channel
 1 `ppsspp-073` `ffmpeg-211` the body is passed once by reference; threads take ranges of numbers from one shared counter
@@ -304,6 +330,7 @@ N The threads looked for work without going to sleep. Waking threads costs time 
 X threads-for-a-small-job | if the question is whether a loop is worth more than one thread
 == parameter-by-name
 P Read a parameter by its name from a request whose address matched a pattern such as /users/:id/posts/:post.
+K router, path parameters, linear search, small vector
 S same
 A known | if the name is known only when the request is read
 0 the pattern is walked again until the name comes; the count gives the place of the value
@@ -319,6 +346,7 @@ N Each name may stand only once in a pattern: if it stands twice, the maps give 
 
 == parentheses-or-parameters
 P A parser meets an open parenthesis and must find out whether the parameters of a function or an expression in parentheses follows.
+K backtracking, lookahead, arrow function
 S same
 0 {trusted} it tries to read parameters; if that fails it starts again and reads an expression
 1 `re2-010` the same, but places where the parameters failed are kept in a hash set and not tried again
@@ -335,6 +363,7 @@ N The search for the closing parenthesis must step over texts and comments that 
 
 == parents-with-a-matching-child
 P Child rows are stored directly before their parent; give the parents of a list of child rows, each once and in order.
+K block join, nested
 S same
 0 the key of each child is looked up in a hash table of the parents, then the hits are sorted and repeats are dropped
 1 {memory} the row number of the parent stands beside each child; equal neighbours are dropped
@@ -349,6 +378,7 @@ X parents-of-children-in-any-order | if the children are stored in another table
 == parents-of-children-in-any-order
 M parents-with-a-matching-child
 P Child rows lie in another table than their parents, in any order; give the parents of a list of child rows, each once and in order.
+K set bits, hash table, join
 S same
 0 the key of each child is looked up in a hash table of the parents, then the hits are sorted and repeats are dropped
 4 {memory} the row number of the parent stands beside each child; each parent sets its bit, then all set bits are read in order
@@ -360,6 +390,7 @@ X parents-with-a-matching-child | if children can be stored directly before thei
 
 == part-of-a-packed-picture
 P Unpack a window of a compressed picture whose blocks can only be read one after the other.
+K decode, seek, partial decode, jpeg, crop
 S same
 A kept | if the picture is read for the first time
 0 the whole picture is unpacked, then the window is cut out
@@ -376,6 +407,7 @@ N Measured with a made-up format after JPEG: blocks of 8 x 8 with codes of diffe
 
 == part-of-an-inline-text
 P Cut a part out of a text of at most 12 bytes that is stored inside its 16-byte view.
+K substring, small string, string view
 S same
 A readable | if nothing behind the view may be read
 0 the copy routine with the length of the part
@@ -390,6 +422,7 @@ N The part must lie inside the text, so cut its start and its length first. For 
 
 == part-that-depends-on-little
 P A value is made of a slow part, which depends on a few inputs that change rarely, and a fast part, which depends on all; work it out for one state after the other.
+K cache key, state hash, partial key
 S same
 0 both parts are worked out each time
 1 `kafka-071` the slow part of the last state is kept and used again while its inputs are the same
@@ -408,6 +441,7 @@ N C, D and E keep their table all the time; several threads need one each, or a 
 == costly-value-before-a-long-rest
 M part-that-depends-on-little
 P The answer for a key needs a costly first value and then a long rest, which is often left out; keep answers in a table, since keys come again.
+K lookup
 S same
 5 an entry is written when the whole answer is ready
 6 `stockfish-041` the first value is written as soon as it is known, with a mark that the rest is missing; the answer is added later
@@ -418,6 +452,7 @@ N In the measurement the rest costs five times as much as the first value, and e
 
 == partners-for-differences-in-a-window
 P Store many versions of many files as differences: find for each object another one from which its difference is short.
+K delta compression, similarity, git, name hash
 S within the size of the result: a window misses some partners
 0 every object is tried with every larger one
 1 the objects in the order of storing, each tried with the 10 before it
@@ -438,6 +473,7 @@ N At the start of each part the window is empty. Cut where the file name changes
 
 == partners-that-wake-each-other
 P Two tasks answer each other in turn, while other tasks compute; decide where a scheduler puts the task that was just woken.
+K wakeup, yield, run next, ping-pong
 S within the order in which the tasks run
 A alone | if other tasks must get their turn
 0 at the end of the queue of its worker
@@ -458,6 +494,7 @@ X item-passed-between-two-tasks | if one task writes items and the other one rea
 
 == parts-and-slots-from-one-hash
 P Split keys into parts by a hash and build a hash table for each part.
+K radix partition, hash join, scatter
 S same
 0 the top bits of the hash give the part, and the same top bits give the slot
 1 `duckdb-134` the bits that gave the part are shifted out; the next ones give the slot
@@ -468,10 +505,12 @@ S same
 N The bits for the part and the bits for the slot together must fit into the good bits of the hash.
 N The lowest bits are good only if the hash mixes them well; a plain multiplication does not.
 X count-keys-in-threads | if several threads count the keys
+X table-of-keys-built-and-asked-by-threads | it is open how several threads share the building of one table
 N Parts are never equally full: give each table room for the keys that its part really gets.
 
 == parts-of-tables-stored-once
 P Put many constant tables into one block of memory and note where each one begins.
+K constant pool, alignment, suffix
 S within the place of a table in the block; what is read there is the same
 A few | if there are more than a few dozen tables
 0 each table is appended
@@ -487,6 +526,7 @@ N The index finds only parts of at least 16 bytes that begin at a multiple of 16
 
 == parts-of-very-different-size-as-tasks
 P Search a set of data parts of different length with a pool of threads, where every task costs a fixed amount to start.
+K task granularity, bin packing, executor
 S same
 A cut | if a part can only be searched as a whole
 0 a task for each part, in the order of the list
@@ -506,6 +546,7 @@ X uneven-shares-of-threads | if the items cost different time
 
 == parts-with-few-items
 P Search in many parts that hold a few items each, with a tree over all parts.
+K forest, brute force
 S within the order of the hits
 0 every part has a tree of its own below the tree over the parts
 1 `embree-017` the items of parts with at most 4 items stand directly in the upper tree
@@ -520,6 +561,7 @@ X tree-with-a-few-changed-parts | if the parts are larger and some of them chang
 == ready-trees-joined-into-one
 M parts-with-few-items
 P Join ready trees of boxes under one upper tree, so that queries over all of them are fast.
+K bvh, broadphase
 S within the order of the hits
 A items | if only the ready trees can be joined
 2 every tree is one closed entry of the upper tree
@@ -532,9 +574,11 @@ A items | if only the ready trees can be joined
 > use: the time to join counts | , join, ns per object$
 N The time to build the new tree over all items is not measured; it grows with the number of items and not of trees.
 X parts-with-few-items | if most parts hold only a few items
+X queries-for-some-kinds-of-items | there is one set of items, and a query wants only some kinds
 
 == parts-written-as-they-finish
 P Threads finish the parts of a file in any order; write them to the file.
+K ordered output, pwrite, wait
 S within the order of the parts in the file, which their numbers restore
 A numbers | if the format has no room for numbers
 0 early parts wait in memory until all before them are written
@@ -553,6 +597,7 @@ N The times are those of keeping and copying the parts on one thread, into memor
 
 == pass-file-on
 P Copy a file to another place on the same disk.
+K reflink, copy_file_range, sendfile, copy-on-write, clone
 S same
 A linked | if the copy will be changed on its own later, or lies on another volume
 0 read and write with a buffer of 8 KB
@@ -567,11 +612,13 @@ N Measured on Windows with files that lie in the cache of the system.
 N A change in place shows under both names; only a file that is never changed, or replaced as a whole, may be shared.
 X file-sent-over-a-connection | if the file goes to a connection
 X many-small-files-put-into-a-tree | if there are hundreds of small files
+X folder-trees-put-into-a-target | whole folders with many files are copied
 N Nothing was forced to the disk. The call of the system may also copy rights and other properties of the file, which reading and writing do not.
 
 == file-sent-over-a-connection
 M pass-file-on
 P Send a whole file over a connection.
+K sendfile, zero-copy, kernel tls, splice, http
 S same
 1 read and send with a buffer of 64 KB
 5 {memory} the whole file is read into one buffer and sent
@@ -585,6 +632,7 @@ X pass-file-on | if the file is copied to a disk
 
 == passes-repeated-until-nothing-changes
 P Run a list of passes over a program again and again until none of them finds anything to change.
+K fixpoint, dirty, worklist, optimizer, pass manager
 S same
 A table | if nobody can say which pass makes work for which
 0 all passes run in rounds, until a whole round has changed nothing
@@ -597,3 +645,6 @@ N Ending at the last change is right only if a second run of the same pass would
 X answers-spread-until-nothing-changes | if values and not passes wait for a change
 N Two passes that undo each other run for ever in every version: set a limit to the rounds.
 X unused-items-in-chains | if the only pass is the removal of unused items
+X nodes-visited-until-stable | single nodes wait for another visit
+X facts-spread-over-a-flow-graph | one analysis goes over the nodes of a graph until its facts are stable
+X rewrite-a-list-until-nothing-changes | a single kind of step simplifies instructions, and each change starts the scan again

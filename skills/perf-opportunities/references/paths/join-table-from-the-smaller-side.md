@@ -2,6 +2,8 @@
 
 Problem: Find all pairs of equal keys of two unsorted lists with a hash table.
 
+Search words: hash join
+
 ## Versions
 
 - **A**: the table is always built from the left list

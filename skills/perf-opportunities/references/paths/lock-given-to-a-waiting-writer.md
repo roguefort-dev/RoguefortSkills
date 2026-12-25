@@ -2,6 +2,8 @@
 
 Problem: The last reader leaves a read-write lock and makes a waiting writer its owner; the writer must now get a processor.
 
+Search words: handoff, wakeup, futex, writer starvation, scheduler
+
 ## Versions
 
 - **A**: the writer is marked as ready and goes to the end of the queue
@@ -14,7 +16,7 @@ Problem: The last reader leaves a read-write lock and makes a waiting writer its
 - use: how long a writer waits; rate: processors 80% busy or more: **C** (`golang-184`). Gain over A 1.66-6.5x, B 8.8-12250x.
 - use: how long a writer waits; rate: all work is there at the start: **A**. Gain over B 0.97-1.38x, C 0.92-1.00x.
 - use: time of all operations: **A**. Gain over B 0.99-1330x, C 0.74-1.06x. Slower than C in "92% load, 50% writers: operation, 99th percentile" (compiled for plain x86-64).
-- Anything else: **C** (`golang-184`), the best over all measured cases without special needs.
+- Anything else: **C** (`golang-184`), the best over all measured cases without special needs. Gain over A 0.94-6.5x.
 
 ## Notes
 

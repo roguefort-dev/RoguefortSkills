@@ -2,6 +2,8 @@
 
 Problem: Run a small state machine over a text, one step for each byte.
 
+Search words: dfa, automaton
+
 ## Versions
 
 - **A**: a table with 256 entries for each state; the state is a 16-bit number
@@ -17,9 +19,12 @@ Problem: Run a small state machine over a text, one step for each byte.
 - size: 11 to 16 states: **F** (`vectorscan-093`). Gain over A 3.1-3.7x, B 3.0-3.5x, C 3.6-4.2x, D 3.6-4.2x.
   - If the processor has no byte shuffle (SSSE3): **A**. Gain over B 0.94-0.98x, C 1.12-1.18x, D 1.13-1.16x.
 - size: hundreds of states or more: **C** (`re2-041`). Gain over A 1.76-2.3x, B 1.74-2.2x, D 0.95-1.01x.
-- Anything else: **C** (`re2-041`), the best over all measured cases without special needs.
+- Anything else: **C** (`re2-041`), the best over all measured cases without special needs. Gain over A 0.84-2.3x. Slower than A in "14 states, 200 classes, 100 B of text" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `sparse-table-of-states` if there are hundreds of states and the table is mostly empty.
+- See the path `machine-that-fell-behind` if a few line ends kill the machine, so that most of the text need not be read.
+- See the path `machine-that-stays-in-few-states` if the machine has hundreds of states but is nearly always in about a dozen of them.
+- See the path `text-behind-the-last-possible-end` if a match can end only with one of a few known bytes, so that text can be skipped.
 - Only the state at the end is wanted here; a report after each step costs more.

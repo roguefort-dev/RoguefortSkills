@@ -2,6 +2,8 @@
 
 Problem: Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again.
 
+Search words: clone, visitor, optimizer
+
 ## Versions
 
 - **A**: every node is built anew
@@ -16,7 +18,7 @@ Problem: Run a rule over a tree that changes few of its nodes, where each new no
 - hits: the rule changes nothing: **E** (`redis-038`). Gain over A 33-55x, B 5.9-7.9x, C 1.47-1.64x, D 1.39-1.62x, F 0.99-1.04x. Take it only if that is nearly always so, because with one change E costs as much as A; F costs the same here and far less then.
 - hits: one leaf to a tenth of the leaves change: **D** (`datafusion-106`). Gain over A 3.7-35x, B 1.50-7.3x, C 1.03-4.3x, E 3.3-34x, F 1.65-7.4x.
   - If others still hold the old tree: **C** (`pebble-003` + `kafka-059`). Gain over A 2.8-21x, B 1.15-3.9x, E 2.5-22x, F 1.22-4.0x.
-- Anything else: **C** (`pebble-003` + `kafka-059`), the best over all measured cases without special needs.
+- Anything else: **C** (`pebble-003` + `kafka-059`), the best over all measured cases without special needs. Gain over A 2.8-33x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Work out three smooth curves (the colour of a glowing body) for one temperature or a list of them.
 
+Search words: blackbody, curve fit
+
 ## Versions
 
 - **A** `libvips-033`: a table with 321 entries of three numbers, two neighbours are mixed

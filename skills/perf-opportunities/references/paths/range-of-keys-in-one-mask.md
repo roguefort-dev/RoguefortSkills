@@ -2,6 +2,8 @@
 
 Problem: Set the bits of a whole range of keys in a 64-bit mask that is indexed by the key modulo 64.
 
+Search words: bloom, small set, wrap
+
 ## Versions
 
 - **A**: a loop sets one bit for each key
@@ -18,7 +20,7 @@ Problem: Set the bits of a whole range of keys in a 64-bit mask that is indexed 
   - Compiled for plain x86-64: **D** (`dolphin-286`). Gain over A 1.20-13x, B 1.48-13x, C 1.55x, E 1.14x, F 1.73x.
   - Compiled with AVX-512 allowed: **E**. Gain over A 2.8-22x, B 3.6-23x, C 2.8x, D 2.1x, F 3.7x.
 - size: about one range in ten has 64 keys or more: **E**. Gain over A 34-85x, B 12-24x, C 1.73-3.7x, D 1.22-3.0x, F 1.87-4.4x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 1.06-85x.
 
 ## Notes
 

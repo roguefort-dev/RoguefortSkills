@@ -2,6 +2,8 @@
 
 Problem: A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences.
 
+Search words: ntt, barrett, butterfly, kyber, modular
+
 ## Versions
 
 - **A**: loops of any length; each product is reduced fully, each sum and difference is brought back below the prime by choosing one of two results with a mask

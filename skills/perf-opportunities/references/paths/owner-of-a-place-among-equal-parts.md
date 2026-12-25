@@ -2,6 +2,8 @@
 
 Problem: The range of a hash is cut into equal parts; find the part that a hash belongs to.
 
+Search words: multiply-shift, routing, divide, hash ring
+
 ## Versions
 
 - **A**: a binary search among the last places of the parts

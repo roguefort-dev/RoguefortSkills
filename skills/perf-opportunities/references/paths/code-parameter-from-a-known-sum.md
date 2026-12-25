@@ -2,6 +2,8 @@
 
 Problem: The sum of the sizes of the values of a part is known; choose the parameter k of a Rice code from it.
 
+Search words: rice parameter, golomb, log2, mean
+
 ## Versions
 
 - **A**: the count is doubled until it reaches the sum

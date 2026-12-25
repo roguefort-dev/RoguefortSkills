@@ -2,6 +2,8 @@
 
 Problem: Each item passes through three stages of work, the last of which needs the other two.
 
+Search words: pipeline, dependency, queue
+
 ## Versions
 
 - **A**: a thread for each stage, and a queue with a lock between each pair of stages. Needs several free threads.
@@ -24,7 +26,7 @@ Problem: Each item passes through three stages of work, the last of which needs 
 - use: about 100 ns in each stage; rate: one item at a time, the next follows when it is done: **K**. Gain over A 2.1-2.6x, B 1.43-2.1x, C 1.17-1.76x, D 1.71-1.82x, E 1.47-1.60x, F 1.20-1.29x, G 1.53-1.62x, H 1.25-1.29x, I 1.36-1.41x, J 1.19-1.28x.
 - use: about 1,000 ns in each stage; rate: one item at a time, the next follows when it is done: **F** (`disruptor-038`). Gain over A 1.59-1.60x, B 1.45-1.46x, C 1.01x, D 1.48x, E 1.46x, G 1.46-1.47x, H 1.00x, I 1.45x, J 1.43x, K 1.36-1.37x.
   - On one thread: **K**.
-- Anything else: **K**, the best over all measured cases without special needs.
+- Anything else: **K**, the best over all measured cases without special needs. Gain over A 0.37-102x. Slower than A in "1000 ns for a stage, steady stream" (compiled with AVX-512).
 
 ## Notes
 

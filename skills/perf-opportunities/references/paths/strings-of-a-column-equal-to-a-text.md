@@ -2,6 +2,8 @@
 
 Problem: Find the strings of a column that are equal to a given text.
 
+Search words: string equality, dictionary, memcmp, string view
+
 ## Versions
 
 - **A**: byte by byte until a difference

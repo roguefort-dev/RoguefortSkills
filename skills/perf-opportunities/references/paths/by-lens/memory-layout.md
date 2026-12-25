@@ -1,137 +1,137 @@
 # Problems: memory-layout (131)
 
-Format: `page | problem`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md.
 
-- blur-both-ways | Blur a picture of 8-bit pixels with a row of weights, first along the rows, then along the columns.
-- buffer-cut-into-files | Rows come in calls of 1 to 100 and are written as files of about 100 rows.
-- buffer-mapped-for-each-transfer | Write data into a buffer that is shared by mapping, again and again.
-- buffers-at-equal-page-offsets | Several work buffers are read and written together in one loop, and all start at the same place of a memory page.
-- certificates-of-many-sessions | Every session keeps the certificate of the other side to recognise it when it comes back.
-- changes-grouped-by-file | Make a list of versions for each file out of the changes of all versions.
-- changes-since-the-last-look | A reader walks over many elements and wants those that were changed since its last look; writes and look are counted together.
-- config-kept-in-each-object | Make many objects from a configuration and read a few of its fields later.
-- copy-target-close-behind-source | A loop reads one buffer and writes another one on a different page; only the place of the target within its page can be chosen.
-- count-per-hashed-key | Count the rows of each 64-bit key with one hash table on one thread.
-- counts-of-hits-per-category | Count the hits of a query by category and give the used categories in order, each with its count.
-- data-in-the-leaves | Read the triangles in a leaf of a tree and test a point against them.
-- data-read-back-from-uncached-memory | Read a block that lies in write-combining memory, such as a mapped buffer of a graphics card.
-- definitions-by-number | Keep one record for each value of a program (kind, type, two numbers) and find it by the number of the value.
-- delay-of-a-few-or-many-samples | Delay a signal by D samples; D is at least 1 and stays the same.
-- deleted-rows-out-of-matches | Take the deleted rows out of the matches of a query, which are one bit for each row.
-- depth-cleared-beside-unused-bits | Clear a depth buffer that has 24 bits of depth and 8 more bits in each word.
-- edges-to-a-shared-node | Keep for each node which parents point to it, and answer how many edges come in and whether there is more than one parent.
-- entity-moved-to-another-table | Move an entity with its components to the table for its new set of components; each table has a column for each component.
-- entries-of-a-saved-table | Open a saved table and look up entries in it.
-- entries-of-different-length | Find the entry for a key in a sorted block of entries that have different lengths.
-- entries-ordered-by-a-hash | Find a name in a long list that is sorted by the hash of the names.
-- equal-records-stored-once | Store the records of the cells of a grid when many of them are equal.
-- events-with-a-few-values-copied-into-a-queue | Copy events that hold a few values each into a queue, and free them when they leave it.
-- every-version-once-from-its-bases | Build every version of a store once, each from its base, beginning with those that are stored whole.
-- facts-about-the-names-of-many-files | Count facts about names that are numbered within each file, for many files.
-- few-filled-cells-of-a-grid | Keep records for the cells of a grid of which only some hold anything.
-- few-items-in-each-object | Give each object a list of its own that mostly holds one to a few items.
-- fields-of-a-cache-entry | Look up entries of a cache by number: test the state, compare the key, read the value, sometimes change the weight.
-- fields-of-the-same-records-in-and-out | Read one field of many records and write a result beside it; a batch routine may run only if no output lands on an input.
-- filter-columns-with-borders | Filter an image across the rows; at the top and bottom the kernel is cut off and divided by the sum of the weights in use.
-- first-state-from-a-plan | Bring the state of a machine back to its start: all zero except some bits.
-- four-steps-down-every-column | Run four steps down all columns of a picture of floats, each adding a weighted sum of the upper and lower neighbour, as in a wavelet transform.
-- guest-memory-access | Read memory of an emulated machine at an address that the emulated program worked out.
-- ids-of-unknown-number | Gather the ids of several sorted lists into one sorted list without repeats, when nobody knows how many there will be.
-- ids-that-carry-a-marker | Mark objects by id, ask for the mark, take it away, and visit all marked ones.
-- index-of-blocks-of-keys | Find a key in a sorted dictionary that stays in memory, or walk over all of its keys.
-- interleave-many-columns | Interleave 16 or more columns of a matrix into one buffer, row after row.
-- is-it-one-known-object | Compare many references with one well-known object, such as the value true.
-- is-this-object-permanent | Tell for each reference whether its object is one of the permanent ones, which never move and never die.
-- key-in-the-entry-and-in-the-object | Look up entries of a cache whose value lies in a second object that also holds the key.
-- key-looked-up-in-sorted-records | Find a key by halving in a sorted list of records, and read a counter or the whole value behind it.
-- keys-of-a-table-that-is-filled-once | A table that is filled once and then only read.
-- large-table-emptied-between-tasks | Give each task a large table that contains only zeros.
-- last-block-of-a-leaf | Store the items of a leaf in blocks as wide as the vector registers, although the last block is seldom full.
-- last-change-of-every-file | Show for each file of a folder the last version that changed it.
-- lexer-for-a-small-language | Cut the source text of a small language into tokens.
-- limits-passed-down-a-tree | Walk down a tree where each node needs the range that is still possible for each key.
-- list-filled-by-appending | Fill a list by appending elements one at a time.
-- list-read-in-pieces | Read the elements of a long list that may lie in one block or in several.
-- listed-records-with-four-fields | Work on all four float fields of records whose places stand in a list.
-- long-chains-of-earlier-positions | Walk through the earlier positions with the same hash, as a match finder of a compressor does.
-- many-records-in-small-tables | Keep many records that mostly have the same fields.
-- many-small-handlers | Run many small operations whose operand is known in advance.
-- many-small-lists-handed-on | Hand a list of small lists on to the next stage, which reads them once.
-- mask-worked-out-instead-of-looked-up | Get a small mask from a number: the bit of a place, or the colour of a square.
-- messages-that-resemble-earlier-ones | Compress short messages on many connections, where a message often repeats parts of earlier ones.
-- mirror-of-a-changing-table | Keep a dense array with a converted copy of each living object, when some objects change, come or go in each round.
-- mostly-tiny-sets | Each of many objects owns a set of small numbers; most sets have no or one member.
-- multiply-large-matrices | Multiply two large square matrices of floating-point numbers.
-- nodes-seen-in-one-search | Remember during one search in a graph which nodes have been visited, and start the next search with none.
-- objects-held-while-work-runs | Hold all objects that a job names while it runs, by raising their counts, and let them go at its end.
-- objects-made-at-every-start | Have the same thousands of small linked objects ready at each start of a program.
-- objects-that-depend-on-a-changed-one | One of up to 64 things changes; find and mark all units that depend on it. Between two changes some units are replaced.
-- one-counter-with-one-writer | Count events in one counter, or in a few hundred, that only one thread ever writes, while others may read them.
-- one-field-of-records-with-four | Add up one of the four float fields of all records.
-- optional-fields-of-objects | Objects have a few dozen optional fields of a few bytes; read one field of an object, or its default if it is not set.
-- optional-number-in-each-record | Each record may name another one by its number, or none; follow the numbers, and fill in and drop such records.
-- order-of-64-bit-keys | Give the numbers of the items of a list in the order of the lowest 50 bits of a 64-bit key, by five passes of 10 bits over a list of indices.
-- output-with-gaps | Add the product of a matrix stored by columns and a vector to an output whose items lie a fixed step apart in memory.
-- owner-of-an-entry | From the address of an entry in a table, read its value and a field of its owner; long runs of entries have the same owner.
-- pack-a-half-stored-matrix | Copy a symmetric matrix, of which only one half is stored, into strips of 8 rows for a kernel.
-- phases-over-nested-parts-of-a-table | Several phases loop over nested parts of one table.
-- picture-made-twice-as-large | Make a picture twice as large in both directions; new pixels are the mean of two neighbours.
-- places-in-old-pages-to-look-at-again | Every store into old memory is noted, so that a later pass visits each stored slot once.
-- pointers-loaded-from-a-file | A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run.
-- points-through-many-matrices | Send one point through each of many stored matrices that only turn and shift.
-- product-with-symmetric-matrix | Multiply a symmetric matrix, of which only the lower half is stored, by a vector.
-- properties-by-distance-to-the-edge | Each cell of a grid has a record of properties that depends only on whether the cell touches the right or the bottom edge.
-- queries-through-many-stages | Send a batch of yes-or-no queries through many stages; a query is done as soon as one stage says yes.
-- random-read-of-small-integers | Read single numbers at random places of a big table of 64-bit whole numbers that are mostly small.
-- reach-along-the-lines-of-a-board | Find the squares that a piece reaches along its lines on a board of 8 x 8, up to and with the first obstacle in each direction; the obstacles are the bits of a word.
-- read-through-page-table | Read a byte at an address of an emulated machine: find its page in a table, then read from memory or call a handler.
-- records-over-cache-lines | Read a few fields of records in an array, in random order.
-- records-with-four-fields | Work on all four float fields of each record, record after record.
-- records-with-mostly-empty-fields | Records have six yes/no fields, ten numbers of which most can be missing, and a rare block of settings; store many of them.
-- rectangle-turned-in-place | Swap the rows and columns of a matrix of 32-bit numbers that is not square, with the result in the same memory.
-- recursion-over-a-stack-of-records | A recursion works on a stack of records and reads the records of the two levels above.
-- repeating-pattern-added-to-rows | Add a short pattern that repeats itself (dither) to rows of floats.
-- results-for-several-consumers | Give each of several consumers the results that are meant for it.
-- rings-of-one-size-written-in-step | Write to many rings of the same size, a power of two, at the same place in each step.
-- saved-list-of-many-paths-loaded | Load a saved list of thousands of paths, each with 62 bytes of numbers and a digest; the file stores for each path only what differs from the one before.
-- set-of-texts-behind-pointers | A set of texts that lie elsewhere, each behind a pointer with its length in front; ask whether a text is in the set.
-- short-filter-over-blocks-of-a-stream | Run a filter (a weighted sum of neighbouring samples) over a stream that arrives in blocks; the first outputs of a block need samples of the block before.
-- short-lists-of-short-values | Keep many short lists of byte strings of 1 to 20 bytes; append to them, read a value by its number and walk through them.
-- short-references-in-a-list | Keep a long list of references to small objects; walk through the objects in the order of the list, or write new references.
-- short-references-to-objects | Look up keys in a search tree whose nodes refer to each other.
-- short-text-in-each-object | Each of many objects holds a text of its own, mostly a short one.
-- show-a-frame-buffer | Show the frame that an emulator or a decoder has made: 16-bit pixels in rows that are longer than the picture.
-- six-bit-counters-merged | Merge sketches of 16,384 counters of 6 bits, packed without gaps, into an array of bytes that keeps the largest value of each counter.
-- size-of-each-object-in-a-heap | Walk through a heap from object to object: the size of each one is needed to find the next.
-- skip-in-difference-coded-values | Skip some values in a column that stores packed differences in blocks of 128, and read on from there.
-- small-key-and-value-in-one-object | A store keeps millions of entries with a short key and a value, each as an object of its own that is read, replaced and freed.
-- small-records-between-long-buffers | Many delay lines have a small record and a long buffer each; every step moves the counters of all records, and few lines touch their buffer.
-- sparse-columns-with-equal-rows-times-vector | Multiply a sparse matrix that is stored by columns with a vector; neighbouring columns have their items in the same rows, as in factors of sparse matrices.
-- split-kept-in-a-work-queue | Nodes of a tree wait in a queue until they are split. Decide what a waiting node carries with it.
-- starts-of-packed-blocks | Find where block i of a file starts and ends, from a table in memory with the start of each packed block.
-- state-of-many-connections | Keep a record for each open connection: every event changes some counters and times, and a timer looks through the times of all connections.
-- state-of-paths-in-random-order | Move many paths on by one step each: a list of numbers says which paths, and the step reads and changes a few values of each.
-- states-saved-before-each-block | Walk over the blocks of a program with a state for each register, and go back to the start of a loop with the joined state until nothing changes.
-- stored-reply-that-is-checked-again | A stored reply is a large body and a small record; when the server says "not changed", only the record gets new values.
-- strings-of-a-column-that-start-with-a-text | Find the strings of a column that begin with a given text.
-- sum-of-optional-fields | Objects have a few dozen optional fields of a few bytes; add up all fields that are set.
-- sums-of-16-bit-products | Multiply packed rows and columns of 16-bit numbers and add the products up into 32-bit sums (the inner part of a product of matrices).
-- symmetric-sparse-matrix-times-vector | Multiply a symmetric sparse matrix by a vector, often and with the same matrix.
-- table-copied-for-a-few-reads | A function needs some entries of a table of numbers that lies in a buffer.
-- table-of-recent-positions | A compressor (Snappy) remembers for each word of four bytes where it stood last; the table is cleared for each block of up to 64 KB.
-- table-with-several-columns | Keep a table with four columns of 8, 4, 4 and 1 bytes: add rows, add up one column, read whole rows.
-- tables-with-rows-of-unequal-length | Keep many small tables whose rows have unequal lengths, and read all rows of a table.
-- taps-of-a-signal-delayed-twice | A signal goes through a fixed delay and then a second delay line, and several outputs (taps) read that second line, half of them with the opposite sign.
-- text-column-in-one-piece | Change the letters of every text of a column that lies in one block of bytes with a list of borders; the length of the texts stays.
-- text-passed-on-as-it-arrives | Read a stream of messages and pass their text on in parts, as the reads bring it.
-- text-through-a-general-output | Write formatted text to any kind of output: a growing list, a counter, a field of fixed length.
-- three-steps-over-a-picture | Send a picture through three steps in a row (blur of 3 x 3, sharpen, tone curve), each of which needs the rows around a pixel.
-- tokens-with-a-rare-value | Store the tokens of a file; a few of them need a value of their own, such as the decoded text of a name with escapes.
-- totals-by-a-short-key | Add up values by a key of 2 or 4 bytes.
-- uneven-rectangle-into-tiles | A rectangle of a picture in rows is copied into a tiled picture, and its edges need not lie on whole tiles; the colours are changed on the way.
-- users-of-each-value-that-change | Keep for each value the list of its uses while operands are replaced one by one, and visit all uses of a value now and then.
-- values-alive-at-each-block | Find out which values of a program are alive at the start of each block, by joining sets until nothing changes.
-- values-of-all-entries | Read the values of all entries of a table in order, when the table must also tell the owner of each entry.
-- wide-rows-in-sorted-order | Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches.
+- blur-both-ways | Blur a picture of 8-bit pixels with a row of weights, first along the rows, then along the columns. | gaussian, convolution, separable, transpose
+- buffer-cut-into-files | Rows come in calls of 1 to 100 and are written as files of about 100 rows. | flush, capacity, coalesce
+- buffer-mapped-for-each-transfer | Write data into a buffer that is shared by mapping, again and again. | mmap, persistent mapping, upload, staging
+- buffers-at-equal-page-offsets | Several work buffers are read and written together in one loop, and all start at the same place of a memory page. | 4k aliasing, cache associativity
+- certificates-of-many-sessions | Every session keeps the certificate of the other side to recognise it when it comes back. | intern, tls
+- changes-grouped-by-file | Make a list of versions for each file out of the changes of all versions. | csr, counting sort, git, inverted
+- changes-since-the-last-look | A reader walks over many elements and wants those that were changed since its last look; writes and look are counted together. | dirty, version counter, change detection, query
+- config-kept-in-each-object | Make many objects from a configuration and read a few of its fields later. | copy-on-write, prototype
+- copy-target-close-behind-source | A loop reads one buffer and writes another one on a different page; only the place of the target within its page can be chosen. | aliasing, 4k aliasing
+- count-per-hashed-key | Count the rows of each 64-bit key with one hash table on one thread. | aggregation, group by
+- counts-of-hits-per-category | Count the hits of a query by category and give the used categories in order, each with its count. | facet, group by, bucket
+- data-in-the-leaves | Read the triangles in a leaf of a tree and test a point against them. | kd-tree, bvh, point in triangle, compact
+- data-read-back-from-uncached-memory | Read a block that lies in write-combining memory, such as a mapped buffer of a graphics card. | streaming load, movntdqa, readback, gpu
+- definitions-by-number | Keep one record for each value of a program (kind, type, two numbers) and find it by the number of the value. | arena, struct of arrays, ssa, packed
+- delay-of-a-few-or-many-samples | Delay a signal by D samples; D is at least 1 and stays the same. | ring buffer, circular buffer, modulo, wrap
+- deleted-rows-out-of-matches | Take the deleted rows out of the matches of a query, which are one bit for each row. | delete bitmap, tombstone, and-not, sparse
+- depth-cleared-beside-unused-bits | Clear a depth buffer that has 24 bits of depth and 8 more bits in each word. | z-buffer, stencil, non-temporal, streaming store, memset
+- edges-to-a-shared-node | Keep for each node which parents point to it, and answer how many edges come in and whether there is more than one parent. | small vector, back-reference, predecessor
+- entity-moved-to-another-table | Move an entity with its components to the table for its new set of components; each table has a column for each component. | archetype, ecs, swap-remove
+- entries-of-a-saved-table | Open a saved table and look up entries in it. | mmap, deserialize, zero-copy, relocation, snapshot
+- entries-of-different-length | Find the entry for a key in a sorted block of entries that have different lengths. | slotted page, restart point, prefix compression
+- entries-ordered-by-a-hash | Find a name in a long list that is sorted by the hash of the names. | interpolation search, uniform
+- equal-records-stored-once | Store the records of the cells of a grid when many of them are equal. | palette, intern, run-length
+- events-with-a-few-values-copied-into-a-queue | Copy events that hold a few values each into a queue, and free them when they leave it. | small buffer, inline storage, free list
+- every-version-once-from-its-bases | Build every version of a store once, each from its base, beginning with those that are stored whole. | delta chain, topological sort, lru, base cache
+- facts-about-the-names-of-many-files | Count facts about names that are numbered within each file, for many files. | dense array, symbol
+- few-filled-cells-of-a-grid | Keep records for the cells of a grid of which only some hold anything. | spatial hash, sparse grid, voxel
+- few-items-in-each-object | Give each object a list of its own that mostly holds one to a few items. | small vector, inline storage, small buffer, linked list
+- fields-of-a-cache-entry | Look up entries of a cache by number: test the state, compare the key, read the value, sometimes change the weight. | struct layout, cache line, packed
+- fields-of-the-same-records-in-and-out | Read one field of many records and write a result beside it; a batch routine may run only if no output lands on an input. | aliasing, memory overlap
+- filter-columns-with-borders | Filter an image across the rows; at the top and bottom the kernel is cut off and divided by the sum of the weights in use. | clamp, convolution, reciprocal
+- first-state-from-a-plan | Bring the state of a machine back to its start: all zero except some bits. | memset, memcpy
+- four-steps-down-every-column | Run four steps down all columns of a picture of floats, each adding a weighted sum of the upper and lower neighbour, as in a wavelet transform. | lifting, dwt
+- guest-memory-access | Read memory of an emulated machine at an address that the emulated program worked out. | address translation, mmu, page table, fastmem, tlb
+- ids-of-unknown-number | Gather the ids of several sorted lists into one sorted list without repeats, when nobody knows how many there will be. | union, roaring
+- ids-that-carry-a-marker | Mark objects by id, ask for the mark, take it away, and visit all marked ones. | sparse set, visited set
+- index-of-blocks-of-keys | Find a key in a sorted dictionary that stays in memory, or walk over all of its keys. | trie, front coding, b-tree
+- interleave-many-columns | Interleave 16 or more columns of a matrix into one buffer, row after row. | packing, gemm, tile, blocking
+- is-it-one-known-object | Compare many references with one well-known object, such as the value true. | pointer comparison
+- is-this-object-permanent | Tell for each reference whether its object is one of the permanent ones, which never move and never die. | immortal, garbage collector, address range, tag bit
+- key-in-the-entry-and-in-the-object | Look up entries of a cache whose value lies in a second object that also holds the key. | tagged pointer, spin lock, pointer chasing, inline key
+- key-looked-up-in-sorted-records | Find a key by halving in a sorted list of records, and read a counter or the whole value behind it. | struct of arrays, value separation
+- keys-of-a-table-that-is-filled-once | A table that is filled once and then only read. | perfect hash, linear probing, robin hood, load factor
+- large-table-emptied-between-tasks | Give each task a large table that contains only zeros. | memset, calloc, mmap
+- last-block-of-a-leaf | Store the items of a leaf in blocks as wide as the vector registers, although the last block is seldom full. | padding, bvh
+- last-change-of-every-file | Show for each file of a folder the last version that changed it. | history, git log, tree diff
+- lexer-for-a-small-language | Cut the source text of a small language into tokens. | tokenizer, scanner
+- limits-passed-down-a-tree | Walk down a tree where each node needs the range that is still possible for each key. | undo, kd-tree, bounds
+- list-filled-by-appending | Fill a list by appending elements one at a time. | vector growth, realloc, capacity, dynamic array
+- list-read-in-pieces | Read the elements of a long list that may lie in one block or in several. | chunked, deque, contiguous
+- listed-records-with-four-fields | Work on all four float fields of records whose places stand in a list. | transpose, soa, aos, deinterleave
+- long-chains-of-earlier-positions | Walk through the earlier positions with the same hash, as a match finder of a compressor does. | linked list, distance, hash chain
+- many-records-in-small-tables | Keep many records that mostly have the same fields. | hidden class, schema, shape
+- many-small-handlers | Run many small operations whose operand is known in advance. | superinstruction, specialization, immediate, opcode
+- many-small-lists-handed-on | Hand a list of small lists on to the next stage, which reads them once. | flatten, csr, nested
+- mask-worked-out-instead-of-looked-up | Get a small mask from a number: the bit of a place, or the colour of a square. | bitboard, chess
+- messages-that-resemble-earlier-ones | Compress short messages on many connections, where a message often repeats parts of earlier ones. | deflate, dictionary, context takeover, websocket, lz4
+- mirror-of-a-changing-table | Keep a dense array with a converted copy of each living object, when some objects change, come or go in each round. | sparse set, dirty, swap-remove
+- mostly-tiny-sets | Each of many objects owns a set of small numbers; most sets have no or one member. | small set, inline storage, tagged pointer, small buffer
+- multiply-large-matrices | Multiply two large square matrices of floating-point numbers. | gemm, matrix multiply, blocking, micro-kernel, packing
+- nodes-seen-in-one-search | Remember during one search in a graph which nodes have been visited, and start the next search with none. | visited set, epoch
+- objects-held-while-work-runs | Hold all objects that a job names while it runs, by raising their counts, and let them go at its end. | pin, reference count, resource tracking
+- objects-made-at-every-start | Have the same thousands of small linked objects ready at each start of a program. | snapshot, mmap, relocation, arena, startup
+- objects-that-depend-on-a-changed-one | One of up to 64 things changes; find and mark all units that depend on it. Between two changes some units are replaced. | invalidation, reverse index, dependency tracking
+- one-counter-with-one-writer | Count events in one counter, or in a few hundred, that only one thread ever writes, while others may read them. | plain store, relaxed, metrics
+- one-field-of-records-with-four | Add up one of the four float fields of all records. | soa, aos, struct of arrays
+- optional-fields-of-objects | Objects have a few dozen optional fields of a few bytes; read one field of an object, or its default if it is not set. | popcount, sparse
+- optional-number-in-each-record | Each record may name another one by its number, or none; follow the numbers, and fill in and drop such records. | sentinel, foreign key
+- order-of-64-bit-keys | Give the numbers of the items of a list in the order of the lowest 50 bits of a 64-bit key, by five passes of 10 bits over a list of indices. | radix sort, morton, argsort, scatter
+- output-with-gaps | Add the product of a matrix stored by columns and a vector to an output whose items lie a fixed step apart in memory. | gemv, axpy, matrix vector, scratch
+- owner-of-an-entry | From the address of an entry in a table, read its value and a field of its owner; long runs of entries have the same owner. | pointer mask, slab, alignment, page
+- pack-a-half-stored-matrix | Copy a symmetric matrix, of which only one half is stored, into strips of 8 rows for a kernel. | triangular, transpose, cache blocking, gemm
+- phases-over-nested-parts-of-a-table | Several phases loop over nested parts of one table. | entity, loop fusion
+- picture-made-twice-as-large | Make a picture twice as large in both directions; new pixels are the mean of two neighbours. | upsample, chroma, interpolation, avg, half-pel
+- places-in-old-pages-to-look-at-again | Every store into old memory is noted, so that a later pass visits each stored slot once. | remembered set, write barrier, card table
+- pointers-loaded-from-a-file | A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run. | relocation, self-relative, mmap, fixup, position independent
+- points-through-many-matrices | Send one point through each of many stored matrices that only turn and shift. | rigid, affine transform, soa, transpose, quaternion
+- product-with-symmetric-matrix | Multiply a symmetric matrix, of which only the lower half is stored, by a vector. | matrix vector, dot product, symv, triangular
+- properties-by-distance-to-the-edge | Each cell of a grid has a record of properties that depends only on whether the cell touches the right or the bottom edge. | border, corner
+- queries-through-many-stages | Send a batch of yes-or-no queries through many stages; a query is done as soon as one stage says yes. | occlusion, ray, packet
+- random-read-of-small-integers | Read single numbers at random places of a big table of 64-bit whole numbers that are mostly small. | bit-packed, varint, page, random access
+- reach-along-the-lines-of-a-board | Find the squares that a piece reaches along its lines on a board of 8 x 8, up to and with the first obstacle in each direction; the obstacles are the bits of a word. | bitboard, magic, pext, sliding attack, rook
+- read-through-page-table | Read a byte at an address of an emulated machine: find its page in a table, then read from memory or call a handler. | page table, memory map, emulation, mmio
+- records-over-cache-lines | Read a few fields of records in an array, in random order. | struct layout, field order, cache line, alignment
+- records-with-four-fields | Work on all four float fields of each record, record after record. | aos, soa, transpose, aosoa
+- records-with-mostly-empty-fields | Records have six yes/no fields, ten numbers of which most can be missing, and a rare block of settings; store many of them. | struct layout, optional, memory footprint, side table
+- rectangle-turned-in-place | Swap the rows and columns of a matrix of 32-bit numbers that is not square, with the result in the same memory. | cycle, transpose, permutation, non-square
+- recursion-over-a-stack-of-records | A recursion works on a stack of records and reads the records of the two levels above. | aliasing, hoist, reload, local copy
+- repeating-pattern-added-to-rows | Add a short pattern that repeats itself (dither) to rows of floats. | ring buffer, modulo, unaligned
+- results-for-several-consumers | Give each of several consumers the results that are meant for it. | scatter, group by, counting sort, fan-out
+- rings-of-one-size-written-in-step | Write to many rings of the same size, a power of two, at the same place in each step. | cache associativity, conflict miss, aliasing
+- saved-list-of-many-paths-loaded | Load a saved list of thousands of paths, each with 62 bytes of numbers and a digest; the file stores for each path only what differs from the one before. | prefix compression, git index, mmap
+- set-of-texts-behind-pointers | A set of texts that lie elsewhere, each behind a pointer with its length in front; ask whether a text is in the set. | hash table, inline length, tag, fingerprint, pointer chasing
+- short-filter-over-blocks-of-a-stream | Run a filter (a weighted sum of neighbouring samples) over a stream that arrives in blocks; the first outputs of a block need samples of the block before. | history, delay line, resampler
+- short-lists-of-short-values | Keep many short lists of byte strings of 1 to 20 bytes; append to them, read a value by its number and walk through them. | listpack, packed, small object, redis, compact encoding
+- short-references-in-a-list | Keep a long list of references to small objects; walk through the objects in the order of the list, or write new references. | pointer compression, 32-bit, base plus offset, cache miss
+- short-references-to-objects | Look up keys in a search tree whose nodes refer to each other. | arena, pointer compression, node size, b-tree
+- short-text-in-each-object | Each of many objects holds a text of its own, mostly a short one. | small string, sso, inline storage, memory footprint
+- show-a-frame-buffer | Show the frame that an emulator or a decoder has made: 16-bit pixels in rows that are longer than the picture. | texture upload, pitch, row length, framebuffer
+- six-bit-counters-merged | Merge sketches of 16,384 counters of 6 bits, packed without gaps, into an array of bytes that keeps the largest value of each counter. | hyperloglog, unpack
+- size-of-each-object-in-a-heap | Walk through a heap from object to object: the size of each one is needed to find the next. | heap walk, garbage collector, class pointer, sweep
+- skip-in-difference-coded-values | Skip some values in a column that stores packed differences in blocks of 128, and read on from there. | bit packing, block skip, parquet, unpack
+- small-key-and-value-in-one-object | A store keeps millions of entries with a short key and a value, each as an object of its own that is read, replaced and freed. | redis, small object, memory footprint, embedded string
+- small-records-between-long-buffers | Many delay lines have a small record and a long buffer each; every step moves the counters of all records, and few lines touch their buffer. | soa, hot cold, cache line, struct of arrays
+- sparse-columns-with-equal-rows-times-vector | Multiply a sparse matrix that is stored by columns with a vector; neighbouring columns have their items in the same rows, as in factors of sparse matrices. | spmv, supernode, csc
+- split-kept-in-a-work-queue | Nodes of a tree wait in a queue until they are split. Decide what a waiting node carries with it. | bvh, build, work record, recompute
+- starts-of-packed-blocks | Find where block i of a file starts and ends, from a table in memory with the start of each packed block. | offset table, seek table, block index
+- state-of-many-connections | Keep a record for each open connection: every event changes some counters and times, and a timer looks through the times of all connections. | soa, struct of arrays, cache line, hot cold
+- state-of-paths-in-random-order | Move many paths on by one step each: a list of numbers says which paths, and the step reads and changes a few values of each. | aos, soa, wavefront, transpose, cache line
+- states-saved-before-each-block | Walk over the blocks of a program with a state for each register, and go back to the start of a loop with the joined state until nothing changes. | dataflow, verifier, abstract interpretation, fixpoint
+- stored-reply-that-is-checked-again | A stored reply is a large body and a small record; when the server says "not changed", only the record gets new values. | http, revalidation, 304, etag, metadata
+- strings-of-a-column-that-start-with-a-text | Find the strings of a column that begin with a given text. | starts with, like, string view
+- sum-of-optional-fields | Objects have a few dozen optional fields of a few bytes; add up all fields that are set. | protobuf, sparse, presence, set bits, bitmask
+- sums-of-16-bit-products | Multiply packed rows and columns of 16-bit numbers and add the products up into 32-bit sums (the inner part of a product of matrices). | dot product, gemm, pmaddwd, micro-kernel, quantized
+- symmetric-sparse-matrix-times-vector | Multiply a symmetric sparse matrix by a vector, often and with the same matrix. | spmv, access pattern, csr, random access
+- table-copied-for-a-few-reads | A function needs some entries of a table of numbers that lies in a buffer. | uniform buffer, shader, ssbo, constant buffer
+- table-of-recent-positions | A compressor (Snappy) remembers for each word of four bytes where it stood last; the table is cleared for each block of up to 64 KB. | lz77, hash table, match finder, 16-bit, hash function
+- table-with-several-columns | Keep a table with four columns of 8, 4, 4 and 1 bytes: add rows, add up one column, read whole rows. | soa, columnar, struct of arrays, alignment
+- tables-with-rows-of-unequal-length | Keep many small tables whose rows have unequal lengths, and read all rows of a table. | jagged array, csr, flat, slotted page
+- taps-of-a-signal-delayed-twice | A signal goes through a fixed delay and then a second delay line, and several outputs (taps) read that second line, half of them with the opposite sign. | reverb, ring buffer, modulo
+- text-column-in-one-piece | Change every text of a column to upper case or lower case; the column is one block of bytes with a list of borders, and the length of the texts stays. | uppercase, lowercase, ascii
+- text-passed-on-as-it-arrives | Read a stream of messages and pass their text on in parts, as the reads bring it. | websocket, decoder, zero-copy, utf-8
+- text-through-a-general-output | Write formatted text to any kind of output: a growing list, a counter, a field of fixed length. | printf, virtual call, iterator
+- three-steps-over-a-picture | Send a picture through three steps in a row (blur of 3 x 3, sharpen, tone curve), each of which needs the rows around a pixel. | stencil, line buffer, overlapped tiling, halide
+- tokens-with-a-rare-value | Store the tokens of a file; a few of them need a value of their own, such as the decoded text of a name with escapes. | lexer, tokenizer, parser, side table, enum
+- totals-by-a-short-key | Add up values by a key of 2 or 4 bytes. | direct array, group by, aggregation, hash table
+- uneven-rectangle-into-tiles | A rectangle of a picture in rows is copied into a tiled picture, and its edges need not lie on whole tiles; the colours are changed on the way. | swizzle, morton, texture, detile, blit
+- users-of-each-value-that-change | Keep for each value the list of its uses while operands are replaced one by one, and visit all uses of a value now and then. | use list, def-use, intrusive, ssa, linked list
+- values-alive-at-each-block | Find out which values of a program are alive at the start of each block, by joining sets until nothing changes. | liveness, reaching definitions, dataflow, ssa, sparse
+- values-of-all-entries | Read the values of all entries of a table in order, when the table must also tell the owner of each entry. | cache miss, storage layout, indirection, array of structs
+- wide-rows-in-sorted-order | Write the rows of a table with many columns in the order of a sort key; the rows arrive in batches. | parquet, take, external sort
 
-Pages in other lists that use a technique of this lens: absent-keys-and-table-fill, add-a-batch-to-a-sorted-list, answers-back-to-the-old-order, any-entry-taken-until-none-is-left, append-to-rows-of-a-packed-table, array-of-small-numbers-from-a-file, arrays-of-any-step-added, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, batches-taken-out-of-a-buffer, best-hits-by-score-and-number, best-setting-for-each-class, bit-filter-for-an-unknown-number-of-keys, bounded-cache-asked-then-filled, box-with-soft-borders, bright-colours-in-32-bits, buffers-for-a-chain-of-steps, buffers-for-a-graph-of-units, buffers-of-waiting-connections, busy-nodes-together, bytes-as-hexadecimal-with-separators, bytes-gathered-into-blocks, bytes-of-numbers-in-streams, bytes-times-a-full-matrix, calls-replaced-by-their-bodies, certificates-read-into-records, changes-wanted-by-two-scans, checksum-of-fields-that-are-read, child-of-a-tree-node, children-in-order-of-a-key, class-of-each-sample-by-a-tree, close-objects-during-events, codec-state-of-connections, codes-for-a-picture-in-parts, column-built-value-by-value, column-in-16-bit-units, column-of-mostly-defaults, columns-copied-for-one-expression, columns-that-are-all-zero, columns-with-gaps-to-rows, common-keys-of-groups, compiled-code-read-from-a-file, completion-to-object-and-kind, copies-out-of-a-repeating-base, covariance-of-a-few-channels, decode-to-scratch-buffer, decoded-blocks-in-a-small-cache, deep-copy-of-nested-data, dictionaries-merged-into-one, dictionary-rows-in-small-batches, dictionary-with-shared-endings, differences-to-a-clamped-gradient, different-values-of-one-list, directions-in-few-bytes, distinct-values-per-group, dot-of-four-floats, dot-of-halved-floats, draw-list-in-groups, encode-a-block-of-numbers, ends-of-nested-blocks, entries-between-two-clean-ups, entries-of-different-age-in-a-side-table, equal-texts-in-an-arena, equality-of-short-texts, every-object-found-through-a-tree, exact-key-in-sorted-texts, factor-positive-definite-matrix, facts-that-hold-along-branches, feed-library-that-reads, few-fields-by-name, few-records-for-many-numbers, few-texts-as-keys-of-a-map, fields-deleted-by-name-from-a-list, filter-rows-with-borders, finished-groups-that-stay, first-in-first-out-queue, first-of-each-equal-record, first-row-of-a-long-product, first-use-of-large-buffer, fixed-delay-with-feedback, fixed-table-with-a-default, flags-of-changed-parts, folders-left-empty, formula-over-boxed-numbers, found-values-kept-until-the-reply, functions-checked-now-and-built-later, grid-visited-along-any-axis, group-items-by-key, groups-by-two-small-keys, guesses-at-whole-offsets, handler-for-address, handles-made-since-the-last-round, hash-table-nearly-full, heads-of-text-columns-in-a-merge, history-of-changing-values, ids-of-a-few-lists-without-repeats, ids-that-match-several-filters, implicit-heap-layout, indent-of-each-line, input-that-comes-in-pieces, insert-a-sorted-batch-into-a-sorted-list, is-each-id-in-a-small-set, items-of-each-key-read-in-order, items-reached-from-roots, items-taken-smallest-first-after-filling, items-that-arrive-at-the-front, items-through-several-stages, join-two-key-columns, keys-that-begin-alike, label-sets-as-keys, large-form-made-from-a-seed, large-table-of-points-read-in-secret, last-entry-not-behind-an-address, last-present-entries-before-a-row, last-use-time-of-shared-entries, library-and-user-state, limit-distinct-keys, line-ends-before-a-changing-cut, line-of-a-step-in-packed-pairs, line-of-a-text-position, lines-of-positions-without-an-index, long-chains-of-states, lookup-in-a-table-with-high-byte-first, many-delay-lines-with-feedback, map-from-small-codes, marks-set-by-one-or-many-workers, matches-from-chains-in-order, matches-that-save-more, memory-for-one-callback, memory-reset-between-requests, merge-rows-of-many-columns, message-opened-with-its-check-key, messages-cut-by-reads, missing-key-in-short-list, most-common-value-of-a-column, most-frequent-keys, mostly-zero-bytes-times-a-small-matrix, move-ids-to-buckets-by-a-far-key, moves-that-happen-at-once, names-of-items-removed-one-at-a-time, names-same-as-last-time, nearest-of-a-few-centres, nearest-pattern-of-a-grouping, neighbouring-runs-merged-in-place, nested-unions-made-into-one, next-event-of-a-register, next-use-of-each-key, notes-of-each-member, notes-that-start-and-end-at-any-time, nth-present-entry-before-a-row, numbers-for-names, numbers-from-a-range-for-selected-rows, numbers-in-a-text-log, numbers-lowered-into-foreign-memory, numbers-lowered-into-shared-memory, numbers-of-variable-width, numbers-with-a-mark-for-missing, numbers-wrapped-in-objects, numbers-written-in-variable-width, objects-found-by-a-counted-number, objects-marked-through-a-graph, one-counter-for-many-threads, one-field-of-all-records-high-byte-first, one-of-many-allowed-combinations, one-reordering-of-many-blocks, order-of-float-keys, order-of-short-texts, order-of-steps-in-a-graph-with-buffers, output-of-a-join-as-runs, packed-half-byte-counters, packed-numbers-of-one-width, packed-samples-to-channels, packet-numbers-seen-before, pairs-saved-across-a-border, parents-with-a-matching-child, parts-of-tables-stored-once, phase-brought-back-into-its-period, pictures-through-a-bounded-cache, pieces-of-values-with-headers, pins-of-a-package, place-of-a-digest-in-a-sorted-list, place-of-a-present-row, points-at-the-same-place, probe-then-update-wide-records, product-of-half-byte-codes, queries-for-some-kinds-of-items, queue-that-gives-the-smallest-first, quoted-length-of-a-text-column, ranges-and-rising-ids-into-a-paged-set, ranks-from-a-sorted-order, record-behind-its-length, record-of-an-id, records-behind-their-lengths, records-built-in-uncached-memory, records-visited-in-each-round, reference-fields-of-objects, register-machine-that-checks-memory, remember-matched-rows, remove-many-from-an-ordered-list, replace-one-character, results-that-are-mostly-ok, results-with-few-missing-values, rotate-image-by-90-degrees, row-filter-with-mirrored-ends, row-numbers-in-key-order, row-repeated-over-a-grid, rows-picked-from-many-batches, rows-rebuilt-from-the-left-neighbour, rows-rewritten-by-late-rows, rows-slightly-out-of-order, rows-split-over-many-targets, rows-that-are-nearly-equal, rows-with-any-partner, rules-with-optional-parts, runs-of-uneven-length-merged, same-name-in-a-short-list, scores-from-several-tables, separators-of-a-tree-node, sequences-joined-one-after-another, set-cleared-for-each-scan, sets-passed-along-edges, settings-tried-on-a-picture, shadow-of-a-box, shared-records-in-a-stream, short-runs-into-padded-output, short-text-keys-in-a-table, sketch-for-each-group, slot-of-a-ring, slot-states-at-every-position, slots-of-a-page-handed-out, small-batches-after-a-filter, small-map-with-one-value-changed, small-records-appended-and-read-once, small-value-of-an-id, sort-keys-that-begin-alike, sort-values-of-any-type, sort-with-a-sorted-first-column, sorted-ids-in-few-bytes, stack-of-rare-values, starts-of-words-in-a-text, state-changed-and-put-back, state-copied-with-its-unused-end, state-machines-over-a-text, state-made-for-each-message, state-of-a-paused-stream, state-of-a-search-that-branches, states-of-each-group-in-small-batches, stored-files-without-a-reader, strings-of-a-column-equal-to-a-text, strong-image-reduction, sum-of-a-column-in-any-form, sum-of-number-objects, sum-of-numbers-with-missing-ones, sum-of-two-parts-of-which-one-changes, sum-per-hashed-key, sums-per-group-with-rare-gaps, table-for-three-kinds-of-state, table-of-each-instance, table-of-functions-mostly-unread, table-ordered-by-level, text-column-that-holds-numbers, text-with-both-neighbours, text-with-many-places-replaced, texts-that-share-a-beginning, translated-code-for-an-address, transpose-in-place, tree-read-in-one-order, trees-that-hold-few-keys, two-columns-that-step-alike, two-columns-with-missing-values, two-results-from-one-input, utf-8-bytes-to-the-narrowest-text, value-at-an-exact-position, value-for-scope-and-name, values-joined-to-an-index-list, values-on-few-pages-filtered, vector-with-gaps-read-many-times, versions-stored-as-differences, versions-that-changed-a-path, vertices-named-by-a-scattered-index-list, voices-added-into-one-output, volume-filled-by-many-small-jobs, waiters-for-many-keys, waiting-requests-that-are-cancelled, waiting-versions-by-date, watched-objects-mostly-not-due, what-came-and-what-left, wide-matrix-packed-in-slices, work-memory-filled-in-several-passes, writes-that-may-change-nothing
+Pages in other lists that use a technique of this lens: 290. The lines of ../../index/memory-layout.md name them.

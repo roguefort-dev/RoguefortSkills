@@ -2,6 +2,8 @@
 
 Problem: Build a column of values and a bitmap that says which ones are missing.
 
+Search words: null bitmap, validity bitmap, nullable
+
 ## Versions
 
 - **A**: a call for each value: test for room, write the value, write its bit
@@ -26,5 +28,10 @@ Problem: Build a column of values and a bitmap that says which ones are missing.
 ## Notes
 
 - See the path `numbers-stored-in-the-smallest-width` if the numbers shall take 1, 2, 4 or 8 bytes each.
+- See the path `aggregate-with-missing-values` if the column exists, and its values are added up.
+- See the path `smallest-of-a-column-with-missing-values` if the column exists, and its smallest value is wanted.
+- See the path `sums-per-group-with-rare-gaps` if the column exists, and a sum for each group is wanted.
+- See the path `results-with-few-missing-values` if the values are results of a function over whole columns.
+- See the path `rows-put-at-places-with-their-bits` if the values go to scattered places that are given.
 - The place of a missing value gets a fixed value (0), so that equal columns have equal bytes.
 - Not exactly the same result: within the bitmap: B and F leave it out if nothing is missing.

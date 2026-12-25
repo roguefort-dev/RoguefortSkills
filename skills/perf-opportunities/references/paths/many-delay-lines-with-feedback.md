@@ -2,6 +2,8 @@
 
 Problem: Read and write many delay lines of different lengths for every sample; each new value depends on the outputs of all lines.
 
+Search words: reverb, ring buffer, interleave, circular buffer
+
 ## Versions
 
 - **A**: each line has a place of its own, wrapped by a remainder
@@ -19,3 +21,4 @@ Problem: Read and write many delay lines of different lengths for every sample; 
 ## Notes
 
 - See the path `rings-of-one-size-written-in-step` if all rings have the same size, a power of two.
+- See the path `fixed-delay-with-feedback` if each line feeds back only into itself.

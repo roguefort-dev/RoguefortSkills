@@ -2,6 +2,8 @@
 
 Problem: Share the rows of a lower triangle among threads, though each row is longer than the one before.
 
+Search words: square root, triangular, load balance
+
 ## Versions
 
 - **A**: the same number of rows for each thread

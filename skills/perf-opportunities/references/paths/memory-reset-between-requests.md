@@ -2,6 +2,8 @@
 
 Problem: Set a large private memory back to zero after each request, when only a part of its pages was written.
 
+Search words: madvise, memset, dirty page, wasm
+
 ## Versions
 
 - **A**: the whole range is given back to the system, which supplies zero pages at the next use
@@ -26,7 +28,7 @@ Problem: Set a large private memory back to zero after each request, when only a
     - If the address of the memory must stay the same: **E** (`wasmtime-092`). Gain over A 2.9x, B 17-19x, C 2.9x, D 3.0x, G 2.9-3.0x.
 - size: tens of megabytes; shape: written pages in many places: **F**. Gain over A 5.9-109x, B 6.6-491x, C 6.0-108x, D 5.8-91x, E 4.2-42x, G 5.9-110x, H 5.9-79x.
   - If the writes cannot be marked, for example because foreign code writes: **E** (`wasmtime-092`). Gain over A 1.42-2.6x, B 1.58-13x, C 1.44-2.6x, D 1.39-2.6x, G 1.41-2.6x, H 0.97-2.8x.
-- Anything else: **E** (`wasmtime-092`), the best over all measured cases without special needs.
+- Anything else: **E** (`wasmtime-092`), the best over all measured cases without special needs. Gain over A 1.42-2.9x.
 
 ## Notes
 

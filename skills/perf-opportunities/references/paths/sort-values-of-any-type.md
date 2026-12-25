@@ -2,6 +2,8 @@
 
 Problem: Sort a list of references to values whose type is only known at run time: whole numbers, floats, texts or pairs. Equal values keep their order.
 
+Search words: specialization, comparator, timsort, type check
+
 ## Versions
 
 - **A**: the comparison looks at the types of both values each time
@@ -20,7 +22,7 @@ Problem: Sort a list of references to values whose type is only known at run tim
 - shape: pairs of a number and a text: **B** (`sqlite-113`). Gain over A 0.95-1.33x, C 0.86-1.08x. Slower than C in "pairs of number and text, 100000" (compiled for plain x86-64).
 - shape: whole numbers and floats mixed: **C** (`postgresql-011` + `pebble-047`). Gain over A 1.37-4.5x, B 1.37-4.3x.
 - size: 100,000 values; shape: all whole numbers; order: rising but for one value in 20: **B** (`sqlite-113`). Gain over A 1.91-1.95x, C 0.94-0.97x, D 1.11-1.16x.
-- Anything else: **C** (`postgresql-011` + `pebble-047`), the best over all measured cases without special needs.
+- Anything else: **C** (`postgresql-011` + `pebble-047`), the best over all measured cases without special needs. Gain over A 0.83-4.6x. Slower than A in "whole numbers nearly in order, 10" (compiled with AVX-512).
 
 ## Notes
 

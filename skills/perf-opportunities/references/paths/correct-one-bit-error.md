@@ -2,6 +2,8 @@
 
 Problem: Correct one wrong bit in a code word of 64 data bits and 8 check bits, and report words with two wrong bits.
 
+Search words: hamming, ecc, syndrome, parity
+
 ## Versions
 
 - **A**: for each of the 72 places, the error is built, its syndrome computed and compared

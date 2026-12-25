@@ -2,6 +2,8 @@
 
 Problem: Copy a block of memory that may be many megabytes long.
 
+Search words: memcpy, non-temporal, streaming store, rep movsb
+
 ## Versions
 
 - **A**: one call of the copy function

@@ -2,6 +2,8 @@
 
 Problem: A program opens 24 buffers of 64 KB as mapped files, touches them and closes them again.
 
+Search words: mmap, page fault, huge page, prefault, tlb
+
 ## Versions
 
 - **A**: each buffer has a file and a map of its own

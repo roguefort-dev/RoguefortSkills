@@ -2,6 +2,8 @@
 
 Problem: Divide the three colours of each 8-bit pixel by its alpha, rounded down.
 
+Search words: unpremultiply, reciprocal, multiply-high
+
 ## Versions
 
 - **A**: three divisions of whole numbers for each pixel
@@ -20,7 +22,7 @@ Problem: Divide the three colours of each 8-bit pixel by its alpha, rounded down
     - Compiled with AVX-512 allowed: **E** (`libvips-039` + `jpegturbo-041`). Gain over A 1.70-3.4x, B 1.15-1.17x, C 2.0-2.4x, D 1.22-1.46x.
 - shape: alpha changes from pixel to pixel: **F** (`highway-048`). Gain over A 3.7-10x, B 3.7-10x, C 2.2-7.1x, D 1.57-4.3x, E 2.8-4.8x, G 1.05-1.21x.
   - If a pixel with alpha 0 can hold a colour other than 0: **D** (`jpegturbo-041`). Gain over A 2.3-2.4x, B 2.3-2.4x, C 1.41-1.64x, E 1.11-1.80x.
-- Anything else: **D** (`jpegturbo-041`), the best over all measured cases without special needs.
+- Anything else: **D** (`jpegturbo-041`), the best over all measured cases without special needs. Gain over A 1.38-2.4x.
 
 ## Notes
 

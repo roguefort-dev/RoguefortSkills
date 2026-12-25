@@ -2,6 +2,8 @@
 
 Problem: Read blocks of a file that lie one after the other.
 
+Search words: sequential read, read-ahead, pread
+
 ## Versions
 
 - **A**: a request to the disk for each block
@@ -22,7 +24,7 @@ Problem: Read blocks of a file that lie one after the other.
 - order: only every tenth block is wanted: **E** (`rocksdb-143`). Gain over A 2.3-2.4x, B 2.7-2.8x, C 2.5x, D 2.4-2.5x, F 1.73-1.76x, G 1.73-1.76x.
   - If the end of the wanted range is not known: **F** (`rocksdb-141`). Gain over A 1.35-1.38x, B 1.58-1.61x, C 1.42-1.43x.
 - order: only every tenth block is wanted; use: the bytes read count (fewest KB): **A**. Gain over B 2.2x, C 5.3x, D 5.2x, E 7.1x, F 6.0x, G 5.8x.
-- Anything else: **F** (`rocksdb-141`), the best over all measured cases without special needs.
+- Anything else: **F** (`rocksdb-141`), the best over all measured cases without special needs. Gain over A 0.84-8.2x. Slower than A in "1 blocks in a row" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A checksum needs a fixed table of numbers that can be computed.
 
+Search words: crc, constexpr, lazy initialization, compile time
+
 ## Versions
 
 - **A**: the table is made on the heap at the first use; each call gets its address once

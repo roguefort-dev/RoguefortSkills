@@ -2,6 +2,8 @@
 
 Problem: Remove old entries from a cache of build results on disk.
 
+Search words: eviction, clock, mtime
+
 ## Versions
 
 - **A**: once a day, all entries are looked at; those not used for 5 days go
@@ -18,6 +20,7 @@ Problem: Remove old entries from a cache of build results on disk.
 
 ## Notes
 
+- See the path `results-stored-in-a-full-cache` if room must be made at the moment when a new result is stored.
 - The numbers come from a model of 60 days of builds, not from a real cache.
 - With C some results had to be made again in the model; with A and B none.
 - If a limit in MB can be set: at the same average room, dropping the oldest use first had fewer results made again than C, unless much was used only once.

@@ -2,6 +2,8 @@
 
 Problem: Add up a column of a table that is joined with another one whose columns nobody uses.
 
+Search words: join elimination, semi-join, foreign key, query plan
+
 ## Versions
 
 - **A**: the join is carried out, then the sum

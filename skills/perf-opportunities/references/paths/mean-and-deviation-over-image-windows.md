@@ -2,6 +2,8 @@
 
 Problem: For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it.
 
+Search words: integral image, variance, running sum, box filter
+
 ## Versions
 
 - **A**: for each position a loop over all pixels of its window, values and squares added

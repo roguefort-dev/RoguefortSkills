@@ -2,6 +2,8 @@
 
 Problem: A function takes a list, and the caller has one value to pass.
 
+Search words: span, initializer list, singleton, varargs
+
 ## Versions
 
 - **A**: a list with room for one value is allocated for the call

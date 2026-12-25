@@ -2,6 +2,8 @@
 
 Problem: Keep a table with four columns of 8, 4, 4 and 1 bytes: add rows, add up one column, read whole rows.
 
+Search words: soa, columnar, struct of arrays, alignment
+
 ## Versions
 
 - **A**: a growing list for each column, each with its own length and capacity
@@ -18,7 +20,7 @@ Problem: Keep a table with four columns of 8, 4, 4 and 1 bytes: add rows, add up
 - use: whole rows are read at random places: **D**. Gain over A 1.41-1.87x, B 1.17-1.65x, C 1.23-1.41x.
   - If a loop over one column must read nothing else: **B** (`bevy-082`). Gain over A 1.13-1.21x, C 0.75-1.14x. Slower than C in "2000 x 4 rows, whole rows at random" (compiled with AVX-512).
 - use: the memory of a table without its rows counts (fewest bytes): **C** (`oxc-087` + `bevy-082`). Gain over A 6.0x, B 3.0x.
-- Anything else: **C** (`oxc-087` + `bevy-082`), the best over all measured cases without special needs.
+- Anything else: **C** (`oxc-087` + `bevy-082`), the best over all measured cases without special needs. Gain over A 0.86-3.8x. Slower than A in "1 x 1000000 rows, growing" (compiled for plain x86-64).
 
 ## Notes
 

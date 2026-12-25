@@ -2,6 +2,8 @@
 
 Problem: Generated code does the same arithmetic on the four numbers of a vector.
 
+Search words: constant folding, slp
+
 ## Versions
 
 - **A**: each number is loaded and multiplied on its own, then all are joined into a register

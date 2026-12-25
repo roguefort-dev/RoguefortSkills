@@ -2,6 +2,8 @@
 
 Problem: Give the caller of many nested functions an error with the call stack of the place where it began.
 
+Search words: backtrace, exception, unwind, stack trace, symbolize
+
 ## Versions
 
 - **A**: every layer that passes the error on writes the whole call stack into it

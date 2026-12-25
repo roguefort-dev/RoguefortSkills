@@ -2,6 +2,8 @@
 
 Problem: Find the main direction of colours by a few steps of a power iteration on the covariance matrix, where the values have a weight.
 
+Search words: eigenvector, pca, square root
+
 ## Versions
 
 - **A**: each value times the weight, the matrix divided by the number of colours, then the iteration

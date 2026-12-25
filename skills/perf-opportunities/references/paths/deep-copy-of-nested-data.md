@@ -2,6 +2,8 @@
 
 Problem: Copy nested lists in depth; a list that is used twice must be used twice in the copy as well.
 
+Search words: clone, intern, identity map
+
 ## Versions
 
 - **A**: for every value, also a number: depth counted, table of copied objects searched, handler for the type looked up

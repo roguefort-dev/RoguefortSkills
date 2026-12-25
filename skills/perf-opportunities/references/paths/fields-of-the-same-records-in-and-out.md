@@ -2,6 +2,8 @@
 
 Problem: Read one field of many records and write a result beside it; a batch routine may run only if no output lands on an input.
 
+Search words: aliasing, memory overlap
+
 ## Versions
 
 - **A**: if the address ranges of input and output overlap, a function is called for each item
@@ -12,7 +14,7 @@ Problem: Read one field of many records and write a result beside it; a batch ro
 
 - shape: input and output are two different fields of the records: **B** (`harfbuzz-122`). Gain over A 0.91-1.76x, C 1.02-1.33x.
 - shape: the output is written onto the input: **C** (`croaring-059`). Gain over A 1.09-1.33x, B 1.05-1.33x.
-- Anything else: **B** (`harfbuzz-122`), the best over all measured cases without special needs.
+- Anything else: **B** (`harfbuzz-122`), the best over all measured cases without special needs. Gain over A 0.91-1.76x.
 
 ## Notes
 

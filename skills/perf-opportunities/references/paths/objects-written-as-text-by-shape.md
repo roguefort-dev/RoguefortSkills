@@ -2,6 +2,8 @@
 
 Problem: Write records as JSON text; many records share a shape, which is a list of names. Some names are hidden or need an escape.
 
+Search words: serialize, quote, stringify, hidden class
+
 ## Versions
 
 - **A**: each name is tested byte by byte for each record

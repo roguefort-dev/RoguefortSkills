@@ -2,6 +2,8 @@
 
 Problem: Use a key that is stored as a short seed but is needed in a large expanded form.
 
+Search words: key expansion, matrix, key schedule
+
 ## Versions
 
 - **A**: the whole form is expanded into a buffer at each use

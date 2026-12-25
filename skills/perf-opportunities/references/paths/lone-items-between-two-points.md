@@ -2,6 +2,8 @@
 
 Problem: On a board of 8 x 8 as a 64-bit set, find the pieces that stand alone between the king and an attacker on the same line.
 
+Search words: pinned, set bits, bitboard, chess
+
 ## Versions
 
 - **A**: the reach of the king is looked up, the first pieces are taken away, and the reach is looked up again
@@ -17,3 +19,4 @@ Problem: On a board of 8 x 8 as a 64-bit set, find the pieces that stand alone b
 
 - See the path `place-reached-by-any-attacker` if the question is only whether an attacker reaches the king.
 - See the path `none-one-or-several-members` for the test on a single piece alone.
+- See the path `squares-attacked-by-a-set-of-pieces` if the pieces move by fixed steps, and nothing in between can stop them.

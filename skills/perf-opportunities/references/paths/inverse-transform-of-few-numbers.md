@@ -2,6 +2,8 @@
 
 Problem: Run the inverse cosine transform of blocks when the place of the last number that is not zero is known, and most blocks hold only a few.
 
+Search words: idct, dc only, end of block, sparse, dav1d
+
 ## Versions
 
 - **A**: both passes over the whole block
@@ -19,7 +21,7 @@ Problem: Run the inverse cosine transform of blocks when the place of the last n
 - shape: up to 4 numbers, or a tenth of the block; size: 16 x 16 or 32 x 32: **G** (`jpegturbo-052` + `ffmpeg-289`). Gain over A 2.0-14x, B 1.95-11x, C 1.30-2.0x, D 1.27-1.59x, E 0.99-3.2x, F 1.25-3.3x.
 - shape: numbers anywhere in the block: **C** (`ffmpeg-289`). Gain over A 0.95-1.20x, B 0.93-1.24x, D 0.93-1.04x, E 0.89-1.09x, F 0.98-2.2x, G 0.90-1.02x. Slower than E in "8 x 8, anything: ns per block" (compiled for plain x86-64), G in "32 x 32, anything: ns per block" (compiled for plain x86-64).
 - shape: a mixture as in a video, half of the blocks with a corner number only: **E** (`ffmpeg-277` + `ffmpeg-289`). Gain over A 3.3-3.6x, B 1.52-1.61x, C 1.03-2.3x, D 0.86-1.25x, F 1.06-4.2x, G 0.84-1.54x. Slower than D in "32 x 32, a mix: ns per block" (compiled for plain x86-64), G in "32 x 32, a mix: ns per block" (compiled for plain x86-64).
-- Anything else: **E** (`ffmpeg-277` + `ffmpeg-289`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffmpeg-277` + `ffmpeg-289`), the best over all measured cases without special needs. Gain over A 1.07-168x.
 
 ## Notes
 

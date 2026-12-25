@@ -2,6 +2,8 @@
 
 Problem: Store the times of the runs of a job that repeats at a fixed interval but comes a little early or late.
 
+Search words: delta of delta, gorilla, time series, compression
+
 ## Versions
 
 - **A**: the real times: the differences between the steps, in groups of seven bits; one number if all steps are equal

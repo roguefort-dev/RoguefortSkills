@@ -2,6 +2,8 @@
 
 Problem: Find the small value of an id with a generation that must match, or notice that it has none.
 
+Search words: sparse set, entity, handle, component
+
 ## Versions
 
 - **A**: an array by id with a flag and a place, then the entry with generation and value

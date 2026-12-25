@@ -2,6 +2,8 @@
 
 Problem: Each new instance gets a large table of addresses that follow from a plan; later only some entries are read, a few written.
 
+Search words: relocation, copy-on-write, calloc, indirection
+
 ## Versions
 
 - **A**: all entries are computed at the start

@@ -2,6 +2,8 @@
 
 Problem: Remove clamps and absolute values that change nothing from an expression that was put together from small helpers.
 
+Search words: range analysis, peephole
+
 ## Versions
 
 - **A**: nothing is removed
@@ -16,7 +18,7 @@ Problem: Remove clamps and absolute values that change nothing from an expressio
 - shape: clamps to usual limits (0 to 255 and the like); use: run the expression: **D** (`luajit-077`). Gain over A 2.2-2.3x, B 2.1x, C 1.68-1.71x, E 1.56-1.57x, F 0.91x.
 - shape: clamps to any limits; use: run the expression: **F** (`mesa-076` + `luajit-077`). Gain over A 17-19x, B 16-17x, C 5.8-6.4x, D 1.11-1.16x, E 14-15x.
 - use: the pass itself must be quick: **C** (`mesa-076`). Gain over A 1.13-3.7x, B 1.15-3.7x, D 1.12-3.4x, E 1.08-3.6x, F 1.03-1.22x.
-- Anything else: **F** (`mesa-076` + `luajit-077`), the best over all measured cases without special needs.
+- Anything else: **F** (`mesa-076` + `luajit-077`), the best over all measured cases without special needs. Gain over A 0.94-19x.
 
 ## Notes
 

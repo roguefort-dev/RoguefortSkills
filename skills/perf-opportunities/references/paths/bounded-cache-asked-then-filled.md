@@ -2,6 +2,8 @@
 
 Problem: A cache with a fixed number of places is asked for a key; after a miss the value is worked out and stored in the place of another one.
 
+Search words: set associative, direct-mapped, eviction, fingerprint
+
 ## Versions
 
 - **A**: each key may lie in 8 places from any start, found with a division; after a miss the places are searched again for a victim
@@ -20,7 +22,7 @@ Problem: A cache with a fixed number of places is asked for a key; after a miss 
   - If a key has more bits than the number of its line and the packed part together: **A**. Gain over B 0.98-1.01x, C 1.22-1.42x, D 1.17-1.18x, E 0.93-0.99x, H 1.01-1.03x.
 - size: 512 KB, fits into the cache of the core; hits: nearly all: **E** (`rocksdb-135` + `redis-001` + `tigerbeetle-002` + `tigerbeetle-085`). Gain over A 1.34-1.43x, B 3.7-4.0x, C 3.7-4.1x, D 3.3-3.4x, F 2.3-2.6x, G 1.25-1.40x, H 2.2-2.4x.
 - size: 512 KB, fits into the cache of the core; hits: many missing: **E** (`rocksdb-135` + `redis-001` + `tigerbeetle-002` + `tigerbeetle-085`). Gain over A 1.74-1.81x, B 1.78-1.83x, C 1.80-1.85x, D 1.54-1.58x, F 1.33-1.39x, G 1.08-1.12x, H 1.20-1.23x.
-- Anything else: **E** (`rocksdb-135` + `redis-001` + `tigerbeetle-002` + `tigerbeetle-085`), the best over all measured cases without special needs.
+- Anything else: **E** (`rocksdb-135` + `redis-001` + `tigerbeetle-002` + `tigerbeetle-085`), the best over all measured cases without special needs. Gain over A 1.01-1.81x.
 
 ## Notes
 

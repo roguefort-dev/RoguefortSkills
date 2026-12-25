@@ -2,6 +2,8 @@
 
 Problem: Score each entry of a list from how often a word occurs in a document and from the length of the document.
 
+Search words: bm25, term frequency, inverted index
+
 ## Versions
 
 - **A**: the whole formula for each entry, with the length as a 4-byte number
@@ -18,7 +20,7 @@ Problem: Score each entry of a list from how often a word occurs in a document a
 - size: 8 million documents; use: about 128 entries for each query: **F** (`faiss-017`). Gain over A 1.91-1.99x, B 2.8-3.0x, C 2.7x, D 1.55-2.8x, E 1.11-2.7x, G 14-20x.
 - size: 8 million documents; use: 4,096 entries or more for each query: **E** (`mimalloc-031` + `dav1d-019`). Gain over A 2.8-3.1x, B 4.0-4.6x, C 3.7-4.2x, D 1.48-1.60x, F 1.31-1.45x, G 3.5-4.3x.
   - If the result must be exact: **F** (`faiss-017`). Gain over A 2.1-2.2x.
-- Anything else: **F** (`faiss-017`), the best over all measured cases without special needs.
+- Anything else: **F** (`faiss-017`), the best over all measured cases without special needs. Gain over A 1.91-4.5x.
 
 ## Notes
 

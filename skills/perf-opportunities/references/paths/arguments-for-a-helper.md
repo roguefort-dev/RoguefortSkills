@@ -2,6 +2,8 @@
 
 Problem: Generated code hands a few arguments to a helper function.
 
+Search words: calling convention, function call
+
 ## Versions
 
 - **A**: the arguments are pushed on the stack and read from there by the helper

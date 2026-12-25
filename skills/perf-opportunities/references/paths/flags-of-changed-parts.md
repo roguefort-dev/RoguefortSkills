@@ -2,6 +2,8 @@
 
 Problem: Mark changed parts of a heap, then collect all marked parts and clear the marks.
 
+Search words: card table, dirty card, remembered set, write barrier
+
 ## Versions
 
 - **A**: a byte for each part, all are read
@@ -24,10 +26,13 @@ Problem: Mark changed parts of a heap, then collect all marked parts and clear t
 - rate: about a third of the parts marked: **C** (`simdjson-067`). Gain over A 0.94-2.9x, B 0.85-2.6x, D 1.15-3.1x, E 1.46-3.1x, F 1.19-1.58x, G 2.0-6.2x, H 2.1-5.0x, I 2.2-5.3x, J 2.5-4.9x. Slower than B in "262144 flags, 30% set in runs of 64" (compiled with AVX-512).
 - size: up to some 100,000 parts; use: only marking counts: **A**. Gain over D 1.67-1.82x, G 1.57-1.83x, I 1.55-1.83x.
 - size: millions of parts; use: only marking counts: **G** (`mgba-037`). Gain over A 1.65-1.84x, D 1.71-1.88x, I 0.93-1.00x.
-- Anything else: **I** (`pebble-041` + `mgba-037` + `dolphin-173`), the best over all measured cases without special needs.
+- Anything else: **I** (`pebble-041` + `mgba-037` + `dolphin-173`), the best over all measured cases without special needs. Gain over A 0.24-745x. Slower than A in "262144 flags, 30% set in runs of 64" (compiled with AVX-512).
 
 ## Notes
 
+- See the path `objects-that-reach-into-the-next-page` if the changed pages are known, and long objects are visited once for each page.
+- See the path `places-in-old-pages-to-look-at-again` if each stored slot must be visited, and only once.
+- See the path `stores-of-young-objects-into-old-ones` if the question is whether a store must set a mark at all.
 - The table of flags must be filled up to a multiple of 8 flags in B, of 64 in C, of 256 in D to F.
 - The list of J can take several bytes for each part, more than the flags themselves.
 - If several threads mark parts, bits share a word and need atomic operations; bytes do not.

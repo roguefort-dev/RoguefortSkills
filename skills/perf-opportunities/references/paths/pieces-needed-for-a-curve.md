@@ -2,6 +2,8 @@
 
 Problem: Work out into how many straight pieces a curve must be cut: the fourth root of an error measure, rounded up, or 0 if it is within the limit.
 
+Search words: square root, logarithm, bezier, tessellation, stroke
+
 ## Versions
 
 - **A**: two square roots, then the comparison with the limit

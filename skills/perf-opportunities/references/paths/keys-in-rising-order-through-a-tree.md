@@ -2,6 +2,8 @@
 
 Problem: Look up a batch of words in a tree with one node for each character.
 
+Search words: trie, automaton, spell check
+
 ## Versions
 
 - **A**: every word starts at the root
@@ -12,7 +14,7 @@ Problem: Look up a batch of words in a tree with one node for each character.
 
 - order: the words come sorted: **B** (`tantivy-041`). Gain over A 1.11-1.71x, C 1.06-1.36x.
 - order: the words come in any order: **A**. Gain over B 0.93-1.09x, C 1.05-1.21x.
-- Anything else: **B** (`tantivy-041`), the best over all measured cases without special needs.
+- Anything else: **B** (`tantivy-041`), the best over all measured cases without special needs. Gain over A 0.92-1.71x.
 
 ## Notes
 

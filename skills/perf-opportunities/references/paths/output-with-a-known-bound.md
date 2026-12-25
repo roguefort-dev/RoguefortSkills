@@ -2,6 +2,8 @@
 
 Problem: Encode bytes into a new buffer, when the output can have at most twice the size of the input.
 
+Search words: upper bound, escape, worst case
+
 ## Versions
 
 - **A**: before each item the room is tested, and the buffer grows if it is too small
@@ -22,7 +24,7 @@ Problem: Encode bytes into a new buffer, when the output can have at most twice 
 - use: time counts; size: several MB: **I** (`ffmpeg-269` + `flycast-169`). Gain over A 1.27-3.9x, B 1.33-1.82x, C 1.34-3.5x, D 1.08-1.76x, E 1.00-1.41x, F 1.02-1.29x, G 1.05-2.1x, H 1.09-1.17x.
   - If each output must stay while the next one is made: **H** (`simdutf-006`). Gain over A 1.14-3.4x, B 1.14-1.58x, C 1.20-3.1x, D 0.99-1.53x, E 0.90-1.22x, F 0.94-1.11x, G 0.97-1.76x. Slower than E in "4 MB, half marked, ns per byte" (compiled for plain x86-64).
 - use: the room that stays in use counts (fewest bytes per byte): **G** (`libdeflate-079`). Gain over A 1.22-1.98x, B 1.00-1.88x, C 1.22-1.98x, D 1.29-1.98x, E 1.29-1.98x, F 1.29-1.98x, H 1.06-1.86x, I 1.29-1.98x.
-- Anything else: **H** (`simdutf-006`), the best over all measured cases without special needs.
+- Anything else: **H** (`simdutf-006`), the best over all measured cases without special needs. Gain over A 1.11-3.7x.
 
 ## Notes
 

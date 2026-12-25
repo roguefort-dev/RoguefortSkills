@@ -2,6 +2,8 @@
 
 Problem: Generated code rounds four floats down to whole numbers.
 
+Search words: roundps, floor, sse4, cpu feature
+
 ## Versions
 
 - **A**: conversion to integers and back, then 1 is subtracted where the result is larger than the input. Not if a number can lie outside of the range of a 32-bit integer, or be infinite or NaN, or the sign of a zero counts.

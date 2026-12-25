@@ -2,6 +2,8 @@
 
 Problem: Settings are written often, mostly with the value they already have; a table is made from some of them.
 
+Search words: dirty flag, coefficient, invalidation
+
 ## Versions
 
 - **A**: the table is made again at each write
@@ -19,7 +21,7 @@ Problem: Settings are written often, mostly with the value they already have; a 
   - If the places that read the table cannot test anything first: **B** (`snes9x-043`). Gain over A 1.01-72x.
 - use: the table is dear, and only how often it is made counts (fewest tables): **E**. Gain over A 1.48-1276x, B 1.00-179x, C 1.00-516x, D 1.00-1.01x.
   - If the places that read the table cannot test anything first: **B** (`snes9x-043`). Gain over A 1.00-1075x.
-- Anything else: **B** (`snes9x-043`), the best over all measured cases without special needs.
+- Anything else: **B** (`snes9x-043`), the best over all measured cases without special needs. Gain over A 1.00-72x.
 
 ## Notes
 

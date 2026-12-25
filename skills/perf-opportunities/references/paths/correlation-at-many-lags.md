@@ -2,6 +2,8 @@
 
 Problem: The sums of products of a signal with another one, or with itself, at many neighbouring lags.
 
+Search words: cross-correlation, autocorrelation, convolution, fft, lpc
+
 ## Versions
 
 - **A**: a loop over the samples for each lag
@@ -18,7 +20,7 @@ Problem: The sums of products of a signal with another one, or with itself, at m
   - Compiled for plain x86-64: **C** (`cmsisdsp-007`). Gain over A 6.7x, B 1.86x, D 2.5x.
   - Compiled with AVX-512 allowed: **D** (`cmsisdsp-007` + `cmsisdsp-006`). Gain over A 13x, B 3.7x, C 1.97x.
     - If the largest number of lags is not known when the program is built: **C** (`cmsisdsp-007`). Gain over A 6.7x, B 1.85x.
-- Anything else: **B** (`opus-008`), the best over all measured cases without special needs.
+- Anything else: **B** (`opus-008`), the best over all measured cases without special needs. Gain over A 1.54-4.0x.
 
 ## Notes
 

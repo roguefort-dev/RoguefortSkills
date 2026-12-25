@@ -2,6 +2,8 @@
 
 Problem: Write references to the entries of a table as numbers with seven bits in each byte.
 
+Search words: varint, leb128, code size, sort by frequency, serialize
+
 ## Versions
 
 - **A**: the entries are numbered in the order of their first use

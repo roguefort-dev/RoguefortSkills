@@ -2,6 +2,8 @@
 
 Problem: Compute a hash or a polynomial of the form h = (h + block) * r over many blocks.
 
+Search words: horner, polynomial hash, dependency chain, interleave
+
 ## Versions
 
 - **A**: one block after the other: every product waits for the one before

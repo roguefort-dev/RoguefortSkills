@@ -2,6 +2,8 @@
 
 Problem: Go through all filled slots of a hash table; one control byte for each slot tells whether it is filled.
 
+Search words: iterate, movemask, swiss table
+
 ## Versions
 
 - **A**: for each entry a function goes on from the last position and tests one control byte after the other
@@ -24,7 +26,7 @@ Problem: Go through all filled slots of a hash table; one control byte for each 
   - If the table changes between two walks: **G** (`hashbrown-034`). Gain over A 2.2-3.9x, B 2.3-3.9x, C 2.9-7.0x, D 1.50-3.6x, E 1.06-1.32x, F 0.94-1.74x, H 0.95-1.72x.
     - If the caller asks for one entry at a time: **D** (`croaring-031`). Gain over A 0.97-1.53x, B 1.11-1.54x, C 1.68-2.3x.
       - If slots can be filled or emptied between two calls of the same walk: **A**. Gain over B 1.00-1.17x, C 1.20-2.4x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.86-2.5x. Slower than A in "2097152 slots, 100% filled" (compiled with AVX-512).
 
 ## Notes
 

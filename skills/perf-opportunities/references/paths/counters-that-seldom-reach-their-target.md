@@ -2,6 +2,8 @@
 
 Problem: Move several counters on after each small step, and act when one reaches its target or overflows.
 
+Search words: event, countdown, emulation, timer
+
 ## Versions
 
 - **A**: every counter is moved on and checked for target, overflow and signals after each step
@@ -14,7 +16,7 @@ Problem: Move several counters on after each small step, and act when one reache
 - rate: an event at most once in 100 steps: **D** (`dolphin-325`). Gain over A 2.6-61x, B 2.7-7.8x, C 2.8-5.3x.
 - rate: an event in every third step; use: the work behind the tests is a few comparisons: **A**. Gain over B 1.13-1.16x, C 1.19-1.29x, D 1.22-1.39x.
 - rate: an event in every third step; use: dear work behind the tests: **C** (`duckstation-312`). Gain over A 2.2x, B 1.05-1.08x, D 1.00-1.03x.
-- Anything else: **D** (`dolphin-325`), the best over all measured cases without special needs.
+- Anything else: **D** (`dolphin-325`), the best over all measured cases without special needs. Gain over A 0.72-61x. Slower than A in "target in every third step, a counter read every 16 steps" (compiled for plain x86-64).
 
 ## Notes
 

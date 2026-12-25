@@ -2,6 +2,8 @@
 
 Problem: Collect a stream of small pieces whose total length is not known, then read it.
 
+Search words: rope, buffer list, chunked, concatenate
+
 ## Versions
 
 - **A**: one buffer; when it is full, a new one of twice the needed size is made and everything is copied
@@ -29,7 +31,7 @@ Problem: Collect a stream of small pieces whose total length is not known, then 
 - use: memory asked for counts; size: 200 KB or more (fewest bytes per byte): **C** (`duckdb-082`). Gain over A 2.0-3.0x, B 2.4-3.8x, D 1.00-1.31x, E 1.00-1.31x, F 2.3-2.5x, G 1.25-1.50x.
   - If the total size is not known before the first piece: **D** (`seastar-002`). Gain over A 1.81-3.0x, B 2.4-2.9x, E 1.00x, F 1.73-2.5x, G 0.97-1.50x.
     - If the reader needs all bytes in one block: **F** (`brotli-072`). Gain over A 0.82-1.31x, B 1.04-1.66x. Slower than A in "4194304 bytes, asked from the allocator" (compiled for plain x86-64).
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.00-2.0x.
 
 ## Notes
 

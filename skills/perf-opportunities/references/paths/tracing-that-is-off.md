@@ -2,6 +2,8 @@
 
 Problem: Leave trace points in code that runs often, although tracing is switched off nearly all the time.
 
+Search words: tracepoint, static key, nop, logging, log level
+
 ## Versions
 
 - **A**: each trace point makes its text and hands it to the tracer, which throws it away when tracing is off

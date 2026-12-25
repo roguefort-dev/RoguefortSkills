@@ -2,6 +2,8 @@
 
 Problem: Bring a number of up to 510 bits (a product) below 2^255 - 19.
 
+Search words: modular reduction, reciprocal, barrett, field arithmetic
+
 ## Versions
 
 - **A**: the modulus is shifted up and subtracted bit by bit wherever it fits. Its time depends on the input: not for secrets.

@@ -2,6 +2,8 @@
 
 Problem: Write a list of whole numbers that are mostly small in as few bytes as they need.
 
+Search words: varint, leb128, streamvbyte, continuation
+
 ## Versions
 
 - **A**: groups of seven bits with a "more follows" bit, written byte by byte in a loop

@@ -2,6 +2,8 @@
 
 Problem: Read single numbers at random places of a big table of 64-bit whole numbers that are mostly small.
 
+Search words: bit-packed, varint, page, random access
+
 ## Versions
 
 - **A**: 64 bits for each number

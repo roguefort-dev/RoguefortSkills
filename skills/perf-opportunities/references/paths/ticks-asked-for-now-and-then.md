@@ -2,6 +2,8 @@
 
 Problem: The ticks of a device clock follow from the time of a main clock, and somebody asks for them only now and then.
 
+Search words: emulation, catch-up, scheduler
+
 ## Versions
 
 - **A** `snes9x-115`: the cycles since the last question are summed up; a question multiplies them, adds the remainder and divides in 64 bits
@@ -14,6 +16,7 @@ Problem: The ticks of a device clock follow from the time of a main clock, and s
 ## Notes
 
 - See the path `ticks-of-one-clock-in-another` if the ticks are needed after every step.
+- See the path `clock-of-two-simulated-parts` if the second part does work of its own at each tick, not only counting.
 - The two were about equally fast: neither was ahead in both builds. Take B if the total time is kept anyway, A if the numbers must stay within 64 bits.
 - Measured with a question at every 64th step; nothing is worked out at the steps between.
 - A needs the cycles between two questions times the numerator to fit into 64 bits.

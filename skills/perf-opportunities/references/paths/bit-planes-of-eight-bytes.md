@@ -2,6 +2,8 @@
 
 Problem: Turn 8 bytes into 8 bit planes: byte p of the result holds bit p of all 8 bytes.
 
+Search words: bit matrix, transpose, chunky to planar, movemask
+
 ## Versions
 
 - **A**: two loops that move each of the 64 bits on its own
@@ -18,7 +20,7 @@ Problem: Turn 8 bytes into 8 bit planes: byte p of the result holds bit p of all
     - Compiled for plain x86-64: **D**. Gain over A 2.8x, B 1.15x, C 1.49x.
       - If the input is secret: **B** (`libsodium-065`). Gain over A 2.4x, C 1.30x.
     - Compiled with AVX-512 allowed: **B** (`libsodium-065`). Gain over A 2.4x, C 1.37x, D 2.4x.
-- Anything else: **B** (`libsodium-065`), the best over all measured cases without special needs.
+- Anything else: **B** (`libsodium-065`), the best over all measured cases without special needs. Gain over A 2.4-7.2x.
 
 ## Notes
 

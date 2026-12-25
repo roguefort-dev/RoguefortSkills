@@ -2,6 +2,8 @@
 
 Problem: Does every byte of a buffer have one given value?
 
+Search words: memcmp, zero, uniform, memchr
+
 ## Versions
 
 - **A**: each byte is compared, with an exit at the first other one
@@ -17,7 +19,7 @@ Problem: Does every byte of a buffer have one given value?
 - hits: most buffers hold the value everywhere or nearly; size: about 20 bytes: **D**. Gain over A 1.30-2.6x, B 1.10-1.47x, C 0.96-1.25x, E 1.39-2.7x, F 1.45-2.8x.
 - hits: most buffers hold the value everywhere or nearly; size: hundreds of bytes or more: **F** (`memchr-021`). Gain over A 8.8-40x, B 0.86-1.89x, C 0.80-1.83x, D 0.65-3.4x, E 0.90-1.64x. Slower than B in "300 bytes, one known value, all hold it: ns per buffer" (compiled for plain x86-64), C in "300 bytes, one known value, all hold it: ns per buffer" (compiled with AVX-512), D in "300 bytes, one known value, all hold it: ns per buffer" (compiled with AVX-512).
   - On a processor without AVX2: **C**. Gain over A 7.5-30x, B 0.88-1.10x, D 0.95-2.4x. Slower than B in "4000 bytes, one known value, one differs: ns per buffer" (compiled for plain x86-64).
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.65-40x. Slower than A in "20 bytes, one known value, random: ns per buffer" (compiled with AVX-512).
 
 ## Notes
 

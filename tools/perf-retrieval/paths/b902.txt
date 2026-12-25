@@ -1,5 +1,6 @@
 == group-numbers-with-a-text-in-the-key
 P Give each row the number of its group, where the key is made of columns of whole numbers and one column of texts.
+K group by, hash table, composite key, aggregation
 S within an accident that does not happen by chance: H and I take two texts with the same 128-bit hash as equal, all others compare the texts
 A stay | if the rows come in batches that are not kept
 A harmless | if someone may choose the texts in order to make two hashes equal

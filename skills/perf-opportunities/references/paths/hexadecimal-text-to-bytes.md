@@ -2,6 +2,8 @@
 
 Problem: Turn text of hexadecimal digits into bytes, and say no if a character is no digit.
 
+Search words: hex decode, swar, nibble
+
 ## Versions
 
 - **A**: each character goes through a chain of range tests
@@ -17,7 +19,7 @@ Problem: Turn text of hexadecimal digits into bytes, and say no if a character i
 
 - size: 2 digits at a time: **B**. Gain over A 1.23-1.93x, C 0.99-1.19x, D 1.09-1.36x, E 1.01-1.36x, F 0.95-1.31x, G 1.18-1.51x, H 1.00-1.15x.
 - size: 16 digits and more: **H** (`dotnet-158`). Gain over A 7.7-59x, B 1.69-6.6x, C 1.65-5.3x, D 1.75-5.1x, E 1.91-9.3x, F 1.60-7.8x, G 1.38-7.7x.
-- Anything else: **H** (`dotnet-158`), the best over all measured cases without special needs.
+- Anything else: **H** (`dotnet-158`), the best over all measured cases without special needs. Gain over A 1.14-59x.
 
 ## Notes
 

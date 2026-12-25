@@ -2,6 +2,8 @@
 
 Problem: A thread without work looks through the queues of the other threads for a task to take.
 
+Search words: work stealing, victim selection, random, idle, scheduler
+
 ## Versions
 
 - **A**: a random queue for each look; the same one may come again, also the own one
@@ -20,7 +22,7 @@ Problem: A thread without work looks through the queues of the other threads for
   - If there are more than 64 queues, or no place that every push and every last pop can write to: **D**. Gain over A 1.11-6.0x, B 1.20-11x, C 1.16-6.2x, E 0.94-1.77x, F 1.27-2.5x, G 1.07-2.7x.
 - threads: 8; use: all tasks lie in one queue: **D**. Gain over A 1.16-1.21x, B 1.59-2.6x, C 1.15-1.21x, E 1.01-1.06x, F 1.01-1.07x, G 1.10-1.16x, H 1.10-1.18x, I 1.15-1.22x.
 - threads: 8; use: 64 queues, tasks in 8 or in all of them: **E** (`mimalloc-052`). Gain over A 1.23-2.4x, B 2.5-2.9x, C 1.24-2.4x, D 7.5-28x, F 1.09-2.1x, G 1.63-2.4x, H 8.4-31x, I 2.6-5.0x.
-- Anything else: **E** (`mimalloc-052`), the best over all measured cases without special needs.
+- Anything else: **E** (`mimalloc-052`), the best over all measured cases without special needs. Gain over A 1.11-3.4x.
 
 ## Notes
 

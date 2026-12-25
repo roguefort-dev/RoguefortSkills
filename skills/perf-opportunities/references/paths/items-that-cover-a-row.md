@@ -2,6 +2,8 @@
 
 Problem: List the items whose range of rows covers a given row, in the order of the items.
 
+Search words: interval, sweep, line table, linked list
+
 ## Versions
 
 - **A**: every item is tested for each row
@@ -20,7 +22,7 @@ Problem: List the items whose range of rows covers a given row, in the order of 
   - If rows are not asked one after the other from the first to the last: **C** (`harfbuzz-144`). Gain over A 1.17-87x, B 1.96-10x, D 2.2-7.0x.
     - If memory is tight: **D** (`ppsspp-259`). Gain over A 0.48-12x, B 0.78-1.56x. Slower than A in "1000 items, half are long, build and all rows in order: ns per row" (compiled for plain x86-64), B in "1000 items, half are long, build and all rows in order: ns per row" (compiled with AVX-512).
 - use: memory counts (fewest numbers): **B** (`libjxl-009`). Gain over C 29-6365x.
-- Anything else: **B** (`libjxl-009`), the best over all measured cases without special needs.
+- Anything else: **B** (`libjxl-009`), the best over all measured cases without special needs. Gain over A 0.55-35x. Slower than A in "1000 items, half are long, build and all rows in order: ns per row" (compiled for plain x86-64).
 
 ## Notes
 

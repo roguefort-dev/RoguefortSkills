@@ -2,6 +2,8 @@
 
 Problem: Tell for each name of a source text whether it is one of a few dozen fixed keywords, and which.
 
+Search words: perfect hash, lexer
+
 ## Versions
 
 - **A**: compared with each keyword in turn, byte by byte when the lengths agree

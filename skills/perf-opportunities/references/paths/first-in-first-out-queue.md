@@ -2,6 +2,8 @@
 
 Problem: Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
 
+Search words: deque, circular buffer, linked list, chunked
+
 ## Versions
 
 - **A**: a plain list; taking the first element moves all others
@@ -29,7 +31,7 @@ Problem: Elements of 8 to 64 bytes are added at the end of a queue and taken fro
     - If memory is tight: **K**. Gain over A 1.27-1.43x, B 3.0-6.7x, C 1.70-1.91x, D 0.92-1.21x, E 1.45-2.0x, I 1.64-2.0x.
 - use: thousands of short queues, memory counts; size: elements of 8 bytes (fewest bytes): **A**. Gain over B 1.20x, C 1.38x, D 1.52x, E 2.2x, F 2.8x, G 8.0x, H 8.0x, I 2.7x, J 8.0x, K 1.10x, L 3.8x.
 - use: thousands of short queues, memory counts; size: elements of 64 bytes (fewest bytes): **B**. Gain over A 1.41x, C 1.97x, D 2.2x, E 2.2x, F 2.9x, G 17x, H 17x, I 3.0x, J 17x, K 1.44x, L 8.2x.
-- Anything else: **K**, the best over all measured cases without special needs.
+- Anything else: **K**, the best over all measured cases without special needs. Gain over A 0.90-192x. Slower than A in "8 bytes, one queue, stack at the border of a block" (compiled for plain x86-64).
 
 ## Notes
 

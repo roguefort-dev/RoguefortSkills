@@ -2,6 +2,8 @@
 
 Problem: Print unsigned whole numbers in decimal.
 
+Search words: itoa, integer to string, digits
+
 ## Versions
 
 - **A**: one division by ten for each digit into a small buffer, then the digits are copied in reverse
@@ -24,7 +26,7 @@ Problem: Print unsigned whole numbers in decimal.
     - Compiled for plain x86-64: **A**. Gain over B 1.45-1.64x, C 1.81-2.0x, D 1.11-1.13x, E 2.6-3.7x, F 1.37-2.5x.
     - Compiled with AVX-512 allowed: **D** (`duckdb-104`). Gain over A 1.68-1.70x, B 1.24-1.29x, C 1.62-1.70x, E 1.83-3.3x, F 1.06-2.2x.
 - shape: 9 to 20 digits: **F** (`folly-040`). Gain over A 1.51-2.1x, B 1.57-2.1x, C 1.14-1.37x, D 0.97-1.52x, E 1.03-1.19x.
-- Anything else: **F** (`folly-040`), the best over all measured cases without special needs.
+- Anything else: **F** (`folly-040`), the best over all measured cases without special needs. Gain over A 0.40-4.5x. Slower than A in "32 bits, 8 digits, 64 numbers, table out of cache: ns per number" (compiled for plain x86-64).
 
 ## Notes
 

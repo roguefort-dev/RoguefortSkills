@@ -2,6 +2,8 @@
 
 Problem: Take the deleted rows out of the matches of a query, which are one bit for each row.
 
+Search words: delete bitmap, tombstone, and-not, sparse
+
 ## Versions
 
 - **A**: one bit for each living row, joined with AND
@@ -18,7 +20,7 @@ Problem: Take the deleted rows out of the matches of a query, which are one bit 
 - rate: a handful of deleted rows; use: memory counts (fewest bytes): **B** (`lucene-114`). Gain over A 313-50000x, C 5.6-394x, D 6.8x, E 1.70-148x.
 - rate: 1 in 1,000 to 1% deleted; use: memory counts (fewest bytes): **E** (`croaring-001`). Gain over A 6.1-53x, B 1.69-17x, C 1.18-5.3x, D 1.80-15x.
 - rate: 10% deleted; use: memory counts (fewest bytes): **A**. Gain over B 3.0x, C 1.50-1.51x, D 2.8-4.5x, E 1.00-1.19x.
-- Anything else: **C** (`lucene-114`), the best over all measured cases without special needs.
+- Anything else: **C** (`lucene-114`), the best over all measured cases without special needs. Gain over A 0.18-4664x. Slower than A in "16000000 rows, 1600000 deleted, single windows of 4,096 rows, ns per window" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Choose the form in which blocks of 32-bit numbers are packed with one width for each block, pack them and unpack them.
 
+Search words: bit packing, frame of reference, patched
+
 ## Versions
 
 - **A**: the width is that of the largest number

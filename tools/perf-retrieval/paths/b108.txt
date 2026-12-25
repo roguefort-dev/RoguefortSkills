@@ -1,5 +1,6 @@
 == children-of-a-wide-node
 P Find all boxes that meet a query box, in a tree that was built with two children for each node.
+K wide tree, aabb, range query
 S within the order in which the hits are found
 0 the tree with two children is walked as it is
 1 `embree-020` nodes with 4 children, filled by splitting the first child that can be split; the bounds are compared in one vector
@@ -13,6 +14,7 @@ N The wide nodes are made in one pass over the finished tree; that time is not i
 N For rays instead of boxes the numbers differ, but the choice of the largest child was made for them.
 == choice-of-files-to-merge
 P Choose which sorted files to merge next while small ones keep arriving.
+K lsm, compaction, merge policy, tiered, write amplification
 S within the set of files at any moment: no row is lost
 2 whenever there are two files or more, the largest group that fits the limit is merged
 3 the largest files that fit, but only when a full group is there
@@ -31,6 +33,7 @@ X sorted-files-under-many-writes | for the choice between levels, files of like 
 == buffer-cut-into-files
 M choice-of-files-to-merge
 P Rows come in calls of 1 to 100 and are written as files of about 100 rows.
+K flush, capacity, coalesce
 S within the borders of the files: A writes files of up to twice the limit
 0 when the next call does not fit any more, buffer and call are written together as one file
 1 `redis-078` the buffer is filled to the limit, written, and the rest of the call begins the next one
@@ -41,6 +44,7 @@ X choice-of-files-to-merge | for the merges afterwards
 N This is a count, no time is measured. B splits a call over two files: a reader may see half of it unless both are published together.
 == chunks-that-end-inside-a-character
 P Decode a stream of UTF-8 to 16-bit units, when the chunks can end inside a character.
+K ascii, transcode
 S same
 A whole | if something must come out before the stream has ended
 0 `haproxy-163` a chunk that begins and ends between characters goes to the fast decoder, any other one byte by byte through a decoder that keeps its state
@@ -56,6 +60,7 @@ N The stream was known to be valid. If it is not, test it, also the bytes kept b
 N A chunk can be shorter than the missing rest of a character: C and D must keep collecting.
 == cipher-stream-over-a-message
 P Encrypt or decrypt a message with a cipher that makes numbered blocks of 64 bytes and mixes them into it (ChaCha20).
+K structure of arrays, stream cipher, keystream
 S same
 0 one block after the other in ordinary registers
 1 `envoy-103` two blocks at once in ordinary registers
@@ -75,6 +80,7 @@ N The block number has 32 bits: a message must end before it comes back to its s
 X message-encrypted-then-summed | if a check sum is made over the encrypted bytes too
 == clamps-from-many-helpers
 P Remove clamps and absolute values that change nothing from an expression that was put together from small helpers.
+K range analysis, peephole
 S same
 0 nothing is removed
 1 two neighbouring operations of the same kind with constants are joined
@@ -91,6 +97,7 @@ N The expression was run by a simple evaluator of trees, so each operation that 
 N C and F: the limits from above belong to one use of a value. A value that is used in several places needs a copy of its own, or the limits of all its uses together.
 == class-of-a-character-in-any-script
 P Find the class of a character (letter, mark, digit, sign) for any code point.
+K general category, two-stage table, unicode
 S same
 5 binary search in the sorted list of all ranges
 6 `sqlite-111` a table for ASCII, binary search for the rest
@@ -109,6 +116,7 @@ N The table with a byte for each code point was alone in the caches here; beside
 X rare-16-bit-characters-of-any-script | if a few characters are searched in a text where they are rare
 == class-of-an-item-asked-again
 P Rules look at the class of the items of a sequence from several places; the class comes from the id of the item by a list of ranges.
+K lookup, glyph
 S same
 A table | if no table can be made ahead, because the ranges change all the time or the ids are too wide
 2 a binary search in the ranges at every look
@@ -130,6 +138,7 @@ N If the ranges change, D and E must forget what they hold, and the table of F m
 X values-on-few-pages-filtered | if the answer is a mark in the header of a page
 == class-of-each-sample-by-a-tree
 P Find the leaf of a decision tree for each sample of a row, where some inputs of the tests are the same for the whole row.
+K predicate, random forest, gradient boosting
 S same
 A one-input | if more than one input changes inside a row
 0 one test for each step, with a branch
@@ -153,6 +162,7 @@ N H and I take the thresholds in rising order: a test that the tests above it ha
 N This was measured with whole numbers. With real numbers write "larger than" in every version: "not larger" sends a value that is not a number to the other side.
 == clean-up-after-every-change
 P Threads put changes on a list, and somebody has to apply them under a lock.
+K try lock, combining, pending list, contention
 S within the moment a change is applied: A returns after it was, the others may leave it to another thread
 A later | if the change must be applied when the call returns
 0 every thread waits for the lock, then applies what is on the list
@@ -166,6 +176,7 @@ N In B and C the holder must look again after it has given the lock back, or a c
 N One unlucky thread can apply the changes of all others for a long time.
 == clean-up-steps-that-are-registered
 P A function registers a few clean-up steps on its way and runs them in reverse order at each exit.
+K defer, destructor, unwind, exception
 S same
 A bounded | if the number of registered steps has no small upper limit
 A fixed | if a step can be registered more than once or in a changing order, or the steps are not known when the code is written
@@ -181,6 +192,7 @@ N If the body can throw or panic, none of these runs the steps by itself: add a 
 N With E every new exit must repeat the right steps; that is where mistakes come in.
 == cleaning-paid-by-those-who-take
 P Old room has to be looked through before it can be given out again; choose when this is done, while requests wait.
+K sweep, garbage collector, reclaim
 S within the waiting time of each request; the total work is nearly the same
 0 everything is cleaned when a round begins
 1 nothing is cleaned until a request finds no room; it cleans until there is enough
@@ -196,6 +208,7 @@ S within the waiting time of each request; the total work is nearly the same
 > rate: no pauses; use: short time on average | without pauses: average
 > rate: no pauses; use: no request that takes very long | without pauses: (99|slowest)
 U cleaning per request | the total work, nearly the same for all
+X room-found-by-cleaning-pages | the question is which page to clean, not when
 N This is a count in a model with assumed costs (1 us for a request, 0.25 us for a unit), not a measured time.
 N H, I and J do nothing if there are no pauses: they need one of the others beside them for that time.
 N F cleans more in each request than it takes, so there is always room; the number must fit the largest usual request.
@@ -203,6 +216,7 @@ N The reserve of I and J must be larger than what a burst takes.
 N In the model H stops at the moment the next request comes. A real program must look for new requests after every few units.
 == clear-a-block-of-known-size
 P Set a block to zero whose size is known when the code is compiled, but not its address.
+K memset, bzero, constant size
 S same
 A avx | if the processor has no AVX
 0 a loop that stores one word at a time
@@ -221,6 +235,7 @@ N The loop of A was kept as it stands; an optimizing compiler often turns such a
 N Do not use this for secrets: the compiler may drop stores that nobody reads.
 == clear-reused-hash-set
 P Count the different values of one group after the other with a hash set that is used again for each group.
+K distinct, group by
 S same
 0 all slots are cleared before each group
 1 `polars-031` all slots are cleared, but a table more than four times too large is replaced by a new one
@@ -239,6 +254,7 @@ X mix-buses-silent-at-each-block | if the things to clear are large buffers, suc
 X set-cleared-for-each-scan | if the members are small whole numbers
 == clock-for-each-item
 P Compare the time limits of many items with the present time.
+K timeout, deadline, coarse clock, gettimeofday, expire
 S within the age and the step of the time
 A coarse | if a time that is some milliseconds late is not good enough
 A once | if the time must not be older than the item, because handling a batch takes long
@@ -263,6 +279,7 @@ X wall-clock-asked-often | if each event needs a time of its own
 == present-time-for-many-threads
 M clock-for-each-item
 P Many threads need the present time at every step and read a clock now and then.
+K clock_gettime, coarse clock, timestamp, cached time
 S within the age of the time, and whether all threads see the same one
 A late | if a time that is a millisecond late is not good enough
 7 every thread writes each time it has read to a shared place, and all read it there
@@ -275,6 +292,7 @@ N With C two threads can see different times. If the order of events between thr
 X one-reading-of-a-clock | if the question is which clock of Windows is read
 == close-objects-during-events
 P Handlers of a batch of events may close any object, also one that has further events in the same batch.
+K use-after-free, epoll, callback
 S within the moment an object is freed: A frees it at once, B after the batch, C and D use its place again
 A reuse | if objects must really be freed or have different sizes
 0 each object counts its users; when it is freed, the rest of the batch is searched for its events
@@ -290,6 +308,7 @@ N The count of D can wrap only after four thousand million uses of the same slot
 N Nobody but the events may keep the address of an object longer than the batch.
 == closing-tag-in-a-string
 P Find out whether a phrase that begins with "<" ("</script", any case) stands in a string.
+K substring search, case-insensitive, memchr, html
 S same
 0 the phrase is compared at every place
 1 the same with one word of 8 bytes instead of 8 single bytes
@@ -307,6 +326,7 @@ X string-that-begins-with-a-run | if every place of a string is wanted
 X word-in-16-bit-text-any-case | if the text is stored in units of 16 bits
 == clusters-of-a-text
 P Find where each character that a user sees begins in UTF-16 text (combining marks, joined pictures, CR LF).
+K grapheme, unicode, surrogate
 S same
 0 the rule for the borders is called for every character
 1 `skia-056` a bit map of all units that are never joined with each other; two such neighbours need no rule
@@ -324,6 +344,7 @@ N Make the bit map from the same version of Unicode as the rule.
 X validate-mostly-plain-text | if the text is only tested for valid UTF-8
 == code-checked-and-then-translated
 P Check the functions of a module by rules, and translate them into another form.
+K validation, single pass, bytecode, wasm
 S within the output after a mistake: C has already translated some functions, which must be thrown away
 0 one pass checks everything, a second one decodes again and translates
 1 {unsafe} `ares-082` the same, the second pass leaves out all tests of the bytes
@@ -338,6 +359,7 @@ N With threads the first mistake a thread finds need not be the first one in the
 N B and E are safe only if the second pass reads the very same bytes; nobody may change them in between.
 == code-for-nested-types
 P A generator writes code that copies a value of a nested type; decide where to put the code of an inner type in place and where to call a function for it.
+K inlining, code size, recursion
 S same
 0 {memory} everything in place, down to the last field
 1 `skia-082` in place until a budget of 40 layers for each function is spent, from there calls of shared functions
@@ -353,6 +375,7 @@ N A type that contains itself has no end in place; it needs a function.
 N The finished code was run by a small loop over steps. In machine code a call costs another share.
 == code-parameter-for-residuals
 P Choose the parameter k of a Rice code (k low bits, the rest in unary) for each part of a block.
+K rice parameter, golomb, log2, mean, flac
 S within the size: C to I can choose a k that needs a few more bits; every k can be read back
 0 the exact length is added up for each of the 15 values of k
 1 `jolt-008` one pass over the values adds up all 15 lengths
@@ -375,6 +398,7 @@ X slot-of-a-size-known-late | if a remainder is wanted, not the logarithm of a m
 == code-parameter-from-a-known-sum
 M code-parameter-for-residuals
 P The sum of the sizes of the values of a part is known; choose the parameter k of a Rice code from it.
+K rice parameter, golomb, log2, mean
 S within the size: the versions can differ by one in k; every k can be read back
 9 the count is doubled until it reaches the sum
 10 `ffmpeg-002` 15 estimated lengths, the smallest wins
@@ -393,6 +417,7 @@ X slot-of-a-size-known-late | if the remainder is wanted, not the quotient
 == last-entry-not-behind-an-address
 M code-positions-of-a-program
 P Find the last entry whose position is not behind a given address, among entries sorted by position.
+K upper bound, predecessor, symbol
 S same
 A fixed | if entries are added between the look-ups
 6 a tree; the last element of the range up to the address is taken from its end
@@ -412,6 +437,7 @@ X range-that-holds-an-address | if the ranges stay the same for many questions, 
 == value-at-an-exact-position
 M code-positions-of-a-program
 P Find the value of the entry at exactly this position, if there is one.
+K point lookup, sorted
 S same
 A fixed | if entries are added between the look-ups
 7 a hash table
@@ -430,6 +456,7 @@ N The memory of the hash table was not counted; it is larger than that of the ar
 == sorted-index-from-entries-in-any-order
 M code-positions-of-a-program
 P Make an index in the order of the positions from entries that come in any order.
+K b-tree, packfile
 S same
 0 the entries are put into a tree one by one, and the tree is the index
 8 `rocksdb-004` the tree is made first, then it is written out into two arrays
@@ -441,6 +468,7 @@ X value-at-an-exact-position | for look-ups of exact positions afterwards
 N If a position comes twice, the tree keeps the last value. For C use a stable sort and keep the last of equal positions.
 == code-under-any-of-several-prefixes
 P Find the codes in a list that begin with one of several bit prefixes.
+K longest prefix, bitmask, routing, trie
 S same
 0 bit by bit against each prefix
 1 `questdb-065` each prefix as mask and value; every pair is tested against eight codes at once
@@ -456,6 +484,7 @@ N The table by the top bits gains as long as the ranges do not all lie under the
 N An empty prefix fits every code. The tree of F needs a test of its own for it.
 == codec-state-of-connections
 P Compress messages of many connections, where each message stands alone.
+K permessage-deflate, compression context, websocket, deflate
 S same
 0 each connection has a compressor of its own; its table is cleared before each message
 1 the same, cleared in steps of 32 bytes
@@ -470,8 +499,10 @@ N The number must move on by at least the length of the last message.
 N When the number comes near its largest value, clear the table once and begin at 0.
 N One compressor for a thread must finish a message before the next connection uses it.
 X table-cleared-for-every-input | if inputs of very different sizes use one table
+X messages-that-resemble-earlier-ones | the reader can keep a dictionary too, so that a message need not stand alone
 == codes-checked-in-batches
 P Translate codes through a table and report codes that lie outside of it.
+K lookup, bounds check
 S within what is written before a mistake is reported
 0 each code is tested before it is used
 1 `arrow-100` the largest code of 1,024 is found first; then they are translated without a test
@@ -487,6 +518,7 @@ N B and C read the codes twice: nobody may change them in between.
 == all-codes-below-a-limit
 M codes-checked-in-batches
 P Test whether all codes of a list are smaller than a limit.
+K bounds check, validate
 S same
 5 each code is compared, and the loop ends at the first wrong one
 6 `arrow-100` the largest code of 1,024 is found, then one comparison
@@ -499,6 +531,7 @@ N The codes were all right. If a wrong one often stands near the start, A ends e
 N The limit must fit into the type of the codes, or be compared in a wider one.
 == codes-of-up-to-12-bits
 P Read codes of 1 to 12 bits, whose widths are known, from a stream with the lowest bit first.
+K bit reader, unpack, unaligned, refill, bit stream
 S same
 A room | if the bytes behind the end of the data must not be read
 0 for each code as many bytes as it reaches into, with a test for each
@@ -514,6 +547,7 @@ N If the data can end too early, add up the widths first: C, D and E would read 
 N The load of 4 bytes takes widths up to 25 bits, the four codes of F up to 14 bits each.
 == codes-of-zeros-and-low-bits-read
 P Read numbers that are stored as a run of zeros, a one and k low bits (Rice codes), highest bit first.
+K golomb, unary, bit reader, clz, entropy
 S same
 A small-k | if k can be above 6
 0 a reader object gives one bit for each call
@@ -527,11 +561,13 @@ A small-k | if k can be above 6
 > size: codes of about 3 bits (k = 1) | ^quiet, k = 1
 > size: codes of 6 bits or more (k = 4 and above) | ^(k = |24-bit sound)
 X codes-of-up-to-12-bits | if the widths of the codes are known before
+X codes-of-zeros-and-low-bits-written | the codes are written
 N The slower loop at the end must also find data that end too early.
 N The table of H depends on k: make one for each k that occurs, and keep them.
 N A code longer than the loaded word (many zeros) needs its own slower way in every fast version.
 == codes-of-zeros-and-low-bits-written
 P Write numbers as a run of zeros, a one and k low bits (Rice codes), highest bit first.
+K golomb, unary, bit writer, entropy
 S same
 0 a call of the bit writer for each zero, one for the "one", one for the low bits; a word of 32 bits, fields that cross it are split
 1 the zeros in one call, then two more calls
@@ -546,8 +582,10 @@ S same
 N Room made once must hold the longest code: a value far above 2^k has a long run of zeros. Such a code asks for more room. Here it was 8 bytes for each number, far more than most codes take.
 N G and I store 8 bytes at each step, so there must be 8 spare bytes behind the last code.
 X bits-added-to-a-buffer-in-place | if the fields are plain, without a code, and the buffer is used again for each message
+X codes-of-zeros-and-low-bits-read | the codes are read
 == colour-difference
 P Test for pairs of pixels whether their weighted colour distance (root of a sum of squares) is below a limit.
+K euclidean, square root, squared distance, similarity
 S within the lowest bit of each difference, which C cuts off; A, B and D give the same answer
 0 the square root of each pair in double precision, one at a time
 1 a loop without branches with roots in single precision, which the compiler turns into vectors
@@ -560,6 +598,7 @@ N The square of the limit must fit into the type of the sum.
 N B is exact for 8 bits in each channel. With more bits the sum has no exact place in single precision.
 == colour-of-a-temperature
 P Work out three smooth curves (the colour of a glowing body) for one temperature or a list of them.
+K blackbody, curve fit
 S within the error: F is the most exact; E is closer than the table; C, D and G are the coarsest
 A coarse | if the error must not be larger than that of the table
 0 `libvips-033` a table with 321 entries of three numbers, two neighbours are mixed
@@ -578,6 +617,7 @@ N G takes eight at a time; the last ones of a list need a way of their own.
 X inverse-of-a-falloff | if a falling curve must be inverted: the distance is wanted for a random number
 == column-built-value-by-value
 P Build a column of values and a bitmap that says which ones are missing.
+K null bitmap, validity bitmap, nullable
 S within the bitmap: B and F leave it out if nothing is missing
 A no-bitmap | if every reader needs a bitmap, also when nothing is missing
 A list | if the values come one at a time and not as a list
@@ -592,10 +632,16 @@ A list | if the values come one at a time and not as a list
 > hits: some or many values are missing | missing: (one late|1%|half)
 U whole numbers, | about the width of the stored numbers, see the other page
 X numbers-stored-in-the-smallest-width | if the numbers shall take 1, 2, 4 or 8 bytes each
+X aggregate-with-missing-values | the column exists, and its values are added up
+X smallest-of-a-column-with-missing-values | the column exists, and its smallest value is wanted
+X sums-per-group-with-rare-gaps | the column exists, and a sum for each group is wanted
+X results-with-few-missing-values | the values are results of a function over whole columns
+X rows-put-at-places-with-their-bits | the values go to scattered places that are given
 N The place of a missing value gets a fixed value (0), so that equal columns have equal bytes.
 == numbers-stored-in-the-smallest-width
 M column-built-value-by-value
 P Collect whole numbers in a column with 1, 2, 4 or 8 bytes for each, as many as the largest one needs.
+K adaptive width, widen, narrow, builder
 S same
 6 the width is tested for each number; if it is too small, all stored ones are widened
 7 `arrow-053` 64 numbers are collected at full width, joined with "or", and stored in one loop
@@ -611,6 +657,7 @@ N With B and C the last group must be stored before anybody reads the column.
 X utf-8-bytes-to-the-narrowest-text | if letters are decoded from UTF-8
 == column-in-16-bit-units
 P Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-bit units.
+K utf-16, source position, language server, ascii
 S same
 0 {memory} a table for every line with an entry for each byte
 1 {memory} `esbuild-037` a table only for lines with other than ASCII bytes; for the rest the place is the column
@@ -631,6 +678,7 @@ N The place must be the start of a character.
 X validate-mostly-plain-text | if the text is only tested for valid UTF-8
 == columns-encoded-by-threads
 P Encode the columns of a block, each on its own, with scratch buffers that every column needs.
+K per-thread, thread-local
 S same
 0 one thread and one scratch; each output grows as it is written
 1 one thread and one scratch; the outputs get their full room first
@@ -648,6 +696,7 @@ N The threads were running already. Starting threads for each block costs far mo
 N Full room means the largest size an output can have; it must be known before.
 == columns-joined-by-chance-of-use
 P Read the columns of the next group of rows from a distant file, when some columns are needed only if a filter lets a row pass.
+K late materialization, predicate pushdown, parquet
 S same
 0 `rocksdb-140` all columns are asked for ahead, neighbours in one request
 1 `sqlite-041` each column is asked for at its first use
@@ -664,6 +713,7 @@ N At the start there are no counts: take every column as frequent until some gro
 X ranges-read-from-a-remote-file | if all wanted parts are known before
 == columns-with-gaps-to-rows
 P Turn many columns with missing values into a list of (column, value) for each row.
+K transpose, row format, unpivot, sparse
 S same
 0 for each row all columns are asked
 1 `velox-092` `meshopt-078` the values of each row are counted, the counts give the start of each row; then column by column, each place tested
@@ -678,6 +728,7 @@ N The start of a row must fit into its type: 32 bits hold about four thousand mi
 == ids-in-both-of-two-large-sets
 M combine-two-large-id-sets
 P Find the ids that are in both of two large sets, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
+K roaring, intersection, galloping
 S same
 A count | if the ids themselves are needed and not only how many there are
 0 each id of the first set is looked up in the second one
@@ -701,6 +752,7 @@ X paged-set-inside-another | if you only ask whether all ids of one paged set ar
 == ids-in-any-of-two-large-sets
 M combine-two-large-id-sets
 P Make the union of two large sets of ids, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
+K roaring
 S same
 A count | if the ids themselves are needed and not only how many there are
 0 the first set is copied, and each id of the second one is added
@@ -723,6 +775,7 @@ X paged-set-inside-another | if you only ask whether all ids of one paged set ar
 == ids-in-the-first-set-only
 M combine-two-large-id-sets
 P Take the ids of a second large set out of a first one; both are bitmaps of 65,536 bits behind sorted bucket numbers.
+K roaring, difference, and-not
 S same
 8 each id of the second set is looked up in the first one and taken out
 9 `dolphin-302` the smaller of the two sets is walked: ids of the first are asked in the second, or ids of the second are taken out

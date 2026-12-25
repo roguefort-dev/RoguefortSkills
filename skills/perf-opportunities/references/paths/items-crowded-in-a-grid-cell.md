@@ -2,6 +2,8 @@
 
 Problem: Build a tree over boxes from short grid codes when many boxes may lie in one cell of the grid.
 
+Search words: lbvh, morton, median split, bvh
+
 ## Versions
 
 - **A**: 30-bit codes sorted once; a run of equal codes is cut in the middle
@@ -15,7 +17,7 @@ Problem: Build a tree over boxes from short grid codes when many boxes may lie i
 - use: queries; shape: items are spread evenly: **A**. Gain over B 0.90-1.01x, C 0.87-1.02x, D 0.92-1.06x. Slower than B in "2000 items, even, ns per query" (compiled for plain x86-64), C in "2000 items, even, ns per query" (compiled for plain x86-64).
 - use: the time to build counts; shape: many items lie in one small spot: **A**. Gain over B 1.09-2.3x, C 1.24-2.4x, D 5.0-13x.
 - use: the time to build counts; shape: items are spread evenly: **A**. Gain over B 0.99-1.02x, C 1.13-1.31x, D 4.9-9.1x.
-- Anything else: **B** (`embree-015`), the best over all measured cases without special needs.
+- Anything else: **B** (`embree-015`), the best over all measured cases without special needs. Gain over A 0.43-2747x. Slower than A in "1000000 items, 99% in 1/2000 of the width, build, ns per item" (compiled for plain x86-64).
 
 ## Notes
 

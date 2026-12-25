@@ -2,6 +2,8 @@
 
 Problem: Pick a random bucket of a table and a random entry in it.
 
+Search words: rng, xorshift, multiply-shift, eviction, sampling
+
 ## Versions
 
 - **A**: two numbers from a strong generator, each cut to size with a division

@@ -2,6 +2,8 @@
 
 Problem: Keep a dense array with a converted copy of each living object, when some objects change, come or go in each round.
 
+Search words: sparse set, dirty, swap-remove
+
 ## Versions
 
 - **A**: the array is built anew from all living objects
@@ -16,7 +18,7 @@ Problem: Keep a dense array with a converted copy of each living object, when so
 - rate: about a third change: **C** (`rocksdb-051` + `entt-056` + `entt-049`). Gain over A 1.43-2.5x, B 1.59-2.4x, D 0.96-1.11x.
   - If the object numbers are large or have wide gaps: **A**. Gain over B 0.67-1.59x. Slower than B in "2000 objects, 30% change (ns)" (compiled for plain x86-64).
 - rate: all change: **A**. Gain over B 2.1-3.7x, C 1.12-1.94x, D 0.98-1.07x.
-- Anything else: **B** (`rocksdb-051` + `entt-056`), the best over all measured cases without special needs.
+- Anything else: **B** (`rocksdb-051` + `entt-056`), the best over all measured cases without special needs. Gain over A 0.27-270x. Slower than A in "200000 objects, all change (ns)" (compiled with AVX-512).
 
 ## Notes
 

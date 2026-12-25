@@ -2,6 +2,8 @@
 
 Problem: Smooth a signal with a long symmetric filter.
 
+Search words: gaussian, box filter, fir, moving average, recursive filter
+
 ## Versions
 
 - **A**: each output is the sum over all taps
@@ -22,7 +24,7 @@ Problem: Smooth a signal with a long symmetric filter.
     - Compiled with AVX-512 allowed: **B** (`opus-056`). Gain over A 1.20x, C 1.32-1.39x, E 1.77-2.2x.
 - size: about 1,000 taps: **G** (`libjxl-115`). Gain over A 7.4-28x, B 5.8-19x, C 7.3-20x, D 2.9-3.6x, E 2.2-6.2x, F 1.05-1.27x.
   - If the result must be exact: **E** (`liquiddsp-007`). Gain over A 1.37-12x, B 1.06-7.7x, C 1.32-8.1x.
-- Anything else: **C** (`cmsisdsp-007`), the best over all measured cases without special needs.
+- Anything else: **C** (`cmsisdsp-007`), the best over all measured cases without special needs. Gain over A 0.86-1.91x. Slower than A in "1025 taps, 131072 samples, 128 MB" (compiled with AVX-512).
 
 ## Notes
 

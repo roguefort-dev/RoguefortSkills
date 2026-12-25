@@ -2,6 +2,8 @@
 
 Problem: A cache on disk keeps its total size as a number in a file; if the number is wrong, entries are deleted for nothing or too few leave.
 
+Search words: eviction, size accounting, recount, drift
+
 ## Versions
 
 - **A**: the stored number is trusted

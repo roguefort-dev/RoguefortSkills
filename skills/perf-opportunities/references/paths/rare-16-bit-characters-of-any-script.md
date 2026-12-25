@@ -2,6 +2,8 @@
 
 Problem: Find the characters of a small set, which may come from any script, in 16-bit text where they are rare.
 
+Search words: strpbrk, bloom, unicode, utf-16
+
 ## Versions
 
 - **A**: each character is compared with the list of the set
@@ -29,7 +31,7 @@ Problem: Find the characters of a small set, which may come from any script, in 
 - shape: text in other scripts, 1,000 characters or more; size: about 20 characters in the set: **F** (`mgba-197` + `vectorscan-065`). Gain over A 7.9-14x, B 4.2-7.4x, C 1.31-2.3x, D 4.0-7.7x, E 1.97-3.9x, G 1.52-3.4x, H 1.37-2.3x, I 1.31-2.3x.
   - On a processor without SSSE3: **I** (`dolphin-286`). Gain over A 6.0-7.1x, B 3.2x, C 1.00-1.01x, D 2.9-3.3x, G 1.14-1.57x, H 1.02-1.05x.
 - shape: text in other scripts; size: about 200 characters in the set, or about 20 and texts of only 30 characters: **I** (`dolphin-286`). Gain over A 4.1-8.9x, B 3.6-6.1x, C 1.01-1.32x, D 3.7-8.9x, E 2.9-8.5x, F 1.24-6.0x, G 1.15-1.88x, H 1.02-1.05x.
-- Anything else: **I** (`dolphin-286`), the best over all measured cases without special needs.
+- Anything else: **I** (`dolphin-286`), the best over all measured cases without special needs. Gain over A 1.62-8.9x.
 
 ## Notes
 

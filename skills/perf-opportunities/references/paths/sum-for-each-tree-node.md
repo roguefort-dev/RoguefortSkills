@@ -2,6 +2,8 @@
 
 Problem: Build a tree over a range that is cut in halves, with the bounds of its range in each node.
 
+Search words: segment tree, implicit, augmented, interval
+
 ## Versions
 
 - **A**: each node loops over its whole range for the bounds, on every level

@@ -2,6 +2,8 @@
 
 Problem: Merge several large sorted files into one sorted result without running out of space on the disk.
 
+Search words: external sort, disk space, reclaim, temporary files
+
 ## Versions
 
 - **A**: the result is one new file; the inputs are deleted at the end

@@ -2,6 +2,8 @@
 
 Problem: A compressor (Snappy) remembers for each word of four bytes where it stood last; the table is cleared for each block of up to 64 KB.
 
+Search words: lz77, hash table, match finder, 16-bit, hash function
+
 ## Versions
 
 - **A**: a hash map of the library from the word to its last place
@@ -26,6 +28,8 @@ Problem: A compressor (Snappy) remembers for each word of four bytes where it st
 
 - See the path `matches-that-save-more` if better matches are the question.
 - See the path `table-cleared-for-every-input` if clearing the table costs too much for small inputs.
+- See the path `positions-indexed-after-a-match` if the table is settled, and it is open which positions are entered.
+- See the path `slot-for-a-word-in-a-match-table` if the table is an array already, and the place of a word in it is worked out.
 - Without an empty mark, place 0 must hold real data and every candidate must be compared with the data.
 - Place 65,535 of a block of 64 KB must not be taken for the empty mark in G.
 - Not exactly the same result: within the size of the output; each output decodes to the same bytes.

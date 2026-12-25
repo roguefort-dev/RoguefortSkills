@@ -18,7 +18,7 @@ Problem: Add several input buffers into one output buffer.
 - size: buffers of about 16 samples; use: 5 inputs or more: **C** (`eigen-008`). Gain over A 1.35-2.9x, B 1.10-3.0x, D 0.97-1.07x, E 2.8-6.0x, F 1.63-2.6x, G 1.03-1.37x.
 - size: buffers of 64 samples or more; use: 2 to 8 inputs: **E** (`kfr-009`). Gain over A 1.19-2.2x, B 0.90-2.6x, C 0.95-1.83x, D 0.98-1.80x, F 1.05-2.8x, G 0.97-1.82x. Slower than B in "2 inputs of 1024 samples" (compiled with AVX-512).
 - size: buffers of 64 samples or more; use: about 64 inputs: **D** (`eigen-008`). Gain over A 0.99-2.8x, B 1.23-1.77x, C 0.98-1.10x, E 1.03-1.59x, F 1.02-2.8x, G 0.95-1.18x.
-- Anything else: **D** (`eigen-008`), the best over all measured cases without special needs.
+- Anything else: **D** (`eigen-008`), the best over all measured cases without special needs. Gain over A 0.93-2.9x.
 
 ## Notes
 

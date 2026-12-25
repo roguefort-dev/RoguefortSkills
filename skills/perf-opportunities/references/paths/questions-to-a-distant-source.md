@@ -2,6 +2,8 @@
 
 Problem: Go through a ranked list and take the first item that passes a test, when each item must be asked for from a service far away.
 
+Search words: speculative, round trip
+
 ## Versions
 
 - **A**: ask for one item, wait, test it, ask for the next
@@ -18,7 +20,7 @@ Problem: Go through a ranked list and take the first item that passes a test, wh
 - hits: about the fourth item is the first to pass: **C** (`postgresql-177`). Gain over A 3.6x, B 1.85x, D 1.00x, E 3.6x, F 2.8x, G 1.00x.
 - hits: the thirtieth item or a later one passes first, or the place is hard to foresee: **D** (`postgresql-177`). Gain over A 8.9-28x, B 4.8-14x, C 1.71-3.6x, E 1.84-4.5x, F 1.56-3.0x, G 1.00x.
   - If the service must not get dozens to hundreds of questions whose answers nobody uses: **F** (`jemalloc-024`). Gain over A 5.2-15x, B 2.6-7.4x, C 0.72-1.88x, E 1.14-1.50x. Slower than C in "accepted at place 30: time".
-- Anything else: **C** (`postgresql-177`), the best over all measured cases without special needs.
+- Anything else: **C** (`postgresql-177`), the best over all measured cases without special needs. Gain over A 1.00-7.9x.
 
 ## Notes
 

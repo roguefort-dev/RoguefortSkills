@@ -2,6 +2,8 @@
 
 Problem: Entries of a cache on disk are packed when they are stored, and the caller waits for it.
 
+Search words: async, background, compress
+
 ## Versions
 
 - **A**: every new entry is packed with the strongest setting while the caller waits
@@ -14,7 +16,7 @@ Problem: Entries of a cache on disk are packed when they are stored, and the cal
 
 - use: the caller waits for a new entry: **B** (`duckstation-181`). Gain over A 64x, C 1.00x, D 1.00x, E 1.00x.
 - use: the time of all callers together, new entries and uses: **B** (`duckstation-181`). Gain over A 5.9-46x, C 0.97-1.00x, D 0.97-1.00x, E 0.96-0.99x.
-- Anything else: **B** (`duckstation-181`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckstation-181`), the best over all measured cases without special needs. Gain over A 5.9-64x.
 
 ## Notes
 

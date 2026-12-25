@@ -2,6 +2,8 @@
 
 Problem: Make a vector in which only bit n is set, to switch or test one bit of a set that lives in a register.
 
+Search words: bitboard, xor
+
 ## Versions
 
 - **A**: a byte is written into a block of zeros in memory, and the block is loaded
@@ -16,7 +18,7 @@ Problem: Make a vector in which only bit n is set, to switch or test one bit of 
 - size: 128 bits; use: the numbers of the bits are known ahead: **C**. Gain over A 18-26x, B 1.37-1.57x, D 1.80-2.7x, E 1.69-3.2x.
 - size: 128 bits; use: the next number depends on the last result: **D**. Gain over A 3.9-4.7x, B 1.48-1.92x, C 1.21-1.49x, E 2.1-2.2x.
 - size: 256 bits; use: the numbers of the bits are known ahead: **B** (`pcsx2-262`). Gain over A 11-15x, E 1.38-1.91x, F 1.04-1.28x.
-- Anything else: **B** (`pcsx2-262`), the best over all measured cases without special needs.
+- Anything else: **B** (`pcsx2-262`), the best over all measured cases without special needs. Gain over A 2.4-17x.
 
 ## Notes
 

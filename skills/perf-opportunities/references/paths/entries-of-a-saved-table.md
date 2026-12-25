@@ -2,6 +2,8 @@
 
 Problem: Open a saved table and look up entries in it.
 
+Search words: mmap, deserialize, zero-copy, relocation, snapshot
+
 ## Versions
 
 - **A**: the text is parsed, and all entries go into an ordered map

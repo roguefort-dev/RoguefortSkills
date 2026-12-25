@@ -2,6 +2,8 @@
 
 Problem: Multiply pairs of 3 x 3 matrices and invert the products, when most of them only move and scale.
 
+Search words: affine transform, identity, determinant
+
 ## Versions
 
 - **A**: the general formulas for all matrices
@@ -16,7 +18,7 @@ Problem: Multiply pairs of 3 x 3 matrices and invert the products, when most of 
 - shape: most matrices turn: **B** (`filament-025`). Gain over A 2.5-2.9x, C 3.3-3.5x, D 2.3-3.1x, E 1.01-1.06x.
 - shape: most matrices use the bottom row: **A**. Gain over B 0.99-1.00x, C 1.36-1.50x, D 1.04x, E 0.99-1.01x.
 - shape: a mixture, about 70% only move or scale: **B** (`filament-025`). Gain over A 1.63-1.74x, C 2.6-2.7x, D 1.76-1.99x, E 1.04-1.18x.
-- Anything else: **E** (`skia-077`), the best over all measured cases without special needs.
+- Anything else: **E** (`skia-077`), the best over all measured cases without special needs. Gain over A 0.99-7.1x.
 
 ## Notes
 

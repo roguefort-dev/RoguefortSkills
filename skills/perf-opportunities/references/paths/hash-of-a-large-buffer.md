@@ -2,6 +2,8 @@
 
 Problem: Compute a 64-bit hash of a buffer.
 
+Search words: xxhash, wyhash, multiply, mum, fold
+
 ## Versions
 
 - **A**: one multiplication for each byte
@@ -16,5 +18,6 @@ Problem: Compute a 64-bit hash of a buffer.
 
 ## Notes
 
+- See the path `hash-of-bytes-on-a-64-bit-machine` if the hash works in rounds already, but on 32 bits at a time.
 - Stored hashes become useless when the function changes. None of these protects against someone who wants a collision.
 - Not exactly the same result: within the value of the hash: each version gives other values; A, B and D notice every single changed bit, C and E miss one with a tiny chance.

@@ -2,6 +2,8 @@
 
 Problem: Get memory for an object at the start of a call and give it back soon after.
 
+Search words: free list, thread-local, escape analysis
+
 ## Versions
 
 - **A**: the allocator of the system
@@ -16,7 +18,7 @@ Problem: Get memory for an object at the start of a call and give it back soon a
 - use: one object at a time: **F** (`h2o-055`). Gain over A 19-24x, B 20-24x, C 20-24x, D 5.3-1354x, E 1.13-1.35x.
   - If the object can outlive the call or is too large for the stack: **E** (`seastar-044`). Gain over A 15-19x, B 15-19x, C 15-19x, D 4.0-1202x.
 - use: about 1,000 objects of different sizes live at once: **E** (`seastar-044`). Gain over A 11-19x, D 2.1-127x.
-- Anything else: **E** (`seastar-044`), the best over all measured cases without special needs.
+- Anything else: **E** (`seastar-044`), the best over all measured cases without special needs. Gain over A 11-19x.
 
 ## Notes
 

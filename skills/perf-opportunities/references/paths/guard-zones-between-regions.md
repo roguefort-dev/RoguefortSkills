@@ -2,6 +2,8 @@
 
 Problem: Place many separate memory regions so that an access that runs past the end of one can never reach another one.
 
+Search words: guard page, mmap, sandbox, bounds check, wasm
+
 ## Versions
 
 - **A** `envoy-104`: an unmapped zone behind each region, as large as the farthest possible access
@@ -25,6 +27,7 @@ Problem: Place many separate memory regions so that an access that runs past the
 
 ## Notes
 
+- See the path `register-machine-that-checks-memory` if the tests stay, and the interpreter spends its time on the steps around them.
 - These numbers are counted for addresses of 47 bits; no time was measured.
 - In B, C and D the regions of one user must have the same key, so they cannot be neighbours. The key must be set at every change from one user to another.
 - The farthest access is the largest index plus the largest fixed offset plus the size of the access.

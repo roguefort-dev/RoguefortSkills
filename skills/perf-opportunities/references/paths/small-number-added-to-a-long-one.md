@@ -2,6 +2,8 @@
 
 Problem: Add a small number to a whole number of many 64-bit digits, into a new number.
 
+Search words: bignum, increment, propagate
+
 ## Versions
 
 - **A**: a loop over all digits that hands on the carry, into room for one digit more

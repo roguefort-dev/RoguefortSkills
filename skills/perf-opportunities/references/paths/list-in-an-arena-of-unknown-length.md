@@ -2,6 +2,8 @@
 
 Problem: Read a list whose length is not known before into an arena, where memory is never given back one by one.
 
+Search words: realloc, chunked, scratch
+
 ## Versions
 
 - **A**: the list grows in the arena by doubling; if something else was taken from the arena in between, the old copy stays behind

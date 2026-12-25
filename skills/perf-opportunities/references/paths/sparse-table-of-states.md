@@ -2,6 +2,8 @@
 
 Problem: Look up the next state of a scanner in a table of 16-bit numbers for 365 states and 98 kinds of characters; most cells are 0 or repeat.
 
+Search words: dfa, lexer, transposed, compressed table
+
 ## Versions
 
 - **A**: a full table; the cells of one kind of character lie side by side

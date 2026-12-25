@@ -2,6 +2,8 @@
 
 Problem: Copy the values of a column whose bit is set in a bitmap to the front of a new array.
 
+Search words: selection, compress store, null bitmap
+
 ## Versions
 
 - **A**: each bit is tested; the value is copied if it is set
@@ -27,7 +29,7 @@ Problem: Copy the values of a column whose bit is set in a bitmap to the front o
 - size: values of 16 bytes; hits: about half of the bits are set, in no order: **C** (`polars-116`). Gain over A 9.2-13x, B 0.92-1.16x, D 1.05-1.22x, E 0.97-1.15x, F 3.0-4.4x, G 0.99-1.15x.
 - size: values of 16 bytes; hits: nearly all bits are set, or runs of them: **F** (`polars-116`). Gain over A 2.2-3.6x, B 0.95-1.77x, C 1.08-1.79x, D 1.12-1.22x, E 0.94-1.34x, G 0.92-1.34x.
 - shape: the set bits form one part without gaps: **G** (`polars-001` + `polars-116` + `highway-028`). Gain over A 5.8-34x, B 2.9-18x, C 1.22-9.3x, D 1.07-1.82x, E 0.98-1.87x, F 1.03-2.6x, H 2.1-24x, I 1.81-5.7x, J 1.44-3.8x, K 1.44-2.6x, L 15-57x.
-- Anything else: **D** (`polars-116`), the best over all measured cases without special needs.
+- Anything else: **D** (`polars-116`), the best over all measured cases without special needs. Gain over A 1.84-38x.
 
 ## Notes
 

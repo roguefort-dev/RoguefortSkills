@@ -2,6 +2,8 @@
 
 Problem: A buffer gets new memory, and every place in the tables of bound buffers that names the old one must name the new one.
 
+Search words: rebind, descriptor, dirty, invalidate
+
 ## Versions
 
 - **A**: all tables are searched from end to end
@@ -18,7 +20,7 @@ Problem: A buffer gets new memory, and every place in the tables of bound buffer
 - rate: dozens of bindings for each replacement; shape: a buffer is bound in every kind of table:
   - Compiled for plain x86-64: **D**. Gain over A 2.4-4.3x, B 1.17-1.93x, C 1.13-5.3x.
   - Compiled with AVX-512 allowed: **B** (`mesa-027`). Gain over A 1.45-1.59x, C 3.0-18x, D 2.4-3.9x.
-- Anything else: **B** (`mesa-027`), the best over all measured cases without special needs.
+- Anything else: **B** (`mesa-027`), the best over all measured cases without special needs. Gain over A 1.45-17x.
 
 ## Notes
 

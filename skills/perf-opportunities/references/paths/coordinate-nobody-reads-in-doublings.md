@@ -2,6 +2,8 @@
 
 Problem: Multiply a point of a curve by a number: four doublings, then an addition from a table, again and again.
 
+Search words: elliptic curve, scalar multiplication, projective
+
 ## Versions
 
 - **A**: every step works out all four coordinates
@@ -15,6 +17,7 @@ Problem: Multiply a point of a curve by a number: four doublings, then an additi
 ## Notes
 
 - See the path `state-update-with-unused-output` if a whole output of a step is not read.
+- See the path `many-multiples-of-one-point` if each bit costs an addition, or the point is always the same.
 - A function that returns such a point should return a type without the fourth coordinate: then nobody can read the missing value.
 - The entry of the table is chosen by a digit of the number. For secret numbers read all entries and pick with a mask.
 - Not exactly the same result: within the fourth coordinate, which C does not give at the end; the other three are the same.

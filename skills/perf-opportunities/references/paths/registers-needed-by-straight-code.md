@@ -2,6 +2,8 @@
 
 Problem: Find how many values are needed at the same time at most in a list of instructions without branches.
 
+Search words: register pressure, liveness, max live
+
 ## Versions
 
 - **A**: for each position, the rest of the list is searched for values that were made before it

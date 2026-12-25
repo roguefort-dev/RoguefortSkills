@@ -2,6 +2,8 @@
 
 Problem: A compiler needs a few functions of a large standard library for each small program.
 
+Search words: snapshot, startup, builtins, tree shaking
+
 ## Versions
 
 - **A**: the text of the whole library is parsed for each program

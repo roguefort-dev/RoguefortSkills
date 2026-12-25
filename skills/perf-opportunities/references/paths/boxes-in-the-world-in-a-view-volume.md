@@ -2,6 +2,8 @@
 
 Problem: Find the boxes that touch a view volume of six planes, when the boxes already stand in world space.
 
+Search words: bounding box, frustum, aabb
+
 ## Versions
 
 - **A**: the general test with a matrix, called with the identity
@@ -17,7 +19,7 @@ Problem: Find the boxes that touch a view volume of six planes, when the boxes a
     - If the storage order is given: **C** (`embree-007` + `bevy-066`). Gain over A 1.43-3.0x, B 0.54-2.7x. Slower than B in "200000 boxes all round, in world space" (compiled with AVX-512).
 - hits: half of the boxes or more are visible: **D** (`filament-036`). Gain over A 5.4-9.9x, B 2.3-5.0x, C 2.3-6.2x, E 0.74-1.27x. Slower than E in "200000 boxes in front, in world space" (compiled for plain x86-64).
   - If the storage order is given: **B** (`bevy-066`). Gain over A 1.57-2.7x, C 0.70-1.69x. Slower than C in "1000 boxes in front, in world space" (compiled with AVX-512).
-- Anything else: **B** (`bevy-066`), the best over all measured cases without special needs.
+- Anything else: **B** (`bevy-066`), the best over all measured cases without special needs. Gain over A 1.14-2.7x.
 
 ## Notes
 

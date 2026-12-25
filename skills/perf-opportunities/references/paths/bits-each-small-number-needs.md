@@ -2,6 +2,8 @@
 
 Problem: Find for each number below 4,096 in an array of 16-bit numbers how many bits it needs (0 for 0).
 
+Search words: bit width, leading zeros, clz, pshufb
+
 ## Versions
 
 - **A**: a loop that shifts to the right until nothing is left
@@ -16,7 +18,7 @@ Problem: Find for each number below 4,096 in an array of 16-bit numbers how many
 - size: arrays of some thousand numbers or more: **F** (`highway-024`). Gain over A 121-148x, B 5.5-11x, C 8.4-16x, D 0.95-5.5x, E 1.22-1.39x.
   - On a processor without AVX2: **D**. Gain over A 27x, B 1.94-1.96x, C 2.9x.
 - size: a few dozen numbers at a time: **D**. Gain over A 6.6-11x, B 1.75-2.6x, C 2.3-2.9x, E 1.08-1.14x, F 1.11-1.19x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 6.6-136x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Write a line to the access log for each request.
 
+Search words: buffered write, group commit
+
 ## Versions
 
 - **A**: a general formatter makes the text, and each line is written to the file at once

@@ -2,6 +2,8 @@
 
 Problem: A program reads a text file that it wrote itself in a fixed layout, but that people may have changed.
 
+Search words: parser, regex, fallback, lockfile
+
 ## Versions
 
 - **A**: a parser for the whole format builds a tree, tries each form of a value in turn, and the records are taken from the tree
@@ -19,7 +21,7 @@ Problem: A program reads a text file that it wrote itself in a fixed layout, but
   - If the text of the file is freed while the records are in use: **D** (`folly-048`). Gain over A 4.6-4.7x, B 4.6x, C 3.1-3.2x.
 - shape: the file has been changed by hand: **C** (`simdjson-006`). Gain over A 1.25-1.30x, B 1.23-1.31x, D 1.25-1.60x, E 1.27-1.46x, F 1.24-1.44x, G 1.26-1.33x, H 0.99-1.06x.
   - If a file with a name given twice, or with a field left out, must be refused: **A**. Gain over B 0.96-1.01x, D 1.00-1.28x, E 0.99-1.12x, F 0.97-1.11x, G 1.00-1.02x.
-- Anything else: **D** (`folly-048`), the best over all measured cases without special needs.
+- Anything else: **D** (`folly-048`), the best over all measured cases without special needs. Gain over A 0.78-4.7x. Slower than A in "comment in the last line, per line" (compiled with AVX-512).
 
 ## Notes
 

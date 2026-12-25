@@ -2,6 +2,8 @@
 
 Problem: Read 2,048 blocks of 16 KB from scattered places of a file on a solid-state disk, past the cache of the system.
 
+Search words: io_uring, queue depth, direct io, thread pool, async io
+
 ## Versions
 
 - **A**: one thread makes one read after the other

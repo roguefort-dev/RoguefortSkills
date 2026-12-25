@@ -2,6 +2,8 @@
 
 Problem: Store texts of small letters, digits and a few signs, and read them back.
 
+Search words: packed string, sixbit, ascii, compact string
+
 ## Versions
 
 - **A**: one byte for each character

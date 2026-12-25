@@ -2,6 +2,8 @@
 
 Problem: List the files that pass a filter on their folder values (year, month, day, shop).
 
+Search words: partition pruning, glob, object store
+
 ## Versions
 
 - **A**: the filter is tested for each file

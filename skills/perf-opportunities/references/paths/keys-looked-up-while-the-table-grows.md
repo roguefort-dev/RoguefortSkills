@@ -2,6 +2,8 @@
 
 Problem: Threads look up keys in a table with chains while one writer adds keys and the table doubles.
 
+Search words: concurrent hash table, rcu, lock-free, read-write lock
+
 ## Versions
 
 - **A**: one lock for the table; all wait while it doubles
@@ -14,7 +16,7 @@ Problem: Threads look up keys in a table with chains while one writer adds keys 
 
 - use: the time of a search counts, while the table grows or after it: **E** (`dotnet-233`). Gain over A 1.05-49x, B 0.73-28x, C 1.02-7.4x, D 0.57-1.44x. Slower than B in "1 readers, nobody writes: slowest group of 16 searches" (compiled for plain x86-64), D in "7 readers, the table grows: slowest group of 16 searches" (compiled with AVX-512).
 - use: the time of an insertion counts: **C** (`dragonfly-026`). Gain over A 3.0-9.5x, B 5.0-20x, D 1.90-2.3x, E 1.59-1.95x.
-- Anything else: **E** (`dotnet-233`), the best over all measured cases without special needs.
+- Anything else: **E** (`dotnet-233`), the best over all measured cases without special needs. Gain over A 1.05-49x.
 
 ## Notes
 

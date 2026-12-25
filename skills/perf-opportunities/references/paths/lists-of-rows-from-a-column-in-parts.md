@@ -2,6 +2,8 @@
 
 Problem: Fetch the values of one or several lists of rows from a column that lies in parts, with or without joining the parts first.
 
+Search words: chunked array, take, concatenate
+
 ## Versions
 
 - **A**: the parts are joined to one piece again for each list of rows
@@ -14,7 +16,7 @@ Problem: Fetch the values of one or several lists of rows from a column that lie
 - use: one list of rows, or lists that ask together for few of the rows: **D** (`duckdb-022`). Gain over A 2.4-105x, B 2.4-5.7x, C 14-15x.
   - If parts are added or removed all the time: **B** (`duckdb-096`). Gain over A 1.00-19x, C 2.4-6.2x.
 - use: many long lists, which ask together for a tenth of the rows or more: **B** (`duckdb-096`). Gain over A 4.8-11x, C 6.3-30x, D 1.29-2.4x.
-- Anything else: **B** (`duckdb-096`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckdb-096`), the best over all measured cases without special needs. Gain over A 1.00-19x.
 
 ## Notes
 

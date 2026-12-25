@@ -2,6 +2,8 @@
 
 Problem: Stop a loop over AVX vectors of 8 floats as soon as any lane, or every lane, is below a limit.
 
+Search words: movemask, testz
+
 ## Versions
 
 - **A**: the mask is stored and its lanes are tested one by one

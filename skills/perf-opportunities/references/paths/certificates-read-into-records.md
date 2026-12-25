@@ -2,6 +2,8 @@
 
 Problem: Read a certificate (nested elements with tag and length) and use some or all of its fields.
 
+Search words: zero-copy, parsing, asn.1, der, x.509
+
 ## Versions
 
 - **A**: a general tree with a copy of each element is built first, then the record is made from it
@@ -18,7 +20,7 @@ Problem: Read a certificate (nested elements with tag and length) and use some o
   - If the received buffer does not stay: **F** (`redis-049`). Gain over A 14-35x, B 10-25x, C 5.0-11x, D 3.3-6.6x, E 3.2-6.2x.
 - use: all fields are read: **G** (`aeron-041`). Gain over A 7.2-9.7x, B 5.3-7.3x, C 2.8-3.7x, D 2.0-2.4x, E 1.97-2.4x, F 1.10-1.24x.
   - If the received buffer does not stay: **F** (`redis-049`). Gain over A 6.5-7.9x, B 4.8-5.8x, C 2.6-3.0x, D 1.83-2.0x, E 1.77-1.94x.
-- Anything else: **F** (`redis-049`), the best over all measured cases without special needs.
+- Anything else: **F** (`redis-049`), the best over all measured cases without special needs. Gain over A 6.5-35x.
 
 ## Notes
 

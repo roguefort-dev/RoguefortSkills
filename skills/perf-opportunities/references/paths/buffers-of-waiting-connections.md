@@ -2,6 +2,8 @@
 
 Problem: A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives.
 
+Search words: idle, keep-alive, buffer pool, websocket, poll
+
 ## Versions
 
 - **A**: each connection owns a buffer of the largest size

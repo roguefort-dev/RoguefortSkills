@@ -2,6 +2,8 @@
 
 Problem: Compare or sort texts by the rules of a language: letters first, then accents, then upper and lower case.
 
+Search words: collation, sort key, unicode, ascii, icu
+
 ## Versions
 
 - **A**: the general way for every script looks up the weights of each character
@@ -14,7 +16,7 @@ Problem: Compare or sort texts by the rules of a language: letters first, then a
 - size: about 60 characters; hits: the two texts are nearly equal: **C** (`v8-087` + `duckdb-115`). Gain over A 1.20-9.0x, B 1.01-2.5x.
 - hits: no letters of the small table, such as Greek text: **A**. Gain over B 1.00x, C 1.02-1.04x.
 - use: a list of names is sorted: **B** (`v8-087`). Gain over A 1.85-3.1x, C 0.96-1.01x.
-- Anything else: **B** (`v8-087`), the best over all measured cases without special needs.
+- Anything else: **B** (`v8-087`), the best over all measured cases without special needs. Gain over A 1.00-4.9x.
 
 ## Notes
 

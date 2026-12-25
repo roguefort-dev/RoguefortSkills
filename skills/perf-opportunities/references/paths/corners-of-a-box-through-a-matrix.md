@@ -2,6 +2,8 @@
 
 Problem: Find the rectangle on the screen that covers a box after a projection.
 
+Search words: occlusion, aabb
+
 ## Versions
 
 - **A**: eight products of the matrix with a corner, then the division and the least and greatest values

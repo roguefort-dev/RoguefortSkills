@@ -2,6 +2,8 @@
 
 Problem: Find all overlapping pairs between the items of two trees of boxes.
 
+Search words: collision, bvh, broadphase
+
 ## Versions
 
 - **A**: two nodes that overlap: the node of the first tree is always opened
@@ -24,10 +26,11 @@ Problem: Find all overlapping pairs between the items of two trees of boxes.
   - If the storage order is given: **E**. Gain over A 2.3-9.5x, B 0.91-1.14x, C 0.88-1.06x, D 1.10-1.19x, F 1.86-8.0x. Slower than C in "100K with 300, ns per item" (compiled for plain x86-64).
 - shape: one set lies crowded in a corner of the other: **I** (`embree-005`). Gain over A 0.94-64x, B 1.08-49x, C 0.96-1.49x, D 0.84-1.31x, E 1.05-30x, F 1.04-47x, G 0.95-32x, H 1.02-1.13x. Slower than D in "1K with dense 50K in its corner, ns per item" (compiled for plain x86-64).
   - If the storage order is given: **D** (`embree-005`). Gain over A 0.89-49x, B 0.93-50x, C 1.06-1.14x, E 0.90-30x, F 0.97-36x. Slower than A in "1K with dense 50K in its corner, ns per item" (compiled with AVX-512).
-- Anything else: **C** (`box2d-005`), the best over all measured cases without special needs.
+- Anything else: **C** (`box2d-005`), the best over all measured cases without special needs. Gain over A 0.84-44x. Slower than A in "1K with dense 50K in its corner, ns per item" (compiled with AVX-512).
 
 ## Notes
 
+- See the path `queries-for-some-kinds-of-items` if there is one tree and single query boxes, and only some kinds of items count.
 - Always opening the same tree is many times slower if that tree is the large or the crowded one. Opening the larger node is never far behind and needs no knowledge of the sets.
 - Decide what happens when one of the two nodes is a leaf: then the other one is opened.
 - In two of four runs of the build with AVX-512 the nodes with four children were much slower, for a reason that is not known. Then they lost to two children in about half of the cases with unequal sets, but never with sets that are alike. Measure both on your machine.

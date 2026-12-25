@@ -2,6 +2,8 @@
 
 Problem: Write data into a buffer that is shared by mapping, again and again.
 
+Search words: mmap, persistent mapping, upload, staging
+
 ## Versions
 
 - **A**: map, copy, unmap for each transfer

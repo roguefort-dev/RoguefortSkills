@@ -2,6 +2,8 @@
 
 Problem: Choose the numbers of records so that the lists of record numbers for each term become small and few blocks must be read.
 
+Search words: bisection, reorder, inverted index
+
 ## Versions
 
 - **A**: the records are numbered as they arrive

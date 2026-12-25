@@ -2,6 +2,8 @@
 
 Problem: Run a program that was made for another processor by translating its blocks into machine code of this one, with loops that run often.
 
+Search words: dynamic recompiler, block linking, emulation, dispatcher
+
 ## Versions
 
 - **A**: no translation: an interpreter goes through instructions that are decoded already

@@ -2,6 +2,8 @@
 
 Problem: Slow work belongs to a key, such as making a missing file, and two threads must never do it for the same key at the same time.
 
+Search words: keyed lock, sharded lock, single flight, striped
+
 ## Versions
 
 - **A**: one lock for the whole table is held while the work runs
@@ -17,7 +19,7 @@ Problem: Slow work belongs to a key, such as making a missing file, and two thre
 - threads: several; size: work of many microseconds; order: keys spread evenly over thousands: **B** (`sqlite-176`). Gain over A 8.6-9.0x, C 1.03-1.07x, D 1.18-1.19x, E 1.01-1.13x.
 - threads: several; size: work of many microseconds; order: some keys asked for again and again: **E** (`tigerbeetle-021`). Gain over A 7.5-7.9x, B 2.6-3.2x, C 2.5-3.3x, D 2.7-3.2x.
   - If each caller needs a result made after its own call began, or a failed run must not fail for all who wait: **B** (`sqlite-176`). Gain over A 2.5-2.9x, C 0.93-1.07x, D 0.98-1.06x.
-- Anything else: **D** (`rocksdb-106`), the best over all measured cases without special needs.
+- Anything else: **D** (`rocksdb-106`), the best over all measured cases without special needs. Gain over A 0.99-10x.
 
 ## Notes
 

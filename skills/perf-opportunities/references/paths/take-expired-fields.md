@@ -2,6 +2,8 @@
 
 Problem: Each item has a time at which it ends. In every millisecond some items get a new time, and all that end now are taken.
 
+Search words: timer wheel, bucket, ttl
+
 ## Versions
 
 - **A**: the times of all items are looked at in every millisecond
@@ -27,7 +29,7 @@ Problem: Each item has a time at which it ends. In every millisecond some items 
   - If an item can live as long as the wheel has slots, here about 16 seconds, or longer: **K** (`h2o-006`). Gain over A 146-151x, B 218-225x, C 27x, D 13-15x, E 11x, F 8.9-9.5x, G 9.8-11x, J 1.28x.
     - If the items live differently long: **J** (`aeron-009`). Gain over A 115-117x, B 171-175x, C 21x, D 10-12x, E 8.5-8.8x, F 7.0-7.4x, G 7.7-8.8x.
 - size: 10,000 items or more; shape: items live up to 30 days: **J** (`aeron-009`). Gain over C 19-37x, D 2.6-5.0x, F 41-73x, G 23-71x, H 6.5-11x.
-- Anything else: **J** (`aeron-009`), the best over all measured cases without special needs.
+- Anything else: **J** (`aeron-009`), the best over all measured cases without special needs. Gain over A 0.08-117x. Slower than A in "100 items, lives up to 10 s, all work, each ms" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Two threads take turns; each waits until the other one has finished its part.
 
+Search words: semaphore, handoff, futex, ping-pong, condition variable
+
 ## Versions
 
 - **A**: the loop sleeps for 1 ns between two looks

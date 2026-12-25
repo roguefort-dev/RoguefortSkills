@@ -2,6 +2,8 @@
 
 Problem: Order texts that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 
+Search words: string view, byte swap, german string
+
 ## Versions
 
 - **A**: the bytes of both texts are found and compared, then the lengths
@@ -18,9 +20,10 @@ Problem: Order texts that are kept as 16-byte views: a length, then up to 12 byt
 - use: a sort; shape: texts of up to 12 bytes with the same first 4: **E** (`datafusion-125`). Gain over A 4.3-5.1x, B 4.4-5.3x, C 3.7-4.0x, D 1.91-2.3x.
   - If some texts are longer than 12 bytes: **D** (`datafusion-125`). Gain over A 2.2-2.3x, B 2.3x, C 1.74-1.91x.
 - use: a sort; shape: half of the texts longer than 12 bytes: **B** (`duckdb-060`). Gain over A 3.9-4.0x, C 2.4-2.5x, D 2.2-2.4x, E 2.2-2.4x.
-- Anything else: **D** (`datafusion-125`), the best over all measured cases without special needs.
+- Anything else: **D** (`datafusion-125`), the best over all measured cases without special needs. Gain over A 1.57-3.6x.
 
 ## Notes
 
 - See the path `equality-of-short-texts` if only equal or not equal is asked.
+- See the path `short-texts-into-fixed-slots` if the views have to be made from the texts.
 - The unused bytes behind a short text must be zero for all versions but A.

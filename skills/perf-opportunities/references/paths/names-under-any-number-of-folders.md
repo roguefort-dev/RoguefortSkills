@@ -2,6 +2,8 @@
 
 Problem: Find the entries of a folder tree that fit a pattern such as **/lib/**/*.js.
 
+Search words: glob, wildcard, directory walk, pruning, backtracking
+
 ## Versions
 
 - **A**: at every "**" the walk starts a second walk: one for "no further folder", one for "one folder more"
@@ -20,10 +22,11 @@ Problem: Find the entries of a folder tree that fit a pattern such as **/lib/**/
 - shape: two or more "**" in the pattern: **F** (`re2-033`). Gain over A 2.0-3.7x, B 1.69-2.7x, C 1.40-1.94x, D 6.8-7.7x, E 2.1-3.2x, G 5.9-7.6x.
   - If the names of the entries have no numbers of their own: **C** (`bun-001`). Gain over A 1.39-1.92x, B 1.16-1.54x, D 3.5-5.2x, E 1.08-1.97x, G 3.5-4.3x.
 - shape: a folder name behind a "**"; use: reading a folder from the disk is slow (fewest reads): **C** (`bun-001`). Gain over A 1.40-3.5x, B 1.40-2.2x, E 1.00x, F 1.00x, G 1.00x.
-- Anything else: **C** (`bun-001`), the best over all measured cases without special needs.
+- Anything else: **C** (`bun-001`), the best over all measured cases without special needs. Gain over A 0.88-1.92x. Slower than A in "one ** at the start, ns per entry" (compiled for plain x86-64).
 
 ## Notes
 
+- See the path `folders-walked-for-a-pattern` if no pattern holds "**": each "*" stands for one name, and there may be several patterns.
 - The times are for a tree in memory. On a disk each folder read costs system calls, so the number of folders read decides.
 - Join neighbouring "**" to one before the walk, and treat a "**" at the end apart: the versions do not agree on them. C, E and F keep the positions in one 64-bit word, so a pattern can have at most 63 parts.
 - A can reach the same entry twice if the pattern has two or more "**": collect the results in a set.

@@ -2,6 +2,8 @@
 
 Problem: Take a free block from the lists of an allocator: from the list of the wanted size class or, if it is empty, from the next larger class that has one.
 
+Search words: tlsf, segregated fit, bit scan
+
 ## Versions
 
 - **A**: the lists are looked at one after the other until one is not empty
@@ -13,7 +15,7 @@ Problem: Take a free block from the lists of an allocator: from the list of the 
 
 - hits: nearly every list has a free block: **A**. Gain over B 1.19-1.23x, C 1.31-1.44x, D 1.43-1.55x.
 - hits: most lists are empty: **C** (`jemalloc-001`). Gain over A 1.41-2.7x, B 2.0-6.1x, D 1.33-2.1x.
-- Anything else: **C** (`jemalloc-001`), the best over all measured cases without special needs.
+- Anything else: **C** (`jemalloc-001`), the best over all measured cases without special needs. Gain over A 0.69-2.7x. Slower than A in "512 classes, many blocks" (compiled with AVX-512).
 
 ## Notes
 

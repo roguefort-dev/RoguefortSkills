@@ -2,6 +2,8 @@
 
 Problem: Read a byte at an address of an emulated machine: find its page in a table, then read from memory or call a handler.
 
+Search words: page table, memory map, emulation, mmio
+
 ## Versions
 
 - **A**: each entry holds a base, a mask and the number of a handler; the address is masked and added to the base
@@ -16,6 +18,7 @@ Problem: Read a byte at an address of an emulated machine: find its page in a ta
 
 ## Notes
 
+- See the path `handler-for-address` if there is no table of pages yet; the handler is searched in a list of ranges.
 - If each address depends on the byte that was just read, the versions differ less. B and E are close in most cases, and B was a little ahead there with few pages: take the one whose limit fits.
 - Measured with pages of 4 KB; up to one page in five had a handler. If the pages have different sizes, only A and D as they are can serve them.
 - B needs a limit below which no page of memory lies. E needs the emulated memory above the largest emulated address and below the middle of the address space, or the sign is wrong.

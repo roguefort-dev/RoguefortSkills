@@ -2,6 +2,8 @@
 
 Problem: Generated code adds, masks and combines a register with constants.
 
+Search words: immediate, encoding, peephole, constant materialization
+
 ## Versions
 
 - **A**: each constant is moved into a register first

@@ -2,6 +2,8 @@
 
 Problem: Write a short line to a log file for each event.
 
+Search words: printf, system call, buffered write
+
 ## Versions
 
 - **A**: a write to the file for each line

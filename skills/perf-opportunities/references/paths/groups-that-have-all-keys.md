@@ -2,6 +2,8 @@
 
 Problem: Find all groups (tables, documents, entities) that hold every one of a few wanted keys.
 
+Search words: intersection, archetype, posting list, ecs
+
 ## Versions
 
 - **A**: every group is asked for each key
@@ -23,7 +25,7 @@ Problem: Find all groups (tables, documents, entities) that hold every one of a 
 - size: up to a few thousand groups; use: new groups arrive between queries: **C** (`bevy-005`). Gain over A 43-363x, I 6.1-36x.
 - size: tens of thousands of groups; use: new groups arrive between queries: **I** (`bevy-045`). Gain over A 973-1272x, C 12-16x.
   - If each query is new: **C** (`bevy-005`). Gain over A 80-81x.
-- Anything else: **C** (`bevy-005`), the best over all measured cases without special needs.
+- Anything else: **C** (`bevy-005`), the best over all measured cases without special needs. Gain over A 1.80-1603x.
 
 ## Notes
 

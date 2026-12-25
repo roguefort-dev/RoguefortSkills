@@ -2,6 +2,8 @@
 
 Problem: Smooth a row of 4,096 bytes with a bell curve of a given width (sigma), however wide.
 
+Search words: gaussian blur, recursive filter, box blur, separable, iir
+
 ## Versions
 
 - **A**: each output is the sum over a window of 6 sigma + 1 inputs, each times its weight
@@ -17,7 +19,7 @@ Problem: Smooth a row of 4,096 bytes with a bell curve of a given width (sigma),
 - size: sigma 2: **A**. Gain over B 0.99-1.00x, C 0.99-1.00x, D 0.99-1.00x, E 1.75-2.1x, F 1.59-1.88x.
 - size: sigma 10 to 250: **D** (`skia-012`). Gain over A 1.55-40x, B 1.55-40x, C 1.03-1.21x, E 1.12-1.37x, F 0.99-1.24x.
   - If the result must be exact: **A**. Gain over B 1.00-1.01x.
-- Anything else: **B** (`x264-017`), the best over all measured cases without special needs.
+- Anything else: **B** (`x264-017`), the best over all measured cases without special needs. Gain over A 0.99-98x.
 
 ## Notes
 

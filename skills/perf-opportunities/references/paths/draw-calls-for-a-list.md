@@ -2,6 +2,8 @@
 
 Problem: Send a list of items to draw with few calls.
 
+Search words: batching, instancing, draw call, index buffer, render state
+
 ## Versions
 
 - **A**: one call for each item

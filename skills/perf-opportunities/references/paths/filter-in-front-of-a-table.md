@@ -2,6 +2,8 @@
 
 Problem: Look up keys in a large hash table; a small filter can tell for many absent keys that they are not there.
 
+Search words: bloom filter, join, probe, cache miss, blocked
+
 ## Versions
 
 - **A** `rocksdb-038`: each key goes through a filter first, one block of the filter for each key
@@ -18,5 +20,6 @@ Problem: Look up keys in a large hash table; a small filter can tell for many ab
 
 ## Notes
 
+- See the path `filter-before-a-dear-lookup` if a look-up costs far more than one probe of a hash table.
 - If the share is not known and can change, take A or D: in their worst cases they lose less than B and C do in theirs.
 - The time to fill the filter is not in the figures.

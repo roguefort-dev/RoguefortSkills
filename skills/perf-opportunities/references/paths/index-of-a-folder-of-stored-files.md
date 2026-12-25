@@ -2,6 +2,8 @@
 
 Problem: Tell which stored files belong to a key, when the names on the disk hold the key.
 
+Search words: directory, manifest
+
 ## Versions
 
 - **A**: the listing of one flat folder with the files of all keys is read into a map at the start
@@ -21,7 +23,7 @@ Problem: Tell which stored files belong to a key, when the names on the disk hol
     - If the storage order is given: **A**. Gain over B 0.96x.
 - rate: a third of the keys or all of them are asked for: **E**. Gain over A 3.8-4.1x, B 3.5-3.9x, C 15-50x, D 47-60x.
   - If several programs add files without a lock: **A**. Gain over B 0.93-1.02x, C 3.9-13x, D 13-14x.
-- Anything else: **B** (`dolphin-053`), the best over all measured cases without special needs.
+- Anything else: **B** (`dolphin-053`), the best over all measured cases without special needs. Gain over A 0.99-889133x.
 
 ## Notes
 

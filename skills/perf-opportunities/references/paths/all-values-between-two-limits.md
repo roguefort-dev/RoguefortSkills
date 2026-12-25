@@ -2,6 +2,8 @@
 
 Problem: Are all numbers of an array between two limits, and none of them NaN?
 
+Search words: range check
+
 ## Versions
 
 - **A**: three arrays of answers (below, above, NaN), each searched for a yes
@@ -20,7 +22,7 @@ Problem: Are all numbers of an array between two limits, and none of them NaN?
   - On a processor without AVX2: **C** (`curl-014`). Gain over A 19x, B 22x, D 1.05x, E 1.18x, F 1.72x.
 - size: about 100 numbers or more: **I** (`memchr-021`). Gain over A 3.6-1301x, B 2.5-887x, C 1.50-11x, D 1.06-377x, E 1.06-3.0x, F 1.02-632x, G 1.00-1.68x, H 1.00-1.09x.
   - On a processor without AVX2: **E** (`curl-014` + `memchr-021`). Gain over A 4.8-473x, B 3.1-322x, C 0.55-3.3x, D 0.82-137x, F 1.23-230x. Slower than C in "10000 numbers, number 10 is wrong" (compiled for plain x86-64), D in "100 numbers, all valid" (compiled for plain x86-64).
-- Anything else: **E** (`curl-014` + `memchr-021`), the best over all measured cases without special needs.
+- Anything else: **E** (`curl-014` + `memchr-021`), the best over all measured cases without special needs. Gain over A 2.7-473x.
 
 ## Notes
 

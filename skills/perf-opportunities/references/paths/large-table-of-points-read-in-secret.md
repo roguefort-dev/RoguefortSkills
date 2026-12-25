@@ -2,6 +2,8 @@
 
 Problem: Read one entry of a table of large numbers without showing by time or addresses which one.
 
+Search words: side channel, table lookup, cache timing, masked
+
 ## Versions
 
 - **A**: every row is read and joined by OR under a mask; numbers in words of 51 bits
@@ -19,6 +21,7 @@ Problem: Read one entry of a table of large numbers without showing by time or a
 
 ## Notes
 
+- See the path `row-of-a-table-read-in-secret` if the rows are plain bytes in a small table.
 - Look at the machine code: the compiler may turn the mask into a branch. A direct read is several times faster but shows the entry through the cache.
 - Packed rows take a fifth less memory.
 - The packed form has no room for carries: C and D need numbers in which each word is below 2^51.

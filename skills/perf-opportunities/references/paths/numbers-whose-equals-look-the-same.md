@@ -2,6 +2,8 @@
 
 Problem: Sort a list of plain numbers, where nobody can tell two equal ones apart.
 
+Search words: unstable sort, quicksort, pattern-defeating, duplicates
+
 ## Versions
 
 - **A**: a list of row numbers is sorted, stable, by the numbers they point to, and the numbers are then fetched in this order

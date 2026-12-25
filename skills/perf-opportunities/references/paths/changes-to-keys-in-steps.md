@@ -2,6 +2,8 @@
 
 Problem: Work out the last value of each key after a series of steps that each set some keys.
 
+Search words: fold, compaction, backward, last write
+
 ## Versions
 
 - **A**: the steps are joined one after another into a growing list; each step first removes its keys from it
@@ -16,7 +18,7 @@ Problem: Work out the last value of each key after a series of steps that each s
   - If the keys are not small whole numbers: **B** (`nats-137`). Gain over A 3.9-21x, C 1.08-1.19x, D 1.03-2.3x.
 - shape: thousands of different keys: **E** (`nats-137` + `sqlite-052`). Gain over A 4.4-30x, B 1.08-1.28x, C 1.12-1.33x, D 0.93-1.32x.
   - If the keys are not small whole numbers: **D** (`rocksdb-004`). Gain over A 3.9-23x, B 0.97-1.18x, C 1.00-1.23x.
-- Anything else: **B** (`nats-137`), the best over all measured cases without special needs.
+- Anything else: **B** (`nats-137`), the best over all measured cases without special needs. Gain over A 3.6-24x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Hand out and take back blocks of many sizes from one fixed region of memory.
 
+Search words: allocator, free list, buddy, size class, coalesce
+
 ## Versions
 
 - **A**: one list of free blocks in order of address, the first one that is large enough is taken
@@ -15,7 +17,7 @@ Problem: Hand out and take back blocks of many sizes from one fixed region of me
 
 - size: blocks of up to a few hundred bytes: **F** (`netty-048` + `nginx-052`). Gain over A 4.4-44x, B 2.6-235x, C 9.5-23x, D 1.15-1.77x, E 1.41-2.5x.
 - size: blocks from 16 bytes to 64 KB: **D** (`sqlite-078`). Gain over A 3.5-40x, B 1.20-2.7x, C 13-23x, E 5.1-7.7x, F 0.74-1.86x. Slower than F in "16 bytes to 64 KB, 100 living, ns per free and allocate" (compiled for plain x86-64).
-- Anything else: **F** (`netty-048` + `nginx-052`), the best over all measured cases without special needs.
+- Anything else: **F** (`netty-048` + `nginx-052`), the best over all measured cases without special needs. Gain over A 4.4-44x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: From a small list of 4 to 64 entries take one with a large weight, let its weight grow, and put it back.
 
+Search words: move to front, bubble, priority, frequency, sorted
+
 ## Versions
 
 - **A**: the whole list is searched for the largest weight
@@ -17,7 +19,7 @@ Problem: From a small list of 4 to 64 entries take one with a large weight, let 
     - If the result must be exact: **B**. Gain over A 0.87-2.7x. Slower than A in "4 entries, 1 out at a time" (compiled for plain x86-64).
 - use: 8 entries are out at the same time: **C** (`lucene-043`). Gain over A 1.23-11x, B 1.39-4.2x, D 1.40-1.52x.
   - If the result must be exact: **B**. Gain over A 0.89-2.6x. Slower than A in "4 entries, 8 out at a time" (compiled for plain x86-64).
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.87-2.7x. Slower than A in "4 entries, 1 out at a time" (compiled for plain x86-64).
 
 ## Notes
 

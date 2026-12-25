@@ -2,6 +2,8 @@
 
 Problem: Note the time of day in microseconds at every event.
 
+Search words: rdtsc, clock_gettime, cached, vdso, calibration
+
 ## Versions
 
 - **A**: the system is asked for its precise time at each event

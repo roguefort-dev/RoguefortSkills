@@ -2,6 +2,8 @@
 
 Problem: Report every place in a text where one of a set of strings ends.
 
+Search words: aho-corasick, multi-pattern, teddy, automaton
+
 ## Versions
 
 - **A**: all strings are compared at each place
@@ -34,12 +36,16 @@ Problem: Report every place in a text where one of a set of strings ends.
   - If memory is tight: **F** (`vectorscan-001` + `vectorscan-002`). Gain over A 130-131x, B 2.3-2.5x, C 2.0-2.3x, D 56-68x, E 20-24x, G 1.02-1.08x, H 38-49x, K 1.02-1.08x.
 - size: 1,000 strings of 30 bytes or more; use: a small table counts (fewest KB): **J** (`vectorscan-040` + `vectorscan-006`). Gain over I 6.8x.
 - size: about 24 strings; shape: text: **F** (`vectorscan-001` + `vectorscan-002`). Gain over A 29-40x, B 2.3-3.0x, C 1.97-2.5x, D 1.48-1.73x, E 1.82-2.2x, G 1.41-1.87x, H 2.4-3.1x, I 2.8-4.0x, J 2.8-4.1x, K 1.00-1.01x.
-- Anything else: **F** (`vectorscan-001` + `vectorscan-002`), the best over all measured cases without special needs.
+- Anything else: **F** (`vectorscan-001` + `vectorscan-002`), the best over all measured cases without special needs. Gain over A 2.6-225x.
 
 ## Notes
 
 - See the path `strings-shared-out-among-buckets` if a filter with eight buckets is used and lets too many places pass.
 - See the path `strings-that-end-alike` if some of the strings are the ends of others.
+- See the path `candidates-whose-answer-is-not-needed` if the filter exists, and only its candidates are checked.
+- See the path `candidates-compared-with-a-bucket` if a filter names the places and the buckets already.
+- See the path `runs-of-one-byte-in-a-scan` if the text has long runs of one byte, and the scan does the same work at each place of them.
+- See the path `one-machine-from-many-strings` if a state machine is settled, and the time to build it counts.
 - The table for the last two bytes needs strings of two bytes or more.
 - How often the first three bytes of a string occur in the text counts as much as the number of strings: on text the 16-entry tables lead up to about 16 strings, on random bytes with 128 too.
 - Not exactly the same result: within the order of the reports.

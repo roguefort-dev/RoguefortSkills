@@ -2,6 +2,8 @@
 
 Problem: Compute two arrays of bytes from one array of 32-bit numbers and put both, one behind the other, into one buffer.
 
+Search words: single pass, narrow, varint, stream vbyte
+
 ## Versions
 
 - **A**: each result goes into a new buffer of its own; then both are copied into a third one

@@ -2,6 +2,8 @@
 
 Problem: Decode a message whose decoded length is not known and hand it over in one piece.
 
+Search words: decompress, output buffer, size estimate
+
 ## Versions
 
 - **A**: decoded piece by piece into a fixed buffer, each piece appended to a new growing list

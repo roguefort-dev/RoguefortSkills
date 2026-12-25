@@ -2,6 +2,8 @@
 
 Problem: Factor a symmetric sparse matrix and solve with it.
 
+Search words: cholesky, supernode, linear algebra
+
 ## Versions
 
 - **A**: the unknowns stay in the given order, and the places of all entries are worked out in each call
@@ -17,7 +19,7 @@ Problem: Factor a symmetric sparse matrix and solve with it.
   - If the places of the entries that are not zero change from matrix to matrix: **C** (`eigen-022`). Gain over A 3.1-74x.
 - shape: a chain or a narrow band along the diagonal: **B** (`eigen-035`). Gain over A 1.20-1.33x, C 3.3-9.3x, D 0.99-1.11x.
   - If the places of the entries that are not zero change from matrix to matrix: **A**. Gain over C 2.8-7.1x.
-- Anything else: **C** (`eigen-022`), the best over all measured cases without special needs.
+- Anything else: **C** (`eigen-022`), the best over all measured cases without special needs. Gain over A 0.14-74x. Slower than A in "factor, within 40 places, 3000 columns" (compiled for plain x86-64).
 
 ## Notes
 

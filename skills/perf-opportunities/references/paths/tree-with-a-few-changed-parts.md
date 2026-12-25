@@ -2,6 +2,8 @@
 
 Problem: Keep a tree of boxes over a scene of many parts when some of the parts have changed.
 
+Search words: refit, rebuild, tlas, sah, dynamic
+
 ## Versions
 
 - **A**: one tree over all items is built again
@@ -11,7 +13,7 @@ Problem: Keep a tree of boxes over a scene of many parts when some of the parts 
 
 - use: the time for building counts: **B** (`embree-024`). Gain over A 1.18-106x.
 - use: the time of the queries counts: **A**. Gain over B 1.11-7.1x.
-- Anything else: **B** (`embree-024`), the best over all measured cases without special needs.
+- Anything else: **B** (`embree-024`), the best over all measured cases without special needs. Gain over A 0.14-106x. Slower than A in "1000 parts overlapping, ns per query" (compiled for plain x86-64).
 
 ## Notes
 

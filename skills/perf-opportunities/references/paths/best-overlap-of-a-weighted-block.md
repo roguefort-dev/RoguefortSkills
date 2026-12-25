@@ -2,6 +2,8 @@
 
 Problem: Compare a weighted block of sound with a longer signal at many places and find the place where it fits best.
 
+Search words: cross-correlation, lag, pitch, decimation
+
 ## Versions
 
 - **A**: for each place the sum of weight times block times signal

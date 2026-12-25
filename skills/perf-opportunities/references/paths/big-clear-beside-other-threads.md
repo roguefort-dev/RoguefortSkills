@@ -2,6 +2,8 @@
 
 Problem: Remove many entries that stand behind one lock while other threads need that lock for short requests.
 
+Search words: eviction, purge, lock hold, mutex
+
 ## Versions
 
 - **A**: the whole clear under one lock

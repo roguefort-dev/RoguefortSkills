@@ -2,6 +2,8 @@
 
 Problem: The sine and the cosine of every angle of a list of 64-bit floats.
 
+Search words: sincos, range reduction, trigonometry
+
 ## Versions
 
 - **A**: two calls of the library

@@ -2,6 +2,8 @@
 
 Problem: Copy a column of texts, many of which repeat, into a write buffer, and note the place of the text of each row.
 
+Search words: dictionary, string view, intern
+
 ## Versions
 
 - **A**: every text is copied

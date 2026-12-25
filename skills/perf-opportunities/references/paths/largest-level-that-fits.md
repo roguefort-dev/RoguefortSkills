@@ -2,6 +2,8 @@
 
 Problem: Given n values and a limit in bits, find the largest level whose packed size stays within the limit, or report that none does.
 
+Search words: square root, log2, closed form
+
 ## Versions
 
 - **A**: levels are tried from the top; for each a branch on the kind of level, then a division

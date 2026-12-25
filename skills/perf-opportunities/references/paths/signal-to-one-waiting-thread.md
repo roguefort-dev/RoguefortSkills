@@ -2,6 +2,8 @@
 
 Problem: On Windows, one thread gives a signal to a waiting thread, which gives one back.
 
+Search words: event, semaphore, waitonaddress, srwlock, handoff
+
 ## Versions
 
 - **A**: a lock and a condition variable of the library (here that of Rust)

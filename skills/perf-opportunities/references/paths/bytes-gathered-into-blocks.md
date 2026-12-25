@@ -2,6 +2,8 @@
 
 Problem: A hash takes data in pieces of any length and works on blocks of 64 bytes.
 
+Search words: sha, streaming, block buffer, digest
+
 ## Versions
 
 - **A**: each byte is put into the buffer, with a test whether it is full
@@ -16,7 +18,7 @@ Problem: A hash takes data in pieces of any length and works on blocks of 64 byt
 - size: pieces of 1 to 8 bytes: **A**. Gain over B 1.22-1.28x, C 1.09-1.16x, D 1.11-1.33x, E 1.10-1.17x, F 1.07-1.13x.
 - size: pieces of 1 to 100 bytes, most of them small: **F** (`dolphin-315`). Gain over A 1.44-1.47x, B 1.13-1.18x, C 1.05x, D 1.06-1.11x, E 1.15-1.17x.
 - size: pieces of a whole block or more: **F** (`dolphin-315`). Gain over A 3.6-20x, B 1.45-3.3x, C 1.00-1.14x, D 1.00-1.13x, E 0.92-1.02x.
-- Anything else: **F** (`dolphin-315`), the best over all measured cases without special needs.
+- Anything else: **F** (`dolphin-315`), the best over all measured cases without special needs. Gain over A 0.88-20x. Slower than A in "pieces of 1 to 8 bytes" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Compute a keyed digest (HMAC with SHA-256) for each message.
 
+Search words: copy of the state, common prefix
+
 ## Versions
 
 - **A**: the two blocks made from the key are hashed again for every message
@@ -17,7 +19,7 @@ Problem: Compute a keyed digest (HMAC with SHA-256) for each message.
   - If the processor has no SHA instructions: **A**. Gain over B 0.99-1.00x.
 - size: thousands of bytes: **C** (`envoy-103`). Gain over A 4.9-5.3x, B 4.7-5.1x, D 0.97x.
   - If the processor has no SHA instructions: **A**. Gain over B 0.96-0.97x.
-- Anything else: **B** (`golang-054`), the best over all measured cases without special needs.
+- Anything else: **B** (`golang-054`), the best over all measured cases without special needs. Gain over A 1.00-1.97x.
 
 ## Notes
 

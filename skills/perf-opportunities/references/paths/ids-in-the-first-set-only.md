@@ -2,6 +2,8 @@
 
 Problem: Take the ids of a second large set out of a first one; both are bitmaps of 65,536 bits behind sorted bucket numbers.
 
+Search words: roaring, difference, and-not
+
 ## Versions
 
 - **A**: each id of the second set is looked up in the first one and taken out

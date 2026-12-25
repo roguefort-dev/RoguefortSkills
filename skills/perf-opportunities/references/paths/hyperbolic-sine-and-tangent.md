@@ -2,6 +2,8 @@
 
 Problem: Compute the hyperbolic sine or tangent of 64-bit floats.
 
+Search words: sinh, tanh, exp
+
 ## Versions
 
 - **A**: the function of the library
@@ -37,7 +39,7 @@ Problem: Compute the hyperbolic sine or tangent of 64-bit floats.
     - If the result must be exact: **A**. Gain over B 3.3x, H 1.83x, J 1.44x.
 - use: hyperbolic tangent, each number depends on the result before; size: numbers up to about 20: **L** (`volk-002`). Gain over A 2.5-2.8x, B 4.2-4.7x, H 2.3-2.6x, J 1.75-1.77x.
   - If the result must be exact: **J** (`sleef-005` + `highway-039`). Gain over A 1.39-1.59x, B 2.4-2.6x, H 1.29-1.48x.
-- Anything else: **J** (`sleef-005` + `highway-039`), the best over all measured cases without special needs.
+- Anything else: **J** (`sleef-005` + `highway-039`), the best over all measured cases without special needs. Gain over A 0.59-16x. Slower than A in "each waits for the one before, tangent, numbers from 1e-9 to 1 in size: ns per number" (compiled for plain x86-64).
 
 ## Notes
 

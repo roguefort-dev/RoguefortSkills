@@ -2,6 +2,8 @@
 
 Problem: Write the current date as text into every response of a server.
 
+Search words: http date, strftime, timestamp, clock
+
 ## Versions
 
 - **A**: the time is asked and formatted with the general formatter for each response
@@ -15,7 +17,7 @@ Problem: Write the current date as text into every response of a server.
 
 - rate: one response in a turn of the loop: **D** (`haproxy-082`). Gain over A 25-27x, B 10-11x, C 6.4-6.6x, E 6.4-6.6x, F 1.10-1.18x.
 - rate: 16 responses or more in a turn of the loop: **F** (`nginx-068`). Gain over A 34-38x, B 14-15x, C 8.7-9.2x, D 1.40-1.42x, E 1.06-1.44x.
-- Anything else: **F** (`nginx-068`), the best over all measured cases without special needs.
+- Anything else: **F** (`nginx-068`), the best over all measured cases without special needs. Gain over A 23-38x.
 
 ## Notes
 

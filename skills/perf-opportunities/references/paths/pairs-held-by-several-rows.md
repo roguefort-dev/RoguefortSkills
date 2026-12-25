@@ -2,6 +2,8 @@
 
 Problem: Find the pairs of numbers that occur in two or more rows, unless the work would be above a limit.
 
+Search words: hash table, inverted index, common subexpression
+
 ## Versions
 
 - **A**: all pairs of all rows are counted in a hash table, then the work is compared with the limit
@@ -16,7 +18,7 @@ Problem: Find the pairs of numbers that occur in two or more rows, unless the wo
 - use: the work lies above the limit: **C** (`redis-038`). Gain over A 1077-1087794x, B 1.00-1.05x, D 1.00-1.08x, E 1.01-1.10x, F 1.00-1.09x.
 - hits: nearly every number occurs in several rows: **F** (`redis-038` + `highway-006`). Gain over A 1.35-1.68x, B 1.35-1.67x, C 1.30-1.44x, D 1.24-1.55x, E 0.97-1.07x.
 - hits: half of the numbers or more occur in one row only: **F** (`redis-038` + `highway-006`). Gain over A 7.9-1858x, B 7.9-1836x, C 0.96-1.78x, D 2.9-596x, E 3.5-864x.
-- Anything else: **F** (`redis-038` + `highway-006`), the best over all measured cases without special needs.
+- Anything else: **F** (`redis-038` + `highway-006`), the best over all measured cases without special needs. Gain over A 1.35-1053532x.
 
 ## Notes
 

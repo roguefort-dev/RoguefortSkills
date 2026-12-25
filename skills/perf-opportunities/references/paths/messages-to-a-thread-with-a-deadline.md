@@ -2,6 +2,8 @@
 
 Problem: Hand messages to a thread that must not be late, and release their memory afterwards.
 
+Search words: garbage, real-time, spsc, deferred free, ring buffer
+
 ## Versions
 
 - **A**: a queue behind a lock; the receiver holds the lock while it runs and releases all messages that have arrived

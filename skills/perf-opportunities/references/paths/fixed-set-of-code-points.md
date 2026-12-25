@@ -2,6 +2,8 @@
 
 Problem: Test whether a code point belongs to a fixed set of about 30 scattered values.
 
+Search words: set membership, unicode
+
 ## Versions
 
 - **A**: the list of the values is gone through
@@ -15,4 +17,4 @@ Problem: Test whether a code point belongs to a fixed set of about 30 scattered 
 
 - shape: Latin text, mostly members, or any code points: **C** (`fmt-032`). Gain over A 1.63-5.7x, B 1.04-2.7x, D 1.30-3.1x, E 0.73-3.1x, F 1.19-3.8x. Slower than E in "English, 4000 code points, count hits, ns each" (compiled for plain x86-64).
 - shape: Chinese text: **E** (`tigerbeetle-019`). Gain over A 3.2-4.2x, B 1.42-1.69x, C 1.23-1.45x, D 3.2-3.8x, F 1.09-1.67x.
-- Anything else: **C** (`fmt-032`), the best over all measured cases without special needs.
+- Anything else: **C** (`fmt-032`), the best over all measured cases without special needs. Gain over A 1.63-5.7x.

@@ -2,6 +2,8 @@
 
 Problem: Store a column of 64-bit numbers in as few bits as possible, so that single rows can still be read.
 
+Search words: frame of reference, bit packing, compression, random access
+
 ## Versions
 
 - **A**: not packed: 8 bytes for each number

@@ -2,6 +2,8 @@
 
 Problem: Transform a block of samples and keep only the corner with the low frequencies.
 
+Search words: dct, pruned, partial transform, frequency
+
 ## Versions
 
 - **A**: all outputs computed, the result turned, then the corner cut out

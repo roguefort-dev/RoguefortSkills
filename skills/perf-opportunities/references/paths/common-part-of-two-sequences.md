@@ -2,6 +2,8 @@
 
 Problem: Find the longest common part of two sequences (the pairs that a comparison of two texts shows as unchanged).
 
+Search words: lcs, diff, edit distance, bit-parallel, dynamic programming
+
 ## Versions
 
 - **A**: a table with a cell of 16 bytes for each pair of places, filled by a function that calls itself
@@ -17,7 +19,7 @@ Problem: Find the longest common part of two sequences (the pairs that a compari
 - size: about 60 elements; shape: nearly equal: **G**. Gain over A 15-21x, B 7.0-9.0x, C 3.8-4.6x, D 10-24x, E 5.4-6.8x, F 2.2-2.6x.
 - size: about 60 elements; shape: not related: **F** (`datafusion-085`). Gain over A 16-23x, B 3.4-11x, C 1.46-1.64x, D 9.6-18x, E 2.4-2.5x, G 1.56-1.67x.
 - size: hundreds of elements or more: **F** (`datafusion-085`). Gain over A 126-236x, B 54-131x, C 22-61x, D 110-224x, E 19-51x, G 14-59x.
-- Anything else: **F** (`datafusion-085`), the best over all measured cases without special needs.
+- Anything else: **F** (`datafusion-085`), the best over all measured cases without special needs. Gain over A 6.8-236x.
 
 ## Notes
 

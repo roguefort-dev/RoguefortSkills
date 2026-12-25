@@ -2,6 +2,8 @@
 
 Problem: Decide what a query does with an operation of unknown cost, while many equal queries arrive before the first one has measured it.
 
+Search words: selectivity, optimizer, statistics, thundering herd
+
 ## Versions
 
 - **A**: the query runs the unknown operation first and measures it

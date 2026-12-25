@@ -2,6 +2,8 @@
 
 Problem: Turn a number of processor ticks into microseconds; the rate, about 4,700 ticks for each, is known only at run time.
 
+Search words: rdtsc, tsc, fixed point, multiply-high, multiply-shift
+
 ## Versions
 
 - **A**: a division by the rate as a whole number. Not if the result may not be off by seconds after a day.

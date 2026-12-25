@@ -2,6 +2,8 @@
 
 Problem: Take cancelled requests out of a queue and hand out the rest in order.
 
+Search words: lazy deletion, tombstone, intrusive, linked list, semaphore
+
 ## Versions
 
 - **A**: the queue is searched from its head for the record, which is removed
@@ -19,7 +21,7 @@ Problem: Take cancelled requests out of a queue and hand out the rest in order.
   - Compiled for plain x86-64: **E** (`redis-058`). Gain over A 1.44-13x, B 1.10-2.9x, C 1.11-3.1x, D 1.46-7.4x, F 1.78-3.8x, G 1.11-1.21x.
     - If the record of a cancelled request must be free at once: **G** (`nats-159`). Gain over A 1.30-11x, B 0.99-2.4x, C 0.99-2.6x, D 1.31-6.2x, F 1.59-3.1x.
   - Compiled with AVX-512 allowed: **G** (`nats-159`). Gain over A 1.37-13x, B 1.05-3.3x, C 1.06-3.2x, D 1.37-7.6x, E 0.98-1.27x, F 1.76-3.9x.
-- Anything else: **F** (`envoy-044`), the best over all measured cases without special needs.
+- Anything else: **F** (`envoy-044`), the best over all measured cases without special needs. Gain over A 0.78-65x. Slower than A in "1000 wait, 1 in 100 cancelled, any order, filled and emptied too" (compiled with AVX-512).
 
 ## Notes
 

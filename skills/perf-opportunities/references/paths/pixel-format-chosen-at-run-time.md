@@ -2,6 +2,8 @@
 
 Problem: Convert many pixels to a format that is chosen while the program runs.
 
+Search words: function pointer, specialization, pixel format
+
 ## Versions
 
 - **A**: a call through a pointer for each pixel

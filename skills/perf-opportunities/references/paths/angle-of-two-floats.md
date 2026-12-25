@@ -2,6 +2,8 @@
 
 Problem: The angle of many vectors of two floats (atan2).
 
+Search words: arctan, phase
+
 ## Versions
 
 - **A**: atan2 of the library

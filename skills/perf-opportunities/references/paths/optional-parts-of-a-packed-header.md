@@ -2,6 +2,8 @@
 
 Problem: A packed header has a word of flags and then the optional parts, each of its own length; decode the parts that a caller asks for.
 
+Search words: bitmask, lazy decoding
+
 ## Versions
 
 - **A**: the parts are decoded from the front to the end; only a question for a single part stops early
@@ -15,7 +17,7 @@ Problem: A packed header has a word of flags and then the optional parts, each o
 - use: one question for each header; shape: several parts, the last of them not at the end: **B** (`redis-049`). Gain over A 1.61-3.7x, C 0.98-1.05x, D 1.06-1.08x.
 - use: several questions in a row for the same header: **D** (`sqlite-080`). Gain over A 1.19-5.9x, B 1.21-2.1x, C 1.22-2.1x.
   - If the header can change between two questions: **C** (`postgresql-035`). Gain over A 0.96-4.0x, B 0.96-1.06x.
-- Anything else: **B** (`redis-049`), the best over all measured cases without special needs.
+- Anything else: **B** (`redis-049`), the best over all measured cases without special needs. Gain over A 0.96-3.8x.
 
 ## Notes
 

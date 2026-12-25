@@ -2,6 +2,8 @@
 
 Problem: Find the place of the n-th set bit in a 64-bit word, for many words.
 
+Search words: select, pdep, rank, popcount, succinct
+
 ## Versions
 
 - **A**: the lowest set bit is cleared n times, then the trailing zeros are counted

@@ -2,6 +2,8 @@
 
 Problem: Choose the server that gets the next request.
 
+Search words: load balancing, least connections, two choices, ewma
+
 ## Versions
 
 - **A**: in turn
@@ -20,7 +22,7 @@ Problem: Choose the server that gets the next request.
 - use: fewest failed requests, one of 8 servers answers at once with errors for a third of the time (lowest share): **D** (`haproxy-005` + `envoy-146`). Gain over A 167x, B 1.02x, C 195x, E 267x, F 1.02x. B, D and F are alike; the extra 50 after an error is what counts.
 - use: time of the choice alone; size: 4 to 16 servers: **A**. Gain over B 4.3-6.7x, D 1.67-2.2x, F 2.6-6.0x, G 4.4-6.8x.
 - use: time of the choice alone; size: 128 servers or more: **A**. Gain over B 28-206x, D 1.60-2.4x, F 38-319x, G 10-18x.
-- Anything else: **D** (`haproxy-005` + `envoy-146`), the best over all measured cases without special needs.
+- Anything else: **D** (`haproxy-005` + `envoy-146`), the best over all measured cases without special needs. Gain over A 0.42-1762x. Slower than A in "choice among 1024 servers" (compiled with AVX-512).
 
 ## Notes
 

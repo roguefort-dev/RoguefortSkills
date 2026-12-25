@@ -2,6 +2,8 @@
 
 Problem: Keep the threads that wait for many locks, and find the next waiter of one certain lock.
 
+Search words: parking lot, futex, hash table, bucket, intrusive
+
 ## Versions
 
 - **A**: one linked list of all waiters; a search passes the waiters of other locks
@@ -19,7 +21,7 @@ Problem: Keep the threads that wait for many locks, and find the next waiter of 
 - size: 2,000 waiters; shape: all for one lock: **A**. Gain over B 16-17x, C 1.41-1.55x, D 1.20-1.24x, E 1.37-1.43x, F 1.29-1.43x, G 1.63-2.0x.
 - size: 20,000 waiters; shape: each for a lock of its own: **G**. Gain over A 415-424x, B 20x, C 695-703x, D 7.7-8.3x, E 8.0-11x, F 2.3x.
 - shape: 20 to 2,000 threads wait for a lock that stays held, while 4 busy locks of the same list are given on: **C** (`golang-005`). Gain over A 2.5-592x, B 1.18-40x, D 3.0-593x, E 0.96-1.00x, F 2.6-2.9x, G 1.93-2.1x.
-- Anything else: **E** (`golang-005` + `onetbb-025`), the best over all measured cases without special needs.
+- Anything else: **E** (`golang-005` + `onetbb-025`), the best over all measured cases without special needs. Gain over A 0.70-601x. Slower than A in "2000 waiters, 1 locks" (compiled for plain x86-64).
 
 ## Notes
 

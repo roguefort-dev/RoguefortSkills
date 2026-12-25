@@ -2,6 +2,8 @@
 
 Problem: Send a group of packets and repeat what gets lost until the answer comes.
 
+Search words: retransmit, dtls, timeout, handshake, udp
+
 ## Versions
 
 - **A**: no confirmations; after a fixed time everything is sent again

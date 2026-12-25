@@ -2,6 +2,8 @@
 
 Problem: Send pieces of data of many sizes to a device together with commands.
 
+Search words: upload, staging, doorbell
+
 ## Versions
 
 - **A**: the data is always written into the stream of commands, in parts if it is long; a full stream is sent
@@ -16,7 +18,7 @@ Problem: Send pieces of data of many sizes to a device together with commands.
 
 - size: any; use: the time that the processor copies counts: **A**. Gain over B 0.96-1.14x, C 0.94-8.2x, D 0.95-8.4x, E 0.96-8.4x, F 0.99-9.3x, G 1.47-11x.
 - size: any; use: the cost of sending and of transfers counts: **D** (`netty-141`). Gain over A 1.00-37x, B 1.00-1.63x, C 1.00-1.63x, E 1.00-1.02x, F 1.00-6.2x, G 1.00-418x.
-- Anything else: **B** (`netty-141`), the best over all measured cases without special needs.
+- Anything else: **B** (`netty-141`), the best over all measured cases without special needs. Gain over A 0.88-37x. Slower than A in "pieces of 1048576 bytes" (compiled for plain x86-64).
 
 ## Notes
 

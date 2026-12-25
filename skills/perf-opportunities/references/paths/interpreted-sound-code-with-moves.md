@@ -2,6 +2,8 @@
 
 Problem: Run a small sound program with an interpreter once for each sample, when much of its code shifts short delay lines by one cell.
 
+Search words: circular buffer, optimizer, memmove, bytecode
+
 ## Versions
 
 - **A**: one central switch; each move of a cell is an instruction
@@ -15,7 +17,7 @@ Problem: Run a small sound program with an interpreter once for each sample, whe
 
 - shape: delay lines of one cell: **C** (`ppsspp-221` + `sqlite-129`). Gain over A 1.12-1.23x, B 1.18-1.25x, D 1.03-1.06x, E 1.58-5.9x, F 1.39-1.48x.
 - shape: delay lines of two cells or more: **D** (`sqlite-129` + `dolphin-263` + `ppsspp-221`). Gain over A 1.17-8.6x, B 1.08-1.16x, C 1.05-8.6x, E 1.63-13x, F 1.17-1.35x.
-- Anything else: **D** (`sqlite-129` + `dolphin-263` + `ppsspp-221`), the best over all measured cases without special needs.
+- Anything else: **D** (`sqlite-129` + `dolphin-263` + `ppsspp-221`), the best over all measured cases without special needs. Gain over A 1.06-8.6x.
 
 ## Notes
 

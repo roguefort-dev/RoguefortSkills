@@ -2,6 +2,8 @@
 
 Problem: Generated code multiplies four pairs of floats and adds the products.
 
+Search words: dpps, horizontal add
+
 ## Versions
 
 - **A**: one dpps. Not if a processor without SSE4.1 must run it.

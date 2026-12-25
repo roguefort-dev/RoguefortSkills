@@ -2,6 +2,8 @@
 
 Problem: Choose for each row of a table a full row that it differs from in a few entries only, and store the differences.
 
+Search words: memcmp, prototype, clustering
+
 ## Versions
 
 - **A**: each row is compared with all full rows, and the one with the fewest differences wins
@@ -11,7 +13,7 @@ Problem: Choose for each row of a table a full row that it differs from in a few
 
 - size: a table for a few dozen short strings: **A**. Gain over B 0.93x.
 - size: a table for hundreds or thousands of strings: **B** (`haproxy-041`). Gain over A 1.80-7.1x.
-- Anything else: **B** (`haproxy-041`), the best over all measured cases without special needs.
+- Anything else: **B** (`haproxy-041`), the best over all measured cases without special needs. Gain over A 1.07-7.1x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: For every point of a picture count the rounds of a small loop until the point leaves a circle.
 
+Search words: mandelbrot, escape time
+
 ## Versions
 
 - **A**: one point after the other

@@ -2,6 +2,8 @@
 
 Problem: Count for each of many branches the versions that only the branch has and those that only the main line has.
 
+Search words: ahead/behind, commit graph, git, reachability
+
 ## Versions
 
 - **A**: two full sets for each branch, and their differences
@@ -21,7 +23,7 @@ Problem: Count for each of many branches the versions that only the branch has a
     - If no bitmaps can be stored next to the history: **C** (`redis-010`). Gain over B 6.4x.
 - size: 400,000 versions; use: the branches left the main line long ago: **E** (`git-103` + `dolphin-173`). Gain over B 169-199x, C 11-13x, D 75-90x, F 1.03-1.06x.
   - If no bitmaps can be stored next to the history: **C** (`redis-010`). Gain over B 15-16x.
-- Anything else: **C** (`redis-010`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-010`), the best over all measured cases without special needs. Gain over A 54-237x.
 
 ## Notes
 

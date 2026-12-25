@@ -2,6 +2,8 @@
 
 Problem: Keep the recently decoded blocks of a texture in a small cache for single reads.
 
+Search words: tag, bucket, movemask, texture cache
+
 ## Versions
 
 - **A**: a hash map and an exact list of last use

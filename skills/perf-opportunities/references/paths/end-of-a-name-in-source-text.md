@@ -2,6 +2,8 @@
 
 Problem: Find where a name in source text ends.
 
+Search words: lexer, identifier, character class
+
 ## Versions
 
 - **A**: each byte is compared with the ranges of letters and digits, with the underscore and with the dollar sign
@@ -20,7 +22,7 @@ Problem: Find where a name in source text ends.
   - Compiled for plain x86-64: **F**. Gain over A 6.5-9.4x, B 4.2-6.7x, C 4.2-6.6x, D 3.1-5.3x, E 2.2-2.8x, G 1.04-1.45x, H 5.1-9.4x, I 3.4-6.1x.
   - Compiled with AVX-512 allowed: **G** (`simdjson-037`). Gain over A 11-14x, B 6.8-10x, C 6.8-10x, D 5.1-8.0x, E 3.4-4.3x, F 1.30-1.57x, H 8.3-14x, I 6.1-9.6x.
 - size: all names long: **G** (`simdjson-037`). Gain over A 13-14x, B 6.8x, C 6.8-6.9x, D 3.8-4.0x, E 3.4-3.5x, F 1.35-1.52x, H 3.4-3.7x, I 1.68-2.0x.
-- Anything else: **G** (`simdjson-037`), the best over all measured cases without special needs.
+- Anything else: **G** (`simdjson-037`), the best over all measured cases without special needs. Gain over A 6.2-14x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A signed number is divided by a power of two, and a negative result becomes 0.
 
+Search words: clamp, relu
+
 ## Versions
 
 - **A**: y / 8, then the maximum with 0

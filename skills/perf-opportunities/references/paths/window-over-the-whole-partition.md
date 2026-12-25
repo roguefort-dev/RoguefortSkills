@@ -2,6 +2,8 @@
 
 Problem: Give every row the sum and the largest value of the partition it belongs to.
 
+Search words: window function, partition by, hash aggregation, self join
+
 ## Versions
 
 - **A**: for each row the general code reads all rows of its frame again

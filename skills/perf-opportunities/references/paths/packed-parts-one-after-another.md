@@ -2,6 +2,8 @@
 
 Problem: Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part.
 
+Search words: gzip, concatenated, multi-member, streaming
+
 ## Versions
 
 - **A**: the decoder gets a copy of all that is left, stops at the end of a part and hands back the rest as a new copy
@@ -16,7 +18,7 @@ Problem: Unpack a file that holds several packed parts one behind the other, whe
 - shape: 1 part: **E**. Gain over A 1.04-1.05x, B 1.04-1.10x, C 1.00-1.09x, D 1.02-1.05x, F 0.93-0.97x.
 - shape: many parts: **F** (`envoy-064`). Gain over A 1.46-7.5x, B 1.18-1.30x, C 1.06-1.26x, D 1.04-1.17x, E 1.06-1.46x.
   - If the decoder insists on a copy of its input: **D**. Gain over A 1.40-6.5x, B 1.07-1.15x, C 1.00-1.10x, E 0.99-1.26x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.00-6.5x.
 
 ## Notes
 

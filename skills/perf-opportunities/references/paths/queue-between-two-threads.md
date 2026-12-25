@@ -2,6 +2,8 @@
 
 Problem: One thread hands small items to one other thread.
 
+Search words: spsc, ring buffer, lock-free, cached index
+
 ## Versions
 
 - **A**: a queue behind a lock, one item at a time
@@ -20,7 +22,7 @@ Problem: One thread hands small items to one other thread.
 
 - rate: both sides are quick: **E** (`aeron-066`). Gain over A 24-35x, B 21-27x, C 2.2-3.1x, D 1.78-2.4x, F 1.05-2.1x, G 0.85-1.32x, H 0.85-1.07x, I 0.92-1.51x, J 0.81-1.25x, K 0.79-1.49x. Slower than G in "65536 places, both quick" (compiled for plain x86-64), H in "65536 places, both quick" (compiled for plain x86-64), J in "65536 places, both quick" (compiled for plain x86-64), K in "65536 places, both quick" (compiled for plain x86-64).
 - rate: one side needs some ten ns more for each item than the other: **K** (`aeron-029`). Gain over A 1.17-1.28x, B 0.91-1.25x, C 1.00-1.01x, D 0.99-1.01x, E 1.00-1.01x, F 1.00-1.02x, G 1.00-1.01x, H 1.00-1.01x, I 1.00-1.01x, J 1.00-1.21x. All rings are close to each other.
-- Anything else: **E** (`aeron-066`), the best over all measured cases without special needs.
+- Anything else: **E** (`aeron-066`), the best over all measured cases without special needs. Gain over A 1.17-35x.
 
 ## Notes
 

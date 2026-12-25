@@ -2,6 +2,8 @@
 
 Problem: Open a reserved range of addresses step by step as a memory grows, and set it back for the next user.
 
+Search words: commit, system call, realloc, mprotect
+
 ## Versions
 
 - **A**: the access rights of the whole open range are set at each step, and those of the whole reserved range for the next user

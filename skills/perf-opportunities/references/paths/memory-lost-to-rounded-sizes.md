@@ -2,6 +2,8 @@
 
 Problem: Choose the block sizes of an allocator, so that little is lost when a request is rounded up to the next one.
 
+Search words: size class, fragmentation, internal fragmentation, slab
+
 ## Versions
 
 - **A**: powers of two only

@@ -2,6 +2,8 @@
 
 Problem: Fill a template such as "\2, \1" for each match in a text and append it to the result.
 
+Search words: regex, replacement, substitution, parse once, capture group
+
 ## Versions
 
 - **A**: the template is read again for each match, its pieces are joined to a new text, and that is appended
@@ -17,7 +19,7 @@ Problem: Fill a template such as "\2, \1" for each match in a text and append it
 - size: 1 match in a text; shape: 8 references in the template: **F** (`envoy-083` + `pebble-058`). Gain over A 2.8-2.9x, B 2.8-2.9x, C 1.17-1.22x, D 1.10-1.12x, E 2.6-2.7x.
   - If new templates arrive all the time, so that a table of prepared ones seldom holds the one that is asked for: **D**. Gain over A 2.5-2.6x, B 2.5-2.6x, E 2.3-2.4x.
 - size: 30 matches in a text and more: **E** (`curl-097` + `duckdb-096` + `pebble-058`). Gain over A 2.7-7.7x, B 1.21-3.2x, C 1.15-3.2x, D 1.03-1.72x, F 0.89-1.01x. Slower than F in "no reference, 30 matches" (compiled for plain x86-64).
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 2.3-5.1x.
 
 ## Notes
 

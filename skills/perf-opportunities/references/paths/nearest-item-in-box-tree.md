@@ -2,6 +2,8 @@
 
 Problem: Find the first item that a ray hits in a tree of boxes.
 
+Search words: bvh, ray tracing, traversal, closest hit
+
 ## Versions
 
 - **A**: both children go on a stack in the order in which they are stored
@@ -23,6 +25,8 @@ Problem: Find the first item that a ray hits in a tree of boxes.
 ## Notes
 
 - See the path `near-far-side-of-boxes` if there is no tree, or to make the test of the boxes faster.
+- See the path `batch-that-falls-apart` if eight rays go through the tree together.
+- See the path `thin-slanted-items-in-a-tree` if the items are thin and slanted, so that many rays hit a box and miss its item.
 - Write the distance of a hit back at once: every later test uses it.
 - If any hit will do, stop at the first one; the order then matters less.
 - The nodes with four children are made from the finished tree before; that time is not in the numbers.

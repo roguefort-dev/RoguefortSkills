@@ -2,6 +2,8 @@
 
 Problem: Average many samples of a picture for each pixel, each read through a smooth filter of 4 x 4 texels.
 
+Search words: bicubic, stochastic, monte carlo, texture fetch
+
 ## Versions
 
 - **A**: all 16 texels, each times the product of its two weights

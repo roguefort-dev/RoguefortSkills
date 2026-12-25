@@ -2,6 +2,8 @@
 
 Problem: Look up a small property (a value of 4 bits) of a 21-bit character code; the characters that have one lie in 12 to 150 blocks.
 
+Search words: unicode, two-stage table, trie
+
 ## Versions
 
 - **A**: the blocks are compared one after the other
@@ -21,7 +23,7 @@ Problem: Look up a small property (a value of 4 bits) of a 21-bit character code
   - If memory is tight: **I** (`harfbuzz-081` + `duckstation-099`). Gain over A 8.6-75x, B 4.1-15x, C 3.9-10x, D 4.5-11x, E 0.89-0.94x, F 2.9-3.2x, G 2.3-2.8x, H 1.15-1.21x. Slower than E in "12 blocks, one script, ns per character" (compiled for plain x86-64).
 - hits: characters of many scripts, or any character: **J** (`duckdb-001`). Gain over A 10-131x, B 6.2-20x, C 3.3-19x, D 2.4-13x, E 7.8-23x, F 2.8-4.9x, G 2.2-3.9x, H 1.11-1.98x, I 1.01-1.71x.
   - If memory is tight: **I** (`harfbuzz-081` + `duckstation-099`). Gain over A 8.7-125x, B 5.9-14x, C 3.2-11x, D 2.3-8.0x, E 7.4-15x, F 2.6-3.1x, G 2.1-2.6x, H 1.06-1.19x.
-- Anything else: **I** (`harfbuzz-081` + `duckstation-099`), the best over all measured cases without special needs.
+- Anything else: **I** (`harfbuzz-081` + `duckstation-099`), the best over all measured cases without special needs. Gain over A 8.6-125x.
 
 ## Notes
 

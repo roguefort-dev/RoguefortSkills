@@ -2,6 +2,8 @@
 
 Problem: Run dozens or hundreds of checks over all nodes of a file; each check wants a few kinds of nodes only.
 
+Search words: linter, visitor, bitmask, single pass
+
 ## Versions
 
 - **A**: each check goes through all nodes and looks for the kind in its list of kinds
@@ -22,7 +24,7 @@ Problem: Run dozens or hundreds of checks over all nodes of a file; each check w
   - Compiled for plain x86-64: **E** (`mesen2-118`). Gain over A 4.1-24x, B 3.3-16x, C 3.2-14x, D 2.0-11x, F 0.94-1.04x, G 1.06-1.17x, H 1.04-1.13x, I 0.91-1.02x.
   - Compiled with AVX-512 allowed: **I** (`nats-002`). Gain over A 4.6-27x, B 3.2-17x, C 3.3-15x, D 2.2-13x, E 1.09-1.16x, F 1.01-1.15x, G 1.17-1.22x, H 1.18-1.27x.
     - If the set of active checks changes from file to file: **E** (`mesen2-118`). Gain over A 3.9-24x, B 2.8-15x, C 2.9-13x, D 1.91-11x, F 0.93-0.99x, G 1.02-1.11x, H 1.04-1.16x.
-- Anything else: **E** (`mesen2-118`), the best over all measured cases without special needs.
+- Anything else: **E** (`mesen2-118`), the best over all measured cases without special needs. Gain over A 3.9-24x.
 
 ## Notes
 

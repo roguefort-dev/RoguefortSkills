@@ -2,6 +2,8 @@
 
 Problem: Sort a list of 64-bit addresses that are all multiples of 8.
 
+Search words: pointers, radix sort, quicksort
+
 ## Versions
 
 - **A**: the sort of the library on the 64-bit numbers

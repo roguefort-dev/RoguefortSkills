@@ -2,6 +2,8 @@
 
 Problem: Turn each bit of a packed list into a byte of 0 or 1, highest bit first.
 
+Search words: unpack bits, pdep, boolean
+
 ## Versions
 
 - **A**: a loop over the 8 bits of each byte with a shift and a mask
@@ -19,7 +21,7 @@ Problem: Turn each bit of a packed list into a byte of 0 or 1, highest bit first
 - size: several MB of bits: **F**. Gain over A 1.14-5.3x, B 1.87-2.1x, C 2.4-4.9x, D 0.99-2.4x, E 1.43-1.55x.
   - On a processor without AVX2: **E** (`ppsspp-186`). Gain over A 3.7x, B 1.31x, C 1.70x, D 1.71x.
     - On a processor without BMI2: **B** (`snes9x-123`). Gain over A 2.8x, C 1.30x, D 1.31x.
-- Anything else: **D** (`luajit-122`), the best over all measured cases without special needs.
+- Anything else: **D** (`luajit-122`), the best over all measured cases without special needs. Gain over A 1.05-2.2x.
 
 ## Notes
 

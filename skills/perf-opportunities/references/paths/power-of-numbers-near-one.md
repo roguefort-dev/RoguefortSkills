@@ -2,6 +2,8 @@
 
 Problem: Raise a float between a half and two to a fixed power.
 
+Search words: powf, gamma, exponent, srgb
+
 ## Versions
 
 - **A**: the power function of the library
@@ -18,5 +20,6 @@ Problem: Raise a float between a half and two to a fixed power.
 ## Notes
 
 - See the path `exponential-of-array` if the function is e^x of any number.
+- See the path `power-curve-on-floats` if the values go down to 1/16384.
 - The numbers in the formulas hold only for this power and this range. Fit them again for others, and limit the input to the range.
 - Not exactly the same result: within a few percent for B, about one percent for C, about a tenth of a percent for D.

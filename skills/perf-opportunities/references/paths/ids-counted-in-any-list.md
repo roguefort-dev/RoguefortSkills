@@ -2,6 +2,8 @@
 
 Problem: Count the ids that stand in at least one of 8 sorted lists.
 
+Search words: union, disjunction, cardinality
+
 ## Versions
 
 - **A** `rocksdb-006`: a heap of the lists, whose top is changed in place; one step for each different id
@@ -17,5 +19,6 @@ Problem: Count the ids that stand in at least one of 8 sorted lists.
 
 - See the path `ids-in-any-of-many-lists` if the ids themselves are wanted.
 - See the path `hits-counted-by-a-consumer` if the walk over the lists hands its hits to a general consumer.
+- See the path `next-id-in-any-list-after-jumps` if single ids are wanted, one after each target.
 - D needs one bit for every possible id.
 - A uses the largest 32-bit number as a mark, and in C the end of the last window overflows close to it. Ids that large need 64-bit numbers.

@@ -2,6 +2,8 @@
 
 Problem: Choose, for a block of colours, the one of 256 ways to split it into two groups whose full trial gives the smallest error.
 
+Search words: bc7, texture compression, covariance
+
 ## Versions
 
 - **A**: every way gets the full trial
@@ -23,13 +25,15 @@ Problem: Choose, for a block of colours, the one of 256 ways to split it into tw
 - shape: smooth ramps, or an edge between two plain colours: **H** (`speexdsp-005`). Gain over A 11-39x, B 14-46x, C 14-47x, D 12-40x, E 12-38x, F 3.1-9.7x, G 3.6-12x, I 3.1-4.1x, J 1.07-3.4x.
   - If the error may rise by a few per cent at most: **I** (`speexdsp-005`). Gain over A 2.9-11x, B 3.6-13x, C 3.7-13x, D 3.2-11x, E 3.0-10x.
     - If the result must be exact: **A**. Gain over B 1.19-1.24x, C 1.22-1.28x, D 1.03-1.09x.
-- Anything else: **D** (`tantivy-008`), the best over all measured cases without special needs.
+- Anything else: **D** (`tantivy-008`), the best over all measured cases without special needs. Gain over A 0.91-3.4x.
 
 ## Notes
 
 - See the path `ranking-of-ways-that-are-all-tried` if a list of candidates is ranked and then cut to a number.
 - See the path `nearest-stored-line` if the candidates are stored lines and the points one small group.
 - See the path `best-of-a-list-by-a-costly-score` if the score has a cheap and an expensive part.
+- See the path `refine-many-divisions` if few ways are left, and each one is refined in several rounds.
+- See the path `settings-tried-for-each-structure` if each structure is tried with several precisions.
 - The loss of an approximate version depends on the picture. Largest rise of the error over the kinds of blocks tried: E 7 per cent, I 5, J 15, G 27, H 44 (an edge between two ramps), F 46 (smooth ramps). Measure it on your own pictures.
 - The bound must never lie above the error of the trial, also after rounding; take a little off.
 - Not exactly the same result: within the loss of fit of the versions that are marked as approximate; the others find the best one.

@@ -2,6 +2,8 @@
 
 Problem: Take the entries that were idle too long out of a pool that is in the order of last use; new ones come in at the other end.
 
+Search words: lru, timeout, eviction
+
 ## Versions
 
 - **A**: a new list of the entries that stay
@@ -18,7 +20,7 @@ Problem: Take the entries that were idle too long out of a pool that is in the o
   - If the entries do not stand in the order of their last use: **B**. Gain over A 2.6-23x.
 - rate: about a fifth is too old at each cleaning: **G**. Gain over A 2.3-9.8x, B 1.09-1.21x, C 6.5-511x, D 1.10-1.45x, E 0.86-1.77x, F 0.88-1.79x. Slower than E in "100 entries, 20% expired" (compiled for plain x86-64), F in "10000 entries, 20% expired" (compiled with AVX-512).
   - If the entries do not stand in the order of their last use: **B**. Gain over A 1.98-8.3x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.98-23x.
 
 ## Notes
 

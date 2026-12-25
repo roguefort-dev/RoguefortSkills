@@ -2,6 +2,8 @@
 
 Problem: Bring many products below the same long number: remainders of numbers with twice as many words of 64 bits.
 
+Search words: barrett, modular reduction, montgomery, bignum, reciprocal
+
 ## Versions
 
 - **A**: a long division for each number, with the division instruction of the processor for each word
@@ -24,6 +26,8 @@ Problem: Bring many products below the same long number: remainders of numbers w
 
 - See the path `product-brought-below-a-long-modulus` if the modulus is known when the program is compiled.
 - See the path `power-modulo-a-long-number` if many products follow each other with an odd modulus.
+- See the path `long-number-over-one-word` if the quotient is wanted, and the divisor is a single word.
+- See the path `product-of-two-numbers-modulo-a-third` if all numbers have at most 64 bits.
 - For two words or more a kept inverse gained little on this processor (Zen 4, which divides fast). On a processor with a slow division the inverse of the top word matters more.
 - The number has to be smaller than the square of the divisor, and for G its upper word smaller than the divisor; otherwise the instruction stops the program.
 - The inverse of the whole divisor as it is made here is wrong for a power of two, which needs only a mask anyway.

@@ -2,6 +2,8 @@
 
 Problem: Open a sealed message: derive a key, take the check key from the start of the key stream, test the sum, decrypt.
 
+Search words: aead, chacha, poly1305, one pass
+
 ## Versions
 
 - **A**: each step is a function of its own that starts from the key; the message is copied into a padded buffer
@@ -14,7 +16,7 @@ Problem: Open a sealed message: derive a key, take the check key from the start 
 
 - size: up to about 1,000 bytes: **E** (`redis-104` + `libsodium-014` + `haproxy-070` + `blake3-034`). Gain over A 1.14-2.4x, B 1.10-1.93x, C 1.10-1.32x, D 1.04-1.33x.
 - size: many thousand bytes: **A**. Gain over B 0.99-1.00x, C 0.99-1.00x, D 0.98x, E 0.95-0.96x.
-- Anything else: **E** (`redis-104` + `libsodium-014` + `haproxy-070` + `blake3-034`), the best over all measured cases without special needs.
+- Anything else: **E** (`redis-104` + `libsodium-014` + `haproxy-070` + `blake3-034`), the best over all measured cases without special needs. Gain over A 1.05-2.4x.
 
 ## Notes
 

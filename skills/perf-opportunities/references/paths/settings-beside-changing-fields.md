@@ -2,6 +2,8 @@
 
 Problem: Several threads read settings that hardly ever change, while another thread keeps writing to counters of the same object.
 
+Search words: false sharing, cache line, read-mostly, contention
+
 ## Versions
 
 - **A**: settings and counters stand beside each other
@@ -16,7 +18,7 @@ Problem: Several threads read settings that hardly ever change, while another th
 - size: thousands of objects in an array; rate: the writer stores without a pause: **E**. Gain over A 2.0-5.0x, B 0.90-1.05x, C 0.91-1.21x, D 2.0-5.1x.
 - rate: a store about each microsecond; threads: 1 to 3 readers: **A**. Gain over B 0.95-1.02x, C 0.95-1.48x, D 0.94-1.03x, E 0.95-0.99x.
 - rate: a store about each microsecond; threads: 7 readers: **E**. Gain over A 1.04-1.22x, B 1.00-1.09x, C 1.00-1.20x, D 1.00-1.11x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 1.01-5.2x.
 
 ## Notes
 

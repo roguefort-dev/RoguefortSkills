@@ -2,6 +2,8 @@
 
 Problem: Let at most a given number of different keys pass in a period.
 
+Search words: rate limit, cardinality, bloom
+
 ## Versions
 
 - **A**: a set with a copy of each key that has passed

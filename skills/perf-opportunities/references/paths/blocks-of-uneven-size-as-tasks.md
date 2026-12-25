@@ -2,6 +2,8 @@
 
 Problem: Hand many tables of uneven length to a pool of threads, where every task costs a fixed amount to start.
 
+Search words: parallel for, chunk size, grain size, load balance
+
 ## Versions
 
 - **A**: each table is cut into pieces of 64 items, each piece is a task

@@ -2,6 +2,8 @@
 
 Problem: A signal goes through a fixed delay and then a second delay line, and several outputs (taps) read that second line, half of them with the opposite sign.
 
+Search words: reverb, ring buffer, modulo
+
 ## Versions
 
 - **A**: three rings: the signal, the delayed copy, and the opposite of it worked out by its own expression
@@ -19,6 +21,7 @@ Problem: A signal goes through a fixed delay and then a second delay line, and s
 ## Notes
 
 - See the path `many-delay-lines-with-feedback` if the lines feed back into each other.
+- See the path `fixed-delay-with-feedback` if the output goes back into the delay.
 - The sign of a zero may differ.
 - E and F need the whole block of input before the first output: not if the output is fed back within a block.
 - The ring must hold the longest delay and one block more. The second copy in F must be at least as long as a block.

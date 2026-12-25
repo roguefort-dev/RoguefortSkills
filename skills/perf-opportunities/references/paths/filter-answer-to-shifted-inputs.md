@@ -2,6 +2,8 @@
 
 Problem: Send the past signal from each of many delays on through a recursive filter that starts at rest, and compare each answer with a wanted signal.
 
+Search words: convolution, correlation, codebook, celp, impulse response
+
 ## Versions
 
 - **A**: the filter runs anew for every delay

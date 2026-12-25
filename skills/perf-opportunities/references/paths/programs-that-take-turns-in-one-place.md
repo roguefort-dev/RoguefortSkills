@@ -2,6 +2,8 @@
 
 Problem: Small programs are loaded into the same memory one after the other; keep their translated code.
 
+Search words: code cache, overlay, self-modifying, content hash
+
 ## Versions
 
 - **A**: the translation stands under its address; each load throws it away
@@ -24,7 +26,7 @@ Problem: Small programs are loaded into the same memory one after the other; kee
 - use: a translation is dear and their number counts (fewest translations): **D** (`ares-048`). Gain over A 1.00-1000x, B 1.00-250x, C 1.00x, E 1.00-4.2x, F 1.00-4.8x.
   - If ever new programs come, so that a store without a limit would grow for ever: **E** (`ares-048`). Gain over A 1.00-1000x, B 1.00-250x, F 1.00-1.16x.
     - If two programs with the same 64-bit hash must never be mixed up: **F** (`melonds-091`). Gain over A 1.00-1000x.
-- Anything else: **F** (`melonds-091`), the best over all measured cases without special needs.
+- Anything else: **F** (`melonds-091`), the best over all measured cases without special needs. Gain over A 0.87-8.5x. Slower than A in "one word changes each time, 256 loads from an empty store" (compiled with AVX-512).
 
 ## Notes
 

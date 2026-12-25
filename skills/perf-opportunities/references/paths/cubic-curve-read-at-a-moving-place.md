@@ -2,6 +2,8 @@
 
 Problem: Read a smooth curve through points at a place that moves from sample to sample.
 
+Search words: spline, interpolation, hermite, automation
+
 ## Versions
 
 - **A**: a binary search for each sample, then the coefficients of the segment are worked out
@@ -25,7 +27,7 @@ Problem: Read a smooth curve through points at a place that moves from sample to
   - If the points change nearly as often as the curve is read: **A**. Gain over B 0.90-1.08x, C 0.97-1.07x, D 0.93-1.02x, E 0.95-1.10x. Slower than B in "64 points, swings" (compiled for plain x86-64).
 - order: random places: **I** (`supercollider-035`). Gain over A 4.4-12x, B 4.2-13x, C 4.2-13x, D 3.7-13x, E 3.9-13x, F 3.4-12x, G 3.1-12x, H 3.3-13x.
   - If the points change nearly as often as the curve is read: **A**. Gain over B 0.96-1.06x, C 0.97-1.11x, D 0.84-1.06x, E 0.88-1.10x. Slower than D in "8 points, random" (compiled with AVX-512), E in "8 points, random" (compiled with AVX-512).
-- Anything else: **D** (`haproxy-080`), the best over all measured cases without special needs.
+- Anything else: **D** (`haproxy-080`), the best over all measured cases without special needs. Gain over A 0.94-7.6x.
 
 ## Notes
 

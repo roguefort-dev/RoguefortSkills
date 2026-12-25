@@ -2,6 +2,8 @@
 
 Problem: Put all nodes of a graph without cycles into an order in which every node comes after all of its inputs.
 
+Search words: topological sort, in-degree
+
 ## Versions
 
 - **A**: rounds over the list of nodes until all are done; the finished nodes are in an ordered set
@@ -18,7 +20,7 @@ Problem: Put all nodes of a graph without cycles into an order in which every no
   - If the nodes have no small numbers: **B**. Gain over A 1.75-1.93x.
 - order: the list has users before their inputs; size: 1,000 nodes: **E**. Gain over A 197-208x, B 35-36x, C 12x, D 13x.
   - If the nodes have no small numbers: **B**. Gain over A 5.5-6.0x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.93-6.0x.
 
 ## Notes
 

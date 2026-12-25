@@ -2,6 +2,8 @@
 
 Problem: Each of many objects owns a set of small numbers; most sets have no or one member.
 
+Search words: small set, inline storage, tagged pointer, small buffer
+
 ## Versions
 
 - **A**: a hash table for each set
@@ -23,7 +25,7 @@ Problem: Each of many objects owns a set of small numbers; most sets have no or 
 - size: 2 to 10 members; use: the memory counts (fewest bytes): **C**. Gain over A 1.94x, B 1.41x, D 1.43x, E 1.32x.
 - size: mostly tiny, a few with thousands; use: the memory counts (fewest bytes): **D** (`duckdb-064` + `netty-036`). Gain over A 1.87x, B 2.4x, C 1.21x, E 1.10x.
   - If a member does not fit beside the bits of the mark, such as any 64-bit number: **E** (`abseil-095`). Gain over A 1.70x, B 2.2x, C 1.10x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.40-18x. Slower than A in "mixed, a few up to 3000, add" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Read numbers or records of fixed size from a source through a buffer of 4 or 64 KB.
 
+Search words: buffered read, bounds check, refill
+
 ## Versions
 
 - **A**: a function returns the next byte; it takes a lock and tests the buffer each time
@@ -18,7 +20,7 @@ Problem: Read numbers or records of fixed size from a source through a buffer of
   - If memory is tight: **F** (`ffmpeg-269`). Gain over A 15-69x, B 1.54-6.5x, C 9.6-42x, D 1.56-5.2x, E 1.26-5.3x.
 - size: records of 8 bytes: **F** (`ffmpeg-269`). Gain over A 12-13x, B 1.45-1.51x, C 1.89-2.1x, D 1.00-1.02x, E 0.99-1.01x, G 0.89-0.97x. Slower than G in "records of 8 bytes, buffer 65536, 100 MB" (compiled for plain x86-64).
 - size: records of 60 bytes or more: **F** (`ffmpeg-269`). Gain over A 12-13x, B 1.44-1.51x, C 0.99-1.05x, D 1.00-1.04x, E 0.99-1.01x, G 0.87-0.97x. Slower than G in "records of 240 bytes, buffer 65536, 100 MB" (compiled for plain x86-64).
-- Anything else: **F** (`ffmpeg-269`), the best over all measured cases without special needs.
+- Anything else: **F** (`ffmpeg-269`), the best over all measured cases without special needs. Gain over A 12-69x.
 
 ## Notes
 

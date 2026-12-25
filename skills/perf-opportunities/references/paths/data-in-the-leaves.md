@@ -2,6 +2,8 @@
 
 Problem: Read the triangles in a leaf of a tree and test a point against them.
 
+Search words: kd-tree, bvh, point in triangle, compact
+
 ## Versions
 
 - **A**: each triangle holds copies of its three corners

@@ -2,6 +2,8 @@
 
 Problem: Find the first place of a pattern in a text; the same pattern may come once or many times.
 
+Search words: substring search, memmem, setup cost, strstr
+
 ## Versions
 
 - **A**: a skip table (Horspool) is made for each search
@@ -20,7 +22,7 @@ Problem: Find the first place of a pattern in a text; the same pattern may come 
 - size: texts of 30,000 bytes; shape: a pattern of 3 letters, or a first letter that is rare in the text, or a match within 100 bytes: **G** (`duckdb-018`). Gain over A 1.61-13x, B 1.65-4.6x, C 1.77-13x, D 1.54-4.3x, E 1.72-12x, F 1.99-12x, H 4.5-12x.
 - size: texts of 30,000 bytes; shape: a pattern of about 20 letters, or a first letter that is common in the text and a match that comes early: **A**. Gain over B 0.94-3.9x, C 1.00-1.02x, D 0.96-4.0x, E 0.93-0.98x, F 0.96-1.00x, G 1.32-1.73x, H 2.0-6.9x.
 - size: texts of 30,000 bytes; shape: only two letters, and a rare pattern that starts with the common one: **H** (`re2-033`). Gain over A 1.23x, B 1.15-1.62x, C 1.22-1.23x, D 1.16-1.62x, E 1.13-1.16x, F 1.22-1.23x, G 1.68-1.77x.
-- Anything else: **G** (`duckdb-018`), the best over all measured cases without special needs.
+- Anything else: **G** (`duckdb-018`), the best over all measured cases without special needs. Gain over A 0.58-13x. Slower than A in "texts of 30,000, pattern of 20, 1 search, per text" (compiled with AVX-512).
 
 ## Notes
 

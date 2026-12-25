@@ -2,6 +2,8 @@
 
 Problem: Every index picks one of the 8 or 16 floats of a small table.
 
+Search words: permute, palette
+
 ## Versions
 
 - **A**: one load for each index

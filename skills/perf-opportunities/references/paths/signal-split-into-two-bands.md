@@ -2,6 +2,8 @@
 
 Problem: Split a signal into a low and a high band, each at half the rate.
 
+Search words: filter bank, wavelet, qmf, polyphase, half-band
+
 ## Versions
 
 - **A**: both filters run over all samples, and every second result is thrown away
@@ -19,6 +21,7 @@ Problem: Split a signal into a low and a high band, each at half the rate.
 ## Notes
 
 - See the path `correlation-at-many-lags` if every result is wanted, not each second one.
+- See the path `rate-lowered-by-a-large-factor` if only the low band is wanted, at a quarter of the rate or less.
 - E also needs weights that are the same from both ends.
 - Blocks need an even number of samples, and as many samples behind the block as there are weights.
 - Not exactly the same result: within rounding.

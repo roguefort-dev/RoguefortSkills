@@ -2,6 +2,8 @@
 
 Problem: Give the median, or another rank, of the window around each pixel of a picture with 8-bit values.
 
+Search words: median filter, sliding window, sorting network, denoise
+
 ## Versions
 
 - **A**: the values of each window are sorted
@@ -14,7 +16,7 @@ Problem: Give the median, or another rank, of the window around each pixel of a 
 
 - size: windows of 3 x 3 or 5 x 5: **E** (`ffmpeg-075`). Gain over A 6.3-146x, B 9.8-154x, C 2.5-134x, D 1.50-67x.
 - size: windows of 11 x 11 or larger: **D** (`libvips-006`). Gain over A 14-92x, B 5.6-22x, C 1.18-1.76x.
-- Anything else: **D** (`libvips-006`), the best over all measured cases without special needs.
+- Anything else: **D** (`libvips-006`), the best over all measured cases without special needs. Gain over A 2.2-92x.
 
 ## Notes
 

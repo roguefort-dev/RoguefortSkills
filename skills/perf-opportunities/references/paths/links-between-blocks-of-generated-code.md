@@ -2,6 +2,8 @@
 
 Problem: Generated code consists of small blocks, and a block often leads to the one that stands right behind it.
 
+Search words: fall-through, jump, block linking
+
 ## Versions
 
 - **A**: each block ends with a jump, also if it leads to the next instruction

@@ -2,6 +2,8 @@
 
 Problem: Several units are moved on in every step of a loop, though most of them change only every so many steps.
 
+Search words: divider, countdown, scheduler, emulation
+
 ## Versions
 
 - **A**: every unit is updated in every step, the slow ones test a counter

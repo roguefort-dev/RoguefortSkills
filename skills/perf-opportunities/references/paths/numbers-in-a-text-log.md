@@ -2,6 +2,8 @@
 
 Problem: Write a log of small events with start time, length and thread, and read it again.
 
+Search words: json, tracing, binary format, varint
+
 ## Versions
 
 - **A**: JSON with every number in all its digits, the long thread numbers and all fields
@@ -19,7 +21,7 @@ Problem: Write a log of small events with start time, length and thread, and rea
 - use: the size counts (fewest bytes): **D** (`skia-122` + `nats-047`). Gain over A 14x, B 11x, C 6.7-7.2x.
   - If other programs must read the log as JSON: **C** (`skia-122`). Gain over A 1.91-2.1x, B 1.57-1.64x.
     - If a reader needs the category or the original number of the thread: **B** (`skia-122`). Gain over A 1.22-1.28x.
-- Anything else: **B** (`skia-122`), the best over all measured cases without special needs.
+- Anything else: **B** (`skia-122`), the best over all measured cases without special needs. Gain over A 1.21-3.8x.
 
 ## Notes
 

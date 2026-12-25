@@ -2,6 +2,8 @@
 
 Problem: Find the class of a character (letter, mark, digit, sign) for any code point.
 
+Search words: general category, two-stage table, unicode
+
 ## Versions
 
 - **A**: binary search in the sorted list of all ranges
@@ -19,7 +21,7 @@ Problem: Find the class of a character (letter, mark, digit, sign) for any code 
 - shape: text in another script, or in several: **D**. Gain over A 13-28x, B 15-20x, C 4.2-28x, E 1.49-1.56x, F 1.35-1.56x, G 1.96-2.4x, H 2.4-6.3x.
   - If memory is tight: **F** (`harfbuzz-081`). Gain over A 8.7-18x, B 9.7-13x, C 2.8-18x, E 0.99-1.10x, G 1.38-1.57x, H 1.61-4.1x.
 - shape: any code points: **F** (`harfbuzz-081`). Gain over A 12-13x, B 12-14x, C 7.3-8.8x, D 0.95-1.18x, E 0.98-1.03x, G 1.35-1.55x, H 1.58-1.83x.
-- Anything else: **F** (`harfbuzz-081`), the best over all measured cases without special needs.
+- Anything else: **F** (`harfbuzz-081`), the best over all measured cases without special needs. Gain over A 8.7-18x.
 
 ## Notes
 

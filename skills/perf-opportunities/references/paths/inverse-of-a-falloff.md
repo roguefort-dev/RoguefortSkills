@@ -2,6 +2,8 @@
 
 Problem: Turn random numbers into distances by inverting a falloff that is the sum of two exponentials, where r is wanted for a given u = 1 - exp(-r) / 4 - 3 * exp(-r / 3) / 4.
 
+Search words: inverse cdf, importance sampling, subsurface, closed form
+
 ## Versions
 
 - **A**: steps of Newton until the change is tiny, with an exponential in each
@@ -19,7 +21,7 @@ Problem: Turn random numbers into distances by inverting a falloff that is the s
 - use: each number depends on the last distance: **F** (`supercollider-035` + `libvips-033`). Gain over A 11-13x, B 87-89x, C 5.0-5.7x, D 5.0-5.9x, E 1.14-1.18x, G 1.51-1.67x.
   - If the result must be exact: **C** (`duckdb-099`). Gain over A 2.3x, B 16-17x.
 - use: the largest error counts (fewest largest error): **C** (`duckdb-099`). Gain over A 1.35x, B 1.45x, D 4.1x, E 624x, F 624x, G 5.6x.
-- Anything else: **C** (`duckdb-099`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-099`), the best over all measured cases without special needs. Gain over A 2.3-3.7x.
 
 ## Notes
 

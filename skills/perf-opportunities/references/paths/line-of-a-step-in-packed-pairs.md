@@ -2,6 +2,8 @@
 
 Problem: The line of each step of a program is stored as pairs of bytes (steps, difference of lines); find the lines of some steps.
 
+Search words: line table, checkpoint, varint, debug info
+
 ## Versions
 
 - **A**: each question adds up the pairs from the start
@@ -19,7 +21,7 @@ Problem: The line of each step of a program is stored as pairs of bytes (steps, 
 - use: about a thousand questions for a function; size: thousands of pairs; order: at random: **D** (`v8-018`). Gain over A 68-71x, B 46-49x, C 1.85-2.0x, E 2.1-2.2x.
   - If memory is tight: **C** (`oxc-090` + `kafka-075`). Gain over A 35-37x, B 25x.
 - use: about a thousand questions for a function; size: thousands of pairs; order: step by step: **B**. Gain over A 5.8-6.0x, C 3.3-3.6x, D 2.1x, E 4.6-4.8x.
-- Anything else: **C** (`oxc-090` + `kafka-075`), the best over all measured cases without special needs.
+- Anything else: **C** (`oxc-090` + `kafka-075`), the best over all measured cases without special needs. Gain over A 0.20-37x. Slower than A in "30 pairs, one question (for a function)" (compiled with AVX-512).
 
 ## Notes
 

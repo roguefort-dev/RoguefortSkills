@@ -2,6 +2,8 @@
 
 Problem: Use a 32-bit hash with a hash table that takes the place from the low bits and a tag of 7 bits from the top bits of a 64-bit hash.
 
+Search words: hash mixing, crc, swiss table, hash function
+
 ## Versions
 
 - **A**: the 32 bits are widened with zeros, so every entry has the same tag

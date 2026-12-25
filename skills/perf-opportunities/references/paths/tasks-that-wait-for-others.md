@@ -2,6 +2,8 @@
 
 Problem: Run tasks of which each needs the results of one or two others, on several threads.
 
+Search words: task graph, dag, atomic counter, continuation
+
 ## Versions
 
 - **A**: one thread, in an order that respects the inputs

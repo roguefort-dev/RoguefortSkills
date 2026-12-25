@@ -2,6 +2,8 @@
 
 Problem: Several threads count in a shared word or change bits in it.
 
+Search words: fetch-add, compare-and-swap, contention
+
 ## Versions
 
 - **A**: a loop: load, work out the new value, compare-and-swap, again if another thread was faster

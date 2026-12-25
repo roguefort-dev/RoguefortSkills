@@ -2,6 +2,8 @@
 
 Problem: A program lists a folder for its own use and also needs to know which of a few file names exists there.
 
+Search words: directory, readdir, stat, probing, system call
+
 ## Versions
 
 - **A**: the folder is listed, and then listed again to look for the names
@@ -15,4 +17,5 @@ Problem: A program lists a folder for its own use and also needs to know which o
 ## Notes
 
 - See the path `one-of-a-few-files-in-a-folder` if nobody needs the list.
+- See the path `facts-about-many-files` if size, times or kind of the files are needed, not only whether a name exists.
 - The list shows the folder at one moment. A file that is made later is missed.

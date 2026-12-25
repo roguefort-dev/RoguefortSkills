@@ -2,6 +2,8 @@
 
 Problem: Multiply two sparse matrices that are stored row by row; the items of each row of the result must be in order.
 
+Search words: csr, spgemm
+
 ## Versions
 
 - **A**: the rows of the second matrix are merged into the growing row one after the other
@@ -15,7 +17,7 @@ Problem: Multiply two sparse matrices that are stored row by row; the items of e
 
 - shape: a row of the result fills only a small part of its columns: **D** (`eigen-020`). Gain over A 1.35-3.2x, B 1.92-3.7x, C 0.96-4.0x, E 2.2-8.3x, F 0.98-1.05x.
 - shape: 1,000 columns and 30 items or more in a row, so that a row of the result fills a large part: **E** (`eigen-020`). Gain over A 3.1-6.3x, B 2.7-6.7x, C 1.83-7.1x, D 1.11-1.30x, F 0.98-1.05x.
-- Anything else: **D** (`eigen-020`), the best over all measured cases without special needs.
+- Anything else: **D** (`eigen-020`), the best over all measured cases without special needs. Gain over A 1.35-5.1x.
 
 ## Notes
 

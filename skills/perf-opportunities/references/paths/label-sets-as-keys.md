@@ -2,6 +2,8 @@
 
 Problem: Group rows by a set of text labels.
 
+Search words: dictionary, metrics, series, fingerprint
+
 ## Versions
 
 - **A**: the labels of a row are joined into one text with a separator

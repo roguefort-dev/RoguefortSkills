@@ -2,6 +2,8 @@
 
 Problem: Run the same second-order recursive filter (biquad) over several interleaved channels.
 
+Search words: iir, equalizer
+
 ## Versions
 
 - **A**: one channel after the other
@@ -12,7 +14,7 @@ Problem: Run the same second-order recursive filter (biquad) over several interl
 
 - size: 2 channels: **C** (`ffmpeg-174`). Gain over A 1.74-2.1x, B 1.00-1.22x.
 - size: 8 channels: **C** (`ffmpeg-174`). Gain over A 3.2-5.6x, B 1.98-2.8x.
-- Anything else: **C** (`ffmpeg-174`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffmpeg-174`), the best over all measured cases without special needs. Gain over A 1.74-5.6x.
 
 ## Notes
 

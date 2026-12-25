@@ -2,6 +2,8 @@
 
 Problem: Go through all records in each round and work on those that have a certain fact set.
 
+Search words: active list, sparse, tag, linked list, ecs
+
 ## Versions
 
 - **A**: the records are linked in a list, and the fact stands in the record
@@ -18,7 +20,7 @@ Problem: Go through all records in each round and work on those that have a cert
     - If the storage order is given: **B** (`pcsx2-180`). Gain over A 2.2-6.2x, C 0.74-1.21x. Slower than C in "1000 records, 2% with the fact" (compiled with AVX-512).
 - size: hundreds of thousands of records; rate: up to 1 in 3 has the fact: **D** (`pcsx2-180` + `nginx-039`). Gain over A 18-76x, B 1.95-5.0x, C 1.91-6.2x, E 1.58-5.0x, F 1.99-8.4x.
   - If the fact changes and nobody can find the pointers to the record: **B** (`pcsx2-180`). Gain over A 9.0-16x, C 0.98-1.41x, F 1.02-1.68x.
-- Anything else: **B** (`pcsx2-180`), the best over all measured cases without special needs.
+- Anything else: **B** (`pcsx2-180`), the best over all measured cases without special needs. Gain over A 2.2-16x.
 
 ## Notes
 

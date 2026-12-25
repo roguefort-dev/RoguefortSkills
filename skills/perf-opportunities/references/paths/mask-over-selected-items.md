@@ -2,6 +2,8 @@
 
 Problem: Combine two masks, when the second has one bit for each item that passed the first.
 
+Search words: pdep, compose, selection vector, set bits
+
 ## Versions
 
 - **A**: two cursors, item by item
@@ -21,7 +23,7 @@ Problem: Combine two masks, when the second has one bit for each item that passe
   - Compiled for plain x86-64: **D** (`polars-117`). Gain over A 3.3-42x, B 2.5-43x, C 1.09-2.5x.
   - Compiled with AVX-512 allowed: **E** (`polars-117`). Gain over A 35-165x, B 27-70x, C 0.91-22x, D 1.09-13x, F 0.80-1.27x. Slower than F in "4,096 items, first mask passes runs" (compiled with AVX-512).
     - On a processor without BMI2: **D** (`polars-117`). Gain over A 3.1-58x, B 2.3-62x, C 0.83-2.6x. Slower than C in "262,144 items, first mask passes 100%" (compiled with AVX-512).
-- Anything else: **D** (`polars-117`), the best over all measured cases without special needs.
+- Anything else: **D** (`polars-117`), the best over all measured cases without special needs. Gain over A 3.0-58x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: One thread takes a reference to a buffer for each piece of work and hands the work on; a second thread gives the references back.
 
+Search words: reference count, command buffer, refcount
+
 ## Versions
 
 - **A**: one atomic addition and one atomic subtraction for each piece of work
@@ -22,7 +24,7 @@ Problem: One thread takes a reference to a buffer for each piece of work and han
     - If code tests the count for "only one user": **A**. Gain over G 1.47-1.50x.
 - size: thousands of buffers; order: about 20 times the same one in a row: **H** (`duckstation-172`). Gain over A 5.7-6.1x, B 4.7-4.9x, C 5.7-6.0x, D 3.2-3.3x, E 4.8-5.0x, F 2.5-2.7x, G 2.2-2.3x.
   - If batches can end in another order, or if somebody else holds references to the same buffers: **G** (`rocksdb-167`). Gain over A 2.6-2.7x, B 2.2x, C 2.6x, D 1.46-1.48x, E 2.2x, F 1.17-1.18x.
-- Anything else: **G** (`rocksdb-167`), the best over all measured cases without special needs.
+- Anything else: **G** (`rocksdb-167`), the best over all measured cases without special needs. Gain over A 0.67-28x. Slower than A in "4096 buffers, runs of about 1: ns per draw" (compiled with AVX-512).
 
 ## Notes
 

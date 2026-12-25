@@ -2,6 +2,8 @@
 
 Problem: Take a reading of a clock at every event that later only serves for the time between two events.
 
+Search words: rdtsc, clock_gettime, monotonic, vdso, profiling
+
 ## Versions
 
 - **A**: the system is asked for the time of day
@@ -14,7 +16,7 @@ Problem: Take a reading of a clock at every event that later only serves for the
   - If the ticks of the processor do not run evenly (old processors, some virtual machines, sleep): **B** (`redis-128`). Gain over A 1.59x.
 - rate: an event every 100 ns: **B** (`redis-128`). Gain over A 1.09-1.10x, C 0.94x.
 - rate: an event every 2 us or more seldom: **A**. Gain over B 0.99-1.00x, C 0.99-1.00x.
-- Anything else: **B** (`redis-128`), the best over all measured cases without special needs.
+- Anything else: **B** (`redis-128`), the best over all measured cases without special needs. Gain over A 1.00-1.59x.
 
 ## Notes
 

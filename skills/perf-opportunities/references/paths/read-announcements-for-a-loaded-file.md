@@ -2,6 +2,8 @@
 
 Problem: Tell the system which part of a mapped file will be read next, but without a system call for every read when the file is in memory anyway.
 
+Search words: read-ahead, madvise, page cache
+
 ## Versions
 
 - **A**: every read is announced with a system call

@@ -2,6 +2,8 @@
 
 Problem: Read blocks of rows from a slow store in order and work on them: how much is asked for in advance?
 
+Search words: backpressure, async
+
 ## Versions
 
 - **A**: a block is asked for when it is needed

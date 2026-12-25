@@ -2,6 +2,8 @@
 
 Problem: The arc cosine of every float of a list.
 
+Search words: acos, square root, trigonometry
+
 ## Versions
 
 - **A**: the function acos of the library for each value

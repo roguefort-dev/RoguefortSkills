@@ -2,6 +2,8 @@
 
 Problem: Fill an outline of straight edges row by row: find for every row the spans that lie inside.
 
+Search words: scanline, polygon fill, edge list, rasterizer, active edge
+
 ## Versions
 
 - **A**: for each row all edges are tested, and the crossings are sorted
@@ -17,10 +19,11 @@ Problem: Fill an outline of straight edges row by row: find for every row the sp
   - If the outline may have dents or cross itself: **D**. Gain over A 1.25-10x, B 0.92-1.81x, C 0.95-1.91x, E 0.91-1.81x.
 - shape: not convex: **D**. Gain over A 1.17-4.2x, B 1.03-2.7x, C 1.15-4.1x, E 1.00-1.48x.
 - shape: not convex, few edges that each cross many rows: **B** (`kafka-011` + `melonds-169`). Gain over A 1.68-1.82x, C 1.06-1.11x, D 1.44-1.52x, E 1.00-1.01x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 1.17-10x.
 
 ## Notes
 
+- See the path `upright-edges-of-a-clip` if all edges stand upright, and a mask is wanted.
 - The places are kept in fixed point. With floats, adding the slope row by row gathers rounding errors, and B to F can differ from A.
 - Test again after a turn or a cut whether the outline is still convex.
 - B to F need the edges cut to the rows of the picture first. Else B and C never take in an edge that begins above the first row, nor any edge after it, D writes outside its lists, and F hands out rows outside the picture. A copes with such edges.

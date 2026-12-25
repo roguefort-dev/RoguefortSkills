@@ -2,6 +2,8 @@
 
 Problem: Read pages at random places of a large file that stays open.
 
+Search words: pread, mmap, page cache, page fault, direct io
+
 ## Versions
 
 - **A**: a read call with its own position for each page

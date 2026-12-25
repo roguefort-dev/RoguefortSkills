@@ -2,6 +2,8 @@
 
 Problem: The cost in bits of a group of symbols: a sum of logarithms.
 
+Search words: entropy, log2, rate-distortion
+
 ## Versions
 
 - **A**: a library logarithm for each symbol
@@ -21,7 +23,7 @@ Problem: The cost in bits of a group of symbols: a sum of logarithms.
     - If the result must be exact: **G** (`brotli-051` + `ffmpeg-069`). Gain over A 3.2-4.1x, B 1.49-1.65x.
 - use: chances as floats: **D** (`astcenc-050` + `ffmpeg-128`). Gain over A 2.5-7.4x, B 1.46-1.82x, C 1.18-3.3x, E 0.86-1.95x. Slower than E in "chances as floats, groups of 4: ns per group" (compiled for plain x86-64).
   - If the result must be exact: **B** (`astcenc-050`). Gain over A 1.35-4.3x.
-- Anything else: **B** (`astcenc-050`), the best over all measured cases without special needs.
+- Anything else: **B** (`astcenc-050`), the best over all measured cases without special needs. Gain over A 1.35-4.3x.
 
 ## Notes
 

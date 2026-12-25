@@ -2,6 +2,8 @@
 
 Problem: Pass a shared object with a count of its users to a function that only uses it during the call.
 
+Search words: reference count, shared_ptr, borrow, refcount
+
 ## Versions
 
 - **A**: the count goes up before the call and down after it, with atomic additions
@@ -18,4 +20,6 @@ Problem: Pass a shared object with a count of its users to a function that only 
 ## Notes
 
 - See the path `count-kept-by-one-thread` if the count is a plain statistic.
+- See the path `object-shared-by-all-calls` if several threads call at the same time, and the object outlives all of them.
+- See the path `references-held-in-variables` if an interpreter holds the references in its own variables, so that the lender of a reference is not known.
 - In the measurement of D one call in 64 kept the handle.

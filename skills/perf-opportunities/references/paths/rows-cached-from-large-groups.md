@@ -2,6 +2,8 @@
 
 Problem: Cache rows from a disk that belong to sorted groups; reads ask for single rows, for rows that do not exist, or for a range of a group.
 
+Search words: negative cache, row cache, lsm
+
 ## Versions
 
 - **A**: a group is read and cached as a whole, or not at all

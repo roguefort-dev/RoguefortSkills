@@ -2,6 +2,8 @@
 
 Problem: Copy an array with several axes into another order of its axes.
 
+Search words: transpose, permute, tensor, tile, numpy
+
 ## Versions
 
 - **A**: for each item of the output the place in the input is worked out from its number
@@ -15,7 +17,7 @@ Problem: Copy an array with several axes into another order of its axes.
 - shape: the first two axes change places with the last two; size: a few thousand items: **C** (`eigen-006`). Gain over A 41-42x, B 1.27-1.30x, D 1.25-1.46x.
 - shape: the first two axes change places with the last two; size: a million items or more: **D** (`eigen-006` + `kfr-014`). Gain over A 9.2-33x, B 1.32-4.9x, C 1.37-4.9x.
 - shape: all axes reversed, nothing can be merged: **B**. Gain over A 2.7-33x, C 1.00-1.03x, D 0.99-1.05x.
-- Anything else: **D** (`eigen-006` + `kfr-014`), the best over all measured cases without special needs.
+- Anything else: **D** (`eigen-006` + `kfr-014`), the best over all measured cases without special needs. Gain over A 2.7-162x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Try every precision for one structure and keep the one with the smallest error, or with the smallest sum of error and bits.
 
+Search words: exhaustive search, quantization
+
 ## Versions
 
 - **A**: all 12 precisions

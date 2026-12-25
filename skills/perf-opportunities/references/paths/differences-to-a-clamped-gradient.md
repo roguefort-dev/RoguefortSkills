@@ -2,6 +2,8 @@
 
 Problem: Replace each 16-bit sample of a picture by its difference to left + upper - corner, limited to the range between left and upper.
 
+Search words: predictor, median
+
 ## Versions
 
 - **A**: tests for the edges of the picture at each sample, sums in 32 bits

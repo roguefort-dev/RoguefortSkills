@@ -2,6 +2,8 @@
 
 Problem: Subtract many numbers modulo 2^255 - 19 one after the other from the same number.
 
+Search words: reduction, field arithmetic, elliptic curve
+
 ## Versions
 
 - **A**: five pieces of 51 bits; the second number is settled before each subtraction and the result after it
@@ -16,6 +18,8 @@ Problem: Subtract many numbers modulo 2^255 - 19 one after the other from the sa
 ## Notes
 
 - See the path `differences-in-loose-words` if a product follows each difference or two.
+- See the path `chain-of-squares-modulo-a-prime` if a number is multiplied by itself.
+- See the path `products-and-sums-for-curve25519` if products stand between the sums and differences.
 - Work out how far a piece can grow with each difference before you settle less often.
 - B and C need settled numbers to subtract; otherwise a piece can fall below zero.
 - Not exactly the same result: within the form of a number between the steps: the settled result is the same.

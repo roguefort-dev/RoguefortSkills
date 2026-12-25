@@ -2,6 +2,8 @@
 
 Problem: Add 4 to 200 terms, each worked out by itself (a product, or a root).
 
+Search words: pairwise, accumulator, reduction
+
 ## Versions
 
 - **A**: one after the other
@@ -20,7 +22,7 @@ Problem: Add 4 to 200 terms, each worked out by itself (a product, or a root).
   - Compiled with AVX-512 allowed: **B** (`rayon-027`). Gain over A 1.70-6.1x, C 1.13-1.81x, D 1.32-2.4x, E 2.5-4.8x.
 - size: up to about 12 terms; shape: costly terms (a root): **C** (`redis-116`). Gain over A 1.06-1.37x, B 1.61-6.5x, D 0.83-1.40x, E 1.06-1.38x. Slower than D in "12 roots, independent sums" (compiled for plain x86-64).
 - size: 50 to 200 terms; shape: costly terms (a root): **B** (`rayon-027`). Gain over A 1.01-2.2x, C 1.00-2.2x, D 0.87-1.69x, E 1.07-2.4x. Slower than D in "200 roots, independent sums" (compiled for plain x86-64).
-- Anything else: **C** (`redis-116`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-116`), the best over all measured cases without special needs. Gain over A 0.61-4.6x. Slower than A in "12 products, number known, independent sums" (compiled with AVX-512).
 
 ## Notes
 

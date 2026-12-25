@@ -2,6 +2,8 @@
 
 Problem: Sort a column of 64-bit whole numbers in which some are marked as missing; the missing ones come last.
 
+Search words: radix sort, sentinel, nulls last
+
 ## Versions
 
 - **A**: the comparison looks at the marks of both sides first, then at the values
@@ -13,7 +15,7 @@ Problem: Sort a column of 64-bit whole numbers in which some are marked as missi
 
 - order: sorted already; hits: no value is missing: **A**. Gain over B 1.55-2.1x, C 0.95-1.43x, D 1.00-1.45x.
 - order: any other, or some values are missing: **C** (`polars-049`). Gain over A 1.42-16x, B 1.35-14x, D 0.95-9.2x.
-- Anything else: **C** (`polars-049`), the best over all measured cases without special needs.
+- Anything else: **C** (`polars-049`), the best over all measured cases without special needs. Gain over A 0.70-16x. Slower than A in "1,000,000 values, sorted, 0% missing" (compiled for plain x86-64).
 
 ## Notes
 

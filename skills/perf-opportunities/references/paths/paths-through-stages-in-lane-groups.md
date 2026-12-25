@@ -2,6 +2,8 @@
 
 Problem: Lanes that run in groups of 32 take many paths of light through several kinds of work, and at each step each path needs another kind.
 
+Search words: wavefront path tracing, compact, simt, material
+
 ## Versions
 
 - **A**: a group takes 32 paths from start to end; at each step it runs every kind of work that one of its lanes needs

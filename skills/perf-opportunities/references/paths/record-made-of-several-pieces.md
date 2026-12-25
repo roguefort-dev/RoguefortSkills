@@ -2,6 +2,8 @@
 
 Problem: Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
 
+Search words: aead, scatter-gather, tls, aes, one pass
+
 ## Versions
 
 - **A**: the pieces are joined in a new buffer, which is then encrypted into the output

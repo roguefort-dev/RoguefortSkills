@@ -2,6 +2,8 @@
 
 Problem: After marking, make the dead objects of all blocks of a heap free for new ones.
 
+Search words: sweep, garbage collector, free list
+
 ## Versions
 
 - **A**: all blocks are swept in the pause: dead objects are cleared and linked into a free list
@@ -16,4 +18,6 @@ Problem: After marking, make the dead objects of all blocks of a heap free for n
 
 ## Notes
 
+- See the path `longest-pause-of-a-collector` if the longest pause of the program counts, marking included.
+- See the path `room-found-by-cleaning-pages` if the program needs a large free block now, and the pages can be cleaned in any order.
 - C, D and E do almost nothing in the pause; A and B sweep every block in it.

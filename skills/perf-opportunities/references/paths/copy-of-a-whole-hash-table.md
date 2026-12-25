@@ -2,6 +2,8 @@
 
 Problem: Copy a whole open-addressing hash table.
 
+Search words: clone, memcpy, rehash
+
 ## Versions
 
 - **A**: every entry is inserted into an empty table that grows on the way
@@ -20,7 +22,7 @@ Problem: Copy a whole open-addressing hash table.
     - Compiled with AVX-512 allowed: **E** (`hashbrown-006`). Gain over A 3.5-29x, B 1.48-13x, C 0.98-11x, D 0.64-1.12x. Slower than D in "800 entries of 16 bytes" (compiled with AVX-512).
 - size: 50,000 entries or more: **F** (`hashbrown-052` + `hashbrown-006`). Gain over A 13-94x, B 5.4-34x, C 4.8-27x, D 3.7-9.0x, E 3.2-8.9x.
   - If there is no old copy of the same size to write into: **E** (`hashbrown-006`). Gain over A 3.3-24x, B 1.45-4.2x, C 1.25-3.4x, D 0.92-2.3x.
-- Anything else: **E** (`hashbrown-006`), the best over all measured cases without special needs.
+- Anything else: **E** (`hashbrown-006`), the best over all measured cases without special needs. Gain over A 3.3-29x.
 
 ## Notes
 

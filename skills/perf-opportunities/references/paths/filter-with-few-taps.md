@@ -2,6 +2,8 @@
 
 Problem: Filter the rows of small blocks with eight weights, of which the outer ones are often zero.
 
+Search words: fir, pmaddubsw, subpixel, motion compensation, interpolation
+
 ## Versions
 
 - **A**: a plain loop over all eight weights for each sample
@@ -24,6 +26,7 @@ Problem: Filter the rows of small blocks with eight weights, of which the outer 
 
 ## Notes
 
+- See the path `guesses-at-whole-offsets` if many offsets are whole numbers, where no filter is needed.
 - All weights were even and had the sum 128; they were halved, with one bit less in the final shift, which gives the same rounding. Odd weights cannot be halved.
 - H reads one sample behind the last one that it needs.
 - The versions with lanes work on 8 samples or more at a time: other widths need code for the rest of the row.

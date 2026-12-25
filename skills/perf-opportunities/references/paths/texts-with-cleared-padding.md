@@ -2,6 +2,8 @@
 
 Problem: Write texts one after the other so that each one begins at a multiple of 8 bytes, with zeros in the gap.
 
+Search words: alignment, memcpy, page boundary, over-read, zero fill
+
 ## Versions
 
 - **A**: the zeros are written byte by byte behind the text
@@ -17,7 +19,7 @@ Problem: Write texts one after the other so that each one begins at a multiple o
 - size: 0 to 40 bytes, mixed: **F**. Gain over A 1.96-2.1x, B 2.3-2.4x, C 1.57-1.66x, D 1.14-1.22x, E 1.21-1.32x.
   - If up to 7 bytes behind a text must not be read: **D** (`v8-089`). Gain over A 1.69-1.71x, B 1.98-2.0x, C 1.36-1.38x, E 1.06-1.09x.
 - size: 200 to 3,000 bytes: **A**. Gain over B 1.04-1.05x, C 1.29-1.34x, D 0.94-0.96x, E 0.94-0.95x, F 0.95-0.96x.
-- Anything else: **D** (`v8-089`), the best over all measured cases without special needs.
+- Anything else: **D** (`v8-089`), the best over all measured cases without special needs. Gain over A 1.00-1.71x.
 
 ## Notes
 

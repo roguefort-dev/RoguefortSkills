@@ -2,6 +2,8 @@
 
 Problem: Read many known parts of a file from a store that answers slowly (requests over a network).
 
+Search words: coalesce, range request, object store, parquet, vectored
+
 ## Versions
 
 - **A**: one request for each part
@@ -18,7 +20,7 @@ Problem: Read many known parts of a file from a store that answers slowly (reque
 - shape: parts that touch each other: **B** (`rocksdb-140`). Gain over A 1.19-3.4x, C 1.00x, D 1.00x, E 1.00x, F 1.00x, G 3.4-5.8x, H 1.09-1.24x.
 - shape: parts with gaps between them; use: about 30 ms to the first byte: **F** (`rocksdb-140`). Gain over A 1.00-10x, B 1.00-10x, C 1.00-3.8x, D 1.00-3.4x, E 0.83-3.4x, G 1.00-14x, H 0.82-1.42x. Slower than E in "ranges known: 200 pages of 8 KB, gaps up to 4 MB, 30 ms to the first byte: time in the model", H in "ranges known: 200 pages of 8 KB, gaps up to 4 MB, 30 ms to the first byte: time in the model".
 - shape: parts with gaps between them; use: about 1 ms to the first byte: **A**. Gain over B 1.00x, C 0.82-5.9x, D 1.00-8.0x, E 1.00-20x, F 1.00-3.1x, G 1.40-35x, H 1.14-14x. Slower than C in "ranges known: 200 pages of 8 KB, gaps up to 200 KB, 1 ms to the first byte: time in the model".
-- Anything else: **F** (`rocksdb-140`), the best over all measured cases without special needs.
+- Anything else: **F** (`rocksdb-140`), the best over all measured cases without special needs. Gain over A 0.32-10x. Slower than A in "ranges known: 200 pages of 8 KB, gaps up to 200 KB, 1 ms to the first byte: time in the model".
 
 ## Notes
 

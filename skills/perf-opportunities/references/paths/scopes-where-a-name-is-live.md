@@ -2,6 +2,8 @@
 
 Problem: For each variable, find the scopes between its declaration and its uses, in a tree of scopes.
 
+Search words: dominator, lca, ancestor, closure
+
 ## Versions
 
 - **A**: each variable owns a set of bits from the start; every use marks all scopes on the way up to the declaration
@@ -21,7 +23,7 @@ Problem: For each variable, find the scopes between its declaration and its uses
 - use: memory counts; size: 2,000 scopes; shape: a deep tree (fewest bytes): **C** (`haproxy-064`). Gain over E 1.31-1.37x.
 - use: memory counts; size: 20,000 scopes; shape: a deep tree (fewest bytes): **E**. Gain over C 4.8-5.1x.
   - If later code must ask quickly whether one given scope is among them: **C** (`haproxy-064`).
-- Anything else: **D** (`box2d-023` + `haproxy-064`), the best over all measured cases without special needs.
+- Anything else: **D** (`box2d-023` + `haproxy-064`), the best over all measured cases without special needs. Gain over A 1.27-5.7x.
 
 ## Notes
 

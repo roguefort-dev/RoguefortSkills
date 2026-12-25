@@ -2,6 +2,8 @@
 
 Problem: Find the rank of a member of an ordered set when its node is already in hand, for example from a hash table.
 
+Search words: order statistics, parent pointer, skip list, climb
+
 ## Versions
 
 - **A** `redis-005`: a skip list with counts at its links is searched again from the top by the name

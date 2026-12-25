@@ -2,6 +2,8 @@
 
 Problem: Many callers each load one key from a slow source that can also answer for many keys in one call.
 
+Search words: dataloader, coalesce, n+1, multi get
+
 ## Versions
 
 - **A**: each load is a call of its own

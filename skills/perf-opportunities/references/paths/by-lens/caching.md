@@ -1,137 +1,137 @@
 # Problems: caching (131)
 
-Format: `page | problem`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md.
 
-- aggregate-over-changing-values | Give the sum or the largest of an array on demand, while single values of the array change.
-- area-inside-an-earlier-one | Answer requests for ranges of computed items, where a request often lies partly or wholly in ranges that were already computed.
-- attribute-asked-for-a-few-nodes | A pass over a graph needs an attribute that is computed from the inputs of a node, but it asks only for some nodes.
-- blocks-read-once-through-a-cache | Blocks are read and unpacked through a cache of limited size, and scans read many blocks that nobody asks for again.
-- buffers-shared-out-among-memories | Place the buffers of a program into a small fast memory, a middle one and a large slow one.
-- cache-by-identity-with-short-lived-objects | Results are kept in a cache of limited size under the number of their object, and many objects are made for one use only.
-- cache-eviction-policy | A cache of limited size on one thread: which entry leaves when a new one comes?
-- cache-file-in-regions | A cache file of some GB on a disk holds pieces of 64 KB to 8 MB; choose what leaves when a new piece comes.
-- cached-entry-hit-path | Several threads read entries that are already cached: find the entry, take a reference, use it, give it back.
-- class-of-a-character-in-any-script | Find the class of a character (letter, mark, digit, sign) for any code point.
-- class-of-an-item-asked-again | Rules look at the class of the items of a sequence from several places; the class comes from the id of the item by a list of ranges.
-- clock-for-each-item | Compare the time limits of many items with the present time.
-- compiled-code-read-from-a-file | Load compiled code with its list of functions and its references to addresses from a file, then use it.
-- conditions-combined-again-and-again | Combine conditions over yes/no inputs with "and", "or" and "not", and ask whether two are equal or can both be true.
-- connections-lent-to-many-requests | Lend a few connections to many requests; a request that finds none waits until one comes back.
-- constant-graphs-in-an-interpreter | Interpret one of many small programs for each point, when some of the programs give the same number for every point.
-- control-value-read-by-its-name | Read values by name again and again, where each reader nearly always asks for the same name.
-- copies-of-objects-with-shapes | Copy objects whose fields are described by a shared shape (hidden class).
-- cost-needed-again-by-the-next-stage | One stage decides the numbers of a block and adds up their cost; a later stage needs the cost of the same block.
-- cost-not-measured-yet | Decide what a query does with an operation of unknown cost, while many equal queries arrive before the first one has measured it.
-- costly-value-before-a-long-rest | The answer for a key needs a costly first value and then a long rest, which is often left out; keep answers in a table, since keys come again.
-- counts-over-parts-with-own-dictionaries | Count equal texts over many parts of a table, where each part stores codes and has its own sorted dictionary.
-- cubic-curve-read-at-a-moving-place | Read a smooth curve through points at a place that moves from sample to sample.
-- date-in-each-response | Write the current date as text into every response of a server.
-- dates-in-a-given-pattern | Read a column of dates in one pattern that is given at run time, such as yyyy-MM-dd HH:mm:ss.
-- designed-filters-shared-by-users | Hand out a filter that takes long to design; many users ask for the same ones, and they come and go.
-- dictionaries-merged-into-one | Join parts of a column that each have codes and a dictionary of their own.
-- dictionary-rows-in-small-batches | Work out something for each row (a hash, a length) of a dictionary column that comes in small batches.
-- digest-over-many-values | Keep a digest of a row of values, to see whether two copies of the row are equal.
-- disk-cache-trimmed-from-time-to-time | Remove old entries from a cache of build results on disk.
-- doubles-that-are-mostly-whole-as-text | Write 64-bit floats as the shortest text that gives the same number again.
-- drop-cached-results-of-group | Keep computed values in a cache, and drop those of a group when the input of that group changes.
-- edges-for-many-modes | Try many prediction modes for one block; each mode wants the edge samples of the block plain or smoothed with one of three strengths.
-- entries-not-used-for-a-while | A cache drops the entries that were not used for some time.
-- expired-hot-key | Many threads ask for one cached value; it expires, and getting it again takes long.
-- expired-rows-in-a-cache | A cache holds rows read from a disk; some of the rows have expired but are still on the disk.
-- field-read-where-shapes-vary | Read a field by its name at one place in a program; the list of names belongs to the shape of the object.
-- files-looked-for-in-many-folders | Find a module by name in a list of folders, each with five possible endings.
-- filled-slots-in-table-order | Go through all filled slots of a hash table; one control byte for each slot tells whether it is filled.
-- filter-bits-per-level | A store has several levels, each about ten times as large as the one above; share out the memory for the filters that save reads.
-- find-equal-subtrees | Find for every node of expression trees the first node whose whole subtree is equal.
-- first-loads-into-a-new-map | Load missing entries of a new map when many callers come at the same moment.
-- folder-settings-for-jobs-in-threads | Threads take jobs for many files, sorted by folder; each job needs the settings of its folder, which take time to work out.
-- folder-tree-merged-from-three-versions | Merge two changed versions of a folder tree with their common ancestor.
-- formula-of-two-small-numbers | Compute a formula with two logarithms from two whole numbers, 1 to 63 and 1 to 255.
-- formula-over-arrays | Compute a formula such as y = (a + b) * c - d for each place of long arrays.
-- function-found-for-argument-types | Find the function for the two argument types of a call; if there is none for these types, both are converted to a common type.
-- global-names-of-a-running-program | Read a global name: from the table of the module, or if it is not there from the table of built-in names.
-- group-by-two-dictionary-columns | Number the groups of rows by two text columns that are stored as codes and a dictionary in each block; every block has dictionaries of its own.
-- handlers-for-rare-errors | Know at an error which handler belongs to the region of code that is running, where regions lie inside each other.
-- head-of-a-reply | Write the head of an HTTP reply: status, server, date, content type, length and a few more lines.
-- histogram-slot-of-a-value | Find the slot of a histogram for a value; the slots divide each doubling into four equal parts.
-- hot-numbers-not-known-before | Wrap 64-bit numbers into shared objects that never change, when a few numbers come again and again but nobody knows which.
-- hour-from-timestamp | Work out hour and minute of the local time from seconds since 1970, for a column of rows and one time zone.
-- imports-of-every-new-instance | Find the functions that a module imports by their two names and compare their types, each time an instance of the module starts.
-- index-of-a-folder-of-stored-files | Tell which stored files belong to a key, when the names on the disk hold the key.
-- inner-program-that-gets-parameters | Run a small program again and again on blocks of samples, when a caller gives it inputs and takes its result.
-- instant-with-rare-corrections | Add to each instant of a raw clock a correction that changes only a few times a year, such as leap seconds and summer time.
-- is-this-message-wanted | Decide whether a message of some level is wanted, when each logger takes its level from the nearest parent that has one.
-- join-codes-of-two-dictionaries | Join two columns of texts that are stored as codes, each with a dictionary of its own.
-- joins-in-a-row-with-filters | Send rows through three joins, one after the other, where each join drops the rows without a partner.
-- jumps-back-in-a-packed-stream | Read a file that can only be unpacked from front to back, with jumps to earlier places.
-- keyed-digest-of-short-messages | Compute a keyed digest (HMAC with SHA-256) for each message.
-- keys-in-rising-order-through-a-tree | Look up a batch of words in a tree with one node for each character.
-- large-form-made-from-a-seed | Use a key that is stored as a short seed but is needed in a large expanded form.
-- last-use-time-of-shared-entries | Note at each use of a shared entry when it was used last.
-- library-behind-each-small-program | A compiler needs a few functions of a large standard library for each small program.
-- logarithm-of-a-factorial | Compute the logarithm of k! for whole numbers k.
-- membership-filter-probe | Test keys against a Bloom filter, which says "surely absent" or "perhaps present".
-- message-opened-with-its-check-key | Open a sealed message: derive a key, take the check key from the start of the key stream, test the sum, decrypt.
-- minute-from-timestamp | Work out only the minute of the local time from seconds since 1970, for a column of rows and one time zone.
-- move-ids-to-buckets-by-a-far-key | One pass of a distribution sort over ids: count the buckets, then move the ids; the bucket comes from data that lies elsewhere.
-- new-keys-in-a-full-cache | A full cache gets a new key: does it go in, and which entry leaves for it?
-- newest-entry-in-a-chain-of-blocks | Find the newest number that is not above a limit, in a chain of blocks of rising numbers in which each block only knows the one before it.
-- numbers-wrapped-in-objects | Hand each number of a stream to an interface that wants a pointer to an object with the number in it.
-- objects-written-as-text-by-shape | Write records as JSON text; many records share a shape, which is a list of names. Some names are hidden or need an escape.
-- oldest-unused-cache-entry | A full cache must drop an entry that nobody uses at the moment, the one that was used longest ago if possible.
-- one-choice-from-a-long-index-reply | Read a long JSON index with thousands of records, find the newest one whose rule fits, and use a few of its fields.
-- open-file-cache | Each request needs an open file and its size; the same files are asked for again and again, and some do not exist.
-- optional-parts-of-a-packed-header | A packed header has a word of flags and then the optional parts, each of its own length; decode the parts that a caller asks for.
-- order-of-steps-in-a-graph-with-buffers | Run a graph of processing steps, each of which reads the output of one or two others and writes a buffer.
-- packing-of-a-product-in-blocks | Multiply matrices in cache blocks, when the whole right matrix fits into one packed block.
-- pairs-of-trees-equal-or-not | Tell for given pairs of nodes whether their subtrees are equal.
-- pairs-of-trees-prepared-by-threads | Eight threads each prepare their own trees; afterwards one thread compares trees of different threads.
-- parsed-file-used-again | A small text file is needed in parsed form again and again, and it seldom changes.
-- part-that-depends-on-little | A value is made of a slow part, which depends on a few inputs that change rarely, and a fast part, which depends on all; work it out for one state after the other.
-- parts-of-tables-stored-once | Put many constant tables into one block of memory and note where each one begins.
-- patterns-with-fixed-parts | Test many short texts against a pattern that is mostly fixed text.
-- present-or-absent-in-a-small-cache | Tell for keys that often come again whether a table of ranges has a value for them.
-- purge-with-pinned-entries | After each step drop the oldest entries of a cache until it is at its limit; entries that are held by somebody cannot be dropped.
-- record-of-an-id | From the id of an object to its record, when objects lie in groups and tables and an id may be gone.
-- relation-asked-by-all-threads | Many threads ask again and again whether one type is derived from another; types change seldom or never.
-- repeated-key-lookup | Look up many keys in a sorted table, where a key is often equal or close to the one before.
-- repeated-text-parsing | Parse a column of texts such as dates, where the same text can stand again and again.
-- result-of-the-best-try | Try several filters on a block, keep the result of the best one.
-- results-kept-over-many-rounds | A cache of results with small buckets serves one round of work after the other; many keys come again in the next round.
-- results-stored-in-a-full-cache | A cache on disk has reached its limit; decide which files go when a new result is stored.
-- room-for-powers-of-ten | Find how often all numbers of a block can be multiplied by ten before one leaves 63 bits.
-- room-for-the-writer-of-a-pipe | One writer puts small pieces of bytes into a pipe and hands them over to one reader from time to time.
-- rows-cached-from-large-groups | Cache rows from a disk that belong to sorted groups; reads ask for single rows, for rows that do not exist, or for a range of a group.
-- rows-with-the-same-names | Read rows of names and values from a text (name:value;name:value) in which most rows have the same names in the same order.
-- same-filter-over-unchanged-blocks | Run the same few filters again and again over blocks of rows that never change.
-- scales-that-are-often-all-equal | Add up value times scale over the positions of a list; for many blocks all scales are the same number.
-- search-in-append-only-index | Find the place of a key in a sorted array that only grows at its end.
-- skip-runs-without-key | Look up a key in several sorted runs that never change, from the newest to the oldest.
-- slots-prepared-for-a-kind | A pool hands out slots that must be prepared for the kind of the request, which is dear if the slot last served another kind.
-- slow-work-for-one-key-at-a-time | Slow work belongs to a key, such as making a missing file, and two threads must never do it for the same key at the same time.
-- small-cache-from-number-to-number | Map numbers to numbers by a binary search over ranges, for keys that often come again.
-- small-files-served-again-and-again | Answer requests for files, some of which are asked for again and again, with a head and the content in one output buffer.
-- small-value-of-an-id | Find the small value of an id with a generation that must match, or notice that it has none.
-- spare-object-pool | Many threads take an object of 4 KB that is costly to make, use it for a short time and give it back.
-- split-of-a-cache-for-changing-use | A cache with a part for new keys and a part for proven keys; how large should each be?
-- state-seen-before | Has the present state occurred before since the last change that cannot be undone? The question can come several times for one state.
-- stored-entry-decoded-under-a-lock | Several threads find an entry of some hundred bytes behind one lock and decode it.
-- stored-files-asked-for-again | A program needs the same files from servers in every run and keeps copies; decide when a copy has to be asked for again.
-- sum-as-value-and-address | Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added.
-- sums-along-a-walk-through-a-tree | Walk through a tree of states, each a few items away from its parent, and give the sum over the items for the states that are asked for.
-- table-of-each-instance | Give each instance a table of 1,500 values that are the same in all instances and are decoded from packed bytes.
-- table-rows-found-then-added | A first loop finds the numbers of 4 or 30 rows of a table, a second loop adds these rows to a sum.
-- text-test-on-coded-rows | Find the rows of a column whose text contains a given piece; the texts are stored as codes into a dictionary.
-- threads-share-computed-tiles | Several threads ask for tiles of a picture that take long to compute; each tile that is asked for has to be there once it is needed.
-- tiles-missing-in-a-batch | Many items need a few blocks (tiles) of data each from a slow store, and only some of the tiles are in memory.
-- time-cut-to-a-unit | Round a column of UTC time stamps in whole seconds down to the minute, the hour or the day.
-- totals-per-time-bucket | Add up a value for each time bucket, such as a minute or a month, over rows with a time stamp.
-- tree-with-a-few-changed-parts | Keep a tree of boxes over a scene of many parts when some of the parts have changed.
-- uses-noted-by-many-readers | Note each hit in a cache, so that the entries that were not used for long can be thrown out.
-- values-at-nearby-places | Compute an expensive value for a place in space, where many queries fall into the same small cell.
-- values-joined-to-an-index-list | Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
-- values-of-letters-in-a-secret-text | Turn each letter of a secret base64 text into its 6 bits without showing the letters through time or memory.
-- voice-with-controls-that-settle | A smoothed control goes through a costly function (exponential, sine) for every sample.
-- wide-matrix-packed-in-slices | Multiply by a wide matrix that must be packed into panels first.
+- aggregate-over-changing-values | Give the sum or the largest of an array on demand, while single values of the array change. | dirty flag, binary tree, segment tree, fenwick, range query
+- area-inside-an-earlier-one | Answer requests for ranges of computed items, where a request often lies partly or wholly in ranges that were already computed. | interval
+- attribute-asked-for-a-few-nodes | A pass over a graph needs an attribute that is computed from the inputs of a node, but it asks only for some nodes. | visited set, dataflow
+- blocks-read-once-through-a-cache | Blocks are read and unpacked through a cache of limited size, and scans read many blocks that nobody asks for again. | block cache, eviction, lru, scan resistance, admission
+- buffers-shared-out-among-memories | Place the buffers of a program into a small fast memory, a middle one and a large slow one. | delay line, sram, dma, scratchpad
+- cache-by-identity-with-short-lived-objects | Results are kept in a cache of limited size under the number of their object, and many objects are made for one use only. | lru, admission, eviction, transient
+- cache-eviction-policy | A cache of limited size on one thread: which entry leaves when a new one comes? | lru, clock, lfu, hit ratio
+- cache-file-in-regions | A cache file of some GB on a disk holds pieces of 64 KB to 8 MB; choose what leaves when a new piece comes. | eviction, lru
+- cached-entry-hit-path | Several threads read entries that are already cached: find the entry, take a reference, use it, give it back. | lock-free, reference count, pin, buffer pool
+- class-of-a-character-in-any-script | Find the class of a character (letter, mark, digit, sign) for any code point. | general category, two-stage table, unicode
+- class-of-an-item-asked-again | Rules look at the class of the items of a sequence from several places; the class comes from the id of the item by a list of ranges. | lookup, glyph
+- clock-for-each-item | Compare the time limits of many items with the present time. | timeout, deadline, coarse clock, gettimeofday, expire
+- compiled-code-read-from-a-file | Load compiled code with its list of functions and its references to addresses from a file, then use it. | snapshot, code cache, aot, relocation, precompiled
+- conditions-combined-again-and-again | Combine conditions over yes/no inputs with "and", "or" and "not", and ask whether two are equal or can both be true. | bdd, truth table, satisfiability, canonical, hash consing
+- connections-lent-to-many-requests | Lend a few connections to many requests; a request that finds none waits until one comes back. | connection pool, lock-free, semaphore
+- constant-graphs-in-an-interpreter | Interpret one of many small programs for each point, when some of the programs give the same number for every point. | shader, uniform, sdf
+- control-value-read-by-its-name | Read values by name again and again, where each reader nearly always asks for the same name. | inline cache, variable lookup, intern
+- copies-of-objects-with-shapes | Copy objects whose fields are described by a shared shape (hidden class). | spread, per-thread, clone, inline cache
+- cost-needed-again-by-the-next-stage | One stage decides the numbers of a block and adds up their cost; a later stage needs the cost of the same block. | rate-distortion, encoder
+- cost-not-measured-yet | Decide what a query does with an operation of unknown cost, while many equal queries arrive before the first one has measured it. | selectivity, optimizer, statistics, thundering herd
+- costly-value-before-a-long-rest | The answer for a key needs a costly first value and then a long rest, which is often left out; keep answers in a table, since keys come again. | lookup
+- counts-over-parts-with-own-dictionaries | Count equal texts over many parts of a table, where each part stores codes and has its own sorted dictionary. | group by, dictionary encoding, global ordinals, remap
+- cubic-curve-read-at-a-moving-place | Read a smooth curve through points at a place that moves from sample to sample. | spline, interpolation, hermite, automation
+- date-in-each-response | Write the current date as text into every response of a server. | http date, strftime, timestamp, clock
+- dates-in-a-given-pattern | Read a column of dates in one pattern that is given at run time, such as yyyy-MM-dd HH:mm:ss. | strptime, format string, timestamp, compile
+- designed-filters-shared-by-users | Hand out a filter that takes long to design; many users ask for the same ones, and they come and go. | lru, reference count, plan cache
+- dictionaries-merged-into-one | Join parts of a column that each have codes and a dictionary of their own. | union, remap, dictionary merge, global ordinals, facet
+- dictionary-rows-in-small-batches | Work out something for each row (a hash, a length) of a dictionary column that comes in small batches. | distinct, dictionary vector
+- digest-over-many-values | Keep a digest of a row of values, to see whether two copies of the row are equal. | hash code, xor, row hash
+- disk-cache-trimmed-from-time-to-time | Remove old entries from a cache of build results on disk. | eviction, clock, mtime
+- doubles-that-are-mostly-whole-as-text | Write 64-bit floats as the shortest text that gives the same number again. | floating point, itoa, ryu, dtoa
+- drop-cached-results-of-group | Keep computed values in a cache, and drop those of a group when the input of that group changes. | invalidation, cache tag, epoch
+- edges-for-many-modes | Try many prediction modes for one block; each mode wants the edge samples of the block plain or smoothed with one of three strengths. | satd, rate-distortion, intra prediction
+- entries-not-used-for-a-while | A cache drops the entries that were not used for some time. | ttl, clock, expire, sweep, second chance
+- expired-hot-key | Many threads ask for one cached value; it expires, and getting it again takes long. | single flight, thundering herd, refresh, stale, coalesce
+- expired-rows-in-a-cache | A cache holds rows read from a disk; some of the rows have expired but are still on the disk. | ttl, stale, invalidation, eviction
+- field-read-where-shapes-vary | Read a field by its name at one place in a program; the list of names belongs to the shape of the object. | inline cache, hidden class, property lookup, megamorphic
+- files-looked-for-in-many-folders | Find a module by name in a list of folders, each with five possible endings. | module resolution, import, negative cache, stat, directory
+- filled-slots-in-table-order | Go through all filled slots of a hash table; one control byte for each slot tells whether it is filled. | iterate, movemask, swiss table
+- filter-bits-per-level | A store has several levels, each about ten times as large as the one above; share out the memory for the filters that save reads. | bloom filter, lsm, monkey, false positive, bits per key
+- find-equal-subtrees | Find for every node of expression trees the first node whose whole subtree is equal. | common subexpression, hash consing, value numbering, dag
+- first-loads-into-a-new-map | Load missing entries of a new map when many callers come at the same moment. | striped, coalesce, thundering herd, single flight
+- folder-settings-for-jobs-in-threads | Threads take jobs for many files, sorted by folder; each job needs the settings of its folder, which take time to work out. | chunk size, directory, work stealing
+- folder-tree-merged-from-three-versions | Merge two changed versions of a folder tree with their common ancestor. | three-way merge, merkle, subtree, tree diff
+- formula-of-two-small-numbers | Compute a formula with two logarithms from two whole numbers, 1 to 63 and 1 to 255. | log2
+- formula-over-arrays | Compute a formula such as y = (a + b) * c - d for each place of long arrays. | loop fusion, temporary, expression template
+- function-found-for-argument-types | Find the function for the two argument types of a call; if there is none for these types, both are converted to a common type. | multiple dispatch, dispatch table, promotion, hash table
+- global-names-of-a-running-program | Read a global name: from the table of the module, or if it is not there from the table of built-in names. | inline cache, dictionary, builtins, invalidation
+- group-by-two-dictionary-columns | Number the groups of rows by two text columns that are stored as codes and a dictionary in each block; every block has dictionaries of its own. | composite key, dictionary encoding
+- handlers-for-rare-errors | Know at an error which handler belongs to the region of code that is running, where regions lie inside each other. | exception, unwind, zero-cost, exception table
+- head-of-a-reply | Write the head of an HTTP reply: status, server, date, content type, length and a few more lines. | template, precompute, format
+- histogram-slot-of-a-value | Find the slot of a histogram for a value; the slots divide each doubling into four equal parts. | log2, bucket, bit scan, hdr histogram, percentile
+- hot-numbers-not-known-before | Wrap 64-bit numbers into shared objects that never change, when a few numbers come again and again but nobody knows which. | boxing, intern, small integer
+- hour-from-timestamp | Work out hour and minute of the local time from seconds since 1970, for a column of rows and one time zone. | calendar
+- imports-of-every-new-instance | Find the functions that a module imports by their two names and compare their types, each time an instance of the module starts. | linking, wasm, intern, signature
+- index-of-a-folder-of-stored-files | Tell which stored files belong to a key, when the names on the disk hold the key. | directory, manifest
+- inner-program-that-gets-parameters | Run a small program again and again on blocks of samples, when a caller gives it inputs and takes its result. | vm, shader, vectorized, interpreter
+- instant-with-rare-corrections | Add to each instant of a raw clock a correction that changes only a few times a year, such as leap seconds and summer time. | time zone, transition
+- is-this-message-wanted | Decide whether a message of some level is wanted, when each logger takes its level from the nearest parent that has one. | log level, hierarchy, invalidation
+- join-codes-of-two-dictionaries | Join two columns of texts that are stored as codes, each with a dictionary of its own. | dictionary encoding, hash join, remap, columnar
+- joins-in-a-row-with-filters | Send rows through three joins, one after the other, where each join drops the rows without a partner. | hash join, bloom, selectivity, probe
+- jumps-back-in-a-packed-stream | Read a file that can only be unpacked from front to back, with jumps to earlier places. | seek, checkpoint, gzip, decompress, snapshot
+- keyed-digest-of-short-messages | Compute a keyed digest (HMAC with SHA-256) for each message. | copy of the state, common prefix
+- keys-in-rising-order-through-a-tree | Look up a batch of words in a tree with one node for each character. | trie, automaton, spell check
+- large-form-made-from-a-seed | Use a key that is stored as a short seed but is needed in a large expanded form. | key expansion, matrix, key schedule
+- last-use-time-of-shared-entries | Note at each use of a shared entry when it was used last. | lru, clock, timestamp, coarse clock, contention
+- library-behind-each-small-program | A compiler needs a few functions of a large standard library for each small program. | snapshot, startup, builtins, tree shaking
+- logarithm-of-a-factorial | Compute the logarithm of k! for whole numbers k. | log gamma, stirling
+- membership-filter-probe | Test keys against a Bloom filter, which says "surely absent" or "perhaps present". | blocked, cache line, multiply-shift
+- message-opened-with-its-check-key | Open a sealed message: derive a key, take the check key from the start of the key stream, test the sum, decrypt. | aead, chacha, poly1305, one pass
+- minute-from-timestamp | Work out only the minute of the local time from seconds since 1970, for a column of rows and one time zone. | modulo, calendar
+- move-ids-to-buckets-by-a-far-key | One pass of a distribution sort over ids: count the buckets, then move the ids; the bucket comes from data that lies elsewhere. | radix sort, scatter, counting sort
+- new-keys-in-a-full-cache | A full cache gets a new key: does it go in, and which entry leaves for it? | tinylfu, admission, lru, frequency, scan resistance
+- newest-entry-in-a-chain-of-blocks | Find the newest number that is not above a limit, in a chain of blocks of rising numbers in which each block only knows the one before it. | version chain, mvcc, posting list
+- numbers-wrapped-in-objects | Hand each number of a stream to an interface that wants a pointer to an object with the number in it. | boxing, reference count, scalar
+- objects-written-as-text-by-shape | Write records as JSON text; many records share a shape, which is a list of names. Some names are hidden or need an escape. | serialize, quote, stringify, hidden class
+- oldest-unused-cache-entry | A full cache must drop an entry that nobody uses at the moment, the one that was used longest ago if possible. | clock, lru, eviction, buffer pool, second chance
+- one-choice-from-a-long-index-reply | Read a long JSON index with thousands of records, find the newest one whose rule fits, and use a few of its fields. | parsing, lazy parsing, partial parse, reverse scan
+- open-file-cache | Each request needs an open file and its size; the same files are asked for again and again, and some do not exist. | file descriptor, open file cache, stat, negative cache, lru
+- optional-parts-of-a-packed-header | A packed header has a word of flags and then the optional parts, each of its own length; decode the parts that a caller asks for. | bitmask, lazy decoding
+- order-of-steps-in-a-graph-with-buffers | Run a graph of processing steps, each of which reads the output of one or two others and writes a buffer. | depth-first, reference count, buffer reuse, topological sort
+- packing-of-a-product-in-blocks | Multiply matrices in cache blocks, when the whole right matrix fits into one packed block. | gemm, panel, blas, inner block
+- pairs-of-trees-equal-or-not | Tell for given pairs of nodes whether their subtrees are equal. | structural hash, merkle, hash consing, common subexpression
+- pairs-of-trees-prepared-by-threads | Eight threads each prepare their own trees; afterwards one thread compares trees of different threads. | structural hash, intern
+- parsed-file-used-again | A small text file is needed in parsed form again and again, and it seldom changes. | mtime, stat, config, content hash
+- part-that-depends-on-little | A value is made of a slow part, which depends on a few inputs that change rarely, and a fast part, which depends on all; work it out for one state after the other. | cache key, state hash, partial key
+- parts-of-tables-stored-once | Put many constant tables into one block of memory and note where each one begins. | constant pool, alignment, suffix
+- patterns-with-fixed-parts | Test many short texts against a pattern that is mostly fixed text. | like, prefilter, regex, literal, substring search
+- present-or-absent-in-a-small-cache | Tell for keys that often come again whether a table of ranges has a value for them. | negative cache, bloom filter, interval
+- purge-with-pinned-entries | After each step drop the oldest entries of a cache until it is at its limit; entries that are held by somebody cannot be dropped. | eviction, lru, linked list
+- record-of-an-id | From the id of an object to its record, when objects lie in groups and tables and an id may be gone. | entity, component, ecs
+- relation-asked-by-all-threads | Many threads ask again and again whether one type is derived from another; types change seldom or never. | subtype, isinstance, class hierarchy, rcu, lock-free
+- repeated-key-lookup | Look up many keys in a sorted table, where a key is often equal or close to the one before. | finger search, galloping
+- repeated-text-parsing | Parse a column of texts such as dates, where the same text can stand again and again. | distinct, timestamp, dictionary
+- result-of-the-best-try | Try several filters on a block, keep the result of the best one. | png, encoder
+- results-kept-over-many-rounds | A cache of results with small buckets serves one round of work after the other; many keys come again in the next round. | lru, transposition table, aging, eviction
+- results-stored-in-a-full-cache | A cache on disk has reached its limit; decide which files go when a new result is stored. | eviction, lru, compiler cache, mtime
+- room-for-powers-of-ten | Find how often all numbers of a block can be multiplied by ten before one leaves 63 bits. | leading zeros, decimal, clz
+- room-for-the-writer-of-a-pipe | One writer puts small pieces of bytes into a pipe and hands them over to one reader from time to time. | stream, flush, spsc
+- rows-cached-from-large-groups | Cache rows from a disk that belong to sorted groups; reads ask for single rows, for rows that do not exist, or for a range of a group. | negative cache, row cache, lsm
+- rows-with-the-same-names | Read rows of names and values from a text (name:value;name:value) in which most rows have the same names in the same order. | schema, memcmp, csv, expected order
+- same-filter-over-unchanged-blocks | Run the same few filters again and again over blocks of rows that never change. | predicate cache, min/max, zone map, statistics, immutable
+- scales-that-are-often-all-equal | Add up value times scale over the positions of a list; for many blocks all scales are the same number. | weighted sum, dot product, uniform, dequantize
+- search-in-append-only-index | Find the place of a key in a sorted array that only grows at its end. | append only, interpolation search
+- skip-runs-without-key | Look up a key in several sorted runs that never change, from the newest to the oldest. | lsm, bloom filter, one hash, sstable
+- slots-prepared-for-a-kind | A pool hands out slots that must be prepared for the kind of the request, which is dear if the slot last served another kind. | affinity, warm, lru, connection pool
+- slow-work-for-one-key-at-a-time | Slow work belongs to a key, such as making a missing file, and two threads must never do it for the same key at the same time. | keyed lock, sharded lock, single flight, striped
+- small-cache-from-number-to-number | Map numbers to numbers by a binary search over ranges, for keys that often come again. | direct-mapped, unicode, interval
+- small-files-served-again-and-again | Answer requests for files, some of which are asked for again and again, with a head and the content in one output buffer. | sendfile, open file cache, http, static file, mmap
+- small-value-of-an-id | Find the small value of an id with a generation that must match, or notice that it has none. | sparse set, entity, handle, component
+- spare-object-pool | Many threads take an object of 4 KB that is costly to make, use it for a short time and give it back. | object pool, thread-local, sharded, lock-free, scratch
+- split-of-a-cache-for-changing-use | A cache with a part for new keys and a part for proven keys; how large should each be? | slru, window, tinylfu, hill climbing, arc
+- state-seen-before | Has the present state occurred before since the last change that cannot be undone? The question can come several times for one state. | repetition, zobrist, chess, bloom
+- stored-entry-decoded-under-a-lock | Several threads find an entry of some hundred bytes behind one lock and decode it. | mutex, critical section, reference count
+- stored-files-asked-for-again | A program needs the same files from servers in every run and keeps copies; decide when a copy has to be asked for again. | package manager, etag, stale-while-revalidate, revalidate
+- sum-as-value-and-address | Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added. | addressing mode, lea, instruction selection, displacement
+- sums-along-a-walk-through-a-tree | Walk through a tree of states, each a few items away from its parent, and give the sum over the items for the states that are asked for. | nnue, accumulator, incremental update, undo
+- table-of-each-instance | Give each instance a table of 1,500 values that are the same in all instances and are decoded from packed bytes. | copy-on-write, reference count, decompress
+- table-rows-found-then-added | A first loop finds the numbers of 4 or 30 rows of a table, a second loop adds these rows to a sum. | embedding, cache miss, random access
+- text-test-on-coded-rows | Find the rows of a column whose text contains a given piece; the texts are stored as codes into a dictionary. | substring search, like, columnar
+- threads-share-computed-tiles | Several threads ask for tiles of a picture that take long to compute; each tile that is asked for has to be there once it is needed. | single flight, contention
+- tiles-missing-in-a-batch | Many items need a few blocks (tiles) of data each from a slow store, and only some of the tiles are in memory. | coalesce, async, streaming
+- time-cut-to-a-unit | Round a column of UTC time stamps in whole seconds down to the minute, the hour or the day. | date_trunc, multiply-high, floor, reciprocal, modulo
+- totals-per-time-bucket | Add up a value for each time bucket, such as a minute or a month, over rows with a time stamp. | group by, run, date_trunc, time series, sorted
+- tree-with-a-few-changed-parts | Keep a tree of boxes over a scene of many parts when some of the parts have changed. | refit, rebuild, tlas, sah, dynamic
+- uses-noted-by-many-readers | Note each hit in a cache, so that the entries that were not used for long can be thrown out. | access buffer, eviction, clock, contention, promotion
+- values-at-nearby-places | Compute an expensive value for a place in space, where many queries fall into the same small cell. | spatial hashing, irradiance, hash table, quantize, radiance
+- values-joined-to-an-index-list | Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up. | pext, neural network, chess
+- values-of-letters-in-a-secret-text | Turn each letter of a secret base64 text into its 6 bits without showing the letters through time or memory. | constant time, side channel, range compare
+- voice-with-controls-that-settle | A smoothed control goes through a costly function (exponential, sine) for every sample. | control rate, linear interpolation, smoothing filter
+- wide-matrix-packed-in-slices | Multiply by a wide matrix that must be packed into panels first. | gemm, matrix multiply, blas
 
-Pages in other lists that use a technique of this lens: answers-in-a-small-shared-cache, apply-many-rotations, backlog-under-a-lock, bases-kept-while-chains-are-read, batches-read-ahead-of-use, buffers-borrowed-by-several-threads, cache-that-fills-up, chain-of-array-operations, characters-of-a-set-in-16-bit-text, check-of-types-with-shared-parts, codes-for-a-picture-in-parts, columns-encoded-by-threads, constant-operand-in-a-batch, contexts-while-values-change, count-by-metric-name, count-per-hashed-key, curves-cut-by-a-window, date-of-a-day-number, date-of-a-request-header, day-number-of-a-date, decoded-blocks-in-a-small-cache, deep-copy-of-nested-data, descriptions-compared-again-and-again, device-buffers-made-and-freed-over-frames, dictionary-with-shared-endings, digest-of-a-growing-transcript, does-a-group-fit-on-the-line, due-work-for-one-thread, elements-read-from-a-shared-list, end-of-a-name-in-source-text, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, equal-instructions-joined, export-called-through-a-handle, extremes-of-a-recording-for-each-pixel, factor-that-separates-all-subsets, facts-about-a-deep-tree, facts-asked-again-after-each-edit, facts-that-hold-along-branches, field-that-is-a-text-or-a-list, fields-of-a-tag-byte, fields-of-messages-found-by-name, fields-of-records-in-order, file-name-from-an-address, files-that-differ-between-folder-trees, first-byte-of-a-class, first-day-of-a-month, first-of-each-equal-record, flag-that-only-allows-a-shortcut, folders-walked-for-a-pattern, functions-from-small-tables, groups-by-two-small-keys, groups-that-have-all-keys, half-sample-errors-around-a-block, hash-short-strings, heights-of-a-tree-measured-again, id-in-one-of-many-packs, ids-that-match-several-filters, instructions-that-name-their-type, join-constant-and-column-texts, keys-that-match-a-pattern, kinds-used-inside-a-type, last-change-of-every-file, length-of-a-match, line-of-a-step-in-packed-pairs, lists-that-share-their-objects, live-bytes-of-pages-from-threads, log-line-from-its-parts, lookups-rebuilt-between-passes, many-active-states, many-inputs-mixed-into-one-buffer, many-records-in-small-tables, many-small-files-put-into-a-tree, memory-that-grows-in-small-steps, message-encrypted-then-summed, mix-buses-silent-at-each-block, mode-for-each-block, names-same-as-last-time, newest-version-inside-a-range, next-page-of-a-result, nudge-values-of-a-small-grid, numbers-for-large-sets, numbers-for-names, objects-made-at-every-start, offsets-refreshed-after-each-change, one-key-against-many-filters, one-known-path-against-patterns, one-of-many-allowed-combinations, one-set-inside-another, one-value-put-in-place-of-another, order-of-a-sparse-elimination, owner-of-each-item-in-a-batch, packages-chosen-with-going-back, packed-times-compared-field-by-field, parameter-by-name, path-from-links-to-the-parent, pictures-through-a-bounded-cache, points-through-a-matrix, pool-after-a-peak, prefilter-rows-by-join-keys, product-with-its-own-transpose, questions-that-overlap-in-a-shared-graph, questions-to-a-distant-source, queue-between-two-threads, raise-a-block-to-a-common-exponent, reach-along-the-lines-of-a-board, readers-of-rarely-replaced-data, readers-open-while-a-list-changes, records-written-by-their-type, rectangle-turned-in-place, renamed-files-paired, reorder-axes-of-an-array, requests-for-a-flush-from-many-callers, room-behind-the-slowest-reader, rounds-of-a-table-cipher, route-request-path, rules-over-all-nodes, rules-that-need-one-name, same-name-in-a-short-list, seen-paths-with-own-keys, set-bits-in-part, several-quantiles-of-one-list, several-updates-of-one-triangle, shadow-of-a-box, shape-for-each-block, short-codes-as-integers, short-label-of-a-shared-graph, short-tags-to-values, signs-of-markup-written-as-names, size-of-a-filter-from-an-estimate, skip-characters-of-a-set, slots-of-a-page-handed-out, sort-by-several-columns, starts-of-packed-blocks, state-machines-over-a-text, state-made-for-each-message, states-found-by-many-settings, steps-that-cancel-out, sum-per-hashed-key, sum-per-small-code, sums-after-the-table-changed, symbols-from-an-alias-table, table-of-functions-mostly-unread, table-of-recent-positions, target-that-is-seldom-replaced, template-filled-for-every-match, text-written-with-escapes, time-of-a-log-line, tracing-that-is-off, transform-split-into-steps, transpose-in-place, tree-after-items-moved, two-channels-or-their-sum-and-difference, two-sets-with-a-common-member, use-counts-in-little-memory, value-missing-in-a-shared-cache, value-of-a-graph-with-shared-parts, values-in-few-registers, values-of-a-query-with-percent-signs, values-on-few-pages-filtered, versions-that-changed-a-path, wall-clock-asked-often, way-to-handle-a-type, words-within-a-small-distance, work-buffer-from-a-shared-table, worker-started-for-each-request
+Pages in other lists that use a technique of this lens: 167. The lines of ../../index/caching.md name them.

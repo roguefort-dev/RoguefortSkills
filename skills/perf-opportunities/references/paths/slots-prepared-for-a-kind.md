@@ -2,6 +2,8 @@
 
 Problem: A pool hands out slots that must be prepared for the kind of the request, which is dear if the slot last served another kind.
 
+Search words: affinity, warm, lru, connection pool
+
 ## Versions
 
 - **A**: the slot that has been free the longest, whatever its kind

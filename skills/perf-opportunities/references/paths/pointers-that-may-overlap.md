@@ -2,6 +2,8 @@
 
 Problem: A loop multiplies a list by a number behind a pointer and writes to another list; the compiler must assume that the output can overlap the number.
 
+Search words: aliasing, restrict, hoist, local copy
+
 ## Versions
 
 - **A**: plain pointers without a promise; the number is read in each step
@@ -16,5 +18,6 @@ Problem: A loop multiplies a list by a number behind a pointer and writes to ano
 
 - See the path `totals-in-a-struct` if the loop writes running totals through a pointer.
 - See the path `sums-of-lists-with-different-widths` if the lists have numbers of different widths.
+- See the path `recursion-over-a-stack-of-records` if a function calls itself and gets a stack and an index.
 - Compilers test at the start of such a simple loop whether the lists overlap, and use vectors if they do not.
 - B and C give another result than A if the output does overlap the number.

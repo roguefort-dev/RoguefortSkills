@@ -2,6 +2,8 @@
 
 Problem: Decode many short runs of wanted rows out of a packed column.
 
+Search words: parquet, page, rle, bit packing, selection
+
 ## Versions
 
 - **A**: the decoder is called once for each run

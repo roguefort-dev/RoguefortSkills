@@ -2,6 +2,8 @@
 
 Problem: Read a few fields of records in an array, in random order.
 
+Search words: struct layout, field order, cache line, alignment
+
 ## Versions
 
 - **A**: the records have 72 bytes, so most of them lie on two cache lines

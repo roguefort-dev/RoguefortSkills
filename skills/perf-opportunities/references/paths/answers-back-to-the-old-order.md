@@ -2,6 +2,8 @@
 
 Problem: Values were computed in sorted order; bring them back to the order the items had before.
 
+Search words: permutation, unsort, scatter
+
 ## Versions
 
 - **A**: the order is sorted a second time, and the values are read through the result

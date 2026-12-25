@@ -2,6 +2,8 @@
 
 Problem: Move many bodies on by a small turn in each step and turn their corners.
 
+Search words: sine, tangent, sincos, rotation matrix
+
 ## Versions
 
 - **A**: each body keeps its angle; cosine and sine come from the library in every step

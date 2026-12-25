@@ -2,6 +2,8 @@
 
 Problem: Count how many of the codes of a dictionary occur in a column.
 
+Search words: cardinality, dense
+
 ## Versions
 
 - **A**: all codes go into a hash set
@@ -18,7 +20,7 @@ Problem: Count how many of the codes of a dictionary occur in a column.
 - hits: all codes occur; size: about 100,000 codes: **E** (`duckdb-001` + `croaring-025`). Gain over A 48-53x, B 16-17x, C 2.4-2.6x, D 2.2-3.1x, F 1.41-1.51x.
 - hits: one code never occurs, or only at the end; size: about 100,000 codes: **C** (`duckdb-001`). Gain over A 20-21x, B 20-21x, D 0.95-1.18x, E 1.29-1.41x, F 1.23-1.29x.
 - size: a million codes or more: **D** (`duckdb-001`). Gain over A 19-27x, B 17-27x, C 1.01-1.36x, E 1.28-1.79x, F 2.4-3.6x.
-- Anything else: **F** (`duckdb-001` + `croaring-025`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-001` + `croaring-025`), the best over all measured cases without special needs. Gain over A 2.1-78291x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Encode symbols of alphabets with 3 to 16 symbols with an adaptive arithmetic coder.
 
+Search words: arithmetic coding, cdf, av1, range coder, cabac
+
 ## Versions
 
 - **A**: the interval grows bit by bit, and a full byte is written at once; the chances are updated in two loops split at the symbol

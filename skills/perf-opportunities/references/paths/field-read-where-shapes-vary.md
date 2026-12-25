@@ -2,6 +2,8 @@
 
 Problem: Read a field by its name at one place in a program; the list of names belongs to the shape of the object.
 
+Search words: inline cache, hidden class, property lookup, megamorphic
+
 ## Versions
 
 - **A**: the names of the shape are searched one by one each time
@@ -19,7 +21,7 @@ Problem: Read a field by its name at one place in a program; the list of names b
 
 - shape: all objects at the place have the same shape: **C** (`golang-064`). Gain over A 3.0-3.1x, B 1.33-1.49x, D 1.26-1.30x, E 1.36x, F 2.2x, G 1.31-1.33x, H 1.43-1.44x, I 1.48-1.54x, J 1.29-1.32x.
 - shape: objects of four or more shapes come to the place: **B**. Gain over A 1.93-6.8x, C 2.2-7.2x, D 1.58-7.7x, E 1.31-3.6x, F 1.51-2.9x, G 1.24-3.7x, H 0.93-8.5x, I 0.96-7.3x, J 1.45-6.6x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.93-6.8x.
 
 ## Notes
 

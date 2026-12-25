@@ -2,6 +2,8 @@
 
 Problem: Make all smaller levels of a picture (1/2, 1/4, 1/8 ...).
 
+Search words: mipmap, downsample, box filter
+
 ## Versions
 
 - **A**: each level is made from the full picture

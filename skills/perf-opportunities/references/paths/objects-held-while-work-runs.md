@@ -2,6 +2,8 @@
 
 Problem: Hold all objects that a job names while it runs, by raising their counts, and let them go at its end.
 
+Search words: pin, reference count, resource tracking
+
 ## Versions
 
 - **A**: a hash set of the objects of the job, so that each one is counted once
@@ -16,7 +18,7 @@ Problem: Hold all objects that a job names while it runs, by raising their count
 - hits: 1 name in 3 has been named before: **B** (`v8-140`). Gain over A 2.0-2.9x, C 0.95-2.6x, D 0.97-1.16x, E 2.1-2.5x.
 - hits: 9 names in 10 have been named before: **D** (`sqlite-061`). Gain over A 1.24-1.93x, B 1.27-2.4x, C 1.36-6.6x, E 1.28-2.3x.
   - If several jobs run at the same time over the same objects: **A**. Gain over B 1.02-1.32x, C 1.09-3.9x, E 0.98-1.36x.
-- Anything else: **B** (`v8-140`), the best over all measured cases without special needs.
+- Anything else: **B** (`v8-140`), the best over all measured cases without special needs. Gain over A 0.76-2.9x. Slower than A in "1 million objects, 20000 names, 90% again" (compiled for plain x86-64).
 
 ## Notes
 

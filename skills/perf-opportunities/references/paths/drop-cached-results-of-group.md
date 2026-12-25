@@ -2,6 +2,8 @@
 
 Problem: Keep computed values in a cache, and drop those of a group when the input of that group changes.
 
+Search words: invalidation, cache tag, epoch
+
 ## Versions
 
 - **A**: a change empties the whole cache
@@ -17,7 +19,7 @@ Problem: Keep computed values in a cache, and drop those of a group when the inp
 - use: a value costs about 5 ns; rate: fewer reads between two changes than a group has members; size: about 16 groups: **G**. Gain over A 1.48-28x, B 1.05-1.25x, C 1.05-1.25x, D 1.74-57x, E 2.0-296x, F 1.28-1.63x.
 - use: a value costs about 5 ns; rate: more reads, or about 1,000 groups: **C** (`sqlite-087`). Gain over A 1.09-81x, B 0.89-4.0x, D 0.80-3.6x, E 0.98-852x, F 0.79-1.67x, G 1.51-4.3x. Slower than B in "256 entries in 16 groups, 10,000 reads for each change, cheap entries" (compiled with AVX-512), D in "16,384 entries in 1,024 groups, 10,000 reads for each change, cheap entries" (compiled with AVX-512), F in "262,144 entries in 1,024 groups, 10,000 reads for each change, cheap entries" (compiled for plain x86-64).
 - use: a value costs much more than a look into the cache: **C** (`sqlite-087`). Gain over A 1.08-106x, B 1.01-104x, D 0.80-3.1x, E 0.98-161x, F 0.97-1.39x, G 1.00-134x. Slower than D in "256 entries in 16 groups, 10,000 reads for each change, dear entries" (compiled with AVX-512).
-- Anything else: **C** (`sqlite-087`), the best over all measured cases without special needs.
+- Anything else: **C** (`sqlite-087`), the best over all measured cases without special needs. Gain over A 1.08-106x.
 
 ## Notes
 

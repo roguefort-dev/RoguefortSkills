@@ -2,6 +2,8 @@
 
 Problem: Read a signal between its samples: a sum of 16 or 32 samples whose weights depend on the fraction, for example to change the rate.
 
+Search words: sinc, resample, polyphase, fir, interpolation
+
 ## Versions
 
 - **A**: sine and window are worked out for every weight of every output
@@ -26,11 +28,12 @@ Problem: Read a signal between its samples: a sum of 16 or 32 samples whose weig
   - Compiled for plain x86-64: **C** (`libvips-033`). Gain over A 110-139x, D 1.10-1.30x, E 1.34-1.95x, F 0.93-1.33x, G 0.76-1.05x, H 0.76-1.12x, I 0.77-1.13x, J 1.01-1.48x. Slower than G in "32 taps, any ratio, error up to 1e-9 (ns)" (compiled for plain x86-64), H in "32 taps, any ratio, error up to 1e-9 (ns)" (compiled for plain x86-64), I in "32 taps, any ratio, error up to 1e-9 (ns)" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **I** (`r8brain-011` + `ffmpeg-071`). Gain over A 217-346x, C 1.10-1.31x, D 1.53-2.5x, E 2.8-3.4x, F 1.59-1.89x, G 1.19-1.58x, H 1.28-1.33x, J 1.62-1.92x.
 - use: 147 to 160, so only 160 fractions occur: **K** (`kfr-056` + `speexdsp-018`). Gain over A 304-778x, B 1.44-2.2x, C 1.90-3.0x, D 2.1-5.1x, E 3.5-8.0x, F 2.2-4.3x, G 1.73-3.5x, H 1.78-3.2x, I 1.84-3.3x, J 2.4-4.6x.
-- Anything else: **C** (`libvips-033`), the best over all measured cases without special needs.
+- Anything else: **C** (`libvips-033`), the best over all measured cases without special needs. Gain over A 110-363x.
 
 ## Notes
 
 - See the path `rate-raised-by-a-broken-factor` if a whole signal changes its rate, in one step or in several.
+- See the path `row-made-longer-with-mirrored-weights` if the factor is 2, 4 or 8, so that few fractions occur.
 - Sums of 64-bit real numbers. The nearest row needs 16 to 32 MB for an error of 1e-5 and was not tried below that.
 - Memory of the rows for 1e-5, 1e-7 and 1e-9 with 16 weights: C and D 32 KB, 0.5 MB, 4 MB; E 4, 8 and 32 KB; F to J 12, 48 and 192 KB; K 20 KB at any error.
 - Not exactly the same result: within a largest error of 1e-5, 1e-7 or 1e-9; each version has as many rows as it needs for this.

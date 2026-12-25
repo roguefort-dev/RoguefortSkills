@@ -2,6 +2,8 @@
 
 Problem: Tell whether an address in percent notation holds a byte above 127, as it stands or behind a percent sign.
 
+Search words: url, percent-encoding, ascii, unescape
+
 ## Versions
 
 - **A**: the address is decoded into a new buffer, then the buffer is searched
@@ -17,4 +19,5 @@ Problem: Tell whether an address in percent notation holds a byte above 127, as 
 
 ## Notes
 
+- See the path `file-name-from-an-address` if the name itself is wanted as text.
 - A sign without two hex digits stays as it is in all versions. A decoder with other rules for broken signs needs the same rules in the scan.

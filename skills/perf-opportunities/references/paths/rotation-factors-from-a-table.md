@@ -2,6 +2,8 @@
 
 Problem: Read the cosine and sine of i/n of a turn from tables, as a Fourier transform does.
 
+Search words: fft, twiddle, symmetry, octant, quarter wave
+
 ## Versions
 
 - **A**: two tables with all n cosines and all n sines

@@ -2,6 +2,8 @@
 
 Problem: Several threads send small messages through one ring.
 
+Search words: mpsc, ring buffer, variable length, compare-and-swap
+
 ## Versions
 
 - **A**: a lock around claiming a place, filling it and announcing it
@@ -25,7 +27,7 @@ Problem: Several threads send small messages through one ring.
   - Compiled with AVX-512 allowed: **B**. Gain over A 1.12-2.5x, C 1.07-1.80x, D 1.01-1.36x, E 1.14-2.3x, F 0.97-1.30x, G 1.10-1.79x, H 0.84-1.36x. Slower than H in "4 senders, 200 ns between messages" (compiled with AVX-512).
 - threads: 2 or more senders, 3 readers that each read every message: **D** (`folly-130` + `crossbeam-044`). Gain over C 0.94-3.2x, E 1.13-5.3x.
 - threads: more threads than processors: **D** (`folly-130` + `crossbeam-044`). Gain over C 1.00-98x, E 1.09-3.0x.
-- Anything else: **D** (`folly-130` + `crossbeam-044`), the best over all measured cases without special needs.
+- Anything else: **D** (`folly-130` + `crossbeam-044`), the best over all measured cases without special needs. Gain over A 1.03-6.9x.
 
 ## Notes
 

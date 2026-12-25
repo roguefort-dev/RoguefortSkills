@@ -2,6 +2,8 @@
 
 Problem: Many threads read a value that is due for renewal every 50 us; exactly one of them renews it, the others go on with the old one.
 
+Search words: single flight, stale-while-revalidate, refresh, try lock
+
 ## Versions
 
 - **A**: a thread that finds the work due takes a lock, looks again and claims it

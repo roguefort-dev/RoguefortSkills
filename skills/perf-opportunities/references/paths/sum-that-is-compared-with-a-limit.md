@@ -2,6 +2,8 @@
 
 Problem: Tell whether a sum of many terms is above a limit, where some terms are cheap and the others expensive.
 
+Search words: pruning, bounding
+
 ## Versions
 
 - **A**: the whole sum is made, then compared

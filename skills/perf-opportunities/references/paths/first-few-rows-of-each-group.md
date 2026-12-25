@@ -2,6 +2,8 @@
 
 Problem: Find the k smallest values of each group in a million rows.
 
+Search words: top-k, row_number
+
 ## Versions
 
 - **A**: all rows are sorted by group and value, then the first k of each group are taken

@@ -2,6 +2,8 @@
 
 Problem: Append the present values of a column with gaps to an output, one behind the other.
 
+Search words: null bitmap, compact, compress store, set bits, parquet
+
 ## Versions
 
 - **A**: a temporary array filled with a test for each row, then copied to the output
@@ -18,7 +20,7 @@ Problem: Append the present values of a column with gaps to an output, one behin
 
 - hits: 99% of the values or more are present, or the gaps come in runs: **E** (`duckdb-084` + `ffmpeg-269` + `croaring-051`). Gain over A 3.8-27x, B 2.6-26x, C 1.00-1.51x, D 0.88-1.41x, F 0.86-2.0x, G 1.46-16x, H 0.85-2.2x, I 1.16-14x. Slower than D in "65536 rows, missing: none" (compiled for plain x86-64), F in "65536 rows, missing: none" (compiled for plain x86-64), H in "65536 rows, missing: none" (compiled for plain x86-64).
 - hits: half of the values are missing, or nearly all: **F** (`duckdb-084` + `ffmpeg-269` + `polars-116`). Gain over A 9.5-131x, B 1.87-125x, C 1.84-10x, D 1.85-9.8x, E 1.47-5.6x, G 1.35-35x, H 1.37-16x, I 1.03-29x.
-- Anything else: **F** (`duckdb-084` + `ffmpeg-269` + `polars-116`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-084` + `ffmpeg-269` + `polars-116`), the best over all measured cases without special needs. Gain over A 2.6-131x.
 
 ## Notes
 

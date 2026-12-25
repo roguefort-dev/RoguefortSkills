@@ -1,5 +1,6 @@
 == small-angle-between-two-signals
 P Find the angle between a complex sample and its reference; the angle is nearly always small and serves as an error signal.
+K pll, atan2, phase detector, carrier recovery, small angle
 S within 0.006 radians for B at any angle, and within 0.0014 radians for C and D while the angle is below 0.2 radians and, for C, both numbers have length one
 A small | if angles can be large (above about 0.2 radians) and their size matters
 A steady | if the strength of the signal changes and the error must not change with it
@@ -15,6 +16,7 @@ N In a loop C grows with the strength of the signal: set the gain of the loop fo
 
 == small-commit-record-behind-its-data
 P Make a group of blocks and a small record that names them safe on the disk, so that a crash leaves either the old or the new state.
+K journal, ext4, write-ahead log, atomic commit, barrier
 S same
 0 the blocks are written and flushed; the record goes to a new file, which is flushed and renamed over the old one
 1 `lmdb-051` two fixed places for the record inside the file; the older one is overwritten, with a check sum and a version number, and the file is flushed a second time
@@ -27,11 +29,13 @@ N B to E need a file that does not grow in the commit, and free places that the 
 N The data must be flushed before the record is written, in every version.
 N On Windows the library's sync_data is the full flush; E calls NtFlushBuffersFileEx.
 X commit-several-parts | if all parts go to the end of a log and can be written together
+X durable-append | each record stands for itself
 N After a power cut, by the order of the steps and not by a test: with B, C and E the last finished commit is there; a cut inside a commit leaves the version before or the new one, never a mixture. With A the version before can be there even after a finished commit, because the rename is not forced. With D the last finished commit can be lost; the one before it is there.
 N All of this needs a flush that really empties the cache of the drive; C also needs a write-through that passes this cache.
 
 == smaller-and-larger-of-two-wide-keys
 P Put the smaller of two keys of two 64-bit words into one list and the larger into another.
+K min/max, sorting network, conditional move
 S same
 0 a branch on the first words, and one on the second words if the first are equal
 1 `jemalloc-081` both words as one number of 128 bits, one comparison, the result picks by a mask
@@ -47,6 +51,7 @@ N B and C were kept out of lanes: one pair after another, as in a merge.
 
 == socket-read-until-nothing-is-left
 P Read a whole message from a connection that does not block.
+K edge triggered, eagain, epoll, recv, event loop
 S same
 A level | if the system reports new data only once (edge-triggered), or if TLS or another layer cuts the reads short
 0 wait for the event, then read until the system says that nothing is left
@@ -64,6 +69,7 @@ N A closed connection gives a read of zero bytes; all versions must treat it as 
 
 == sort-a-list-with-two-values
 P Sort a list of whole numbers that often holds only two different values.
+K three-way partition, quicksort, low cardinality
 S same
 A plain | if equal items can still be told apart (records with a key, 0.0 and -0.0, text in any case)
 0 the unstable sort of the library
@@ -78,6 +84,7 @@ N A third value near the end costs B and C the pass and the sort. If that is com
 
 == sorted-files-under-many-writes
 P Keep sorted files of keys and values on disk while values are written again and again.
+K lsm, compaction, leveled, tiered, write amplification
 S same
 0 levels, each ten times as large as the one before; a file is merged into the next level
 1 `rocksdb-017` four files of about one size are merged into one of the next size
@@ -93,6 +100,7 @@ X choice-of-files-to-merge | for which of the files to merge next
 
 == status-bits-that-are-soon-overwritten
 P An interpreter that calls one function for each operation of a simulated processor keeps four status bits, which are mostly overwritten before they are read.
+K lazy flags, emulation, condition codes, flags, liveness
 S same
 A reuse | if a block of operations runs only once
 0 each operation works out all of its status bits and stores them
@@ -108,6 +116,7 @@ N B works out less than A and was still slower, most of all in a loop over four 
 
 == steep-function-from-a-small-table
 P Work out a costly function that rises without limit towards zero, for each number of a list.
+K logarithm, singularity, approximation, log2
 S within 1% of the value; C only above 0.1, below that it can be off by up to 89%
 A smooth | if no simple factor is known that takes the steep part out
 0 the series for each number
@@ -123,6 +132,7 @@ N Zero, negative numbers and NaN must be set to the lowest valid number before t
 
 == sums-limited-to-a-byte
 P Add a number and limit the result to 0 to 255.
+K clamp, saturating, packuswb, residual
 S same
 0 two comparisons, the sum has 32 bits
 1 `cmsisdsp-031` maximum with 0, then minimum with 255; the sum has 16 bits
@@ -144,6 +154,7 @@ N In a list a part of the gain of B over A comes from the narrower sum, as F sho
 == sums-under-a-changing-ceiling
 M sums-limited-to-a-byte
 P Add two small numbers and limit the sum to a ceiling that changes now and then.
+K clamp, saturating, min/max, conditional move, hdr
 S same
 A lanes | if the loop does other work that keeps the compiler from using lanes
 6 a comparison and a branch for each sum, in a loop that the compiler cannot put into lanes
@@ -157,6 +168,7 @@ N Where no lanes can be used, C and D were equally fast; D needs no table.
 
 == table-numbers-with-uneven-use
 P Write references to the entries of a table as numbers with seven bits in each byte.
+K varint, leb128, code size, sort by frequency, serialize
 S within the order of the entries in the table: a reader gets the same list, from other bytes
 0 the entries are numbered in the order of their first use
 1 `mold-098` the uses are counted first, and the entries are numbered by falling use
@@ -171,6 +183,7 @@ N Up to 128 entries every number takes one byte in any order.
 
 == table-of-a-prefix-code-made-for-each-block
 P Make the look-up table of a prefix code from the lengths of its codes; the next bits of the input, lowest first, are the index.
+K huffman, canonical, bit reversal, deflate
 S same
 A complete | if a code may leave some bit patterns without a symbol
 0 one pass over all symbols for each length; each code fills its places in the table with a stride
@@ -184,8 +197,10 @@ N C and D leave old entries behind where a code is not complete: refuse such a c
 N Second tables for codes longer than the index are not part of this page.
 X codes-in-counting-order-turned-around | if only the codes are wanted, not the table
 X next-symbol-of-a-prefix-code | for the decoding itself
+X short-codes-turned-around | a list of finished codes only has to be turned around, as for an encoder
 == text-through-a-general-output
 P Write formatted text to any kind of output: a growing list, a counter, a field of fixed length.
+K printf, virtual call, iterator
 S same
 A copies | if the formatter must exist only once in the program, not once for each kind of output
 0 the formatter calls a function pointer for each byte
@@ -201,6 +216,7 @@ N The size of the program was not measured.
 
 == ticks-of-one-clock-in-another
 P After each step of a main clock, find how many ticks a device clock has made.
+K remainder, clock divider, fixed point, bresenham
 S within a drift of C, less than 0.0000001 ticks in 16 million steps; the others are exact
 1 the total time times the ratio, in 128 bits, minus the ticks so far
 2 `snes9x-115` the step times the numerator is added to a remainder; the quotient by the denominator is the ticks, the rest stays
@@ -220,29 +236,35 @@ N The steps stood in a list, so none of them waited for the ticks of the one bef
 == ticks-asked-for-now-and-then
 M ticks-of-one-clock-in-another
 P The ticks of a device clock follow from the time of a main clock, and somebody asks for them only now and then.
+K emulation, catch-up, scheduler
 S same
 2 `snes9x-115` the cycles since the last question are summed up; a question multiplies them, adds the remainder and divides in 64 bits
 5 `dolphin-227` only the total time is kept; a question multiplies it by the ratio and divides in 128 bits
 > size: any | asked at every 64th step$ | about equally fast: which one is ahead changes with the build
 X ticks-of-one-clock-in-another | if the ticks are needed after every step
+X clock-of-two-simulated-parts | the second part does work of its own at each tick, not only counting
 N The two were about equally fast: neither was ahead in both builds. Take B if the total time is kept anyway, A if the numbers must stay within 64 bits.
 N Measured with a question at every 64th step; nothing is worked out at the steps between.
 N A needs the cycles between two questions times the numerator to fit into 64 bits.
 
 == transform-whose-length-has-an-odd-factor
 P Fourier transform of complex numbers whose count is 3 or 5 times a power of two.
+K radix-3, radix-5, twiddle, butterfly, mixed radix
 S within rounding
 A memory-kept | if there is no room for tables made once for each length
 0 one recursive function for any factor, with loops over the factor and one table of rotations
 1 {memory-kept} 3 or 5 fast transforms of a power of two over every third or fifth number; then rotations and a fixed step for 3 or 5
 2 {memory-kept} `ffmpeg-282` `opus-009` an index list picks the numbers so that no rotations are needed: small steps for 3 or 5 first, then the fast transforms, then a second index list
 > size: 3 times a power of two | \(3 x
+X dft-of-composite-size | the size is fixed when the program is built, or has more than one odd factor
+X factors-of-every-pass | the length is a power of two, and the factors of each pass are to be read faster
 N The index lists of C work only if the two factors have no common divisor.
 N Both B and C use the same fast transform for the power of two, with real and imaginary parts in separate arrays.
 > size: 5 times a power of two | \(5 x | B and C are about equally fast
 
 == translated-code-for-an-address
 P Find the translated code for an address of a simulated machine, or that there is none.
+K block cache, hash table, page table, emulation, two-level
 S same
 0 a hash map with the default hash of the library
 1 {memory} `ppsspp-284` an array beside the simulated memory with one number for each instruction
@@ -262,6 +284,7 @@ X few-addresses-that-have-a-handler | if nearly all addresses asked for have no 
 
 == tree-into-a-flat-list-in-threads
 P Write a tree into a flat list, parents before children, with the size of each subtree.
+K preorder, dfs, flatten, recursion, serialize
 S same
 0 a walk with a stack that appends each node; the sizes are added up from the end afterwards
 1 one pass finds the sizes of all subtrees, a second one gives each node its place, on one thread
@@ -278,6 +301,7 @@ N On a chain in the order of creation the time of A differed by more than twice 
 
 == trips-to-a-shared-store
 P Each thread keeps a private stock of units from a shared store; decide how many units to fetch when the stock is empty.
+K per-cpu, thread cache, refill, slow start, allocator
 S within the number of units that lie unused in the threads
 A spare | if units that lie unused in each thread are too dear
 0 one unit for each miss
@@ -297,6 +321,7 @@ N With 2,000 requests or more E and F kept nearly as many unused units as C; wit
 
 == variants-of-a-generated-text
 P Keep hundreds of variants of a generated text that share most of their lines.
+K shader variant, compression, permutation, intern
 S same
 0 every text is stored whole
 1 `filament-134` each different line is stored once; a text is a list of line numbers
@@ -310,6 +335,7 @@ N Cut only at names that really vary, and keep the line breaks, so that the text
 
 == weights-for-every-phase-of-a-filter
 P Fill the table of weights of a windowed-sine filter for every phase.
+K sinc, kaiser, bessel, symmetry, filter bank
 S within rounding: at most 0.000001, the largest weight being about 1
 0 sine and two cosines of the library for each weight
 1 `ffmpeg-279` half of the phases; the other half is the same in reversed order
@@ -322,6 +348,7 @@ N The mirror needs a symmetric window and an even number of weights.
 
 == zeros-at-the-end-of-a-number
 P Take the zeros at the end of a whole number off and count them.
+K trailing zeros, modular inverse, divisible, rotate, shortest
 S same
 0 a loop: remainder by 10, and if it is zero the quotient by 10
 1 `fmt-054` a product with the inverse of 25 and a turn by two bits give the quotient by 100, or a number above a limit if there is a remainder; one step for a single zero at the end
@@ -342,6 +369,7 @@ N The inverse belongs to the width of the number: one for 32 bits gives wrong an
 == quotient-by-ten-and-is-it-exact
 M zeros-at-the-end-of-a-number
 P Divide a small number (below 640) by 10 and tell whether a remainder is left.
+K modular inverse, divisibility, multiply-shift, itoa
 S same
 4 n / 10 and n % 10 == 0
 5 `fmt-055` one product with 6,554: the quotient stands above bit 16, and bits 8 to 15 are zero only if there is no remainder
@@ -352,6 +380,7 @@ N The constant of B was tested for every number from 0 to 639. For another range
 
 == zeros-behind-the-last-digit-of-a-text
 P Write a number of 16 digits as text without the zeros at its end.
+K float to string, itoa, swar, decimal, bcd
 S same
 0 a loop from the back, one byte at a time
 1 `yyjson-014` the digits are written in pairs; pairs that are zero are passed over, and a table of 100 entries gives the zeros of the last other pair
@@ -360,11 +389,13 @@ S same
 > size: any | zeros$|measured values$
 U for comparison$ | writing alone, without taking zeros off
 X zeros-at-the-end-of-a-number | if the number itself is needed without its zeros
+X text-of-a-number-with-few-decimals | the whole text is still to be made from a float with at most 6 decimals
 N Writing the digits is in all times and is their larger part in D.
 N The number zero keeps no digit in any version: treat it before.
 
 == small-sorted-node-search
 P Find the first of the sorted 32-bit keys of a small node that is not below a given key.
+K b-tree, linear search, popcount
 S same
 A filler | if unused places cannot hold the largest value
 0 binary search with a branch at each step
@@ -386,6 +417,7 @@ N E needs a power of two of places, the last of them always unused.
 
 == wait-for-own-condition
 P Threads wait until a shared state fulfils a condition of their own; another thread changes the state.
+K condition variable, thundering herd, notify, targeted
 S same
 A short | if the conditions are long, can fail, or read more than the guarded state
 A known | if the changing thread cannot tell whose condition has come true

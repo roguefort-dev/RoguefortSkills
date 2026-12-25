@@ -2,6 +2,8 @@
 
 Problem: Say which of two packed values, such as a version with a major number, a minor number and a build, comes first.
 
+Search words: semver, composite key, integer compare, comparator
+
 ## Versions
 
 - **A**: both values are taken apart into all fields, then the fields are compared in turn
@@ -16,7 +18,7 @@ Problem: Say which of two packed values, such as a version with a major number, 
   - If memory is tight: **C** (`duckdb-005` + `polars-037`). Gain over A 1.14-3.6x, B 1.15-3.6x, D 1.19-1.57x.
 - shape: the fields must be decoded, such as numbers in groups of seven bits: **E** (`duckdb-005`). Gain over A 11-13x, B 3.3-12x, C 11-13x, D 11-12x.
   - If memory is tight: **B** (`redis-049`). Gain over A 1.00-3.4x, C 1.03-3.8x, D 0.96-3.4x.
-- Anything else: **C** (`duckdb-005` + `polars-037`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-005` + `polars-037`), the best over all measured cases without special needs. Gain over A 0.89-3.6x. Slower than A in "groups of seven bits, first field decides 99%" (compiled with AVX-512).
 
 ## Notes
 

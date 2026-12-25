@@ -2,6 +2,8 @@
 
 Problem: Each cell of a grid has a record of properties that depends only on whether the cell touches the right or the bottom edge.
 
+Search words: border, corner
+
 ## Versions
 
 - **A**: a table with a record for each cell
@@ -15,7 +17,7 @@ Problem: Each cell of a grid has a record of properties that depends only on whe
 - order: cells in no order; size: up to about 2,000 cells: **A**. Gain over B 0.93-1.17x, C 1.02-1.05x, D 1.66-1.86x.
 - order: cells in no order; size: 30,000 cells or more: **B** (`svtav1-107`). Gain over A 1.28-1.70x, C 0.94-1.17x, D 1.36-1.55x.
 - use: the table is made again often, because the size of the grid changes: **B** (`svtav1-107`). Gain over A 8.0-441x, C 8.5-791x.
-- Anything else: **B** (`svtav1-107`), the best over all measured cases without special needs.
+- Anything else: **B** (`svtav1-107`), the best over all measured cases without special needs. Gain over A 0.85-441x. Slower than A in "20 x 12 cells, random order: ns per cell" (compiled for plain x86-64).
 
 ## Notes
 

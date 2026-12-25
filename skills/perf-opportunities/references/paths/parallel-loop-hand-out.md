@@ -2,6 +2,8 @@
 
 Problem: Cut a loop over an array into pieces and hand them to threads that run already.
 
+Search words: fork-join, work sharing, dynamic scheduling
+
 ## Versions
 
 - **A**: a closure on the heap for each piece, sent through a channel

@@ -2,6 +2,8 @@
 
 Problem: Let 8 threads set and cancel timers all the time.
 
+Search words: timer wheel, sharded, per-cpu, mutex
+
 ## Versions
 
 - **A**: one timer wheel behind a lock. Needs several free threads.

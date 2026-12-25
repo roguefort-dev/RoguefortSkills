@@ -2,6 +2,8 @@
 
 Problem: Several phases loop over nested parts of one table.
 
+Search words: entity, loop fusion
+
 ## Versions
 
 - **A**: each phase tests every entry for its level

@@ -2,6 +2,8 @@
 
 Problem: For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes.
 
+Search words: exclusive scan, cumulative, offsets
+
 ## Versions
 
 - **A**: one loop on one thread

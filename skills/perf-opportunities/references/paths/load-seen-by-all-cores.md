@@ -2,6 +2,8 @@
 
 Problem: Each core stores its load after every reply and needs the largest load of all cores.
 
+Search words: load balancing, false sharing, per-core, scheduler
+
 ## Versions
 
 - **A**: the slots of all cores side by side; all are read each time

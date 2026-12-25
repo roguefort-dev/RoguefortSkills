@@ -2,6 +2,8 @@
 
 Problem: Turn many columns with missing values into a list of (column, value) for each row.
 
+Search words: transpose, row format, unpivot, sparse
+
 ## Versions
 
 - **A**: for each row all columns are asked
@@ -15,7 +17,7 @@ Problem: Turn many columns with missing values into a list of (column, value) fo
 - hits: about half of the values are there: **D** (`cmsisdsp-039` + `velox-092` + `meshopt-078` + `polars-116`). Gain over A 2.8-4.7x, B 3.1-5.0x, C 0.99-1.50x.
 - hits: nearly all values are there; size: up to about 100 columns: **A**. Gain over B 1.56-2.4x, C 1.39-2.6x, D 1.34-2.3x.
 - hits: nearly all values are there; size: about 1,000 columns: **D** (`cmsisdsp-039` + `velox-092` + `meshopt-078` + `polars-116`). Gain over A 0.85-1.34x, B 1.52-2.3x, C 1.52-2.2x. Slower than A in "1000 columns, 1024 rows, 97% present: ns per cell" (compiled for plain x86-64).
-- Anything else: **D** (`cmsisdsp-039` + `velox-092` + `meshopt-078` + `polars-116`), the best over all measured cases without special needs.
+- Anything else: **D** (`cmsisdsp-039` + `velox-092` + `meshopt-078` + `polars-116`), the best over all measured cases without special needs. Gain over A 0.43-8.7x. Slower than A in "100 columns, 16384 rows, 97% present: ns per cell" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Go on with a connection after a call into a driver that may have freed it.
 
+Search words: use-after-free, handle, callback, reference count
+
 ## Versions
 
 - **A**: the connection is looked up again by its id after every call

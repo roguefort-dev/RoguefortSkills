@@ -2,6 +2,8 @@
 
 Problem: Sort a list that consists of sorted stretches of different lengths.
 
+Search words: timsort, merge sort, powersort, natural merge sort
+
 ## Versions
 
 - **A**: each stretch is merged into the one sorted part at the front
@@ -17,7 +19,7 @@ Problem: Sort a list that consists of sorted stretches of different lengths.
 - size: about a thousand items; order: stretches of equal or mixed lengths, one long stretch before short ones, or no order: **G**. Gain over A 3.6-29x, B 1.13-3.8x, C 1.07-2.8x, D 0.99-2.6x, E 1.17-5.3x, F 2.1-4.3x.
 - size: about a thousand items; order: each stretch is longer, or each is shorter, than the one before: **C** (`rayon-034`). Gain over A 1.21-1.50x, B 1.01-1.07x, D 0.91-0.99x, E 0.97-1.15x, F 2.3-2.5x, G 0.98-1.27x.
 - size: hundreds of thousands of items; order: up to a few hundred long stretches: **C** (`rayon-034`). Gain over A 1.29-28x, B 1.00-3.1x, D 0.93-1.00x, E 0.89-1.16x, F 2.0-3.1x, G 0.99-1.16x. Slower than E in "very uneven runs, 400000 items" (compiled for plain x86-64).
-- Anything else: **G**, the best over all measured cases without special needs.
+- Anything else: **G**, the best over all measured cases without special needs. Gain over A 0.99-29x.
 
 ## Notes
 

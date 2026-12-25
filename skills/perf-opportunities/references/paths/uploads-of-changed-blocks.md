@@ -2,6 +2,8 @@
 
 Problem: In each frame some blocks of a large buffer have changed and must reach the device.
 
+Search words: staging, dirty, compute shader, coalesce, gpu
+
 ## Versions
 
 - **A**: one upload for each changed block

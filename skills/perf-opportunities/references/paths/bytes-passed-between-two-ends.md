@@ -2,6 +2,8 @@
 
 Problem: Pass data from a file or connection on to another one without a change.
 
+Search words: splice, sendfile, zero-copy, proxy, relay
+
 ## Versions
 
 - **A**: blocks of 32 KB are read, copied into the writer's buffer of 4 KB, and that is written
@@ -27,7 +29,7 @@ Problem: Pass data from a file or connection on to another one without a change.
     - If the program must see or change the bytes, or if the system cannot move pages between the two ends without a copy: **B** (`tokio-045`). Gain over A 1.63x, C 1.86x, D 1.00x, E 1.00x, F 1.00x.
 - size: 1 MB or more: **N** (`haproxy-149` + `h2o-049`). Gain over A 7.0-7.2x, B 2.7-2.8x, C 7.3-7.4x, D 2.7-2.8x, E 2.5x, F 2.7-2.8x, G 0.91x, H 0.91x, I 0.91x, J 0.91x, K 1.15-1.24x, L 1.00-1.50x, M 1.14-1.15x.
   - If the program must see or change the bytes, or if the system cannot move pages between the two ends without a copy: **E** (`tokio-045`). Gain over A 2.8-2.9x, B 1.11x, C 2.9-3.0x, D 1.11x, F 1.11x.
-- Anything else: **B** (`tokio-045`), the best over all measured cases without special needs.
+- Anything else: **B** (`tokio-045`), the best over all measured cases without special needs. Gain over A 1.00-2.6x.
 
 ## Notes
 

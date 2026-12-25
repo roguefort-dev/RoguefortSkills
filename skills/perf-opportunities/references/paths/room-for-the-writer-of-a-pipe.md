@@ -2,6 +2,8 @@
 
 Problem: One writer puts small pieces of bytes into a pipe and hands them over to one reader from time to time.
 
+Search words: stream, flush, spsc
+
 ## Versions
 
 - **A**: the lock of the pipe is taken for each piece, although the rest of the block already belongs to the writer
@@ -15,7 +17,7 @@ Problem: One writer puts small pieces of bytes into a pipe and hands them over t
 - threads: one, which also empties the pipe; rate: handed over after each piece: **D** (`dolphin-298`). Gain over A 1.29-3.9x, B 1.29-3.9x, C 1.33-3.8x.
 - threads: one, which also empties the pipe; rate: handed over after 16 pieces or more; size: up to 100 bytes for each: **C** (`aeron-065`). Gain over A 1.08-1.50x, B 0.99-1.14x, D 0.97-1.30x.
 - threads: one, which also empties the pipe; rate: handed over after 16 pieces or more; size: about 1,500 bytes for each: **D** (`dolphin-298`). Gain over A 1.09-1.23x, B 1.05-1.16x, C 1.05-1.16x.
-- Anything else: **D** (`dolphin-298`), the best over all measured cases without special needs.
+- Anything else: **D** (`dolphin-298`), the best over all measured cases without special needs. Gain over A 1.00-11x.
 
 ## Notes
 

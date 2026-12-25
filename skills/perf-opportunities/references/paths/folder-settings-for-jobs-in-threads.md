@@ -2,6 +2,8 @@
 
 Problem: Threads take jobs for many files, sorted by folder; each job needs the settings of its folder, which take time to work out.
 
+Search words: chunk size, directory, work stealing
+
 ## Versions
 
 - **A**: jobs are taken one at a time from a shared counter; each thread keeps the settings of the folder it asked last

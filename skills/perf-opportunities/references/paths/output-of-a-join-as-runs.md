@@ -2,6 +2,8 @@
 
 Problem: Write the rows of a join whose output is ranges of the left input beside repeated rows of the right one.
 
+Search words: cross join, late materialization
+
 ## Versions
 
 - **A**: each match is gathered into a small array, which is then appended to the output
@@ -17,7 +19,7 @@ Problem: Write the rows of a join whose output is ranges of the left input besid
 - shape: runs of about 64 rows or more; use: few of the written rows are read: **E** (`clickhouse-021`). Gain over A 5.9-22x, B 5.0-10x, C 3.5-6.7x, D 1.16-4.2x.
   - If the reader needs the values in a plain column: **D** (`datafusion-090`). Gain over A 2.8-10x, B 1.99-6.8x, C 1.45-3.8x.
 - shape: runs of about 64 rows or more; use: all written rows are read afterwards: **D** (`datafusion-090`). Gain over A 2.0-8.0x, B 1.68-4.7x, C 1.29-2.9x, E 0.51-1.72x. Slower than E in "write and read, 40-byte right column, runs of about 1000" (compiled with AVX-512).
-- Anything else: **D** (`datafusion-090`), the best over all measured cases without special needs.
+- Anything else: **D** (`datafusion-090`), the best over all measured cases without special needs. Gain over A 2.0-16x.
 
 ## Notes
 

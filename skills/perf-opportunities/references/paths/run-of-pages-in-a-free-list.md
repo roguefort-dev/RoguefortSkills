@@ -2,6 +2,8 @@
 
 Problem: Find n free pages in a row in the free lists of a file, or let the file grow.
 
+Search words: freelist, page allocator, span, best fit
+
 ## Versions
 
 - **A**: list after list is read and joined until a run is found, however many there are; neighbours are counted one by one
@@ -23,7 +25,7 @@ Problem: Find n free pages in a row in the free lists of a file, or let the file
 - use: the slowest request counts (fewest lists): **C** (`lmdb-005`). Gain over A 1.00-4992x, B 1.00-4992x, D 1.00-60x, E 1.00-2000x, F 1.00-4992x.
   - If the file must not become larger than needed, which was up to an eighth after 800 requests: **D** (`lmdb-005`). Gain over A 1.00-83x, B 1.00-83x, E 1.00-33x, F 1.00-83x.
 - use: the size of the file counts (fewest pages): **A**. Gain over B 1.00x, C 1.00-1.12x, D 1.00-1.01x, E 1.00x, F 1.00x.
-- Anything else: **D** (`lmdb-005`), the best over all measured cases without special needs.
+- Anything else: **D** (`lmdb-005`), the best over all measured cases without special needs. Gain over A 0.94-1298x.
 
 ## Notes
 

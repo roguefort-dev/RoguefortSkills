@@ -2,6 +2,8 @@
 
 Problem: Add up many differences of numbers modulo 2^255 - 19 before one product.
 
+Search words: lazy reduction, field arithmetic, limb, subtraction
+
 ## Versions
 
 - **A**: the second number is settled before each subtraction, the sum after each addition
@@ -18,6 +20,8 @@ Problem: Add up many differences of numbers modulo 2^255 - 19 before one product
 
 - See the path `differences-in-loose-words` if a product follows each difference or two.
 - See the path `chain-of-loose-differences` if nothing is added up.
+- See the path `products-and-sums-for-curve25519` if there are only a few sums for each product.
+- See the path `products-modulo-a-prime-in-a-chain` if products follow each other without sums between them.
 - Work out how far a piece can grow before you settle only once; 16 differences fit into pieces of 51 bits.
 - B, C and D need settled numbers to subtract; otherwise a piece can fall below zero.
 - Not exactly the same result: within the form of a number between the steps: the settled result is the same.

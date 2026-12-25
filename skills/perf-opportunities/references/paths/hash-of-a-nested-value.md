@@ -2,6 +2,8 @@
 
 Problem: Work out the hash of a value that is made of nested parts, some of which refer back to a value that contains them.
 
+Search words: hash function, recursion, cycle, structural
+
 ## Versions
 
 - **A**: the walk writes all parts into a new buffer, which is hashed at the end; a hash set knows the open values
@@ -20,11 +22,12 @@ Problem: Work out the hash of a value that is made of nested parts, some of whic
   - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over A 5.9-6.1x, B 16x, C 16x, D 15-16x, F 15-16x.
 - use: a part changes before each question: **G** (`kafka-087`). Gain over C 6.0-69x, D 1.76-67x, E 1.59-37x.
   - If a part can be changed without the values around it being told: **E** (`netty-058`). Gain over C 1.89-16x, D 1.11-16x.
-- Anything else: **E** (`netty-058`), the best over all measured cases without special needs.
+- Anything else: **E** (`netty-058`), the best over all measured cases without special needs. Gain over A 2.4-13x.
 
 ## Notes
 
 - See the path `results-remembered-for-several-arguments` if the hash is only used to find the result of a call again.
+- See the path `loops-in-nested-references` if the walk only has to notice a loop, or does other work than hashing.
 - In G a change makes the hashes on the way to the root anew, so each value has to know the one that holds it.
 - All versions but G can use up the stack of calls if the values are nested very deeply.
 - E writes its marks during the walk, so two threads must not use the same marks at once.

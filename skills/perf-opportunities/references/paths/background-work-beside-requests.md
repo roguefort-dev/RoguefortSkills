@@ -2,6 +2,8 @@
 
 Problem: Background work is done in small pieces with pauses, so that it takes a given share of the time (here 1%).
 
+Search words: throttle, sleep, duty cycle, backoff, idle
+
 ## Versions
 
 - **A**: a fixed pause after each piece, right for pieces of 10 us

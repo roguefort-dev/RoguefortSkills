@@ -2,6 +2,8 @@
 
 Problem: Eight threads each prepare their own trees; afterwards one thread compares trees of different threads.
 
+Search words: structural hash, intern
+
 ## Versions
 
 - **A**: nothing is prepared; both trees are walked together

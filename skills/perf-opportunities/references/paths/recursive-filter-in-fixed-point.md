@@ -2,6 +2,8 @@
 
 Problem: Run a recursive filter with 32-bit fixed-point numbers, in which each output needs the one before.
 
+Search words: iir, biquad, multiply-high, fixed point
+
 ## Versions
 
 - **A**: each product of 32 by 16 bits is put together from two products of 16-bit halves

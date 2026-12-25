@@ -2,6 +2,7 @@
 
 == rows-sent-to-several-consumers
 P Several threads take batches of rows apart and pass each row to one of many queues, which are read by other threads.
+K exchange, mutex
 S within the order in which the rows of different producers arrive
 A wait | if a row must go to its consumer at once
 0 each producer hands over every piece of a batch by itself and wakes the consumer while it still holds the lock
@@ -22,6 +23,7 @@ X one-queue-for-all-workers | if every job may go to any worker
 
 == rows-slightly-out-of-order
 P Keep rows sorted by time while they arrive in batches in which some rows are late; rows of the same time stay in the order in which they came.
+K insertion, time series, late data
 S same
 A parts | if readers need all rows in one array
 0 each batch is merged with all stored rows into a new array
@@ -50,6 +52,7 @@ X sort-partly-ordered | if one whole column is to be sorted once
 == rows-rewritten-by-late-rows
 M rows-slightly-out-of-order
 P Sorted rows are kept in files while batches with some late rows arrive; write as few rows as possible a second time.
+K compaction, write amplification, time series, late data
 S same
 A area | if the newest rows cannot be held in memory or in the log until they are old enough
 A parts | if readers need all rows in one file
@@ -71,6 +74,7 @@ X rows-slightly-out-of-order | if the rows are kept in memory
 
 == rows-split-over-many-targets
 P Take a batch of rows apart by a target number for each row, such as the partition of a hash, and keep the order inside a target.
+K counting sort, scatter, exchange
 S same
 A shared | if a target must own its memory: a part that is kept alive keeps the memory of the whole batch
 0 a list of row numbers for each target, and for each target and column a loop that picks the values of these rows
@@ -89,6 +93,7 @@ X rows-picked-from-many-batches | for the opposite way, one output from many bat
 
 == rows-that-are-nearly-equal
 P Walk through texts with a table that has a row for each state and an entry for each class of bytes; most rows differ from another row in a few entries only.
+K sparse row, default transition, state table, json schema
 S same
 A several-texts | if there is only one text to walk through at a time
 2 every state has a full row
@@ -111,6 +116,7 @@ X long-chains-of-states | if most states have one way forward only
 == parent-for-each-nearly-equal-row
 M rows-that-are-nearly-equal
 P Choose for each row of a table a full row that it differs from in a few entries only, and store the differences.
+K memcmp, prototype, clustering
 S within a few percent of the size of the table; every row can be rebuilt exactly
 0 each row is compared with all full rows, and the one with the fewest differences wins
 1 `haproxy-041` the builder of the table knows which row a new one was copied from; this row, or the next full one on that way, is taken
@@ -122,6 +128,7 @@ X rows-that-are-nearly-equal | to read such a table
 
 == rows-that-match-any-condition
 P Find the rows of a column store that meet at least one of several conditions; one of them, a search in a text, costs far more than the others.
+K late materialization, selectivity, predicate ordering
 S same
 0 every condition runs on all rows of a block, and the results are joined with OR
 1 row by row, until one condition matches
@@ -141,9 +148,11 @@ N With cheap conditions only, A and E do nearly the same work, and which one is 
 X filter-several-conditions | if all conditions have to hold
 X rows-with-any-partner | if a row has to match at least one row of another table
 X ids-in-any-of-two-large-sets | if the matches of each condition are stored sets already
+X order-of-conditions-learned | all conditions must hold
 
 == rows-with-the-same-names
 P Read rows of names and values from a text (name:value;name:value) in which most rows have the same names in the same order.
+K schema, memcmp, csv, expected order
 S same
 0 every name is looked up in a table of all names, and the list of names so far leads to the next one
 1 all names of the row are compared with those of the last row first; if they fit, the row is read again for its values
@@ -161,6 +170,7 @@ X fields-of-messages-found-by-name | if the program knows the wanted names in ad
 
 == rules-for-a-tree-node
 P For each node of a tree find the first rule of a list that fits its operation, size, children and constant.
+K pattern matching, peephole, optimizer
 S same
 A repeats | if most combinations are new, or if strangers choose them and make the table grow
 0 one rule after the other is tested in full
@@ -180,6 +190,7 @@ X rules-tried-in-order | if the rules want the items that follow in a list
 
 == rules-for-trees-of-several-levels
 P For each node of an expression find the first rule whose pattern of two or three levels fits; a condition on the constants is tested last.
+K pattern matching, decision tree, e-graph, optimizer
 S same
 A inputs-first | if a node can come before its inputs, or if inputs change without a new pass over their users
 0 one rule after the other is compared with the tree
@@ -196,6 +207,7 @@ X rules-for-a-tree-node | if the rules look at the node and its children only
 
 == rules-over-all-nodes
 P Run dozens or hundreds of checks over all nodes of a file; each check wants a few kinds of nodes only.
+K linter, visitor, bitmask, single pass
 S within another order of the findings: check by check in A to C, node by node in the others
 A fixed | if the set of active checks changes from file to file
 A found | if the parser does not tell which kinds the file contains
@@ -218,6 +230,7 @@ X rules-for-a-tree-node | if only the first rule that fits counts
 
 == rules-that-exclude-each-other
 P Pairs of items must not be used together; split the work into cases in which one item of each pair is switched off.
+K graph coloring, branching, resolver, conflict
 S within different lists of cases; each list covers every allowed choice
 A few-items | if there are more than 64 items
 0 each pair doubles the list: one copy of a case switches off the first item, the other copy the second one
@@ -234,6 +247,7 @@ N F compares each case with the others at the end, which is dear if there are ma
 
 == rules-that-need-one-name
 P Tell whether a record with several fields fits any of a list of rules; nearly every rule asks for one exact name, and then for other fields.
+K router, matcher
 S same
 A fixed | if the rules change while the program runs
 A repeats | if the names are mostly new
@@ -253,6 +267,7 @@ X rules-for-a-tree-node | if the rules ask for small numbers and not for a name
 
 == rules-tried-in-order
 P At each place of a list of ids try the rules for this id in order; a rule wants one to three certain ids to follow, and the first rule that fits wins.
+K opentype, ligature, font, first glyph
 S same
 A run-ends | if the rules come in a form that has no room for the end of each run
 0 every rule is tested in full, and each test looks for the next id that counts
@@ -284,6 +299,7 @@ X value-for-two-adjacent-ids | if the pair leads to one value
 == rules-that-ask-for-sets-of-ids
 M rules-tried-in-order
 P Try rules in order, where the first id that a rule wants is given as a set of ranges, so that each test is a search.
+K opentype, ligature, coverage, first key, shaping
 S same
 A run-ends | if the rules come in a form that has no room for the end of each run
 1 `harfbuzz-004` the set of each rule is searched
@@ -299,6 +315,7 @@ X rules-tried-in-order | if a rule names one id
 
 == rules-with-optional-parts
 P Run small checks for each hit; a check has up to five parts (smallest place, largest place, bytes to compare, a report, a switch to set), and any of them can be missing.
+K bytecode, interpreter, flags, regex
 S same
 A tail-calls | if the compiler does not turn a call at the end of a function into a branch: the stack then grows with every step
 0 one function that asks for each part whether it is there
@@ -316,6 +333,7 @@ X formulas-on-a-stack-machine | for longer programs with values on a stack
 
 == run-of-free-units-in-a-map
 P Find the lowest place with n free units in a row in a bitmap, take it, and give runs back, again and again.
+K page allocator, allocator, bit trick, free pages
 S same
 0 bit by bit, with a counter for the free units in a row
 2 `mimalloc-004` the window of n bits is tested from its end; if a unit is used, the search goes on behind it
@@ -336,6 +354,7 @@ X allocate-block-number | if single units are taken
 X run-of-pages-in-a-free-list | if the free units are kept as sorted lists of numbers
 == run-small-instruction-set
 P Run programs of a small processor with 32-bit instructions and 16 registers, without making machine code.
+K threaded code, interpreter, decoded cache, computed goto
 S same
 A code-fixed | if a program can change its own code and nobody throws away the translated blocks
 0 read an instruction, take it apart, and run it in a switch; the program counter stays in the structure of the machine
@@ -355,6 +374,7 @@ X effort-for-functions-that-get-hot | to decide which parts are worth a translat
 
 == running-state-behind-a-pointer
 P A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer.
+K aliasing, accumulator, local variable, reduction
 S same
 A alone | if someone else can read or change the state while the loop runs, or if it can overlap the samples
 A result-only | if the state must live on behind the loop, or if it starts with values from before
@@ -374,6 +394,7 @@ X several-running-values-behind-a-pointer | if the values stand in an array with
 == several-running-values-behind-a-pointer
 M running-state-behind-a-pointer
 P For each sample a short inner loop updates four running values in an array behind a pointer.
+K local variable, aliasing, accumulator
 S same
 A alone | if someone else can read or change the values while the loop runs, or if they can overlap the samples
 A four | if the number of values is not known when the program is compiled
@@ -390,6 +411,7 @@ X running-state-behind-a-pointer | if the values are members of a structure
 
 == runs-of-equal-values-to-tokens
 P Turn a row of 16-bit values into tokens: a value, or "repeat the last value n times" for runs of at least 4.
+K rle, run-length, movemask, encoder, trailing zeros
 S within a longer list of tokens in D; all lists give the same values again
 A longer | if the number of tokens counts, or if the format allows only one way to write a row
 0 value by value, with a counter for equal ones
@@ -405,6 +427,7 @@ N C reads 64 values at once and needs a plain loop for the rest of a row.
 
 == runs-of-one-byte-in-a-scan
 P Go through a text and report at each place which of some strings of up to 16 bytes end there; the text can have long runs of one byte.
+K multi-pattern, teddy, rolling hash, regex, flood
 S same
 0 the full work at each place
 1 `lz4-007` at some places the length of the run of equal bytes is measured; the distance between these places doubles up to 4,096. In a run longer than 32 the work is done for the first 16 places, and the answer for the rest is known
@@ -418,9 +441,12 @@ N It works because nothing new can happen in a run once it is longer than the lo
 N B can miss runs of a hundred bytes in a long text, since its probes are far apart by then. It still gives the right result.
 N With one byte repeated for long, the time of A changed a lot from run to run in the plain build. The others were ahead of it in every run.
 X repeats-of-the-last-value-decoded | to write runs and not to find them
+X candidates-whose-answer-is-not-needed | the candidates come from normal text, but few rules wait for them
+X many-strings-in-a-text | the text has no long runs of one byte
 
 == runs-of-uneven-length-merged
 P Sort a list that consists of sorted stretches of different lengths.
+K timsort, merge sort, powersort, natural merge sort
 S same
 A unstable | if equal items must keep their order
 A memory-of-list | if there is no room for a second list
@@ -445,6 +471,7 @@ X linked-list-in-order | if the items hang in a linked list
 
 == same-name-in-a-short-list
 P Find a name in a list of a few to 200 names; the texts lie somewhere else in memory.
+K linear search, perfect hash, hash table, first byte
 S same
 A hash-kept | if a hash of the searched name is not there and would have to be made for each search
 A numbered | if the searched name has no number yet
@@ -470,10 +497,12 @@ N C needs a name of at least one byte, or a test for empty names.
 X same-name-as-before | if the name is compared with one other name
 X fixed-set-of-texts-asked-often | if the list never changes
 X numbers-for-names | to give the numbers
+X few-fields-by-name | the list of names is new for each request, so that building it counts
 
 == same-name-as-before
 M same-name-in-a-short-list
 P Tell whether two names are equal, when both are mostly the very same piece of memory.
+K intern, pointer comparison, memcmp, string compare
 S same
 A hash-kept | if no hash is stored with each name
 0 the lengths are compared, then the bytes
@@ -486,9 +515,11 @@ N Without pairs that have the same address the test of the addresses gains nothi
 N The bytes behind an address must not have changed since the name was made.
 N All pairs were equal names here: four in five had the same address, the others the same text at another place. Names that differ were not measured.
 X same-name-in-a-short-list | to find a name in a list
+X lists-that-share-their-objects | whole lists are compared, or many of the texts differ or are equal copies
 
 == samples-read-at-any-place-of-a-file
 P A program asks for single samples of a file by their position; a buffer holds a part of the file.
+K buffered read, read-ahead, seek
 S same
 0 a miss loads the buffer from the asked position on
 1 `duckdb-119` a miss loads the block that holds the position; blocks begin at multiples of the size of the buffer
@@ -513,6 +544,7 @@ X buffer-of-a-newly-opened-reader | if readers are opened often
 == buffer-of-a-newly-opened-reader
 M samples-read-at-any-place-of-a-file
 P Open a reader with a buffer of its own that may hold data of an earlier use.
+K zeroing, uninitialized, memset
 S same
 5 the buffer is filled with zeros when a reader is opened
 6 `zstd-056` the buffer keeps its old bytes; only its position is set so that no request can fall into it
@@ -528,6 +560,7 @@ X samples-read-at-any-place-of-a-file | for the way the buffer is loaded
 
 == saved-list-of-many-paths-loaded
 P Load a saved list of thousands of paths, each with 62 bytes of numbers and a digest; the file stores for each path only what differs from the one before.
+K prefix compression, git index, mmap
 S same
 A trust | if the program has to notice a damaged file
 A own-format | if the format of the file is given, or if the file may not become larger
@@ -558,6 +591,7 @@ X entries-of-a-saved-table | if the entries have fixed parts only
 
 == saves-around-each-item
 P Drawing commands save a state before each item and restore it behind it; only some items change something in the state.
+K canvas, state stack, copy-on-write, dirty
 S same
 0 save copies the whole state onto a stack, restore takes it off
 1 `jpegturbo-009` save only counts; the state is copied at the first change after a save
@@ -579,6 +613,7 @@ X sets-that-follow-branches | if the states of several arms are joined afterward
 X state-of-a-search-that-branches | if the state is a long list that each branch extends
 == scale-all-channels-alike
 P Turn bytes into floats with a factor and an offset for each channel, for pictures whose number of channels is known at run time.
+K normalize, specialization
 S same
 A equal | if the channels have different factors or offsets
 0 for each pixel an inner loop over the channels
@@ -596,6 +631,7 @@ X channels-to-packed-bytes | for the opposite way
 X sums-for-each-channel | if the samples of each channel are added up
 == scale-of-decimal-floats
 P Choose for each block of floats that were decimal numbers the two powers of ten that turn most of them into small whole numbers.
+K alp, sampling, lossless, exponent, compression
 S within the size of the block: another pair can be chosen; every value comes back bit for bit
 A larger | if no block may become larger than with the best pair
 A few | if a result that is a few percent larger is too much
@@ -617,6 +653,7 @@ X settings-tried-on-a-picture | for the same idea with pictures
 == decimal-floats-to-scaled-integers
 M scale-of-decimal-floats
 P Multiply each float of a block by a power of ten, round it, test whether it comes back bit for bit, and store it as a whole number or in a list of exceptions.
+K nan, alp, lossless
 S within the sign of zero: A and B store -0 as 0; C and D put it into the list of exceptions
 6 rounded with floor and tests of the rest
 7 rounded by the function of the library (half to even)
@@ -628,9 +665,11 @@ N The constant works for sizes below 2^52. Larger values, infinity and NaN fail 
 N Options that let the compiler reorder floating point sums remove the constant.
 N Test for -0 as well if A or B is kept.
 X scale-of-decimal-floats | to choose the powers of ten
+X decimal-floats-in-few-bits | it is open in which form the column is stored
 
 == scaled-by-the-largest-of-all
 P Each row of a picture has a strength; all values are scaled by a factor that depends on the strength of their row and on the largest strength of all rows.
+K decoder, encoder
 S within a few percent for usual pictures in C and D, and by far more if all rows are weak or a single one is strong; B is exact
 A approximate-factor | if the factor has to be exact
 0 one pass works out the strength of each row for the largest one; the second pass works it out again and scales
@@ -645,6 +684,7 @@ N D is the only one that can write the first row before the last one has come. I
 
 == scaled-output-plus-terms
 P Work out c = beta * c + alpha * (sum of several lists), item by item.
+K gemm, blas, axpy, output factor, accumulate
 S within rounding, as the sums are made in another order; A keeps NaN and infinity where a factor is zero, the others clear them
 0 one loop over the items with an inner loop over the lists
 1 `openblas-020` c is multiplied by beta once (filled with zeros if beta is 0, left alone if it is 1), then each list is added in a loop of its own
@@ -661,6 +701,7 @@ X two-updates-of-a-sum-in-a-row | if single rows are added and taken away
 
 == scales-that-are-often-all-equal
 P Add up value times scale over the positions of a list; for many blocks all scales are the same number.
+K weighted sum, dot product, uniform, dequantize
 S within rounding, as the sums are made in other lanes and the equal scale is multiplied once
 A several-lists | if only one list reads a block
 2 value and scale are loaded one by one for each position
@@ -680,6 +721,7 @@ X values-joined-to-an-index-list | if the values and weights are the same for ma
 
 == scan-a-table-in-small-steps
 P Hand out all keys of a hash table in small steps, while the table may change and grow between the steps.
+K reverse binary, cursor, rehash, redis
 S within keys that come twice if the table changes its size in B and C; A gives the keys of one moment, also those that were deleted since
 A held-copy | if the program cannot hold a copy of all keys for each open scan, or cannot stop to make it
 A high-bits | if the bucket must come from the low bits of the hash
@@ -697,6 +739,7 @@ X key-already-passed-by-a-scan | to tell whether a key was already handed out
 
 == scattered-cases
 P Find the target for a number among some or thousands of known numbers that lie far apart, often in short runs of neighbours.
+K jump table, interval, opcode
 S same
 A fixed | if the numbers are not known long before, as a search for the table takes long
 0 one comparison after the other

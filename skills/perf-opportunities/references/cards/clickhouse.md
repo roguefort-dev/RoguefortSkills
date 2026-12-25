@@ -399,7 +399,7 @@ Lens: io · Source: ClickHouse
 Principle: A cache directory is scanned at start to learn every file's size. Write the size into the name once the file is complete, so that listing the directory is enough.
 Why it is faster: One `stat` per file is a system call and often a disk seek; a directory listing returns many names per call. For millions of small files this decides the start-up time.
 Applies elsewhere: Web / backend: Content hash and length in asset names. • Native / systems: Sequence and key ranges in names of log-structured files. • Audio / DSP / graphics: Sample rate or tile coordinates in cache file names.
-Watch out: The rename has to come after the last write, and open readers may still know the old name. Truncation after a crash is not noticed; verify when the file is first read.
+Watch out: The rename has to come after the last write, and open readers may still know the old name. Truncation after a crash is not noticed; verify when the file is first read. Measured for this catalogue on a Ryzen 9 7900X: 27-48x over a question for each file, but on Windows the directory listing already carries the sizes, and reading them there was equal (0.99-1.03x) without a rename. One list file, written at the end, was 2.0-2.2x faster still with 100 files and 11-12x with 3,000.
 Seen in ClickHouse: 427f5d8c76 2026-07-16 The filesystem cache renames a completed segment to `<offset>_<size>` and skips the `stat` when loading; old names remain supported.
 
 ### clickhouse-112 — Start the local disk write and the network send at the same time

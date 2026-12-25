@@ -2,6 +2,8 @@
 
 Problem: Turn valid UTF-8 text into UTF-16.
 
+Search words: transcode, unicode, surrogate, ascii
+
 ## Versions
 
 - **A**: a converter of the library that is called through a table of functions for each letter
@@ -15,4 +17,7 @@ Problem: Turn valid UTF-8 text into UTF-16.
 
 ## Notes
 
+- See the path `16-bit-text-to-utf-8-in-a-new-buffer` if the way is from 16-bit text to UTF-8.
+- See the path `wide-text-into-a-given-buffer` if the way is from 16-bit text to UTF-8, into a buffer of given size.
+- See the path `utf-8-bytes-to-the-narrowest-text` if the width of the letters may depend on the text.
 - Only valid text was used. The versions may treat broken text differently.

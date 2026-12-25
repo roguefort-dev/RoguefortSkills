@@ -2,6 +2,8 @@
 
 Problem: Swap the rows and columns of a square matrix of 32-bit numbers in its own memory.
 
+Search words: cache blocking, recursive, tile
+
 ## Versions
 
 - **A**: the numbers above and below the diagonal are swapped one by one, row after row
@@ -15,7 +17,7 @@ Problem: Swap the rows and columns of a square matrix of 32-bit numbers in its o
 
 - size: any; shape: the rows do not begin near a multiple of 4 KB apart: **C** (`kfr-014`). Gain over A 1.08-11x, B 1.42-4.1x, D 1.42-3.9x, E 0.99-1.87x, F 1.30-6.2x.
 - size: 1,024 rows or more; shape: the rows begin a multiple of 4 KB apart, or a few bytes more: **F** (`fftw-029`). Gain over A 2.2-24x, B 3.2-9.5x, C 1.58-3.3x, D 3.2-14x, E 1.78-3.1x.
-- Anything else: **C** (`kfr-014`), the best over all measured cases without special needs.
+- Anything else: **C** (`kfr-014`), the best over all measured cases without special needs. Gain over A 0.66-11x. Slower than A in "4096 rows, eigen one spare item per row" (compiled for plain x86-64).
 
 ## Notes
 

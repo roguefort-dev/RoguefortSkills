@@ -2,6 +2,8 @@
 
 Problem: One or more threads take and give back small blocks of 16 to 72 bytes from a heap of Windows.
 
+Search words: malloc, thread-local, free list, allocator
+
 ## Versions
 
 - **A**: all threads use the heap of the process

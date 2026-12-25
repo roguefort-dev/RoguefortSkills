@@ -2,6 +2,8 @@
 
 Problem: Subtract from each vector of 8 floats its own smallest number.
 
+Search words: horizontal, broadcast, permute
+
 ## Versions
 
 - **A**: the 8 numbers are compared one by one, then the smallest is subtracted from each

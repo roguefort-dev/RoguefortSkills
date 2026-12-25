@@ -2,6 +2,8 @@
 
 Problem: Wrap 64-bit numbers into shared objects that never change, when a few numbers come again and again but nobody knows which.
 
+Search words: boxing, intern, small integer
+
 ## Versions
 
 - **A**: a new object for each use
@@ -20,7 +22,7 @@ Problem: Wrap 64-bit numbers into shared objects that never change, when a few n
   - Compiled with AVX-512 allowed: **D**. Gain over A 1.12x, B 1.15x, C 1.07x.
     - If memory is tight: **A**. Gain over B 1.03x.
 - hits: no number comes again: **A**. Gain over B 1.08-1.09x, C 1.45-1.54x, D 1.77-1.81x.
-- Anything else: **B** (`caffeine-032`), the best over all measured cases without special needs.
+- Anything else: **B** (`caffeine-032`), the best over all measured cases without special needs. Gain over A 0.92-3.2x.
 
 ## Notes
 

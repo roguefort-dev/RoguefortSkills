@@ -2,6 +2,8 @@
 
 Problem: Multiply every number of a block by the same power of ten.
 
+Search words: unit conversion, reciprocal, decimal
+
 ## Versions
 
 - **A**: for each number a loop that multiplies by ten again and again

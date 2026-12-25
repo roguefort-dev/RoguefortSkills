@@ -2,6 +2,8 @@
 
 Problem: Bring directions that have drifted a little back to length 1.
 
+Search words: renormalize, newton, reciprocal square root, quaternion
+
 ## Versions
 
 - **A**: each vector is divided by its length

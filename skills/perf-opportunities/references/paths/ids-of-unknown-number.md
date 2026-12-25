@@ -2,6 +2,8 @@
 
 Problem: Gather the ids of several sorted lists into one sorted list without repeats, when nobody knows how many there will be.
 
+Search words: union, roaring
+
 ## Versions
 
 - **A**: one bit for every possible id; all words are read at the end
@@ -17,7 +19,7 @@ Problem: Gather the ids of several sorted lists into one sorted list without rep
 
 - rate: fewer than about one in 150 of the possible ids found: **C**. Gain over A 1.15-2630x, B 0.82-2.7x, D 1.01-1.17x, E 4.2-11x, F 2.2-10x, G 1.62-25x, H 4.6-23x. Slower than B in "10000000 possible ids, 100 found, ns per id" (compiled for plain x86-64).
 - rate: one in 20 of the possible ids found, or more: **A**. Gain over B 3.0-14x, C 1.60-7.4x, D 0.99-1.09x, E 1.44-4.0x, F 0.97-1.18x, G 1.37-3.5x, H 3.2-5.7x.
-- Anything else: **D** (`lucene-101`), the best over all measured cases without special needs.
+- Anything else: **D** (`lucene-101`), the best over all measured cases without special needs. Gain over A 0.91-2601x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: The same set of samples is priced again and again for splits, so work done once before can be left out of the count.
 
+Search words: decision tree, rate-distortion
+
 ## Versions
 
 - **A** `libjxl-014`: every sample is counted by value, then a sweep over the thresholds
@@ -11,7 +13,7 @@ Problem: The same set of samples is priced again and again for splits, so work d
 
 - hits: most samples are different: **A** (`libjxl-014`). Gain over B 0.98-1.09x.
 - hits: most samples have equals: **B** (`libjxl-014` + `faiss-019`). Gain over A 2.4-21x.
-- Anything else: **B** (`libjxl-014` + `faiss-019`), the best over all measured cases without special needs.
+- Anything else: **B** (`libjxl-014` + `faiss-019`), the best over all measured cases without special needs. Gain over A 0.91-21x.
 
 ## Notes
 

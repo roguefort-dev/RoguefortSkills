@@ -2,6 +2,8 @@
 
 Problem: Move an entity with its components to the table for its new set of components; each table has a column for each component.
 
+Search words: archetype, ecs, swap-remove
+
 ## Versions
 
 - **A**: the target table is looked up by its list of components; each column is searched from the front of the sorted list; a value goes through a scratch record, and each column has its own length

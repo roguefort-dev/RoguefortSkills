@@ -2,6 +2,8 @@
 
 Problem: Find the versions of a folder tree in which a given path changed.
 
+Search words: git log, bloom filter, commit graph, tree diff, blame
+
 ## Versions
 
 - **A**: the path is looked up from the top folder in every version and in the one before; the two hashes are compared
@@ -22,6 +24,7 @@ Problem: Find the versions of a folder tree in which a given path changed.
 
 ## Notes
 
+- See the path `last-change-of-every-file` if the last change of all files of a folder is wanted at once.
 - Asking for the folders above needs a filter that holds them. A version with very many changes has no filter and is always looked at.
 - The hashes must be so wide that two different folders never have the same one.
 - The blocks took about twice the room of the filters.

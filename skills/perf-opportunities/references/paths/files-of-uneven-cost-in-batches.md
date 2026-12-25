@@ -2,6 +2,8 @@
 
 Problem: Work on many files with eight workers, but keep the number of files that are in memory at one time limited.
 
+Search words: semaphore, backpressure, memory limit
+
 ## Versions
 
 - **A**: files are taken in batches; all workers wait until the slowest file of the batch is done

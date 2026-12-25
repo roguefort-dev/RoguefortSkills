@@ -2,6 +2,8 @@
 
 Problem: Find the common entries of two sorted lists.
 
+Search words: galloping, posting list
+
 ## Versions
 
 - **A**: one walk through both lists with branches
@@ -29,7 +31,7 @@ Problem: Find the common entries of two sorted lists.
     - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 2.5-15x, B 6.0-40x.
 - shape: one list about 1,000 times longer: **C** (`croaring-003`). Gain over A 44-303x, B 118-808x, D 0.92-1.75x, E 1.02-9.5x, F 1.83-15x, G 27-524x, H 36-526x, I 25-523x.
   - If a list may hold the same value twice: **D** (`croaring-003`). Gain over A 28-330x, B 74-879x.
-- Anything else: **D** (`croaring-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`croaring-003`), the best over all measured cases without special needs. Gain over A 0.76-330x. Slower than A in "even, 256 and 4096 entries" (compiled with AVX-512).
 
 ## Notes
 

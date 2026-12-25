@@ -2,6 +2,8 @@
 
 Problem: Merge two arrays of 4-bit counters, two in each byte, by the larger value of each pair.
 
+Search words: count-min sketch, nibble, hyperloglog
+
 ## Versions
 
 - **A**: a loop over the counters: shift, mask, compare with a branch, put back
@@ -18,7 +20,7 @@ Problem: Merge two arrays of 4-bit counters, two in each byte, by the larger val
   - Compiled with AVX-512 allowed: **C** (`velox-107`). Gain over A 2.7-2.8x, B 1.70x, D 1.16-1.18x, E 1.83x.
 - size: thousands of counters or more: **E** (`velox-107`). Gain over A 111-239x, B 0.87-1.50x, C 4.1-11x, D 14-17x, F 1.45-3.9x. Slower than B in "2048 counters, in cache, mostly small: ns per counter" (compiled with AVX-512).
   - On a processor without AVX2: **B** (`velox-107`). Gain over A 74-170x, C 6.6-7.5x, D 10-12x, F 1.18-2.9x.
-- Anything else: **B** (`velox-107`), the best over all measured cases without special needs.
+- Anything else: **B** (`velox-107`), the best over all measured cases without special needs. Gain over A 1.60-266x.
 
 ## Notes
 

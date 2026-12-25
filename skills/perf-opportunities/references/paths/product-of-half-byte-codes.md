@@ -2,6 +2,8 @@
 
 Problem: Multiply one vector with many stored vectors of 4-bit numbers, two in each byte, and add up the products.
 
+Search words: bit plane, popcount, dot product
+
 ## Versions
 
 - **A**: each stored vector is unpacked into a new array, then products are added in 32 bits

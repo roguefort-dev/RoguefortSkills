@@ -2,6 +2,8 @@
 
 Problem: Get a few random bytes for each request.
 
+Search words: csprng, getrandom, system call, uuid
+
 ## Versions
 
 - **A**: each request asks the operating system
@@ -16,7 +18,7 @@ Problem: Get a few random bytes for each request.
   - If nobody may be able to guess the bytes (keys, tokens, session numbers): **C** (`sqlite-053`). Gain over A 5.7-39x, B 0.99-1.39x.
 - size: 100 to 1,000 bytes: **C** (`sqlite-053`). Gain over A 1.47-11x, B 1.02-1.89x, D 1.14-1.66x, E 3.3-5.0x.
 - size: 64 KB: **A**. Gain over B 1.60-2.3x, C 1.00x, D 2.1x, E 6.2-6.4x.
-- Anything else: **C** (`sqlite-053`), the best over all measured cases without special needs.
+- Anything else: **C** (`sqlite-053`), the best over all measured cases without special needs. Gain over A 1.00-39x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Raise four counters of one of 20,000 objects while its lock is held.
 
+Search words: cache line, false sharing
+
 ## Versions
 
 - **A**: the object holds the lock and a pointer to its counters

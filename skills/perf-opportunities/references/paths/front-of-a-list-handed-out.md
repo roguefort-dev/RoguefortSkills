@@ -2,6 +2,8 @@
 
 Problem: Hand out the first n values of a list as a list of their own and keep the rest.
 
+Search words: truncate
+
 ## Versions
 
 - **A**: the front is copied to a new list, the rest is moved to the start
@@ -19,7 +21,7 @@ Problem: Hand out the first n values of a list as a list of their own and keep t
     - If a short part must not keep the memory of the whole list: **A**. Gain over C 0.92-1.08x, D 0.97-3.2x.
 - shape: nearly the whole list handed out: **E** (`h2o-039`). Gain over A 6.4-15660x, B 0.95-32x, C 0.88-27x, D 0.99-92x. Slower than C in "4000000 values, 99% handed out, both parts read" (compiled for plain x86-64).
   - If one of the parts must grow or be changed in place: **C** (`datafusion-101`). Gain over A 6.3-580x, B 1.00-1.32x, D 1.07-9.9x.
-- Anything else: **C** (`datafusion-101`), the best over all measured cases without special needs.
+- Anything else: **C** (`datafusion-101`), the best over all measured cases without special needs. Gain over A 0.92-580x.
 
 ## Notes
 

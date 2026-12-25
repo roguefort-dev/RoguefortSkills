@@ -2,6 +2,8 @@
 
 Problem: Find the target for a number among some or thousands of known numbers that lie far apart, often in short runs of neighbours.
 
+Search words: jump table, interval, opcode
+
 ## Versions
 
 - **A**: one comparison after the other
@@ -22,7 +24,7 @@ Problem: Find the target for a number among some or thousands of known numbers t
   - If memory is tight: **C** (`wasmtime-038`). Gain over A 0.74-1.85x, B 0.96-1.48x. Slower than A in "200 single values, 200 values, 95 in 100 found, per lookup" (compiled with AVX-512).
 - use: the size of the table counts; shape: runs of neighbours (fewest bytes): **C** (`wasmtime-038`). Gain over A 1.50-1.77x, B 1.50-1.77x, D 5.3-7.4x, E 5.6-13x.
 - use: the size of the table counts; shape: single numbers (fewest bytes): **A**. Gain over B 1.00x, C 1.50x, E 71x.
-- Anything else: **C** (`wasmtime-038`), the best over all measured cases without special needs.
+- Anything else: **C** (`wasmtime-038`), the best over all measured cases without special needs. Gain over A 0.74-2.8x. Slower than A in "200 single values, 200 values, 95 in 100 found, per lookup" (compiled with AVX-512).
 
 ## Notes
 

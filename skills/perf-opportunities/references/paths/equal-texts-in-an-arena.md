@@ -2,6 +2,8 @@
 
 Problem: Compare two texts of the same length that lie somewhere in large blocks of memory.
 
+Search words: memcmp, unaligned
+
 ## Versions
 
 - **A**: byte by byte
@@ -20,7 +22,7 @@ Problem: Compare two texts of the same length that lie somewhere in large blocks
 - size: 16 to 40 bytes: **E** (`folly-060`). Gain over A 3.7-7.3x, B 1.59-3.8x, C 1.04-1.37x, D 1.27-1.88x, F 1.02-1.41x, G 1.27-3.3x.
 - size: 60 to 300 bytes; use: texts in the cache: **E** (`folly-060`). Gain over A 2.9-8.1x, B 1.01-1.64x, C 1.04-1.36x, D 1.07-1.63x, F 0.93-1.16x, G 1.08-2.1x.
 - size: 60 to 300 bytes; use: texts from memory: **B**. Gain over A 3.5-4.1x, C 1.26-1.47x, D 1.55-1.73x, E 0.99-1.45x, F 1.04-1.19x, G 1.65-1.81x.
-- Anything else: **E** (`folly-060`), the best over all measured cases without special needs.
+- Anything else: **E** (`folly-060`), the best over all measured cases without special needs. Gain over A 1.59-8.1x.
 
 ## Notes
 

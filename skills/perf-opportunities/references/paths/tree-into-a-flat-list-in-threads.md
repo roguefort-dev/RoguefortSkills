@@ -2,6 +2,8 @@
 
 Problem: Write a tree into a flat list, parents before children, with the size of each subtree.
 
+Search words: preorder, dfs, flatten, recursion, serialize
+
 ## Versions
 
 - **A**: a walk with a stack that appends each node; the sizes are added up from the end afterwards

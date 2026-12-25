@@ -2,6 +2,8 @@
 
 Problem: Mark all objects of a heap that can be reached, with a list of objects whose children are still to be visited.
 
+Search words: mark stack, depth-first, tracing, worklist
+
 ## Versions
 
 - **A**: the list has 1,024 places; an object that finds no place is only marked, and afterwards passes over the whole heap look for such objects

@@ -2,6 +2,8 @@
 
 Problem: Make each parent after all its children.
 
+Search words: topological sort, bottom-up, refit
+
 ## Versions
 
 - **A**: looks for a node that is ready, makes it, looks again
@@ -20,6 +22,7 @@ Problem: Make each parent after all its children.
 
 ## Notes
 
+- See the path `tree-after-items-moved` if the tree is a finished tree of boxes whose items have moved: there nodes without a moved item can be left out.
 - A new storage order changes the index of every node: all indices kept elsewhere must be changed as well.
 - Each node has at most one parent here. With several, C and D need a list of parents, and E must mark the nodes it has met.
 - If the nodes can form a circle, test for it: B then never ends, and C, D and E leave those nodes out.

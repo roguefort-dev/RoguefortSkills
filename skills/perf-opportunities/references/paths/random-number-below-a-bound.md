@@ -2,6 +2,8 @@
 
 Problem: Draw a random whole number below a bound of up to 32 bits.
 
+Search words: rejection sampling, lemire, modulo, multiply-shift, bias
+
 ## Versions
 
 - **A**: as many random bits as the bound needs; a result that is too large is drawn again
@@ -21,12 +23,13 @@ Problem: Draw a random whole number below a bound of up to 32 bits.
   - If every number must come equally often: **A**. Gain over B 1.52-3.1x, C 0.94-1.36x, D 0.95-1.11x.
 - shape: bounds of the same magnitude as 2^32: **E**. Gain over A 2.7-17x, B 3.3-25x, C 3.6-28x, D 3.7-29x, F 1.13-4.2x. Here the product without a test gives some numbers clearly more often than others: take it only where that does no harm.
   - If every number must come equally often: **A**. Gain over B 1.11-1.44x, C 1.27-1.62x, D 1.36-1.71x.
-- Anything else: **D** (`abseil-066`), the best over all measured cases without special needs.
+- Anything else: **D** (`abseil-066`), the best over all measured cases without special needs. Gain over A 0.59-5.9x. Slower than A in "cheap generator; bound 3 billion, always" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `letters-drawn-from-an-alphabet` if random letters are wanted from a costly generator.
 - See the path `numbers-below-a-bound-from-a-byte-stream` if the random bytes come as a stream from a hash or a cipher.
+- See the path `random-numbers-below-a-limit` if an array is filled with numbers below one limit of at most 16 bits.
 - No version works for the bound 0; test it before.
 - The product without a test is uneven by about the bound divided by 2^32: nothing to notice for a small bound, much for a large one. The single subtraction makes some numbers up to twice as likely for any bound that is not a power of two.
 - The largest gains come from many draws in one loop with a cheap generator that only counts and mixes: the versions without a loop of their own then become vectors. For a draw here and there the gain is that of the plain build.

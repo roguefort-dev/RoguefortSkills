@@ -2,6 +2,8 @@
 
 Problem: Look up the rows of a batch in a hash table whose keys have one or several columns; each key is there at most once.
 
+Search words: hash join, fingerprint
+
 ## Versions
 
 - **A**: for each row: hash of all columns, then the slots one by one, and all columns are compared at every used slot
@@ -17,7 +19,7 @@ Problem: Look up the rows of a batch in a hash table whose keys have one or seve
 - size: a table of about 2,000 rows: **C** (`duckdb-007`). Gain over A 1.22-2.3x, B 1.06-1.58x, D 1.13-1.49x, E 1.01-2.5x, F 0.98-1.03x, G 1.01-1.14x.
 - size: a table of about 60,000 rows: **F** (`duckdb-007` + `duckdb-116`). Gain over A 1.52-3.0x, B 1.27-1.85x, C 1.14-1.28x, D 1.29-1.65x, E 1.16-2.8x, G 1.02-1.18x.
 - size: a table of millions of rows, larger than the caches: **F** (`duckdb-007` + `duckdb-116`). Gain over A 1.94-3.8x, B 1.60-2.9x, C 1.18-1.96x, D 1.06-1.66x, E 1.14-1.98x, G 0.97-1.61x.
-- Anything else: **F** (`duckdb-007` + `duckdb-116`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-007` + `duckdb-116`), the best over all measured cases without special needs. Gain over A 1.20-3.8x.
 
 ## Notes
 

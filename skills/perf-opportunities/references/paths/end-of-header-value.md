@@ -2,6 +2,8 @@
 
 Problem: Find the end of a header value and refuse control characters in it.
 
+Search words: http, crlf, swar, validation
+
 ## Versions
 
 - **A**: one pass finds the line break, a second pass tests the bytes

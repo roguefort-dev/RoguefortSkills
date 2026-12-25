@@ -2,6 +2,8 @@
 
 Problem: Find all pairs of groups that share keys (edges, tags, words), and how many.
 
+Search words: self-join, adjacency, sparse matrix, co-occurrence
+
 ## Versions
 
 - **A**: every pair of groups is compared key by key
@@ -17,7 +19,7 @@ Problem: Find all pairs of groups that share keys (edges, tags, words), and how 
   - If the keys are not small whole numbers: **D** (`bevy-024` + `highway-006`). Gain over A 3.0-43x, B 2.4-35x, C 2.7-13x.
 - size: thousands of groups: **E** (`bevy-024` + `meshopt-078`). Gain over C 7.3-24x, D 1.37-2.2x, F 1.04-1.24x.
   - If the keys are not small whole numbers: **D** (`bevy-024` + `highway-006`). Gain over C 5.4-12x.
-- Anything else: **D** (`bevy-024` + `highway-006`), the best over all measured cases without special needs.
+- Anything else: **D** (`bevy-024` + `highway-006`), the best over all measured cases without special needs. Gain over A 3.0-43x.
 
 ## Notes
 

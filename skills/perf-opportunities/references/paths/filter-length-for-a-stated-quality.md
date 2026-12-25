@@ -2,6 +2,8 @@
 
 Problem: Design a low-pass filter that keeps a stated damping with as few weights as possible, because each weight costs time at each output.
 
+Search words: fir, kaiser, half-band, stopband, resampler
+
 ## Versions
 
 - **A**: a window of one shape that fits the strictest target; the filter gets longer until it reaches the damping

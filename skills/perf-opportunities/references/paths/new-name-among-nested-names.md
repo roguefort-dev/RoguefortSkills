@@ -2,6 +2,8 @@
 
 Problem: Say whether a new path may be added to a set of paths, when no path may be a folder of another one ("a/b" and "a/b/c" exclude each other).
 
+Search words: trie, sorted set, conflict, git index
+
 ## Versions
 
 - **A**: the new path is compared with every existing path

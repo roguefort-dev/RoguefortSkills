@@ -2,6 +2,8 @@
 
 Problem: Map numbers to numbers by a binary search over ranges, for keys that often come again.
 
+Search words: direct-mapped, unicode, interval
+
 ## Versions
 
 - **A**: a binary search for every key
@@ -20,7 +22,7 @@ Problem: Map numbers to numbers by a binary search over ranges, for keys that of
   - If the memory for answers must have a limit, or strangers can choose the keys: **C**. Gain over A 1.09-1.26x, D 1.00-1.08x, E 1.00-1.06x, F 1.03-1.13x, G 1.12-1.29x, H 1.33-1.78x.
 - hits: seldom the same key again: **B** (`dolphin-023`). Gain over A 2.9-6.5x, C 2.9-6.7x, D 2.9-6.6x, E 3.0-6.6x, F 3.1-6.8x, G 3.0-6.5x, H 3.9-7.3x.
   - If the memory for answers must have a limit, or strangers can choose the keys: **A**. Gain over C 1.00-1.03x, D 0.98-1.04x, E 1.02-1.05x, F 1.05-1.07x, G 1.00-1.03x, H 1.14-1.35x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.97-12x.
 
 ## Notes
 

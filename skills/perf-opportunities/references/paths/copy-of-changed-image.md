@@ -2,6 +2,8 @@
 
 Problem: Keep a second copy of a large two-dimensional buffer up to date after each round of writes.
 
+Search words: shadow copy, dirty rectangle, tile, upload, texture
+
 ## Versions
 
 - **A**: the whole buffer is copied
@@ -15,7 +17,7 @@ Problem: Keep a second copy of a large two-dimensional buffer up to date after e
 
 - shape: up to 64 small areas that hardly overlap: **E** (`duckstation-267`). Gain over A 1.04-272x, B 0.76-635x, C 1.11-21x, D 0.99-7.7x, F 1.13-396x. Slower than B in "512x512 image, writes: 8 close" (compiled for plain x86-64).
 - shape: everything was written: **A**. Gain over B 0.98-1.00x, C 0.98-1.03x, D 0.93-1.02x, E 0.97-1.08x, F 0.92-1.04x.
-- Anything else: **E** (`duckstation-267`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckstation-267`), the best over all measured cases without special needs. Gain over A 0.92-272x.
 
 ## Notes
 

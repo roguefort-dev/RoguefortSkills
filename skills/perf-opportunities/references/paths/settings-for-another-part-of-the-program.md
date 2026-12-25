@@ -2,6 +2,8 @@
 
 Problem: Hand 20 settings to another part of the same program.
 
+Search words: configuration, struct, builder, serialize, parameter
+
 ## Versions
 
 - **A**: the settings are written to a file as text, and the other part reads and parses it

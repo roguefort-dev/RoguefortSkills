@@ -2,6 +2,8 @@
 
 Problem: A loop needs some or all members of structures of 32 to 512 bytes that lie in a buffer.
 
+Search words: soa, aos, partial load, cache line
+
 ## Versions
 
 - **A**: each structure is copied into a local variable, then its members are used
@@ -17,7 +19,7 @@ Problem: A loop needs some or all members of structures of 32 to 512 bytes that 
   - If the storage order is given: **B** (`seastar-034`). Gain over A 1.15-1.17x.
 - use: the first and the last member; size: far more than the caches; shape: structures of 128 bytes or more: **C**. Gain over A 2.6-34x, B 1.97-9.5x.
   - If the storage order is given: **B** (`seastar-034`). Gain over A 0.92-4.7x.
-- Anything else: **B** (`seastar-034`), the best over all measured cases without special needs.
+- Anything else: **B** (`seastar-034`), the best over all measured cases without special needs. Gain over A 0.92-7.4x.
 
 ## Notes
 

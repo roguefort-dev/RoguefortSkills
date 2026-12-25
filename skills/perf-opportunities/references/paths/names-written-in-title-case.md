@@ -2,6 +2,8 @@
 
 Problem: Bring short ASCII names to the form Content-Type in place: upper case at the start and after a dash, else lower case.
 
+Search words: canonical, title case, swar
+
 ## Versions
 
 - **A**: byte by byte, with branches for the case and for the dash

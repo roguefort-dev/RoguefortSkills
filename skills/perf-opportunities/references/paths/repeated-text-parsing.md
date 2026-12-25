@@ -2,6 +2,8 @@
 
 Problem: Parse a column of texts such as dates, where the same text can stand again and again.
 
+Search words: distinct, timestamp, dictionary
+
 ## Versions
 
 - **A**: every text is parsed
@@ -20,7 +22,7 @@ Problem: Parse a column of texts such as dates, where the same text can stand ag
   - If memory is tight: **C** (`polars-038`). Gain over A 0.94-1.91x, B 0.98-1.94x.
 - hits: each text about 20 times in random order, or 500 texts with about 20 different ones; use: a quick parser for one fixed layout: **A**. Gain over B 1.12-1.13x, C 0.98-1.38x, D 0.91-1.94x.
 - hits: each text about 20 times, in runs: **B** (`duckdb-094`). Gain over A 1.57-4.4x, C 0.83-1.36x, D 1.02-2.3x. Slower than C in "500 texts parsed by format, a twentieth as many values in runs of about 8" (compiled with AVX-512).
-- Anything else: **C** (`polars-038`), the best over all measured cases without special needs.
+- Anything else: **C** (`polars-038`), the best over all measured cases without special needs. Gain over A 0.73-9.5x. Slower than A in "30,000 texts parsed with a fixed layout, a twentieth as many values" (compiled with AVX-512).
 
 ## Notes
 

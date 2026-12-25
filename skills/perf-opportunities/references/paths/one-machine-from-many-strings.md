@@ -2,6 +2,8 @@
 
 Problem: Build one state machine that finds many plain strings in one pass over a text.
 
+Search words: aho-corasick, automaton, trie, failure link, multi-pattern
+
 ## Versions
 
 - **A**: a machine for each string; the product of two machines is made, one string after the other
@@ -15,6 +17,8 @@ Problem: Build one state machine that finds many plain strings in one pass over 
 
 ## Notes
 
+- See the path `many-strings-in-a-text` if the time to search the text counts.
+- See the path `long-chains-of-states` if the machine exists, and it is too large or too slow to run.
 - D works only for plain strings. A to C also hold for patterns.
 - The states of D can have other numbers than those of A to C, and strings that end at the same place can be named in another order. The count of the states and the hits are the same.
 - Measured with strings of six different letters and eight places in the row of each state.

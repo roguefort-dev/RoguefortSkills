@@ -2,6 +2,8 @@
 
 Problem: Choose which sorted files to merge next while small ones keep arriving.
 
+Search words: lsm, compaction, merge policy, tiered, write amplification
+
 ## Versions
 
 - **A**: whenever there are two files or more, the largest group that fits the limit is merged

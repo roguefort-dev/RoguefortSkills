@@ -2,6 +2,8 @@
 
 Problem: Write 32-bit floats with a fixed number of decimals (at most 6) and without zeros at the end.
 
+Search words: float to string, itoa, printf, fixed point, precision
+
 ## Versions
 
 - **A**: the general routine of the library makes a new text; the zeros at its end are cut and it is appended
@@ -19,6 +21,7 @@ Problem: Write 32-bit floats with a fixed number of decimals (at most 6) and wit
 ## Notes
 
 - See the path `decimal-text-of-a-number` if whole numbers are written.
+- See the path `zeros-behind-the-last-digit-of-a-text` if the 16 digits stand there already and only the zeros at the end must go.
 - Tested with values up to 100,000. A 64-bit float does not keep the exact product with a power of ten, so its last digit can differ.
 - The product must be rounded to even on a tie, as the library does.
 - If numbers can be out of these limits, test for that first and send them to the general routine.

@@ -2,6 +2,8 @@
 
 Problem: A cache of computed entries has a fixed size; make room when it is full.
 
+Search words: cache eviction, eviction, lru
+
 ## Versions
 
 - **A**: all possible ids are visited and marked as absent
@@ -20,5 +22,6 @@ Problem: A cache of computed entries has a fixed size; make room when it is full
 
 - See the path `cache-eviction-policy` if single entries should leave by their use.
 - See the path `objects-of-a-list-each-once` if objects of a list must be marked as seen, and nothing is kept for later.
+- See the path `results-stored-in-a-full-cache` if each entry is a file on the disk.
 - The generation and the counter must not wrap round: empty the cache before that, or old entries look valid.
 - Not exactly the same result: within which entries stay: an answer is always right, but B drops as much as A, C and D keep more.

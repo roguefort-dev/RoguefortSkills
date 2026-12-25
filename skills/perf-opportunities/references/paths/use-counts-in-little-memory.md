@@ -2,6 +2,8 @@
 
 Problem: How often was each key asked for lately, answered roughly from little memory; four counters for each key, the smallest counts, and all are halved from time to time.
 
+Search words: count-min sketch, tinylfu, aging, decay, doorkeeper
+
 ## Versions
 
 - **A**: four rows of 32-bit counters

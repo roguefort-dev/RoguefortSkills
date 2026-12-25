@@ -2,6 +2,8 @@
 
 Problem: Several threads report numbers, and one shared record keeps the best of them.
 
+Search words: compare-and-swap, thread-local, reduction, contention
+
 ## Versions
 
 - **A**: the lock of the record is taken for each report
@@ -19,7 +21,7 @@ Problem: Several threads report numbers, and one shared record keeps the best of
 - threads: several; rate: most reports are better: **E**. Gain over A 109-463x, B 78-100x, C 23-131x, D 22-81x.
   - If the best number so far must be known while the threads still work: **D** (`mold-075` + `libuv-044`). Gain over A 4.9-5.7x, B 1.18-3.8x, C 1.03-1.61x.
     - If more than one word belongs to the best number: **B** (`haproxy-118` + `ppsspp-159`). Gain over A 1.31-4.9x.
-- Anything else: **B** (`haproxy-118` + `ppsspp-159`), the best over all measured cases without special needs.
+- Anything else: **B** (`haproxy-118` + `ppsspp-159`), the best over all measured cases without special needs. Gain over A 1.00-479x.
 
 ## Notes
 

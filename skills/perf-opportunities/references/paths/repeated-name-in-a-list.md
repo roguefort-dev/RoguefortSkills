@@ -2,6 +2,8 @@
 
 Problem: Tell whether a name stands twice in a list of names, such as parameters or the keys of an object.
 
+Search words: quadratic, linear search
+
 ## Versions
 
 - **A**: each name is compared with all earlier ones
@@ -24,7 +26,7 @@ Problem: Tell whether a name stands twice in a list of names, such as parameters
   - If strangers choose the names and lists can be long: **B**. Gain over A 0.96-4.9x, E 0.73-5.0x. Slower than E in "100 names, the last one a repeat" (compiled for plain x86-64).
 - size: mostly 1 to 8 names, a few lists of up to 300: **I** (`envoy-012`). Gain over A 2.7-3.5x, B 5.4-6.4x, C 3.0-3.4x, D 1.80-1.94x, E 2.4-3.0x, F 1.69-1.88x, G 2.3-2.6x, H 1.02-1.04x, J 1.02-1.07x, K 1.13-1.17x.
   - If strangers choose the names and lists can be long: **E** (`mgba-197`). Gain over A 1.12-1.15x, B 2.1-2.2x.
-- Anything else: **E** (`mgba-197`), the best over all measured cases without special needs.
+- Anything else: **E** (`mgba-197`), the best over all measured cases without special needs. Gain over A 0.55-2.4x. Slower than A in "2 names, all different" (compiled for plain x86-64).
 
 ## Notes
 

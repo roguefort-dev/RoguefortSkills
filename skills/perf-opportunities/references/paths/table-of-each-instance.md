@@ -2,6 +2,8 @@
 
 Problem: Give each instance a table of 1,500 values that are the same in all instances and are decoded from packed bytes.
 
+Search words: copy-on-write, reference count, decompress
+
 ## Versions
 
 - **A**: the table is decoded for each instance
@@ -15,7 +17,7 @@ Problem: Give each instance a table of 1,500 values that are the same in all ins
   - If an instance changes its table: **B** (`zstd-065`). Gain over A 33-35x, D 1.40-1.45x.
 - hits: an instance uses the entries thousands of times: **C** (`re2-063`). Gain over A 4.4x, B 1.13x, D 2.8-3.1x.
   - If an instance changes its table: **B** (`zstd-065`). Gain over A 3.9x, D 2.4-2.7x.
-- Anything else: **B** (`zstd-065`), the best over all measured cases without special needs.
+- Anything else: **B** (`zstd-065`), the best over all measured cases without special needs. Gain over A 3.9-35x.
 
 ## Notes
 

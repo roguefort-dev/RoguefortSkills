@@ -2,6 +2,8 @@
 
 Problem: Find the angle between a complex sample and its reference; the angle is nearly always small and serves as an error signal.
 
+Search words: pll, atan2, phase detector, carrier recovery, small angle
+
 ## Versions
 
 - **A**: atan2 of the library on the product of the sample and the conjugate of the reference

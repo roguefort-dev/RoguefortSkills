@@ -2,6 +2,8 @@
 
 Problem: Run a long symmetric filter over two channels of sound.
 
+Search words: fir, fft, convolution, overlap-save
+
 ## Versions
 
 - **A**: every weight for every output
@@ -20,7 +22,7 @@ Problem: Run a long symmetric filter over two channels of sound.
 - size: a filter of about 250 weights or more: **D** (`r8brain-032` + `liquiddsp-007` + `pffft-029` + `pffft-003`). Gain over A 4.6-77x, B 1.39-1.57x, C 1.00-1.13x, E 0.94-1.09x, F 0.97-1.53x, G 0.99-1.99x, H 1.56-1.66x.
   - If a result may not come several filter lengths late: **B** (`liquiddsp-007` + `pffft-029` + `pffft-003`). Gain over A 3.2-52x, H 1.05-1.19x.
 - use: the first result must come soon (fewest new samples): **A**. Gain over B 66-4098x, C 194-12290x, D 450-28670x, E 962-61440x, F 1986-127000x, G 4034-258100x, H 32-1024x.
-- Anything else: **B** (`liquiddsp-007` + `pffft-029` + `pffft-003`), the best over all measured cases without special needs.
+- Anything else: **B** (`liquiddsp-007` + `pffft-029` + `pffft-003`), the best over all measured cases without special needs. Gain over A 0.69-52x. Slower than A in "63 weights, ns for each output" (compiled with AVX-512).
 
 ## Notes
 

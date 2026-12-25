@@ -2,6 +2,8 @@
 
 Problem: One stage decides the numbers of a block and adds up their cost; a later stage needs the cost of the same block.
 
+Search words: rate-distortion, encoder
+
 ## Versions
 
 - **A**: the later stage adds up the cost again
@@ -11,7 +13,7 @@ Problem: One stage decides the numbers of a block and adds up their cost; a late
 
 - rate: at most about half of the blocks change in between: **B** (`x264-028`). Gain over A 1.04-1.99x.
 - rate: nearly every block changes in between: **A**. Gain over B 0.96-1.02x.
-- Anything else: **B** (`x264-028`), the best over all measured cases without special needs.
+- Anything else: **B** (`x264-028`), the best over all measured cases without special needs. Gain over A 0.98-1.99x.
 
 ## Notes
 

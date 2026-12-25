@@ -2,6 +2,8 @@
 
 Problem: The processor prepares frames and a device draws them in order.
 
+Search words: frame pacing, limiter, queue depth, vsync
+
 ## Versions
 
 - **A**: a frame is prepared only when the last one is drawn

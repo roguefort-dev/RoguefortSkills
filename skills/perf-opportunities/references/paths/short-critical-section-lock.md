@@ -2,6 +2,8 @@
 
 Problem: Several threads change a small record, one thread at a time, for a few nanoseconds each.
 
+Search words: spin lock, mutex, backoff, critical section
+
 ## Versions
 
 - **A** `memcached-093`: the mutex of the standard library, which looks for a moment and then sleeps
@@ -23,6 +25,7 @@ Problem: Several threads change a small record, one thread at a time, for a few 
 ## Notes
 
 - See the path `lock-of-an-object-with-one-owner` if nearly always the same thread takes the lock.
+- See the path `stored-entry-decoded-under-a-lock` if the lock is held while data is decoded or other work is done that needs no lock.
 - With 96 threads some threads of E and F got next to no turns in a whole second. The slowest thread of D had about half of the mean, those of A, B, C and G at least two thirds.
 - With 24 threads the slowest thread of F did a quarter to a third of the mean, that of G often less than half.
 - Measured on Windows. The library of another system has another mutex.

@@ -2,6 +2,8 @@
 
 Problem: Add up a value for each 64-bit key with a hash table on one thread.
 
+Search words: hash aggregation, group by, open addressing, linear probing
+
 ## Versions
 
 - **A**: the map of the library with its safe hash

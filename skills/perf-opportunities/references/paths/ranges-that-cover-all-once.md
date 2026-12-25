@@ -2,6 +2,8 @@
 
 Problem: Say whether a list of ranges in any order covers every position exactly once.
 
+Search words: interval, validation, xor
+
 ## Versions
 
 - **A**: an ordered map with +1 at each start and -1 at each end, and a walk over all positions
@@ -14,7 +16,7 @@ Problem: Say whether a list of ranges in any order covers every position exactly
 
 - shape: a few positions for each range, many ranges: **D** (`libjxl-017`). Gain over A 31-69x, B 26-65x, C 1.62-4.4x, E 3.3-7.8x.
 - shape: at least a hundred positions for each range, or only a handful of ranges: **E** (`kafka-011`). Gain over A 10-8968x, B 3.9-9.9x, C 1.50-6772x, D 1.06-5245x.
-- Anything else: **E** (`kafka-011`), the best over all measured cases without special needs.
+- Anything else: **E** (`kafka-011`), the best over all measured cases without special needs. Gain over A 8.9-8968x.
 
 ## Notes
 

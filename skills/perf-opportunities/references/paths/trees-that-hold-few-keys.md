@@ -2,6 +2,8 @@
 
 Problem: Keep a great many ordered maps of which most hold only a few keys.
 
+Search words: small map, b-tree, sorted array, linear search
+
 ## Versions
 
 - **A**: a tree whose first leaf has room for 16 pairs at once
@@ -19,10 +21,11 @@ Problem: Keep a great many ordered maps of which most hold only a few keys.
 - use: filling the maps; hits: most maps hold several keys: **C** (`h2o-013`). Gain over A 0.97-1.64x, B 0.98-2.3x, D 0.97-1.57x, E 0.90-1.35x, F 1.16-2.3x.
 - use: searching; hits: nearly all maps hold one key: **D** (`netty-036`). Gain over A 1.56-1.97x, B 1.36-1.74x, C 1.32-1.52x, E 1.08-1.33x, F 2.4-2.6x.
 - use: searching; hits: most maps hold several keys: **E**. Gain over A 1.14-2.4x, B 1.20-2.5x, C 0.66-1.84x, D 1.13-2.6x, F 1.06-3.3x. Slower than C in "search 200000 trees, mostly 1 to 4 keys" (compiled with AVX-512).
-- Anything else: **D** (`netty-036`), the best over all measured cases without special needs.
+- Anything else: **D** (`netty-036`), the best over all measured cases without special needs. Gain over A 0.88-9.0x. Slower than A in "build 1000 trees, 1 to 16 keys" (compiled for plain x86-64).
 
 ## Notes
 
+- See the path `few-texts-as-keys-of-a-map` if each map has three to eight texts as keys and needs no order.
 - In E every new key moves all larger ones. That was measured up to 200 keys; with many thousands use a tree.
 - The memory of F is an estimate.
 - Freed memory was kept for the next request here, so an allocation was cheap. With a slow allocator C and D gain more.

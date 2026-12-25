@@ -2,6 +2,8 @@
 
 Problem: Merge many sorted files whose batches have different sizes, with a budget of memory for the batches that are held.
 
+Search words: external sort, spill, k-way merge, fan-in, memory limit
+
 ## Versions
 
 - **A**: always ten files at a time, whatever their batches need. Not if the budget must be kept.

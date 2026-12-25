@@ -2,6 +2,8 @@
 
 Problem: Find a key in a sorted dictionary that stays in memory, or walk over all of its keys.
 
+Search words: trie, front coding, b-tree
+
 ## Versions
 
 - **A**: every key is a text of its own; a search by halves over all of them
@@ -20,7 +22,7 @@ Problem: Find a key in a sorted dictionary that stays in memory, or walk over al
 - use: searches; size: hundreds of thousands of keys; shape: long keys that begin alike, such as paths: **G** (`rocksdb-059` + `rocksdb-060` + `tantivy-015`). Gain over A 3.4-3.5x, B 1.57x, D 1.29x, E 1.20-1.25x, F 1.38-1.40x.
 - use: walks over all keys: **B**. Gain over A 1.00-6.9x, H 3.0-7.9x.
 - use: memory counts (fewest bytes per key): **C** (`rocksdb-059` + `rocksdb-060`). Gain over A 3.4-6.5x, B 1.61-2.2x, D 1.20-1.44x, E 1.33-1.75x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.00-6.9x.
 
 ## Notes
 

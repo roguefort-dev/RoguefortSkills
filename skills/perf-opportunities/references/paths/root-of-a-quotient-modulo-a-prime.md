@@ -2,6 +2,8 @@
 
 Problem: The square root of a quotient modulo a large prime: the even one of the two roots, or none.
 
+Search words: modular square root, point decompression
+
 ## Versions
 
 - **A**: the inverse as one power, the root as a second one, bit by bit

@@ -2,6 +2,8 @@
 
 Problem: Every value belongs to a class; find for each class the setting with the smallest total cost of its values.
 
+Search words: clustering, dynamic programming
+
 ## Versions
 
 - **A**: for each setting one pass over all values adds the cost to the sum of the class
@@ -16,7 +18,7 @@ Problem: Every value belongs to a class; find for each class the setting with th
 - size: values up to thousands or more, or few values; rate: about 12 settings: **D** (`meshopt-078`). Gain over A 2.7-4.5x, B 1.17-2.0x, C 1.18-2.0x, E 2.5-60x.
   - If a larger setting can be cheaper for a class although it is above what its largest value needs: **B** (`meshopt-078`). Gain over A 1.81-3.6x, C 0.94-1.00x, E 2.1-41x.
 - size: values up to thousands; rate: 2 settings: **A**. Gain over B 1.16-1.35x, C 1.15-1.35x, D 1.07-1.08x, E 1.48-1.97x.
-- Anything else: **B** (`meshopt-078`), the best over all measured cases without special needs.
+- Anything else: **B** (`meshopt-078`), the best over all measured cases without special needs. Gain over A 0.74-3.6x. Slower than A in "values up to 4095, 2 settings (60000, 32 classes, 2 settings): ns per value" (compiled for plain x86-64).
 
 ## Notes
 

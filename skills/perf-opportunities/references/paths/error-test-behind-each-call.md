@@ -2,6 +2,8 @@
 
 Problem: An expensive question for errors follows every call to a library, though errors come only while the program is developed.
 
+Search words: debug, validation, compile time, geterror, assertion
+
 ## Versions
 
 - **A**: the question for errors stands behind every call

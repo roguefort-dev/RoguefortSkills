@@ -2,6 +2,8 @@
 
 Problem: Work out the weight of one region: a product with one factor for each setting, of which most are one and some are zero.
 
+Search words: variable font, opentype, sparse, scalar
+
 ## Versions
 
 - **A**: all factors are multiplied
@@ -15,7 +17,7 @@ Problem: Work out the weight of one region: a product with one factor for each s
 
 - hits: all settings are zero: **F** (`croaring-025` + `filament-086`). Gain over A 1.31-7.6x, B 1.21-3.3x, C 1.21-2.6x, D 1.05-1.32x, E 1.09-1.11x.
 - hits: some or all settings are not zero: **E** (`croaring-025`). Gain over A 1.15-13x, B 1.05-5.9x, C 1.10-5.0x, D 1.02-3.3x, F 0.97-1.52x.
-- Anything else: **E** (`croaring-025`), the best over all measured cases without special needs.
+- Anything else: **E** (`croaring-025`), the best over all measured cases without special needs. Gain over A 1.15-13x.
 
 ## Notes
 

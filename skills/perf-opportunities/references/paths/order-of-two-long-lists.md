@@ -2,6 +2,8 @@
 
 Problem: Find which of two lists of numbers comes first: the first unequal pair decides, or the length.
 
+Search words: lexicographic, mismatch, memcmp
+
 ## Versions
 
 - **A**: one loop that compares pair by pair and stops at the first unequal one
@@ -15,7 +17,7 @@ Problem: Find which of two lists of numbers comes first: the first unequal pair 
 - hits: the first unequal pair stands a few hundred places behind the start or later, but in the first tens of thousands, or lists of about a thousand pairs are equal; size: any: **B**. Gain over A 2.1-4.0x, C 5.0-279x, D 1.20-9.8x.
 - hits: the lists are equal or differ after 50,000 pairs or more; size: a hundred thousand pairs or more: **D** (`rayon-003` + `rayon-002`). Gain over A 2.6-19x, B 1.26-5.6x, C 1.10-6.0x.
   - On one thread: **B**. Gain over A 1.70-4.0x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.22-4.0x. Slower than A in "1000 pairs, first pairs differ" (compiled for plain x86-64).
 
 ## Notes
 

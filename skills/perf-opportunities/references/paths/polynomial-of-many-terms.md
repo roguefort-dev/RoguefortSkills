@@ -2,6 +2,8 @@
 
 Problem: Evaluate a polynomial with 6 or 12 coefficients in 64-bit floats.
 
+Search words: horner, estrin, fma, dependency chain
+
 ## Versions
 
 - **A**: each power of x is multiplied up from the start again
@@ -16,7 +18,7 @@ Problem: Evaluate a polynomial with 6 or 12 coefficients in 64-bit floats.
 
 - use: a list of numbers that do not depend on each other: **G** (`highway-039`). Gain over A 1.93-5.4x, B 1.27-1.90x, C 0.93-1.82x, D 1.08-1.21x, E 1.00-1.21x, F 0.97-1.15x.
 - use: each number needs the result of the one before: **F** (`highway-039`). Gain over A 1.19-2.8x, B 1.27-2.0x, C 1.37-2.3x, D 1.00-1.35x, E 1.10-1.51x, G 1.00-1.35x.
-- Anything else: **F** (`highway-039`), the best over all measured cases without special needs.
+- Anything else: **F** (`highway-039`), the best over all measured cases without special needs. Gain over A 1.19-5.0x.
 
 ## Notes
 

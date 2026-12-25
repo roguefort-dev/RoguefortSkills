@@ -2,6 +2,8 @@
 
 Problem: Compute the variance of a column of floats.
 
+Search words: standard deviation, welford, two pass, statistics
+
 ## Versions
 
 - **A**: one loop that updates mean and sum with a division for each value
@@ -16,7 +18,7 @@ Problem: Compute the variance of a column of floats.
 - size: about 100 numbers: **B** (`polars-058`). Gain over A 10-12x, C 0.92-0.98x, D 1.09-1.14x, E 1.10-1.13x, F 2.7-2.9x.
 - size: 20,000 numbers or more: **C**. Gain over A 13-26x, B 0.94-1.71x, D 0.92-1.80x, E 0.92-1.80x, F 0.93-1.87x.
   - If the data can be read only once: **B** (`polars-058`). Gain over A 9.9-16x, D 0.69-1.06x, E 0.69-1.06x, F 0.69-1.10x. Slower than D in "25,000,000 numbers, around zero" (compiled with AVX-512), E in "25,000,000 numbers, around zero" (compiled with AVX-512), F in "25,000,000 numbers, around zero" (compiled with AVX-512).
-- Anything else: **B** (`polars-058`), the best over all measured cases without special needs.
+- Anything else: **B** (`polars-058`), the best over all measured cases without special needs. Gain over A 9.9-16x.
 
 ## Notes
 

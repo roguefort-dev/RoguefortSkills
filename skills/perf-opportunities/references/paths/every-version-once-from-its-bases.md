@@ -2,6 +2,8 @@
 
 Problem: Build every version of a store once, each from its base, beginning with those that are stored whole.
 
+Search words: delta chain, topological sort, lru, base cache
+
 ## Versions
 
 - **A**: no base is kept: every version is built from the start of its chain

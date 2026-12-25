@@ -2,6 +2,8 @@
 
 Problem: Mark objects by id, ask for the mark, take it away, and visit all marked ones.
 
+Search words: sparse set, visited set
+
 ## Versions
 
 - **A**: a hash map from id to yes
@@ -15,7 +17,7 @@ Problem: Mark objects by id, ask for the mark, take it away, and visit all marke
 
 - use: mark, ask, take away: **F** (`dolphin-286`). Gain over A 6.8-31x, B 2.1-8.2x, C 2.2-8.5x, D 1.49-6.6x, E 3.6-16x.
 - use: visit all marked ids: **D** (`entt-052`). Gain over A 1.98-5.9x, B 1.26-1.86x, C 1.34-2.0x, E 1.73-5.7x, F 1.23-23x.
-- Anything else: **D** (`entt-052`), the best over all measured cases without special needs.
+- Anything else: **D** (`entt-052`), the best over all measured cases without special needs. Gain over A 1.98-13x.
 
 ## Notes
 

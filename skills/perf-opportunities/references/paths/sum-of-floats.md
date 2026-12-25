@@ -2,6 +2,8 @@
 
 Problem: Add up a list of floats.
 
+Search words: accumulator, reduction, pairwise
+
 ## Versions
 
 - **A**: one sum, from the first to the last
@@ -24,7 +26,7 @@ Problem: Add up a list of floats.
 - size: about 64 numbers: **F** (`duckstation-233`). Gain over A 4.5-6.0x, B 2.2-2.9x, C 3.5-4.9x, D 1.14-2.1x, E 1.14-2.2x, G 1.08-1.64x, H 4.6-6.7x, I 1.26-1.49x, J 1.17-1.49x, K 7.0-9.3x, L 35-46x, M 3.5-3.8x.
 - size: 300 numbers or more: **G** (`liquiddsp-058`). Gain over A 12-24x, B 4.8-12x, C 3.8-6.1x, D 2.0-5.9x, E 2.0-5.9x, F 1.22-3.0x, H 6.2-13x, I 1.33-2.1x, J 0.91-1.31x, K 12-24x, L 54-95x, M 6.1-12x.
 - size: thousands of numbers or more; use: the error counts more than the time (fewest billionths): **K**. Gain over A 38-841x, B 3.4-706x, C 3.4-375x, D 3.4-375x, E 3.4-375x, F 8.2-126x, G 1.41-93x, H 1.00-1.41x, I 1.00x, J 1.00-3.1x, L 1.00x, M 1.00-3.1x.
-- Anything else: **G** (`liquiddsp-058`), the best over all measured cases without special needs.
+- Anything else: **G** (`liquiddsp-058`), the best over all measured cases without special needs. Gain over A 0.69-24x. Slower than A in "5 floats" (compiled for plain x86-64).
 
 ## Notes
 

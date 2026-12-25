@@ -2,6 +2,8 @@
 
 Problem: Call the version of a short function that suits the processor on which the program runs.
 
+Search words: runtime dispatch, cpuid, function pointer, ifunc
+
 ## Versions
 
 - **A**: the processor is asked with its instruction (cpuid) in every call
@@ -19,6 +21,7 @@ Problem: Call the version of a short function that suits the processor on which 
 
 ## Notes
 
+- See the path `kernel-for-this-processor` if a whole table of kernels is chosen, or the choice is guarded by a lock or a once cell.
 - All versions but A are nearly alike. Take the one that fits your code.
 - With a pointer that sets itself (D) several threads may choose at once: this is harmless only if the pointer is read and written atomically.
 - The question must cover the system too: an instruction set can be present in the processor and switched off by the system.

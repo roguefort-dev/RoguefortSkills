@@ -2,6 +2,8 @@
 
 Problem: Take the repeated mask of 4 bytes off the payload of a frame (WebSocket).
 
+Search words: xor, unaligned, word
+
 ## Versions
 
 - **A**: one byte after the other, with the mask byte i and 3
@@ -24,7 +26,7 @@ Problem: Take the repeated mask of 4 bytes off the payload of a frame (WebSocket
     - If the payload must stay where it is, or the 8 bytes behind it may not be read: **D**. Gain over A 3.7x, B 1.52-1.53x, C 1.33-1.36x, E 1.18-1.19x, G 1.48-1.50x.
 - size: 1,000 bytes to 1 MB: **C** (`ffmpeg-130`). Gain over A 7.5-16x, B 0.98-1.04x, D 0.98-1.72x, E 0.88-1.04x, F 0.88-1.01x, G 0.97-1.04x. Slower than E in "1000 to 1800 bytes, 256 KB of frames, ns per frame" (compiled for plain x86-64), F in "1000 to 1800 bytes, 8192 KB of frames, ns per frame" (compiled for plain x86-64).
 - hits: the mask is 0 in every frame or nearly every one: **G** (`ffmpeg-130`). Gain over A 4.4-1332x, B 2.7-132x, C 2.7-130x, D 2.5-138x, E 3.0-125x, F 1.70-128x.
-- Anything else: **G** (`ffmpeg-130`), the best over all measured cases without special needs.
+- Anything else: **G** (`ffmpeg-130`), the best over all measured cases without special needs. Gain over A 0.87-1332x. Slower than A in "1 to 12 bytes, 256 KB of frames, ns per frame" (compiled for plain x86-64).
 
 ## Notes
 

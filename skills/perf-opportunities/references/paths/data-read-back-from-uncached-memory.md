@@ -2,6 +2,8 @@
 
 Problem: Read a block that lies in write-combining memory, such as a mapped buffer of a graphics card.
 
+Search words: streaming load, movntdqa, readback, gpu
+
 ## Versions
 
 - **A**: loads of 4 bytes directly from it
@@ -18,7 +20,7 @@ Problem: Read a block that lies in write-combining memory, such as a mapped buff
 - use: scattered places are read, about a tenth of 64 KB: **F** (`duckstation-012`). Gain over A 91x, C 104x, D 5.4x.
   - If somebody else, such as the device, wrote the data: **D** (`mesa-178`). Gain over A 17x, C 19x.
 - use: the memory turns out to be ordinary, cached memory: **A**. Gain over B 0.99-1.01x, C 1.05-1.51x, D 1.05-1.55x, E 1.05-1.08x, F 0.99-1.00x.
-- Anything else: **D** (`mesa-178`), the best over all measured cases without special needs.
+- Anything else: **D** (`mesa-178`), the best over all measured cases without special needs. Gain over A 0.65-55x. Slower than A in "ordinary memory, 1,600 places in 64 KB: ns per place" (compiled with AVX-512).
 
 ## Notes
 

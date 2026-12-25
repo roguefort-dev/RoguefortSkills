@@ -2,6 +2,8 @@
 
 Problem: Multiply lists of unsigned 64-bit numbers in pairs; a product that does not fit becomes the largest number.
 
+Search words: saturating, multiply-high, widening, clamp
+
 ## Versions
 
 - **A**: a division tells whether the product fits: a > MAX / b
@@ -22,7 +24,7 @@ Problem: Multiply lists of unsigned 64-bit numbers in pairs; a product that does
   - On a processor without AVX2: **B** (`ispc-025`). Gain over A 3.1x, C 3.2x, D 1.81x, E 1.81x, F 1.20x, G 1.36x.
 - hits: half of the products are too large, in no order: **H** (`ispc-025`). Gain over A 15-16x, B 20-21x, C 5.2-5.4x, D 13x, E 11-12x, F 1.95-2.0x, G 2.7-12x.
   - On a processor without AVX2: **F** (`duckstation-225`). Gain over A 7.9x, B 10x, C 2.7x, D 6.5x, E 5.8x, G 6.3x.
-- Anything else: **F** (`duckstation-225`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckstation-225`), the best over all measured cases without special needs. Gain over A 2.6-8.0x.
 
 ## Notes
 

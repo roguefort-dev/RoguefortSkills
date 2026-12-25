@@ -2,6 +2,8 @@
 
 Problem: Ask for each of a group of queries whether any of several lists holds a hit for it.
 
+Search words: shadow ray, any hit, bvh
+
 ## Versions
 
 - **A**: each query goes through every list
@@ -16,7 +18,7 @@ Problem: Ask for each of a group of queries whether any of several lists holds a
 - rate: 40% to 75% of the queries end with yes; size: 4 lists of 4 items: **C** (`embree-046`). Gain over A 1.43-6.2x, B 1.49-4.1x, D 1.13-2.5x.
   - If a group can have more than 64 queries (or use one mask for each 64): **D** (`ripgrep-011`). Gain over A 1.21-2.4x, B 1.32-1.61x.
 - rate: half or more of the queries end with yes; size: 16 lists of 32 to 2,000 items: **D** (`ripgrep-011`). Gain over A 1.19-2.8x, B 0.91-1.44x, C 0.87-1.06x. Slower than C in "16 lists of 32, 64 queries, 89% yes, ns per query" (compiled with AVX-512).
-- Anything else: **D** (`ripgrep-011`), the best over all measured cases without special needs.
+- Anything else: **D** (`ripgrep-011`), the best over all measured cases without special needs. Gain over A 0.92-2.8x.
 
 ## Notes
 

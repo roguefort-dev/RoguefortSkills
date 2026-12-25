@@ -2,6 +2,8 @@
 
 Problem: Give a callback a list of small entries (name and value) whose memory is needed only until it returns.
 
+Search words: arena, scratch, free list, bump allocator
+
 ## Versions
 
 - **A**: a block of a fixed size from the allocator for each entry, released after the call
@@ -18,6 +20,7 @@ Problem: Give a callback a list of small entries (name and value) whose memory i
 ## Notes
 
 - See the path `memory-of-many-results-back-soon` if the entries form a large result that is freed later.
+- See the path `found-values-kept-until-the-reply` if the values must stay until the reply has been made.
 - Nothing in this memory may be kept after the callback returns: what is needed later must be copied.
 - In the growing buffer addresses are right only after the last entry was written, because the buffer may move.
 - If the callback can start the same work again, set the index or the position back to its value before the call, not to zero.

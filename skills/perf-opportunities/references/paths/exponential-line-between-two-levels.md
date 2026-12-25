@@ -2,6 +2,8 @@
 
 Problem: An envelope goes from one level to another by equal ratios; work out each of its samples.
 
+Search words: recurrence, audio, gain
+
 ## Versions
 
 - **A**: the power function in single precision for each sample
@@ -23,7 +25,7 @@ Problem: An envelope goes from one level to another by equal ratios; work out ea
   - Compiled with AVX-512 allowed: **I** (`cmsisdsp-028`). Gain over A 11x, B 20x, C 1.62x, D 1.47x, E 1.25x, F 1.21x, G 1.22x, H 2.1x, J 1.86x.
     - If a level can be below about 1e-38: **G** (`kfr-027`). Gain over A 9.3x, B 17x, C 1.33x, D 1.21x, E 1.02x, F 1.00x, H 1.74x, J 1.53x.
 - size: segments of 4,800 samples or more: **H** (`soundtouch-008`). Gain over A 83-192x, B 140-354x, C 8.9-20x, D 9.3-20x, E 1.30-3.1x, F 1.26-2.6x, G 1.52-3.5x, I 4.2-11x, J 14-30x.
-- Anything else: **H** (`soundtouch-008`), the best over all measured cases without special needs.
+- Anything else: **H** (`soundtouch-008`), the best over all measured cases without special needs. Gain over A 5.0-192x.
 
 ## Notes
 

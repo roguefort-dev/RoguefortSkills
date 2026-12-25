@@ -2,6 +2,8 @@
 
 Problem: Let several threads work on the tiles of a picture whose source can only be read forward, row after row.
 
+Search words: scanline, decode, producer, sliding, lazy image
+
 ## Versions
 
 - **A**: each thread takes every n-th tile. Needs several free threads.

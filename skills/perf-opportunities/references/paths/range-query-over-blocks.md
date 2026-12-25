@@ -2,6 +2,8 @@
 
 Problem: Count and add up the values of a column that lie between two bounds.
 
+Search words: zone map, range predicate, min/max, sorted
+
 ## Versions
 
 - **A**: a loop with a branch for each value
@@ -24,7 +26,7 @@ Problem: Count and add up the values of a column that lie between two bounds.
   - If there is no sum stored for each block: **E** (`duckdb-026` + `clickhouse-015`). Gain over A 5.3-66x, B 4.5-22x, C 1.07-2.5x, D 1.10-6.6x, G 0.91-2.6x.
 - order: close values together in runs of a few thousand; hits: about 1 in 10,000: **G**. Gain over A 32-134x, B 27-46x, C 2.1-2.9x, D 10-20x, E 1.61-2.2x, F 1.88-2.3x.
 - order: random: **B**. Gain over A 1.16-3.0x, C 0.92-1.16x, D 0.99-1.02x, E 0.93-1.16x, F 0.92-1.17x, G 1.01-1.05x.
-- Anything else: **G**, the best over all measured cases without special needs.
+- Anything else: **G**, the best over all measured cases without special needs. Gain over A 1.13-170x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Put a sorted batch of keys into a long sorted array.
 
+Search words: backward, gap buffer, galloping
+
 ## Versions
 
 - **A**: key by key, each with a search and a move of all entries behind it
@@ -13,7 +15,7 @@ Problem: Put a sorted batch of keys into a long sorted array.
 
 - size: a batch of about 500 keys or more: **D** (`croaring-076`). Gain over A 9.5-143x, B 1.17-8.1x, C 0.96-1.16x.
 - size: a batch of up to about 100 keys: **B** (`croaring-009`). Gain over A 1.07-8.2x, C 1.04-36x, D 1.05-27x.
-- Anything else: **B** (`croaring-009`), the best over all measured cases without special needs.
+- Anything else: **B** (`croaring-009`), the best over all measured cases without special needs. Gain over A 1.07-43x.
 
 ## Notes
 

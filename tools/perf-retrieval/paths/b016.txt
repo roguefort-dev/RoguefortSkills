@@ -1,5 +1,6 @@
 == keys-that-begin-alike
 P Find the first key that is not below a wanted one in a sorted block of texts that may all begin with the same bytes.
+K prefix compression, byte swap, common prefix, b-tree
 S same
 0 a binary search; every step compares the whole keys from their first byte with the compare of the library
 1 `victoriametrics-001` the shared start is compared once with the wanted key; every step compares only what follows it
@@ -18,6 +19,7 @@ X separators-of-a-tree-node | if the block is a tree node of at most 64 texts th
 == sort-keys-that-begin-alike
 M keys-that-begin-alike
 P Sort a block of texts that may all begin with the same bytes.
+K common prefix, cached prefix, multikey quicksort, sst
 S within the order of equal keys
 0 places and lengths are sorted; every comparison reads both whole keys
 6 `victoriametrics-001` the comparison leaves out the shared start
@@ -31,6 +33,7 @@ N B and D need a start that all keys share, and its length. C and D use 16 bytes
 X sort-values-of-any-type | if the values can have several types
 == keys-that-match-a-pattern
 P Find all keys of a sorted list that match a pattern given as a table of states.
+K automaton, dfa, regex, trie
 S same
 0 every key is run through the states from its first byte
 1 `tantivy-041` the states are kept for each byte of the last key; a key goes on where it differs from the key before
@@ -42,12 +45,14 @@ S same
 > shape: the pattern begins with letters or a small choice, and needs more letters behind them | , (short|\[r-t)
 > shape: the pattern begins with "anything" and needs some letters | , (ending|part)
 > shape: every key matches | , all \.\*
+X machine-that-fell-behind | the machine has to catch up over a stretch of text
 N The states from which nothing can match any more, and those from which everything matches, must be known.
 N The first bytes of every matching key are read in all versions. If only the number of matches or their first and last place is needed, E and F do not touch the keys of a range at all, and their gain is far larger.
 N B needs the number of equal first bytes stored with each key.
 
 == keys-with-equal-hashes
 P A hash table whose keys may come from a stranger who chooses many keys with the same hash.
+K hash flooding, siphash, denial of service, balanced tree
 S same
 A no-proof | if the hash must be proven safe against chosen keys
 0 open slots searched one after the other, with a cheap hash that everybody knows
@@ -59,11 +64,13 @@ A no-proof | if the hash must be proven safe against chosen keys
 6 `luajit-002` a cheap hash; if an insert passes more than 100 keys, the whole table is built again with a keyed hash
 > shape: nobody chooses the keys | , 0% with
 > shape: a stranger can choose keys with one hash | , (5|100)% with
+X keys-that-an-attacker-chose | the keys are whole numbers of 32 bits
 N B and C need keys that can be ordered, but no secret. For D to G the seed must stay secret and be new for each process.
 N In F an insert must look for the key in the open slots too, before it goes to the second table. Else a key that came in before its place was crowded is stored twice. F is faster than D while few keys share a hash, and slower if most of them do.
 
 == kind-and-its-parents
 P Ask whether an object is of a kind or of one of the kinds that inherit from it.
+K subtype, instanceof, class hierarchy, inheritance
 S same
 A object-field | if the objects cannot get another field
 0 the kind of the object is followed through links from parent to parent
@@ -83,6 +90,7 @@ A one-parent | if a kind can have several direct parents
 
 == kinds-used-inside-a-type
 P Ask whether a type that is made of other types contains one of a few forbidden kinds.
+K bitmask, flags, type check, cache key
 S same
 0 one walk through the parts of the type for each forbidden kind
 1 `fmt-010` one walk that tests for all forbidden kinds, and none at all if nothing is forbidden
@@ -97,6 +105,7 @@ N A type must not contain itself, not even through others; else A, B, C and E ne
 
 == label-sets-as-keys
 P Group rows by a set of text labels.
+K dictionary, metrics, series, fingerprint
 S same
 0 the labels of a row are joined into one text with a separator
 1 the labels joined with a byte for the length before each one
@@ -112,6 +121,7 @@ N The labels of all rows must stand in the same order, or equal sets get differe
 
 == lanes-chosen-by-a-comparison
 P Take each lane from one of two vectors, as a comparison says.
+K blend, select, conditional
 S same
 A sse41 | on a processor without SSE4.1
 0 the top bit of each lane is spread by an arithmetic shift, then AND and OR
@@ -126,6 +136,7 @@ A sse41 | on a processor without SSE4.1
 N Without a comparison before it, only A, D, E and G are correct if nothing but the top bit is right.
 == lanes-inside-the-row
 P Make a mask for a block of lanes that is set only for the lanes between two limits of the row.
+K maskload, sliding window
 S same
 0 an array is written lane by lane and then loaded as a vector
 1 `svtav1-094` the numbers of the lanes are compared with both limits, spread to all lanes
@@ -140,6 +151,7 @@ N C, D and G must first hold both limits between zero and the number of lanes, o
 X one-bit-of-a-wide-register | if only a single bit must be set
 == lanes-shifted-by-a-late-count
 P Shift all lanes of vectors by a count that is known only when the program runs.
+K variable shift, vector shift, modulo
 S same
 0 a switch over all counts with a shift by a constant in each arm, for every register
 1 the switch once around the loop over the registers
@@ -154,6 +166,7 @@ N E can only shift to the left, and its table needs a zero for counts as large a
 
 == lanes-that-choose-different-tables
 P Read one value for each lane from tables, when the lanes can want different tables.
+K bindless, waterfall
 S same
 2 each lane reads from its own table, one after the other
 0 {avx2} `ispc-043` for each read, a loop over the different tables of the group with a gather for the lanes that want it
@@ -165,6 +178,7 @@ X batches-of-mixed-kinds | if whole queries of different kinds run in batches
 N D hands on the lanes in another order inside; the results must be written back to their places.
 == lanes-to-a-number
 P Turn the result of a vector compare, a byte of 0 or 255 for each lane, into a number that shows where the hits are.
+K movemask, trailing zeros, bitmask, nonzero, neon
 S same
 A collect | on a processor without an instruction that collects the top bits of all lanes, such as NEON
 0 the lanes are stored and collected one after the other
@@ -178,10 +192,12 @@ A collect | on a processor without an instruction that collects the top bits of 
 > use: find the first hit | ^first hit
 > use: walk over all hits | ^all hits
 > use: count the hits | ^number of hits
+X first-place-of-a-byte-without-a-mask-instruction | only the first hit of a search through a long text is wanted
 N In C and G a hit is four or eight bits long: divide a position or a count by that, and clear all but one bit of each group before a walk.
 
 == large-copy-on-threads
 P Copy a block of memory that may be many megabytes long.
+K memcpy, non-temporal, streaming store, rep movsb
 S same
 0 one call of the copy function
 1 {threads} `ppsspp-274` the block cut into 2 parts, copied by threads that wait in a pool
@@ -200,6 +216,7 @@ N To wake sleeping threads takes longer than one thread needs for 64 KB.
 X threads-for-a-small-job | if jobs of any size come and the number of threads is chosen for each
 == large-form-made-from-a-seed
 P Use a key that is stored as a short seed but is needed in a large expanded form.
+K key expansion, matrix, key schedule
 S same
 0 the whole form is expanded into a buffer at each use
 1 one part after the other is expanded and used at once; the whole is never stored
@@ -213,6 +230,7 @@ S same
 N The expanded form of a secret key is a secret too and must be cleared with it.
 == large-result-of-a-function
 P Return a large record from a function that chooses between two ways to fill it.
+K return value optimization, copy elision, out parameter
 S same
 0 two local records, one for each way; the chosen one is copied to the caller
 1 `duckstation-272` one local record that all ways fill and all returns name, so it is built in the place of the caller
@@ -221,6 +239,7 @@ N Look at the machine code: a language may allow this without promising it.
 == list-passed-on-to-a-function
 M large-result-of-a-function
 P Hand a list of numbers to a function that only reads it.
+K span, iterator
 S same
 2 the list is copied for the call
 3 `rocksdb-082` the function gets a pointer and a length
@@ -229,6 +248,7 @@ N The list must live and stay unchanged until the function is done. If the funct
 == text-for-a-result-code
 M large-result-of-a-function
 P Give the message that belongs to a result code.
+K string table
 S same
 4 a new text is made at each call
 5 `rocksdb-082` a pointer to a fixed text of the program
@@ -238,6 +258,7 @@ X texts-for-known-numbers | if there are hundreds of numbers that lie far apart
 == records-taken-from-a-queue
 M large-result-of-a-function
 P Take records of a fixed size out of a ring and read them.
+K span, zero-copy
 S same
 6 each record is copied out, then read
 7 `rocksdb-082` the record is read where it lies; then the read position moves on
@@ -245,6 +266,7 @@ S same
 N The writer must not use the place again before the reader has moved on, so a slow reader blocks it longer.
 == large-scratch-in-a-small-function
 P A function needs a large work array that must be empty at the start, but short inputs touch few entries of it.
+K zeroing
 S same
 A caller | if the caller cannot keep the array between calls
 0 an array on the stack, cleared at each call
@@ -259,6 +281,7 @@ N The heap of Windows can take the pages of a freed block back at each call. B t
 == table-for-a-small-checksum
 M large-scratch-in-a-small-function
 P A checksum needs a fixed table of numbers that can be computed.
+K crc, constexpr, lazy initialization, compile time
 S same
 4 the table is made on the heap at the first use; each call gets its address once
 5 the table is made at the first use, and each byte asks whether it is there
@@ -267,6 +290,7 @@ S same
 > size: checksums of dozens of bytes or more | ^table for a checksum of (64|4096) bytes
 == large-table-emptied-between-tasks
 P Give each task a large table that contains only zeros.
+K memset, calloc, mmap
 S same
 0 one thread writes zeros over the whole table
 1 {threads} `ppsspp-172` 4 threads write zeros
@@ -281,6 +305,7 @@ S same
 > size: hundreds of MB; use: only the wait for the empty table counts; rate: few tasks write at all | ^256 MB, written before 10% of the requests$
 > size: hundreds of MB; use: only the wait for the empty table counts; rate: half of the tasks or more write | ^256 MB, written before (50|100)% of the requests$
 > size: hundreds of MB; use: the time of the writes counts too | ^256 MB.*and written$
+X first-use-of-large-buffer | the code asks the allocator for a new zeroed buffer for each job, and it is not settled that one buffer is kept
 N Every write must set the flag (in F the one of its part), also a write through a pointer that was handed out.
 N G moves the cost to the first write of each page. The table can get another address, so no old pointer to it may stay in use.
 N The tasks write only a few thousand numbers each. If a task writes everywhere, the flags of F save nothing.
@@ -288,6 +313,7 @@ N The threads of B, C and E must wait in a pool.
 
 == large-table-of-points-read-in-secret
 P Read one entry of a table of large numbers without showing by time or addresses which one.
+K side channel, table lookup, cache timing, masked
 S same
 0 every row is read and joined by OR under a mask; numbers in words of 51 bits
 1 `ffmpeg-088` a few columns at a time over all rows, with the sums in registers
@@ -295,12 +321,14 @@ S same
 3 `boringssl-080` `ffmpeg-088` packed numbers, a few columns at a time
 > size: tables that stay in the cache, or few entries | ^(8|64|1,024) entries, (one|32).*lookup|^8 entries, tables anywhere.*lookup
 > size: dozens of entries in tables far larger than the cache | ^64 entries, tables anywhere.*lookup
+X row-of-a-table-read-in-secret | the rows are plain bytes in a small table
 N Look at the machine code: the compiler may turn the mask into a branch. A direct read is several times faster but shows the entry through the cache.
 N Packed rows take a fifth less memory.
 N The packed form has no room for carries: C and D need numbers in which each word is below 2^51.
 
 == last-change-of-every-file
 P Show for each file of a folder the last version that changed it.
+K history, git log, tree diff
 S same
 A lists | if there are no lists of versions for each file that are kept up to date
 0 for each file, the versions are searched from the newest back until one has changed it
@@ -313,6 +341,7 @@ A lists | if there are no lists of versions for each file that are kept up to da
 7 `meshopt-078` the same lists, made for this one question
 > size: any | ^folder of .*(lately|changed)$
 X changes-grouped-by-file | if the lists of G must be made first
+X versions-that-changed-a-path | one path is asked for, and all versions that changed it
 N The versions lie in one line without branches.
 N G does not contain the time to make its lists; H does. The lists need an entry for each new change. They pay after about three questions about folders with files that never changed again, and only after hundreds of questions if all files changed lately.
 N D, E and F keep a mark for each file; two searches at the same time need marks of their own. E needs a list of the changed folders for each version.
@@ -320,6 +349,7 @@ N D, E and F keep a mark for each file; two searches at the same time need marks
 == changes-grouped-by-file
 M last-change-of-every-file
 P Make a list of versions for each file out of the changes of all versions.
+K csr, counting sort, git, inverted
 S same
 8 a growing list for each file
 6 `meshopt-078` the changes of each file are counted; sums of the counts give each file its place in one array
@@ -330,6 +360,7 @@ N B needs all changes at hand and files numbered from zero. The lists of A can g
 
 == last-columns-of-a-wide-search
 P Add up differences to 8 neighbouring positions, for a block whose width is not a multiple of the vector.
+K masked load, sad, block matching, broadcast
 S same
 A readable | if the bytes behind the row may not be read
 0 the columns that are left over are added sample by sample
@@ -337,10 +368,12 @@ A readable | if the bytes behind the row may not be read
 2 `svtav1-098` for each column that is left over, the sample is spread to all lanes and compared with 8 positions at once
 3 {readable} `h2o-077` a whole vector is loaded and the lanes behind the edge are masked away
 > size: any | .
+X block-in-a-search-window | the question is which positions to test and when to stop, for a block of 16 x 16
 N C adds in 16 bits: left columns times rows must stay small enough that no sum passes 65,535. In taller blocks the sums must be widened in between.
 
 == last-matching-rows
 P Find the last few rows that pass a test.
+K zone map, late materialization
 S same
 0 all matching rows are collected and the last ones are taken
 1 a walk from the front keeps the newest matches in a ring
@@ -354,6 +387,7 @@ N C and D find the rows in reverse order; turn the list around at the end.
 == last-matching-rows-stored-as-differences
 M last-matching-rows
 P Find the last few rows that pass a test, in a column that stores each value as the difference to the one before.
+K delta, checkpoint, scan
 S same
 1 a walk from the front adds the differences and keeps the newest matches in a ring
 4 `questdb-027` blocks of rows from the end; each block is added up from its start value and stops the walk when enough rows have passed
@@ -363,6 +397,7 @@ X last-matching-rows | if each row can be read by itself
 
 == last-present-entries-before-a-row
 P Find the last present entry inside a window of rows that ends at each row.
+K bit scan, forward fill, last value, window function
 S same
 A in-order | if the rows are asked in any order
 0 a walk over the whole window
@@ -376,6 +411,7 @@ X nth-present-entry-before-a-row | if a certain number of present entries must b
 == nth-present-entry-before-a-row
 M last-present-entries-before-a-row
 P Find for each row the entry that lies a fixed number of present entries back.
+K lag, select, rank, window function
 S same
 A in-order | if the rows are asked in any order
 5 a list of the places of all present entries and a binary search for the row
@@ -388,6 +424,7 @@ X last-present-entries-before-a-row | if the last present entry inside a window 
 
 == last-use-time-of-shared-entries
 P Note at each use of a shared entry when it was used last.
+K lru, clock, timestamp, coarse clock, contention
 S within how old the noted time may be
 A ticker | if no thread can keep a shared clock up to date
 0 the clock is asked and the time stored at each use
@@ -405,6 +442,7 @@ N In G a thread that was idle still has its old time, so dozens of its next uses
 
 == last-value-of-a-smoothing-filter
 P Run a filter that keeps a part of its old value over a block of samples, when only the value at the end is needed.
+K one-pole, iir, closed form, recursive filter
 S within rounding errors
 A fixed | if the factor changes all the time
 0 `opus-058` one sample after the other in 32-bit numbers
@@ -424,6 +462,7 @@ N One table, made for the longest block, serves all shorter ones: its last weigh
 X second-order-recursion-on-a-signal | if every output of a second-order filter is needed
 == latest-state-handed-to-another-thread
 P One thread writes a record again and again; another reads the newest one from time to time.
+K seqlock, triple buffer, snapshot, lock-free
 S within which of the newest records a read sees
 A pair | if there are several readers
 0 reader and writer copy the record under a lock
@@ -445,6 +484,7 @@ N With several writers, those of D must take a lock among themselves; E and F al
 
 == launch-a-group-and-wait
 P Start a group of small tasks on a pool of threads and wait until all are done.
+K fork-join, latch, wait group, condition variable
 S same
 0 for each task: take the lock, copy the arguments, wake a thread; the caller sleeps until the end
 1 `filament-060` the same, but the caller works on tasks while it waits
@@ -462,6 +502,7 @@ X parallel-loop-hand-out | if the tasks are pieces of one loop over an array
 X tasks-behind-a-blocked-worker | if a task on a worker waits for tasks that it made itself
 == layer-over-a-picture
 P Draw 8-bit pixels, already multiplied by their alpha, over the pixels of a picture.
+K premultiplied, blend, src over, compositing
 S same
 4 for each channel a multiplication by 255 minus alpha and a division by 255 with rounding
 5 `libvips-050` the division done by two shifts and two additions
@@ -487,6 +528,7 @@ X premultiply-by-alpha | if a picture is only multiplied by its own alpha
 == pictures-mixed-as-light
 M layer-over-a-picture
 P Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table.
+K gamma, blending, srgb
 S within one step of a byte in almost black colours
 14 every pixel goes through both tables
 15 `harfbuzz-098` a branch copies opaque pixels and leaves out clear ones
@@ -500,6 +542,7 @@ N C can change a dark colour by many steps of a byte, because the table back to 
 
 == layers-and-cells-under-each-tile
 P Draw a picture tile by tile from many small layers that lie anywhere, in their order.
+K bin, compositing, painter
 S same
 0 every layer is drawn into every tile, also where it is empty
 1 `ppsspp-184` for each tile, a layer that does not touch it is left out by four comparisons
@@ -513,6 +556,7 @@ N In C a layer that reaches over the border of the picture must be cut there bef
 == cells-of-a-grid-under-a-tile
 M layers-and-cells-under-each-tile
 P Find the cells of a regular grid that lie under a tile of a picture.
+K rasterizer, floor
 S same
 3 every cell is compared with the tile
 4 `libvips-004` the first and the last row and column come from a division; a loop runs over that block only
@@ -522,6 +566,7 @@ X layers-and-cells-under-each-tile | if the parts lie anywhere, not in a grid
 
 == least-of-several-cursors
 P Walk over several sorted lists together; for each different value, move all cursors that show it.
+K leapfrog, k-way merge, merge join, iterator
 S same
 0 one pass over the cursors finds the least value, a second one moves every cursor that shows it
 1 `skia-019` the first pass notes the first and the last cursor with the least value; the second runs only between them

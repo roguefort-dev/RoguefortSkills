@@ -2,6 +2,8 @@
 
 Problem: Decode the symbols of a prefix code (Huffman code) with codes of up to 11 bits.
 
+Search words: bit reader
+
 ## Versions
 
 - **A**: the code tree is followed bit by bit

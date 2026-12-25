@@ -2,6 +2,8 @@
 
 Problem: Each request needs an open file and its size; the same files are asked for again and again, and some do not exist.
 
+Search words: file descriptor, open file cache, stat, negative cache, lru
+
 ## Versions
 
 - **A**: the file is opened, asked for its size and closed for each request

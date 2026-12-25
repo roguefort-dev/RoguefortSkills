@@ -2,6 +2,8 @@
 
 Problem: Run a list of passes over a program again and again until none of them finds anything to change.
 
+Search words: fixpoint, dirty, worklist, optimizer, pass manager
+
 ## Versions
 
 - **A**: all passes run in rounds, until a whole round has changed nothing
@@ -20,6 +22,9 @@ Problem: Run a list of passes over a program again and again until none of them 
 
 - See the path `answers-spread-until-nothing-changes` if values and not passes wait for a change.
 - See the path `unused-items-in-chains` if the only pass is the removal of unused items.
+- See the path `nodes-visited-until-stable` if single nodes wait for another visit.
+- See the path `facts-spread-over-a-flow-graph` if one analysis goes over the nodes of a graph until its facts are stable.
+- See the path `rewrite-a-list-until-nothing-changes` if a single kind of step simplifies instructions, and each change starts the scan again.
 - The table must not lack an entry, or work is left undone. In a test build, run one full round at the end and check that it changes nothing.
 - Ending at the last change is right only if a second run of the same pass would find nothing. The table needs the same, or an entry from the pass to itself.
 - Two passes that undo each other run for ever in every version: set a limit to the rounds.

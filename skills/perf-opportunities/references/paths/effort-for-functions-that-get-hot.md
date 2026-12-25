@@ -2,6 +2,8 @@
 
 Problem: Decide when a function gets good machine code, which is dear to make, instead of simple code.
 
+Search words: tiering, tier up
+
 ## Versions
 
 - **A**: good code is made for every function when the program is loaded

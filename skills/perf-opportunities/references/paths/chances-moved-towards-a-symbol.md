@@ -2,6 +2,8 @@
 
 Problem: Update the chances of up to 16 symbols after one of them was coded: those on one side of it grow, the others shrink.
 
+Search words: arithmetic coder, cdf, range coder
+
 ## Versions
 
 - **A**: two loops, split at the symbol

@@ -2,6 +2,8 @@
 
 Problem: Send the bits of a 32-bit word to other places by a plan that is known when the program is written.
 
+Search words: permutation, pext, bit shuffle
+
 ## Versions
 
 - **A**: a loop over the bits: take one out, shift it to its place
@@ -22,7 +24,7 @@ Problem: Send the bits of a 32-bit word to other places by a plan that is known 
 - shape: two halves interleaved; use: each word is needed before the next one is known: **F** (`ppsspp-186`). Gain over A 4.8-7.3x, B 1.73-1.81x, C 1.58-1.71x, D 5.2-5.5x, E 2.7x.
   - On a processor without BMI2: **C** (`snes9x-144`). Gain over A 3.0-4.3x, B 1.05-1.09x, D 3.1-3.5x, E 1.55-1.71x.
 - shape: all bits in reverse: **G**. Gain over A 2.6-24x, B 0.95-29x, C 0.88-23x, D 1.00-1.12x. Slower than C in "bits reversed, a chain of 1024 words" (compiled with AVX-512).
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 0.76-24x. Slower than A in "any order, a chain of 1024 words" (compiled with AVX-512).
 
 ## Notes
 

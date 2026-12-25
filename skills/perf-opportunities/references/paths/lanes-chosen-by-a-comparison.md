@@ -2,6 +2,8 @@
 
 Problem: Take each lane from one of two vectors, as a comparison says.
 
+Search words: blend, select, conditional
+
 ## Versions
 
 - **A**: the top bit of each lane is spread by an arithmetic shift, then AND and OR

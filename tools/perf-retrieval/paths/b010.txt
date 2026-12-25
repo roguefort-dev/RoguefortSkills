@@ -1,5 +1,6 @@
 == date-of-a-day-number
 P Turn a column of day numbers (days since 1970-01-01) into year, month and day.
+K calendar, civil, gregorian, timestamp
 S same
 0 a loop over the years and then over the months, for each row
 1 `ares-096` a closed formula: eras of 400 years, the year begins in March, several divisions by constants
@@ -16,6 +17,7 @@ N The table takes about 300 KB; build it once.
 X first-day-of-a-month | if only the first day of the month is wanted
 == date-of-a-request-header
 P Read the date of a header line (Sun, 06 Nov 1994 08:49:37 GMT, or one of two old layouts) as seconds since 1970.
+K http date, rfc, strptime, timestamp
 S same
 0 a general reader walks over the pattern of each allowed layout until one fits
 1 `folly-048` the usual layout is read at fixed places; any text that does not fit goes to the general reader
@@ -31,6 +33,7 @@ N Keep only results of texts that could be read, and compare the whole text with
 N Each thread needs its own kept texts.
 == dates-in-a-given-pattern
 P Read a column of dates in one pattern that is given at run time, such as yyyy-MM-dd HH:mm:ss.
+K strptime, format string, timestamp, compile
 S same
 0 the pattern is walked again for each value
 1 `ppsspp-008` the pattern becomes a list of steps (field, place, length) once, and each value runs the steps
@@ -46,6 +49,7 @@ N The gathered digits (D) are right only for a pattern with four digits for the 
 N C needs a loop for each common pattern.
 == day-number-of-a-date
 P Turn dates (year, month, day) into days since 1970-01-01.
+K calendar, civil, gregorian, epoch, timestamp
 S same
 0 whole years with a formula, then a loop over the months before
 1 whole years with a formula, the days before the month from a table with 12 places, the leap day added
@@ -64,6 +68,7 @@ X first-day-of-a-month | if only the first day of the month is wanted
 
 == dead-entries-in-many-lists
 P Take a set of dead entries out of the lists that hold them; the others keep their order.
+K compact, erase, bulk remove
 S same
 0 each dead entry is searched in the list of its owner and cut out, and the rest moves up
 1 `envoy-011` one pass over all lists; each entry is looked up in a hash set of the dead ones
@@ -79,6 +84,7 @@ N B to E take a dead entry out of every list that they visit, A only out of the 
 == dead-entries-in-lists-without-order
 M dead-entries-in-many-lists
 P Take a few dead entries out of lists whose order does not matter.
+K swap-remove, erase, unordered, compact, linked list
 S within the order: the last entry of a list takes the place of the dead one
 0 each dead entry is searched in the list of its owner and cut out, and the rest moves up
 5 `aeron-006` each one is searched, and the last entry of the list goes into the gap
@@ -88,6 +94,7 @@ X dead-entries-in-many-lists | if 20% or more are dead, if about 1% are dead in 
 N If a loop goes over the list at the same time, look at the entry that came into the gap as well.
 == decimal-floats-in-few-bits
 P Keep a column of 64-bit floats that were decimal numbers (prices, readings) in blocks, so that every value comes back bit for bit.
+K alp, gorilla, xor compression, lossless, floating point
 S same
 0 raw 64-bit values
 1 `duckdb-077` each value XOR the one before; only the bits that differ are stored, with their place and length
@@ -102,8 +109,10 @@ N B can grow above the raw size, by up to 14 bits for each value: store the bloc
 N Compare bits and not values when you test whether a number comes back: -0 and NaN must go to the values stored apart.
 U sine, decode$ | C and D store these blocks raw, so all three read the same bytes
 X scale-of-decimal-floats | to choose the powers of ten for each block
+X decimal-floats-to-scaled-integers | the form is settled (a power of ten and exceptions) and only the loop that makes the whole numbers is slow
 == decimal-text-of-a-number
 P Print unsigned whole numbers in decimal.
+K itoa, integer to string, digits
 S same
 A under-100-million | if a number can have nine digits or more
 0 one division by ten for each digit into a small buffer, then the digits are copied in reverse
@@ -124,6 +133,7 @@ N Print the sign of a negative number first, then its magnitude as an unsigned n
 X text-of-a-number-with-few-decimals | if the numbers are floats with a fixed number of decimals
 == decimal-text-to-a-long-number
 P Turn a long decimal text into a binary number of any length.
+K bignum, big integer, radix conversion, divide and conquer
 S same
 0 for each digit the number so far is multiplied by ten
 1 `luajit-075` 9 digits are read into a small number, then the long number is multiplied once by 10^9
@@ -137,8 +147,10 @@ S same
 N Test before that the text has only digits.
 N The kept powers together are about as long as the longest number.
 X wide-decimal-text-to-a-number | if 38 digits are the most
+X long-number-in-decimal-text | the number is written, not read
 == decode-short-runs
 P Decode many short runs of wanted rows out of a packed column.
+K parquet, page, rle, bit packing, selection
 S same
 0 the decoder is called once for each run
 1 `clickhouse-113` runs with a gap of up to 4 rows are decoded as one, then the rows of the gap are removed
@@ -152,6 +164,7 @@ N Decoding a gap must be harmless: no error for a bad value that nobody asked fo
 N B, C and D need runs that are sorted and do not overlap.
 == decode-to-scratch-buffer
 P Decode a message whose decoded length is not known and hand it over in one piece.
+K decompress, output buffer, size estimate
 S same
 A view-only | if the message must be kept after the next one was decoded
 A length-sent | if the sender does not write the decoded length
@@ -167,6 +180,7 @@ N With E test that the message ends exactly at the length that was sent: a wrong
 N The kept list stays as large as the largest message so far: give it back after an unusually large one.
 == decoded-blocks-in-a-small-cache
 P Keep the recently decoded blocks of a texture in a small cache for single reads.
+K tag, bucket, movemask, texture cache
 S same
 0 a hash map and an exact list of last use
 1 one slot for each hash value; a new block replaces the old one there
@@ -183,6 +197,7 @@ N Count the misses of your own reads: if decoding is dear, a few more misses cos
 N A key value that never occurs marks an empty slot.
 == deep-copy-of-nested-data
 P Copy nested lists in depth; a list that is used twice must be used twice in the copy as well.
+K clone, intern, identity map
 S same
 0 for every value, also a number: depth counted, table of copied objects searched, handler for the type looked up
 1 `sqlite-012` numbers and texts are returned at once; lists take all steps
@@ -196,6 +211,7 @@ N D writes into the lists that it copies: no other thread may read or copy them 
 N A and B refuse nesting above a limit; C, D and E do not count the depth. Keep the limit in C and D if the data comes from outside, or deep nesting overflows the stack.
 == definitions-by-number
 P Keep one record for each value of a program (kind, type, two numbers) and find it by the number of the value.
+K arena, struct of arrays, ssa, packed
 S same
 A small-ranges | if kind and type can need more than 14 to 16 bits
 0 16 bytes: four fields of 32 bits
@@ -211,6 +227,7 @@ N Reserve the room before you fill a new list: one that grows from nothing took 
 
 == delay-memory-that-starts-silent
 P Start a delay line in memory that was used before; reads before the first full round must give silence.
+K zeroing, memset, echo, valid length
 S same
 A short-start | if the delay can be long right after the start
 0 the whole memory is cleared when the line is made
@@ -223,6 +240,7 @@ N B and C need a delay of at least one sample, or a write before the read.
 N In B switch to the reads without a test once the line is full.
 == delay-of-a-few-or-many-samples
 P Delay a signal by D samples; D is at least 1 and stays the same.
+K ring buffer, circular buffer, modulo, wrap
 S same
 A fixed-length | if the length is only known at run time
 0 the last D values lie in order of age and all move by one place for each sample
@@ -247,6 +265,7 @@ N H and J keep the last D samples in one straight piece, for code that reads the
 
 == delays-that-must-differ
 P Give each waiting thread a delay from a small range, so that they do not all wake up together.
+K jitter, random, thundering herd, backoff
 S within the delays themselves: every version takes them from the same range, but spreads them differently
 0 one random generator behind a lock
 1 `envoy-098` a shared counter, its remainder by the range
@@ -264,6 +283,7 @@ N Give each thread another start value, or all threads get the same delays. Many
 N Not for secrets: all these numbers can be guessed.
 == delete-all-entries
 P Empty a cache with a hash table and a list by age, whose entries were allocated one by one.
+K arena, bulk free, lru
 S same
 A all-at-once | if entries are also deleted one by one all the time
 0 each entry is taken out of its chain and out of the list, then freed
@@ -277,6 +297,7 @@ N B and C are only right if nobody else still points to an entry. If entries own
 N Count the generation of D in 64 bits: if a short number wraps around, old entries live again.
 == deleted-rows-out-of-matches
 P Take the deleted rows out of the matches of a query, which are one bit for each row.
+K delete bitmap, tombstone, and-not, sparse
 S same
 0 one bit for each living row, joined with AND
 1 `lucene-114` a sorted list of the deleted rows; the bit of each is cleared
@@ -292,6 +313,7 @@ S same
 N The lists stand for deletions that are fixed while queries run; a new deletion makes a new list.
 == depth-cleared-beside-unused-bits
 P Clear a depth buffer that has 24 bits of depth and 8 more bits in each word.
+K z-buffer, stencil, non-temporal, streaming store, memset
 S within the 8 other bits: C and D set them to zero
 A spare-bits | if the 8 other bits are in use, for example as a stencil
 0 each word is read, masked and written back, one at a time
@@ -304,6 +326,7 @@ N Streaming stores (D) win only in the first case; in small pictures they are fa
 
 == designed-filters-shared-by-users
 P Hand out a filter that takes long to design; many users ask for the same ones, and they come and go.
+K lru, reference count, plan cache
 S same
 A soft-limit | if the limit of the list must hold
 0 a new design for each user
@@ -321,6 +344,7 @@ N No filter that is in use may be dropped, so D and F can also stand above the l
 X oldest-unused-cache-entry | if the limit is firm and thousands of entries come and go
 == destination-that-lends-its-memory
 P Produce blocks and hand them to a destination that is known only through an interface.
+K sink, virtual call, allocator, zero-copy
 S same
 A size-known | if the size of a block is known only after it was made
 0 each block goes to a scratch buffer that is kept, then it is appended
@@ -336,6 +360,7 @@ N A producer that writes whole words needs a few more bytes than the block: ask 
 X reply-with-its-length-in-front | if a whole reply is written behind its length
 == device-buffers-made-and-freed-over-frames
 P Give a program the device buffers that it makes and frees in every frame.
+K transient, free list, upload, suballocation
 S same
 0 an allocation of the system for each buffer
 1 {memory} `melonds-141` freed buffers are kept in lists by size, 4 steps for each doubling, and given back after 60 idle frames
@@ -353,17 +378,20 @@ N A buffer that is used again holds old data.
 N E gives no memory back, and G and H keep their blocks of 1 MB: after a peak the memory stays in use.
 == dft-of-composite-size
 P Compute the discrete Fourier transform of P x Q complex 32-bit floats.
+K fft, twiddle, prime factor, four-step, butterfly
 S within rounding
 A fixed-size | if the size is only known at run time
 0 two stages, each with a general routine that sums over all inputs for each output
 1 `liquiddsp-012` a plan splits the size again and again down to kernels for 2, 3, 4 and 5
 2 {fixed-size} `opus-085` a function for this one size: its stages are known to the compiler, real and imaginary parts lie apart, so that the loops become vectors
 > size: any | ^size
+X transform-whose-length-has-an-odd-factor | the size is 3 or 5 times a power of two, and a fast transform for powers of two exists
 N C stands for a kernel for each size that is used; send other sizes to the plan.
 N C leaves the result as two arrays, real and imaginary parts. The time holds the splitting of the input, but not joining the result to pairs again.
 N The sizes measured have only the factors 2, 3 and 5. A large prime factor needs another method.
 == dictionary-with-shared-endings
 P Store a sorted list of words in few bytes and answer whether a word is in it.
+K trie, dawg, prefix compression, front coding, automaton
 S same
 A no-values | if each word has a value of its own in the tree
 0 a tree with a node for every beginning, nothing else shared
@@ -382,9 +410,11 @@ X number-inside-sorted-keys | if the keys hold numbers
 N The table of all nodes (B) grows with the dictionary while it is built; C, D and E bound it and miss some equal endings.
 N As measured, G holds words of up to 255 bytes, and A to F addresses of 3 bytes, so up to 16 MB: take wider fields for more.
 X saved-list-of-many-paths-loaded | if each path has a record of its own and all are loaded
+X texts-that-share-a-beginning | the packed list is given and all its texts are unpacked
 == number-inside-sorted-keys
 M dictionary-with-shared-endings
 P Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings.
+K sort key, varint, order preserving
 S within the order of the keys: with the high bits first, numbers of the same length also stand in their order
 7 the lowest 7 bits first
 8 `lucene-152` the highest bits first
@@ -394,6 +424,7 @@ N The more keys there are, the closer their numbers and the larger the gain; for
 N Reader and writer must change together.
 == difference-of-a-matrix-and-a-product
 P Compute a matrix minus the product of two others.
+K matrix multiply, gemm, schur
 S within rounding
 0 the product goes to a new temporary matrix, then the subtraction
 1 the same, the temporary matrix is kept between calls
@@ -408,6 +439,7 @@ X updates-that-only-one-column-needs | if each update is made from the current s
 == solve-inside-a-chain-of-products
 M difference-of-a-matrix-and-a-product
 P Compute s * inverse(r) * w, where s and r are small square matrices, r is a triangle and w may be wide.
+K triangular, matrix multiply, associativity, blocking
 S within rounding, which grows if the triangle is nearly singular
 4 as written: the triangle is solved with all columns of w, then s times the result
 5 `eigen-015` the triangle is solved with s first, then one product with the wide w
@@ -417,6 +449,7 @@ X difference-of-a-matrix-and-a-product | if a product is subtracted from a matri
 N No version tests whether the triangle has a zero on its diagonal.
 == difference-that-needs-one-more-bit
 P Compute the differences of two channels and tell whether all of them fit the width of a sample.
+K side channel, min/max, magnitude, flac
 S within the case that a difference does not fit: G stores it with one more bit, the others report it
 A wider-format | if the format has no room for one more bit
 0 each difference is compared with both limits; the first that does not fit ends the loop
@@ -435,6 +468,7 @@ X sum-of-many-long-numbers | if many long numbers are added up
 == sum-of-magnitudes-with-a-limit
 M difference-that-needs-one-more-bit
 P Sum the magnitudes of a block of 64-bit numbers, or report that one of them is above a limit of all one bits.
+K l1 norm, absolute value, saturating
 S same
 7 a test for each item; the first that is too large ends the loop
 8 a flag is cleared by a test for each item, the loop goes to its end
@@ -448,6 +482,7 @@ N The OR is right only for a limit of the form 2^k - 1; for another limit keep t
 N The sum runs on after a number that is too large: it must not trap on overflow, and the smallest 64-bit number has no magnitude.
 == differences-to-a-clamped-gradient
 P Replace each 16-bit sample of a picture by its difference to left + upper - corner, limited to the range between left and upper.
+K predictor, median
 S same
 0 tests for the edges of the picture at each sample, sums in 32 bits
 1 {avx2} `dav1d-025` first sample apart, then a loop without edge tests; sums in 32 bits, vectors made by the compiler
@@ -466,6 +501,7 @@ X row-filter-with-mirrored-ends | if a row is filtered with weights and its ends
 
 == different-values-of-one-list
 P List the different values of one list of 32-bit numbers.
+K distinct
 S within the order, where any order will do; the same list if a sorted one is asked for
 A known-limit | if the largest value is not known
 0 a sorted copy, then equal neighbours are dropped
@@ -486,6 +522,7 @@ N F is only for a small range: set a limit, such as 32 bits of room for each ite
 N The table marks an empty place with the value 0, so 0 needs a flag of its own.
 == digest-of-a-growing-transcript
 P Give the digest of all messages so far, at one or more places of a conversation whose digest algorithm is agreed on in its first message.
+K transcript hash, clone, tls, sha, copy of the state
 S same
 A data-not-needed | if somebody needs the messages again later
 0 all messages are kept; each question hashes them from the beginning
@@ -500,6 +537,7 @@ N End a copy of the state, not the state itself: it must go on with the next mes
 X several-digests-of-one-message | if several blocks of output come from one message
 == digest-over-many-values
 P Keep a digest of a row of values, to see whether two copies of the row are equal.
+K hash code, xor, row hash
 S within the number itself: each version has its own digest, so all copies must use the same version
 A trusted-values | if somebody may choose the values so that different rows get the same digest
 0 all bytes of the row are hashed at each question
@@ -517,6 +555,7 @@ N The digest that C keeps is only for the whole row; for a part of the columns i
 
 == digests-of-many-messages
 P Compute the SHA-256 digests of a group of messages.
+K multi-buffer, lanes, transpose
 S same
 A sha-instructions | if the processor has no instructions for this digest
 0 one message after the other, plain code
@@ -534,6 +573,7 @@ N Ask the processor at run time which of these instructions it has.
 X cipher-stream-over-a-message | if the messages are encrypted and not hashed
 == direction-of-gradient-vectors
 P Turn pairs of signed whole numbers x and y into an angle in 256 steps of a turn.
+K atan2, octant
 S within one step for parts of 16 bits, the same for parts of 8 bits; but B is off by up to 18 steps for long vectors and by up to a quarter of a turn for short ones
 A coarse | if an angle must be right to a few steps
 0 the arc tangent of the library for each pair
@@ -547,6 +587,7 @@ X angle-of-two-floats | if x and y are floats
 N D takes 64 KB, which other data in the cache has to pay for. For parts of 16 bits its table would have 4 billion entries.
 == directions-in-few-bytes
 P Store vectors of length 1 in 4 bytes each and get them back.
+K octahedral, normal map, quantize, normalize, square root
 S within a small angle: about a hundredth of a degree at most
 11 `bevy-098` the vector is folded onto a flat square and stored as two numbers of 16 bits
 12 `jolt-082` the largest part is left out and rebuilt with a square root; branches choose which part it is

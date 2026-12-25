@@ -2,6 +2,8 @@
 
 Problem: Ask three distant services the same question.
 
+Search words: parallel requests, round trip, concurrency, fan-out
+
 ## Versions
 
 - **A**: ask one, wait, then ask the next one

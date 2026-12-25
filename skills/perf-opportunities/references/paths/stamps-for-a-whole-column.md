@@ -2,6 +2,8 @@
 
 Problem: Change every element of a column and note a change stamp for each one.
 
+Search words: change detection, ecs, iterator, component
+
 ## Versions
 
 - **A**: a loop asks for one element after the other through a function that is not inlined

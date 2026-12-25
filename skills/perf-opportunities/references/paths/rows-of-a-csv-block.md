@@ -2,6 +2,8 @@
 
 Problem: Count the rows in a block of text with cells, some of them in quotes.
 
+Search words: popcount, newline
+
 ## Versions
 
 - **A**: all cells are converted into columns, then the rows are counted

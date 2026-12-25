@@ -2,6 +2,8 @@
 
 Problem: Find the cheapest of 13 ways to predict a block, where the exact cost of each way takes long.
 
+Search words: satd, mode decision, intra prediction, pruning
+
 ## Versions
 
 - **A**: the exact cost of all 13 ways
@@ -26,5 +28,6 @@ Problem: Find the cheapest of 13 ways to predict a block, where the exact cost o
 ## Notes
 
 - See the path `candidates-with-lower-bounds` if a cheap bound can rule candidates out without a mistake.
+- See the path `edges-for-many-modes` if the modes are settled, and preparing their edge samples takes long.
 - Measure the loss on your own pictures: on smooth and detailed ones a quick estimate loses most, on noisy ones hardly anything.
 - Not exactly the same result: within the total cost: the versions that do not suit a limit of ten percent may cost up to about a quarter more on some pictures, the other short ways up to about a tenth.

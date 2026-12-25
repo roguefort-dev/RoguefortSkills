@@ -2,6 +2,8 @@
 
 Problem: One of up to 64 things changes; find and mark all units that depend on it. Between two changes some units are replaced.
 
+Search words: invalidation, reverse index, dependency tracking
+
 ## Versions
 
 - **A**: the units are linked in a list; each is opened, and its word of 64 bits is tested
@@ -15,7 +17,7 @@ Problem: One of up to 64 things changes; find and mark all units that depend on 
 
 - rate: units are hardly ever replaced between two changes: **F** (`dolphin-261`). Gain over A 7.2-94650x, B 2.8-3453x, C 3.8-5010x, D 3.4-964x, E 1.25-289x.
 - rate: about one unit in a hundred is replaced before each change: **E** (`varnish-038`). Gain over A 2.5-313x, B 1.20-11x, C 1.41-18x, D 1.00-4.6x, F 0.80-6.6x. Slower than F in "300 units, things that hardly anybody uses, 3 replaced" (compiled for plain x86-64).
-- Anything else: **F** (`dolphin-261`), the best over all measured cases without special needs.
+- Anything else: **F** (`dolphin-261`), the best over all measured cases without special needs. Gain over A 2.3-94650x.
 
 ## Notes
 

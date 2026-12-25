@@ -2,6 +2,8 @@
 
 Problem: At a place in the program, find out how to handle an object of a type that is known only at run time.
 
+Search words: inline cache, polymorphic, type id, virtual call, vtable
+
 ## Versions
 
 - **A**: a search each time: the interfaces of the place are compared with the methods of the type
@@ -19,7 +21,7 @@ Problem: At a place in the program, find out how to handle an object of a type t
   - If no number can be stored with each type: **G** (`golang-064`). Gain over A 5.0-19x, B 2.7-14x, C 0.57-3.8x, D 4.2-16x, F 0.99-5.6x. Slower than C in "1000 places, 40 types" (compiled for plain x86-64).
 - shape: a place sees 1,000 types: **E** (`entt-010`). Gain over A 26-27x, B 126-132x, C 30-31x, D 27-28x, F 27-28x, G 9.3x.
   - If no number can be stored with each type: **G** (`golang-064`). Gain over A 2.8-2.9x, B 14x, C 3.2-3.4x, D 2.9-3.0x, F 2.9-3.0x.
-- Anything else: **G** (`golang-064`), the best over all measured cases without special needs.
+- Anything else: **G** (`golang-064`), the best over all measured cases without special needs. Gain over A 2.8-19x.
 
 ## Notes
 

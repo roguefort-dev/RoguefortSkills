@@ -2,6 +2,8 @@
 
 Problem: Send rows through three joins, one after the other, where each join drops the rows without a partner.
 
+Search words: hash join, bloom, selectivity, probe
+
 ## Versions
 
 - **A**: a Bloom filter in front of each table, tested bit by bit, right before the lookup in this table
@@ -29,7 +31,7 @@ Problem: Send rows through three joins, one after the other, where each join dro
   - Compiled with AVX-512 allowed: **I** (`duckdb-153` + `duckdb-031` + `rocksdb-130` + `tigerbeetle-067`). Gain over A 3.8-14x, B 3.6-11x, C 1.61-7.8x, D 1.44-7.0x, E 3.2-9.5x, F 1.12-3.1x, G 1.08-3.1x, H 1.02-2.4x.
     - If the key of a later join comes from the table of an earlier one: **D** (`rocksdb-130` + `tigerbeetle-067` + `duckdb-116`). Gain over A 2.0-2.7x, B 1.57-2.5x, C 1.12x.
 - hits: no join drops any row: **B**. Gain over A 1.69-2.0x, C 1.19-1.71x, D 1.10-1.82x, E 1.77-2.0x, F 1.27-1.83x, G 1.21-1.85x, H 1.16-1.44x, I 0.94-1.01x.
-- Anything else: **C** (`rocksdb-130` + `tigerbeetle-067`), the best over all measured cases without special needs.
+- Anything else: **C** (`rocksdb-130` + `tigerbeetle-067`), the best over all measured cases without special needs. Gain over A 0.99-2.5x.
 
 ## Notes
 

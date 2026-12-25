@@ -2,6 +2,8 @@
 
 Problem: Carry the four small entries of a matrix through 30 steps of a common divisor, each of which may exchange, add and double them.
 
+Search words: gcd, modular inverse
+
 ## Versions
 
 - **A**: four variables, and masks in the place of branches

@@ -2,6 +2,8 @@
 
 Problem: Find the smallest and largest of many floats and say whether one of them is NaN or infinite.
 
+Search words: isnan, min/max, validation
+
 ## Versions
 
 - **A**: each number is tested, then compared
@@ -18,7 +20,7 @@ Problem: Find the smallest and largest of many floats and say whether one of the
   - Compiled for plain x86-64: **C** (`skia-060`). Gain over A 3.3-6.4x, B 3.0-8.0x, D 1.54-1.73x, E 1.00-7.4x, F 2.5-4.1x.
   - Compiled with AVX-512 allowed: **D** (`sqlite-125`). Gain over A 1.98-9.9x, B 1.80-12x, C 0.86-1.48x, E 0.87-11x, F 1.81-6.1x. Slower than C in "100 numbers, none bad, ns per number" (compiled with AVX-512), E in "100 numbers, none bad, ns per number" (compiled with AVX-512).
 - size: a hundred or more; hits: a bad one stands near the start: **F**. Gain over A 1.22-2.0x, B 8.1-24x, C 2.2-3.2x, D 1.88-4.7x, E 3.1-5.0x.
-- Anything else: **C** (`skia-060`), the best over all measured cases without special needs.
+- Anything else: **C** (`skia-060`), the best over all measured cases without special needs. Gain over A 0.38-6.7x. Slower than A in "100 numbers, bad one near the start, ns per number" (compiled with AVX-512).
 
 ## Notes
 

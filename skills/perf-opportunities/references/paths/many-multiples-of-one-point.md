@@ -2,6 +2,8 @@
 
 Problem: Multiply one point of a curve by many secret numbers.
 
+Search words: scalar multiplication, elliptic curve, comb, window
+
 ## Versions
 
 - **A**: a doubling and an addition for each bit; a mask chooses between zero and the point
@@ -25,6 +27,7 @@ Problem: Multiply one point of a curve by many secret numbers.
 
 - See the path `table-of-one-base-with-scale-one` if the time to build the table counts.
 - See the path `sum-of-multiples-of-points` if multiples of several points are added and the factors are public.
+- See the path `coordinate-nobody-reads-in-doublings` if the windows are there already and the doublings between two additions are slow.
 - The time to build the table is not in the time of a product.
 - Every entry of a row must be read for each digit, else the cache shows the secret number.
 - The addition must be right for any two points, also for zero and for equal ones. Special cases for them would show the number through the time.

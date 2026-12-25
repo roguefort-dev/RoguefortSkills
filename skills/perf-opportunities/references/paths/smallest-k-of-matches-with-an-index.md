@@ -2,6 +2,8 @@
 
 Problem: Return the k rows with the smallest values of a column among the rows that match a filter.
 
+Search words: top-k, order by
+
 ## Versions
 
 - **A**: the value of every match is read and compared with the largest one in a heap of k
@@ -27,6 +29,7 @@ Problem: Return the k rows with the smallest values of a column among the rows t
 ## Notes
 
 - See the path `smallest-k-with-row` if there is no filter.
+- See the path `first-rows-in-the-order-of-an-index` if many rows pass the filter, or the code sorts all rows that pass.
 - D reads about k values divided by the share of rows that match. For rare matches or a large k this is a large part of the list.
 - All return the lower row number among equal values.
 - The sorted list, the smallest values of the blocks and the bits of the filter were there before. To make them was not timed.

@@ -2,6 +2,8 @@
 
 Problem: Enter generated code, and leave it from any depth straight back to the place of entry.
 
+Search words: longjmp, trampoline, unwind, exit stub
+
 ## Versions
 
 - **A**: setjmp and longjmp of the C library, which unwinds the frames in between (Windows)

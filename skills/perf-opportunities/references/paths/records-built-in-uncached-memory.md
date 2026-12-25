@@ -2,6 +2,8 @@
 
 Problem: Build a list of records of 64 bytes, with a header that counts them, in memory that a device reads.
 
+Search words: command buffer, write combining, staging, instance data
+
 ## Versions
 
 - **A**: fields are written one by one in place; bits are added to a word that was written already, and the count in the header is raised for each record
@@ -15,7 +17,7 @@ Problem: Build a list of records of 64 bytes, with a header that counts them, in
 
 - use: the memory is mapped as write-combining: **B** (`duckstation-012`). Gain over A 46-324x, C 0.99-1.00x, D 1.06-2.3x, E 1.05-2.4x, F 0.92-1.00x.
 - use: ordinary memory: **B** (`duckstation-012`). Gain over A 1.23-1.49x, C 1.00-1.02x, D 1.22-1.71x, E 2.3-5.4x, F 0.96-4.5x.
-- Anything else: **B** (`duckstation-012`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckstation-012`), the best over all measured cases without special needs. Gain over A 1.23-324x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Go through a text with comments and similar parts: for each opening mark find the next closing mark of its kind, or see that there is none.
 
+Search words: parser, quadratic, backtracking, json
+
 ## Versions
 
 - **A**: each opening starts a search that goes to the end of the text if there is no closing mark
@@ -14,7 +16,7 @@ Problem: Go through a text with comments and similar parts: for each opening mar
 
 - shape: every opening has its closing mark, but for a single one: **A**. Gain over B 0.96-1.03x, C 1.00-1.53x, D 1.01-1.07x, E 1.76-2.2x.
 - shape: many openings have no closing mark, or the text comes from strangers: **B** (`kafka-013`). Gain over A 3.0-80x, C 1.42-1.94x, D 0.97-1.05x, E 1.10-2.3x.
-- Anything else: **B** (`kafka-013`), the best over all measured cases without special needs.
+- Anything else: **B** (`kafka-013`), the best over all measured cases without special needs. Gain over A 0.97-80x.
 
 ## Notes
 

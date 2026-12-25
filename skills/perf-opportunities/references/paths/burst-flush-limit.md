@@ -2,6 +2,8 @@
 
 Problem: Messages come in bursts to a queue; decide after how many of them they are sent in one write.
 
+Search words: coalesce, writev, nagle
+
 ## Versions
 
 - **A**: a write for each message
@@ -20,5 +22,6 @@ Problem: Messages come in bursts to a queue; decide after how many of them they 
 
 ## Notes
 
+- See the path `small-requests-over-tcp` if each message is a request, and the sender waits for its answer.
 - This is a simulation: a message costs one unit on each side, and the receiver works while the sender goes on.
 - Without a limit the queue grows with the burst: watch its memory.

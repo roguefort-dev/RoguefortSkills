@@ -2,6 +2,8 @@
 
 Problem: Multiply each complex sample by the cosine and sine of a phase that grows by a fixed step.
 
+Search words: mixer, nco, frequency shift, recurrence, rotation
+
 ## Versions
 
 - **A**: the cosine and sine of the library for each sample
@@ -24,7 +26,7 @@ Problem: Multiply each complex sample by the cosine and sine of a phase that gro
 - size: blocks of 1,000 samples or more: **E** (`pffft-005`). Gain over A 11-13x, B 3.1-3.4x, C 1.08-1.45x, D 1.11-1.55x, F 1.05-1.15x, G 1.84-1.91x, H 0.96-1.83x.
   - If errors of 0.003 to 0.006 of the signal are too much: **F** (`pffft-005`). Gain over A 9.5-12x, B 2.7-3.1x, C 0.94-1.38x, D 0.96-1.48x, G 1.62-1.76x.
     - If errors of 0.0002 of the signal are too much: **D** (`kfr-027` + `volk-030`). Gain over A 8.2-9.9x, B 2.0-3.1x, C 0.94-0.98x, G 1.19-1.73x.
-- Anything else: **D** (`kfr-027` + `volk-030`), the best over all measured cases without special needs.
+- Anything else: **D** (`kfr-027` + `volk-030`), the best over all measured cases without special needs. Gain over A 3.1-9.9x.
 
 ## Notes
 

@@ -1,335 +1,335 @@
 # Problems: cpu-microopt (329)
 
-Format: `page | problem`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md.
 
-- add-packed-pixels | Add two images of 5-6-5 bit pixels, where each channel stops at its largest value.
-- all-codes-below-a-limit | Test whether all codes of a list are smaller than a limit.
-- and-of-bitmaps-at-any-bit | Join two pieces of bitmaps with AND into a third one, where each piece may begin at any bit; the bits around the output stay as they are.
-- angle-below-a-limit | Given the cosine of an angle, test whether the angle is below a limit.
-- angle-from-a-cosine | The arc cosine of every float of a list.
-- angle-of-two-floats | The angle of many vectors of two floats (atan2).
-- any-number-that-is-not-zero | Is any number of a list not zero?
-- approximate-reciprocal | Compute 1/x for many floats when a small error is allowed.
-- approximate-square-root | Compute sqrt(x) for many floats from 0 up when a small error is allowed.
-- arguments-passed-through-a-general-layer | Call a function of four arguments whose types are described at run time.
-- batch-of-known-lookups | Look up a whole list of keys in a flat hash table and do some work with each value.
-- batch-of-lookups-in-chains | Look up a whole batch of keys in a hash table with chains, whose buckets, nodes and keys lie in different places.
-- best-overlap-of-a-weighted-block | Compare a weighted block of sound with a longer signal at many places and find the place where it fits best.
-- bin-number-of-a-value | Scale values between a smallest and a largest one to the number of a bin; the largest value may not land one bin too high.
-- binding-strength-of-a-token | Say in the loop of an expression parser whether the next token is an operator that binds more tightly than a given strength.
-- bit-for-each-comparison | Compare two columns, write one bit for each row and count the rows that fail.
-- bits-each-number-needs | Find for each 32-bit number of an array how many bits it needs (0 for 0).
-- bits-each-small-number-needs | Find for each number below 4,096 in an array of 16-bit numbers how many bits it needs (0 for 0).
-- bits-of-listed-rows | Build a bitmap from another one: bit i of the result is the bit of row index[i] of the source.
-- blend-two-integers-by-a-weight | Work out (a * (64 - w) + b * w + 32) >> 6 for two whole numbers and a weight from 0 to 64.
-- bodies-that-turn-a-little | Move many bodies on by a small turn in each step and turn their corners.
-- bonus-for-some-pairs-of-kinds | Add a bonus that depends on two kinds; some kinds get none.
-- both-ends-of-a-range | Find both ends of a range in a sorted array.
-- byte-that-takes-a-marker-behind-it | Copy bytes to an output in which a zero must follow each byte 255.
-- calculation-on-both-sides-of-a-branch | Both sides of a branch compute the same value and then use it differently.
-- candidate-with-the-best-quotient | Find the candidate with the largest quotient of two numbers; the first one wins among equals.
-- cascade-of-second-order-stages | Send a signal through a cascade of second-order filters (biquads).
-- chain-of-squares-modulo-a-prime | Square numbers of 255 bits modulo 2^255 - 19, many times in a row or for a list.
-- check-sum-over-binary-polynomials | Work out the check sum h = (h xor block) * k over blocks of 16 bytes, with products of binary polynomials modulo one of degree 128 (GHASH, POLYVAL).
-- check-sum-with-powers-made-when-needed | Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four blocks at once that needs powers of the key, for keys with few or many messages.
-- checksum-of-fields-that-are-read | A parser takes fields of different widths out of a frame, and the 16-bit CRC of the frame is needed at its end.
-- checksum-of-more-bytes | Go on with a CRC-32 over the bytes of a further block.
-- child-of-a-tree-node | Find the child for a byte in a node of a prefix tree.
-- clusters-of-a-text | Find where each character that a user sees begins in UTF-16 text (combining marks, joined pictures, CR LF).
-- code-parameter-from-a-known-sum | The sum of the sizes of the values of a part is known; choose the parameter k of a Rice code from it.
-- codes-checked-in-batches | Translate codes through a table and report codes that lie outside of it.
-- colour-difference | Test for pairs of pixels whether their weighted colour distance (root of a sum of squares) is below a limit.
-- column-in-16-bit-units | Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-bit units.
-- column-of-hashes-to-targets | Give each hash of a whole column one of n targets, n is the same for the column.
-- constants-along-a-chain-of-steps | Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products.
-- copy-text-with-rare-escapes | Copy a text up to the closing quote and decode the backslash escapes in it.
-- copy-written-in-a-short-or-long-form | Write each copy of a compressed stream in 2 bytes if its distance is small, else in 3 bytes.
-- corners-of-a-box-through-a-matrix | Find the rectangle on the screen that covers a box after a projection.
-- correlation-at-many-lags | The sums of products of a signal with another one, or with itself, at many neighbouring lags.
-- cosine-above-a-limit | Test for pairs of vectors whether the product of the normalised first one with the second is above a limit greater than zero.
-- cost-in-bits-of-several-symbols | The cost in bits of a group of symbols: a sum of logarithms.
-- count-characters | Count the characters of a text in valid UTF-8.
-- count-rows-that-match | Count the numbers of a column that are above a limit.
-- covariance-of-a-few-channels | Add up the products of all pairs of channels (after the mean is taken off) for the covariance matrix of colours with 4 channels.
-- crc16-of-a-key | The CRC-16 with the polynomial x^16 + x^12 + x^5 + 1 of a block of bytes.
-- crc64-of-a-large-value | Compute a CRC of 64 bits over a block of bytes.
-- cube-root-of-array | Compute the cube root of every float of a list.
-- cube-root-of-doubles | The cube root of every positive 64-bit float of a list, to nearly all digits.
-- date-of-a-day-number | Turn a column of day numbers (days since 1970-01-01) into year, month and day.
-- day-number-of-a-date | Turn dates (year, month, day) into days since 1970-01-01.
-- decimal-floats-to-scaled-integers | Multiply each float of a block by a power of ten, round it, test whether it comes back bit for bit, and store it as a whole number or in a list of exceptions.
-- decimal-text-of-a-number | Print unsigned whole numbers in decimal.
-- difference-that-needs-one-more-bit | Compute the differences of two channels and tell whether all of them fit the width of a sample.
-- differences-to-a-clamped-gradient | Replace each 16-bit sample of a picture by its difference to left + upper - corner, limited to the range between left and upper.
-- digest-over-scattered-pieces | A digest or checksum over a message that lies in several pieces.
-- display-width-of-a-text | Compute how many columns each text of a list takes on a terminal.
-- divide-by-one-run-time-number | Divide many sums by one number that is only known at run time, with rounding to the nearest: the average of blocks of pixels.
-- divide-floats-by-one-number | Divide all numbers of a list of floats by the same number.
-- division-by-one-or-two | Divide a whole number without a sign by 1 or 2, chosen at run time.
-- divisions-that-may-fail | Divide two lists of unsigned 32-bit numbers item by item, or report the place of the first divisor that is zero.
-- dot-of-halved-floats | Compute the dot product of two lists of numbers that are the upper 16 bits of 32-bit floats (bfloat16).
-- dot-product-with-twice-the-digits | Add up the products of two lists of 64-bit floats as if with twice the digits, and round only at the end.
-- each-member-of-a-set-as-a-mask | Go through the members of a 64-bit set and use each one as a mask with a single bit.
-- edit-distance-of-short-texts | Compute the edit distance (insert, delete, replace) of two short texts, byte by byte.
-- effect-with-equal-settings-for-each-voice | Several voices pass through the same linear effect with the same settings and are added up.
-- end-of-a-name-in-source-text | Find where a name in source text ends.
-- end-of-header-value | Find the end of a header value and refuse control characters in it.
-- equal-texts-in-an-arena | Compare two texts of the same length that lie somewhere in large blocks of memory.
-- equality-of-secret-bytes | Test whether two byte strings are equal, such as a token and the expected one.
-- error-text-made-before-the-check | Look up a name and report an error with a helpful text if it is missing.
-- errors-against-one-block | Compare one block of 16 x 16 pixels with many candidates by the variance of the differences.
-- errors-through-several-layers | An expected error, such as a timeout, goes up through several layers that each look at it.
-- even-or-odd-number-of-bits | Tell whether the number of set bits of a masked 32-bit word is even or odd.
-- exponential-line-between-two-levels | An envelope goes from one level to another by equal ratios; work out each of its samples.
-- exponential-of-array | e to the power of x for every item of a list.
-- failures-in-a-column-of-texts | Turn a column of texts into numbers, where a bad text gives a missing value.
+- add-packed-pixels | Add two images of 5-6-5 bit pixels, where each channel stops at its largest value. | rgb565, saturating, swar, blend
+- all-codes-below-a-limit | Test whether all codes of a list are smaller than a limit. | bounds check, validate
+- and-of-bitmaps-at-any-bit | Join two pieces of bitmaps with AND into a third one, where each piece may begin at any bit; the bits around the output stay as they are. | bit offset, unaligned, validity bitmap
+- angle-below-a-limit | Given the cosine of an angle, test whether the angle is below a limit. | acos, dot product, cone
+- angle-from-a-cosine | The arc cosine of every float of a list. | acos, square root, trigonometry
+- angle-of-two-floats | The angle of many vectors of two floats (atan2). | arctan, phase
+- any-number-that-is-not-zero | Is any number of a list not zero? | nonzero, all zero
+- approximate-reciprocal | Compute 1/x for many floats when a small error is allowed. | rcp, newton
+- approximate-square-root | Compute sqrt(x) for many floats from 0 up when a small error is allowed. | rsqrt, newton
+- arguments-passed-through-a-general-layer | Call a function of four arguments whose types are described at run time. | ffi, calling convention
+- batch-of-known-lookups | Look up a whole list of keys in a flat hash table and do some work with each value. | pipeline, cache miss, bulk
+- batch-of-lookups-in-chains | Look up a whole batch of keys in a hash table with chains, whose buckets, nodes and keys lie in different places. | interleave, cache miss
+- best-overlap-of-a-weighted-block | Compare a weighted block of sound with a longer signal at many places and find the place where it fits best. | cross-correlation, lag, pitch, decimation
+- bin-number-of-a-value | Scale values between a smallest and a largest one to the number of a bin; the largest value may not land one bin too high. | bucket, clamp, rounding
+- binding-strength-of-a-token | Say in the loop of an expression parser whether the next token is an operator that binds more tightly than a given strength. | precedence, pratt
+- bit-for-each-comparison | Compare two columns, write one bit for each row and count the rows that fail. | movemask, popcount, selection
+- bits-each-number-needs | Find for each 32-bit number of an array how many bits it needs (0 for 0). | bit width, leading zeros, clz, log2
+- bits-each-small-number-needs | Find for each number below 4,096 in an array of 16-bit numbers how many bits it needs (0 for 0). | bit width, leading zeros, clz, pshufb
+- bits-of-listed-rows | Build a bitmap from another one: bit i of the result is the bit of row index[i] of the source. | selection vector, permute
+- blend-two-integers-by-a-weight | Work out (a * (64 - w) + b * w + 32) >> 6 for two whole numbers and a weight from 0 to 64. | lerp, interpolation, alpha
+- bodies-that-turn-a-little | Move many bodies on by a small turn in each step and turn their corners. | sine, tangent, sincos, rotation matrix
+- bonus-for-some-pairs-of-kinds | Add a bonus that depends on two kinds; some kinds get none. | sparse matrix
+- both-ends-of-a-range | Find both ends of a range in a sorted array. | equal range, lower bound, upper bound
+- byte-that-takes-a-marker-behind-it | Copy bytes to an output in which a zero must follow each byte 255. | byte stuffing, escaping, jpeg, bit writer
+- calculation-on-both-sides-of-a-branch | Both sides of a branch compute the same value and then use it differently. | hoist, common subexpression, tail merging
+- candidate-with-the-best-quotient | Find the candidate with the largest quotient of two numbers; the first one wins among equals. | cross-multiply, argmax, ratio, fraction
+- cascade-of-second-order-stages | Send a signal through a cascade of second-order filters (biquads). | iir, recursive filter, transposed
+- chain-of-squares-modulo-a-prime | Square numbers of 255 bits modulo 2^255 - 19, many times in a row or for a list. | field arithmetic, elliptic curve
+- check-sum-over-binary-polynomials | Work out the check sum h = (h xor block) * k over blocks of 16 bytes, with products of binary polynomials modulo one of degree 128 (GHASH, POLYVAL). | gcm, carry-less, pclmul
+- check-sum-with-powers-made-when-needed | Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four blocks at once that needs powers of the key, for keys with few or many messages. | mac, field arithmetic
+- checksum-of-fields-that-are-read | A parser takes fields of different widths out of a frame, and the 16-bit CRC of the frame is needed at its end. | one pass
+- checksum-of-more-bytes | Go on with a CRC-32 over the bytes of a further block. | slicing, carry-less, pclmul
+- child-of-a-tree-node | Find the child for a byte in a node of a prefix tree. | trie, radix tree, art, memchr
+- clusters-of-a-text | Find where each character that a user sees begins in UTF-16 text (combining marks, joined pictures, CR LF). | grapheme, unicode, surrogate
+- code-parameter-from-a-known-sum | The sum of the sizes of the values of a part is known; choose the parameter k of a Rice code from it. | rice parameter, golomb, log2, mean
+- codes-checked-in-batches | Translate codes through a table and report codes that lie outside of it. | lookup, bounds check
+- colour-difference | Test for pairs of pixels whether their weighted colour distance (root of a sum of squares) is below a limit. | euclidean, square root, squared distance, similarity
+- column-in-16-bit-units | Turn a place in a line of UTF-8 (in bytes) into a column counted in 16-bit units. | utf-16, source position, language server, ascii
+- column-of-hashes-to-targets | Give each hash of a whole column one of n targets, n is the same for the column. | modulo, bucket, multiply-high, fastrange
+- constants-along-a-chain-of-steps | Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products. | fma, multiply-add, constant folding, shader
+- copy-text-with-rare-escapes | Copy a text up to the closing quote and decode the backslash escapes in it. | json, string parsing, unescape
+- copy-written-in-a-short-or-long-form | Write each copy of a compressed stream in 2 bytes if its distance is small, else in 3 bytes. | lz4, lz77, back-reference, varint, encoder
+- corners-of-a-box-through-a-matrix | Find the rectangle on the screen that covers a box after a projection. | occlusion, aabb
+- correlation-at-many-lags | The sums of products of a signal with another one, or with itself, at many neighbouring lags. | cross-correlation, autocorrelation, convolution, fft, lpc
+- cosine-above-a-limit | Test for pairs of vectors whether the product of the normalised first one with the second is above a limit greater than zero. | dot product, normalize, square root, cone, squared
+- cost-in-bits-of-several-symbols | The cost in bits of a group of symbols: a sum of logarithms. | entropy, log2, rate-distortion
+- count-characters | Count the characters of a text in valid UTF-8. | strlen, code point, popcount, continuation byte
+- count-rows-that-match | Count the numbers of a column that are above a limit. | threshold, filter, branchless, popcount
+- covariance-of-a-few-channels | Add up the products of all pairs of channels (after the mean is taken off) for the covariance matrix of colours with 4 channels. | symmetric, pca, statistics
+- crc16-of-a-key | The CRC-16 with the polynomial x^16 + x^12 + x^5 + 1 of a block of bytes. | checksum, ccitt, slicing, carry-less
+- crc64-of-a-large-value | Compute a CRC of 64 bits over a block of bytes. | checksum, pclmul, folding, slicing, carry-less
+- cube-root-of-array | Compute the cube root of every float of a list. | cbrt, newton, bit trick, exponent
+- cube-root-of-doubles | The cube root of every positive 64-bit float of a list, to nearly all digits. | cbrt, newton, halley
+- date-of-a-day-number | Turn a column of day numbers (days since 1970-01-01) into year, month and day. | calendar, civil, gregorian, timestamp
+- day-number-of-a-date | Turn dates (year, month, day) into days since 1970-01-01. | calendar, civil, gregorian, epoch, timestamp
+- decimal-floats-to-scaled-integers | Multiply each float of a block by a power of ten, round it, test whether it comes back bit for bit, and store it as a whole number or in a list of exceptions. | nan, alp, lossless
+- decimal-text-of-a-number | Print unsigned whole numbers in decimal. | itoa, integer to string, digits
+- difference-that-needs-one-more-bit | Compute the differences of two channels and tell whether all of them fit the width of a sample. | side channel, min/max, magnitude, flac
+- differences-to-a-clamped-gradient | Replace each 16-bit sample of a picture by its difference to left + upper - corner, limited to the range between left and upper. | predictor, median
+- digest-over-scattered-pieces | A digest or checksum over a message that lies in several pieces. | concatenate, scatter-gather, iovec
+- display-width-of-a-text | Compute how many columns each text of a list takes on a terminal. | wcwidth, east asian, ascii, unicode
+- divide-by-one-run-time-number | Divide many sums by one number that is only known at run time, with rounding to the nearest: the average of blocks of pixels. | multiply-high, magic number, reciprocal, box filter
+- divide-floats-by-one-number | Divide all numbers of a list of floats by the same number. | reciprocal, multiply
+- division-by-one-or-two | Divide a whole number without a sign by 1 or 2, chosen at run time. | conditional move
+- divisions-that-may-fail | Divide two lists of unsigned 32-bit numbers item by item, or report the place of the first divisor that is zero. | division by zero, float division, exception, trap
+- dot-of-halved-floats | Compute the dot product of two lists of numbers that are the upper 16 bits of 32-bit floats (bfloat16). | bf16, half precision, widen, neural network
+- dot-product-with-twice-the-digits | Add up the products of two lists of 64-bit floats as if with twice the digits, and round only at the end. | twosum, compensated, double-double, fma, kahan
+- each-member-of-a-set-as-a-mask | Go through the members of a 64-bit set and use each one as a mask with a single bit. | isolate, lowest set bit, blsi, trailing zeros, clear lowest
+- edit-distance-of-short-texts | Compute the edit distance (insert, delete, replace) of two short texts, byte by byte. | levenshtein, bit-parallel, myers, common prefix
+- effect-with-equal-settings-for-each-voice | Several voices pass through the same linear effect with the same settings and are added up. | mixer, iir, bus, superposition, reverb
+- end-of-a-name-in-source-text | Find where a name in source text ends. | lexer, identifier, character class
+- end-of-header-value | Find the end of a header value and refuse control characters in it. | http, crlf, swar, validation
+- equal-texts-in-an-arena | Compare two texts of the same length that lie somewhere in large blocks of memory. | memcmp, unaligned
+- equality-of-secret-bytes | Test whether two byte strings are equal, such as a token and the expected one. | constant time, timing attack, memcmp, mac
+- error-text-made-before-the-check | Look up a name and report an error with a helpful text if it is missing. | error message, exception, cold path, stack trace
+- errors-against-one-block | Compare one block of 16 x 16 pixels with many candidates by the variance of the differences. | motion estimation
+- errors-through-several-layers | An expected error, such as a timeout, goes up through several layers that each look at it. | result type, stack trace, exception, sentinel
+- even-or-odd-number-of-bits | Tell whether the number of set bits of a masked 32-bit word is even or odd. | parity, popcount, xor, simulation
+- exponential-line-between-two-levels | An envelope goes from one level to another by equal ratios; work out each of its samples. | recurrence, audio, gain
+- exponential-of-array | e to the power of x for every item of a list. | range reduction
+- failures-in-a-column-of-texts | Turn a column of texts into numbers, where a bad text gives a missing value. | atoi, exception, nullable
 - features-that-are-mostly-off | Look up or store a number in a table that can also keep statistics, tell a listener and note the uses.
-- feedback-that-fades-out | Run a feedback loop (output = input + factor * last output) whose sound fades out towards zero.
-- few-bytes-around-a-hit | Test up to eight bytes at a place in a text: each must be equal to a value under a mask, or must not be. Bytes behind the end of the text count as passed.
-- fields-of-a-tag-byte | Take kind, length and distance out of a tag byte and the bytes behind it, item after item.
-- filter-whose-setting-glides | A low-pass filter with one kept value; its cutoff glides from sample to sample in a straight line.
-- first-byte-of-a-class | Go through a text of bytes from one byte of a class (a comma, some signs, digits, letters) to the next.
-- first-letter-outside-ascii | Find the first byte above 127 in a text that begins at any address.
-- first-word-of-a-request | Find the length of the method at the start of a request line, or say that it is not valid.
-- flags-stored-as-runs-to-a-bitmap | Turn flags that are stored as runs and packed groups into a bitmap.
-- float-that-may-be-an-index | Tell whether a 64-bit float is a whole number from 0 to 2^32 - 1, and give it as an index.
-- float-to-table-index | Turn a float into the index of a table, limited to the ends of the table, and read the entry.
-- floats-narrowed-to-half-floats | Convert floats of 32 bits into floats of 16 bits.
-- floor-of-each-float | Compute the floor of every 32-bit float of a list.
-- fractions-added-and-multiplied | Add or multiply two fractions in lowest terms; the result is again in lowest terms.
-- fractions-to-half-floats | Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded.
-- frame-around-a-direction | Find two unit vectors at right angles to a unit vector and to each other.
-- glide-along-a-parabola | Give each sample of a control that glides along a parabola to its target.
-- gradients-longer-than-a-limit | Count the small vectors that are longer than a limit.
-- grey-from-colours | Turn pixels of three bytes into grey: 0.299 r + 0.587 g + 0.114 b, rounded to a byte.
-- group-by-a-column-and-its-derivatives | Count the rows of each group, when the group key is a column x and other values that are worked out from x alone.
-- group-of-a-token-kind | Say for each token of a source text whether its kind belongs to a fixed group of kinds, such as the assignment operators.
-- guard-zones-between-regions | Place many separate memory regions so that an access that runs past the end of one can never reach another one.
-- half-floats-to-and-from-wide-ones | Convert floats of 16 bits into floats of 32 bits.
-- hardware-cipher-rounds-over-many-blocks | Encrypt blocks of 16 bytes that do not depend on each other with the AES instructions of the processor.
-- hash-a-record-of-short-texts | Work out one hash for a record of several short texts, such as the names and values of labels.
-- hash-of-a-large-buffer | Compute a 64-bit hash of a buffer.
-- hash-of-a-nested-value | Work out the hash of a value that is made of nested parts, some of which refer back to a value that contains them.
-- hash-of-fixed-size-key | Work out SHA-1 of a key of fixed length with a constant text behind it, as in the answer to a WebSocket request.
-- heap-from-an-unsorted-array | Turn an unsorted array into a binary heap.
-- insert-groups-in-batches | Give each key its group number from a hash table and insert the keys that are not there yet.
-- inverse-and-product-of-simple-matrices | Multiply pairs of 3 x 3 matrices and invert the products, when most of them only move and scale.
-- inverse-of-a-rotation-with-a-shift | Invert 4 x 4 matrices that only turn and shift, such as those of a camera.
-- is-compressed-data-valid | Tell whether a block of compressed data (literals and copies) can be decoded without an error, when the output is not wanted.
-- items-in-the-lowest-and-highest-bucket | For each of many scales, round the scaled values and add up the squared rounding error of all, of those in the lowest and of those in the highest bucket.
-- items-named-by-a-mask | Go through the set bits of small masks and work on the item that each bit names, somewhere in a large array.
-- items-picked-by-checked-places | Copy the items that a list of places names, where a place below zero counts from the end and a wrong place is an error.
-- kind-and-its-parents | Ask whether an object is of a kind or of one of the kinds that inherit from it.
-- large-table-of-points-read-in-secret | Read one entry of a table of large numbers without showing by time or addresses which one.
-- largest-size-without-its-place | Find the largest absolute value of a list of 16-bit numbers.
-- last-columns-of-a-wide-search | Add up differences to 8 neighbouring positions, for a block whose width is not a multiple of the vector.
-- layers-of-functions-as-values | Each number of a list goes through three tiny functions, which are passed as values.
-- length-of-gradient-vectors | Give the length of many small vectors with x and y in 8 bits as a rounded number.
-- length-of-long-vector | The length (2-norm) of a vector without squares that leave the number range.
-- level-against-a-limit-in-decibels | Decide for samples or blocks of samples whether their level is above a limit given in decibels.
-- levels-packed-and-counted | Write a list of small values with a few bits for each, and count how often each value occurs.
-- light-made-along-a-ray | Add up the light that a medium makes along a ray, weakened by the medium in front of it.
-- light-made-and-lost-along-a-ray | Compute how much light passes along a ray through a medium that is sampled in steps.
-- lines-to-be-changed | Read and change records that lie scattered in memory, in an order that is known in advance.
-- literals-and-copies-decoded | Decode a compressed block that consists of literals and of copies from the output (Snappy), safe against damaged input.
-- log-line-from-its-parts | Write a line of a log from time, level, path, status, size and duration.
-- logarithm-of-array | Natural logarithm of each 32-bit float of a list of ordinary positive numbers.
-- logarithm-of-one-plus-x | Work out ln(1 + x) for 64-bit floats, also for x close to zero.
-- long-filter-on-whole-numbers | Predict each sample from the last 8 to 32 samples with whole coefficients of about 14 bits.
-- long-number-below-a-fixed-limit | Test whether a number of 32 bytes, lowest byte first, is below a fixed limit just above a power of two.
-- long-number-from-hex-text | Read a long number from hexadecimal text.
-- long-number-in-decimal-text | Write a long binary number in decimal.
-- lookup-in-a-table-with-high-byte-first | Search keys in a sorted table of records that is stored with the high byte first.
-- loops-at-any-address | Place the code of a small hot loop in memory.
-- lower-case-header-name | Check a short name for illegal bytes and make it lower case.
-- main-direction-of-a-few-channels | Find the main direction of colours by a few steps of a power iteration on the covariance matrix, where the values have a weight.
-- many-resonators-on-one-input | Run a bank of resonators on one input and add their outputs.
-- matches-from-chains-in-order | For each key of a batch, list all rows of its chain; the output stays in the order of the keys.
-- matrix-times-two-vectors-added | Multiply one 4 x 4 matrix with two vectors and add the two results.
-- message-encrypted-then-summed | Encrypt a message with a stream of key bytes and make a check sum over the encrypted bytes.
-- most-frequent-number-tested-first | Read a table of small whole numbers: one marker means "not known yet", every other number is scaled to a float, and zero is by far the most frequent one.
-- multiply-256-bit | Multiply whole numbers of 256 bits and keep the low 256 bits.
-- multiply-by-a-huge-power-of-two | Multiply 64-bit floats by 2^e, where 2^e alone may be out of range although the result is not.
-- multiply-column-saturating | Multiply every whole number of a column by one factor and give the largest or smallest value where the product does not fit.
-- names-equal-in-any-case | Tell whether two names are equal if large and small ASCII letters count as the same.
-- names-most-like-a-given-one | Find the names of a list that share the largest part of their letters, in order, with a given name.
-- names-written-in-title-case | Bring short ASCII names to the form Content-Type in place: upper case at the start and after a dash, else lower case.
-- nearest-whole-number-of-doubles | Round 64-bit floats to the nearest whole number; halves go to the even one.
-- next-item-of-a-tagged-stream | Step from item to item in a compressed stream (as in Snappy) in which a tag byte gives the kind and the length of each item.
-- none-one-or-several-members | Tell whether a 64-bit set has no member, one, or several.
-- number-of-members-of-a-changing-set | Keep a set of numbers as bits in pages of 512, and say how many members it has after each batch of changes.
-- numbers-brought-near-one | Scale a list of positive floats so that its largest item is near 1.
-- numbers-lowered-into-foreign-memory | Copy a list of 32-bit numbers into a block of bytes that belongs to someone else, and refuse if it does not fit.
-- numbers-lowered-into-shared-memory | Copy a list of 32-bit numbers into a block of bytes when the compiler must assume that the two places can overlap, as with memory that is shared with others.
-- numbers-of-variable-width | Read a stream of whole numbers that are mostly small and are stored in as few bytes as they need.
-- numbers-with-a-mark-for-missing | Copy a list of 64-bit floats in which one special "not a number" pattern means "missing", change that mark to another one, and every other "not a number" to the usual one.
-- objects-marked-through-a-graph | Starting from a few roots, mark every object that can be reached through references, as a garbage collector does.
+- feedback-that-fades-out | Run a feedback loop (output = input + factor * last output) whose sound fades out towards zero. | denormal, flush to zero, iir, reverb, subnormal
+- few-bytes-around-a-hit | Test up to eight bytes at a place in a text: each must be equal to a value under a mask, or must not be. Bytes behind the end of the text count as passed. | xor, prefix match, page boundary
+- fields-of-a-tag-byte | Take kind, length and distance out of a tag byte and the bytes behind it, item after item. | lz77, snappy, decompress, literal
+- filter-whose-setting-glides | A low-pass filter with one kept value; its cutoff glides from sample to sample in a straight line. | one-pole, coefficient, sincos, smoothing, exp
+- first-byte-of-a-class | Go through a text of bytes from one byte of a class (a comma, some signs, digits, letters) to the next. | memchr, lexer, character class, tokenizer
+- first-letter-outside-ascii | Find the first byte above 127 in a text that begins at any address. | movemask, utf-8, alignment
+- first-word-of-a-request | Find the length of the method at the start of a request line, or say that it is not valid. | http, perfect hash, swar, parser
+- flags-stored-as-runs-to-a-bitmap | Turn flags that are stored as runs and packed groups into a bitmap. | rle, parquet, null bitmap, definition level, run-length
+- float-that-may-be-an-index | Tell whether a 64-bit float is a whole number from 0 to 2^32 - 1, and give it as an index. | array index, float to int, round trip, smi, conversion
+- float-to-table-index | Turn a float into the index of a table, limited to the ends of the table, and read the entry. | clamp, float to int, saturating, nan
+- floats-narrowed-to-half-floats | Convert floats of 32 bits into floats of 16 bits. | half precision, f16c, half float, rounding
+- floor-of-each-float | Compute the floor of every 32-bit float of a list. | rounding, truncate, roundps, float to int, sse
+- fractions-added-and-multiplied | Add or multiply two fractions in lowest terms; the result is again in lowest terms. | rational, gcd, reduce
+- fractions-to-half-floats | Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded. | half float, half precision, clz, conversion
+- frame-around-a-direction | Find two unit vectors at right angles to a unit vector and to each other. | cross product, orthonormal basis, tangent frame, reciprocal
+- glide-along-a-parabola | Give each sample of a control that glides along a parabola to its target. | ramp, smoothing, forward difference, automation
+- gradients-longer-than-a-limit | Count the small vectors that are longer than a limit. | square root, squared, norm, magnitude
+- grey-from-colours | Turn pixels of three bytes into grey: 0.299 r + 0.587 g + 0.114 b, rounded to a byte. | luma, grayscale, rgb, fixed point
+- group-by-a-column-and-its-derivatives | Count the rows of each group, when the group key is a column x and other values that are worked out from x alone. | aggregation, functional dependency
+- group-of-a-token-kind | Say for each token of a source text whether its kind belongs to a fixed group of kinds, such as the assignment operators. | bitmask, enum, range check, lexer, set membership
+- guard-zones-between-regions | Place many separate memory regions so that an access that runs past the end of one can never reach another one. | guard page, mmap, sandbox, bounds check, wasm
+- half-floats-to-and-from-wide-ones | Convert floats of 16 bits into floats of 32 bits. | half precision, f16c, half float
+- hardware-cipher-rounds-over-many-blocks | Encrypt blocks of 16 bytes that do not depend on each other with the AES instructions of the processor. | ctr, pipeline, latency
+- hash-a-record-of-short-texts | Work out one hash for a record of several short texts, such as the names and values of labels. | composite key, metrics, fingerprint
+- hash-of-a-large-buffer | Compute a 64-bit hash of a buffer. | xxhash, wyhash, multiply, mum, fold
+- hash-of-a-nested-value | Work out the hash of a value that is made of nested parts, some of which refer back to a value that contains them. | hash function, recursion, cycle, structural
+- hash-of-fixed-size-key | Work out SHA-1 of a key of fixed length with a constant text behind it, as in the answer to a WebSocket request. | precompute, padding, message schedule
+- heap-from-an-unsorted-array | Turn an unsorted array into a binary heap. | bottom-up, heapify, priority queue
+- insert-groups-in-batches | Give each key its group number from a hash table and insert the keys that are not there yet. | group by, aggregation
+- inverse-and-product-of-simple-matrices | Multiply pairs of 3 x 3 matrices and invert the products, when most of them only move and scale. | affine transform, identity, determinant
+- inverse-of-a-rotation-with-a-shift | Invert 4 x 4 matrices that only turn and shift, such as those of a camera. | rigid, transpose, orthonormal, view matrix, affine transform
+- is-compressed-data-valid | Tell whether a block of compressed data (literals and copies) can be decoded without an error, when the output is not wanted. | lz4, validate, bounds check, decompress, checksum
+- items-in-the-lowest-and-highest-bucket | For each of many scales, round the scaled values and add up the squared rounding error of all, of those in the lowest and of those in the highest bucket. | quantization
+- items-named-by-a-mask | Go through the set bits of small masks and work on the item that each bit names, somewhere in a large array. | cache miss, pointer chasing
+- items-picked-by-checked-places | Copy the items that a list of places names, where a place below zero counts from the end and a wrong place is an error. | take, bounds check, fancy indexing, numpy
+- kind-and-its-parents | Ask whether an object is of a kind or of one of the kinds that inherit from it. | subtype, instanceof, class hierarchy, inheritance
+- large-table-of-points-read-in-secret | Read one entry of a table of large numbers without showing by time or addresses which one. | side channel, table lookup, cache timing, masked
+- largest-size-without-its-place | Find the largest absolute value of a list of 16-bit numbers. | peak, saturating, reduction
+- last-columns-of-a-wide-search | Add up differences to 8 neighbouring positions, for a block whose width is not a multiple of the vector. | masked load, sad, block matching, broadcast
+- layers-of-functions-as-values | Each number of a list goes through three tiny functions, which are passed as values. | closure, inlining, higher-order, lambda, function call
+- length-of-gradient-vectors | Give the length of many small vectors with x and y in 8 bits as a rounded number. | square root, magnitude, norm, squared
+- length-of-long-vector | The length (2-norm) of a vector without squares that leave the number range. | hypot, nrm2
+- level-against-a-limit-in-decibels | Decide for samples or blocks of samples whether their level is above a limit given in decibels. | log, envelope, compressor
+- levels-packed-and-counted | Write a list of small values with a few bits for each, and count how often each value occurs. | bit packing, argmax
+- light-made-along-a-ray | Add up the light that a medium makes along a ray, weakened by the medium in front of it. | transmittance, ray march
+- light-made-and-lost-along-a-ray | Compute how much light passes along a ray through a medium that is sampled in steps. | ray march, transmittance, optical depth, exp, delta tracking
+- lines-to-be-changed | Read and change records that lie scattered in memory, in an order that is known in advance. | cache miss, non-temporal
+- literals-and-copies-decoded | Decode a compressed block that consists of literals and of copies from the output (Snappy), safe against damaged input. | decompress, bounds check, lz77, overlapping copy
+- log-line-from-its-parts | Write a line of a log from time, level, path, status, size and duration. | format string, itoa, timestamp, json
+- logarithm-of-array | Natural logarithm of each 32-bit float of a list of ordinary positive numbers. | mantissa, exponent, range reduction
+- logarithm-of-one-plus-x | Work out ln(1 + x) for 64-bit floats, also for x close to zero. | log1p, precision, cancellation
+- long-filter-on-whole-numbers | Predict each sample from the last 8 to 32 samples with whole coefficients of about 14 bits. | lpc, flac, fir, linear prediction, dot product
+- long-number-below-a-fixed-limit | Test whether a number of 32 bytes, lowest byte first, is below a fixed limit just above a power of two. | constant time, canonical
+- long-number-from-hex-text | Read a long number from hexadecimal text. | big integer, bignum, parsing, nibble, radix
+- long-number-in-decimal-text | Write a long binary number in decimal. | big integer, bignum, divide and conquer, itoa, radix
+- lookup-in-a-table-with-high-byte-first | Search keys in a sorted table of records that is stored with the high byte first. | byte order, big endian, bswap, font
+- loops-at-any-address | Place the code of a small hot loop in memory. | alignment, uop cache, fetch
+- lower-case-header-name | Check a short name for illegal bytes and make it lower case. | validation, tolower, swar
+- main-direction-of-a-few-channels | Find the main direction of colours by a few steps of a power iteration on the covariance matrix, where the values have a weight. | eigenvector, pca, square root
+- many-resonators-on-one-input | Run a bank of resonators on one input and add their outputs. | biquad, iir, modal
+- matches-from-chains-in-order | For each key of a batch, list all rows of its chain; the output stays in the order of the keys. | hash join, probe, interleave
+- matrix-times-two-vectors-added | Multiply one 4 x 4 matrix with two vectors and add the two results. | matrix multiply
+- message-encrypted-then-summed | Encrypt a message with a stream of key bytes and make a check sum over the encrypted bytes. | aead, chacha, poly1305, gcm, interleave
+- most-frequent-number-tested-first | Read a table of small whole numbers: one marker means "not known yet", every other number is scaled to a float, and zero is by far the most frequent one. | frequency, sentinel, branch prediction
+- multiply-256-bit | Multiply whole numbers of 256 bits and keep the low 256 bits. | uint256, bignum, limb, truncated, mulx
+- multiply-by-a-huge-power-of-two | Multiply 64-bit floats by 2^e, where 2^e alone may be out of range although the result is not. | ldexp, scalbn, exponent, denormal
+- multiply-column-saturating | Multiply every whole number of a column by one factor and give the largest or smallest value where the product does not fit. | overflow, clamp
+- names-equal-in-any-case | Tell whether two names are equal if large and small ASCII letters count as the same. | case-insensitive, strcasecmp, swar
+- names-most-like-a-given-one | Find the names of a list that share the largest part of their letters, in order, with a given name. | fuzzy, sequence matcher, similarity
+- names-written-in-title-case | Bring short ASCII names to the form Content-Type in place: upper case at the start and after a dash, else lower case. | canonical, title case, swar
+- nearest-whole-number-of-doubles | Round 64-bit floats to the nearest whole number; halves go to the even one. | rint, absolute value, rounding mode
+- next-item-of-a-tagged-stream | Step from item to item in a compressed stream (as in Snappy) in which a tag byte gives the kind and the length of each item. | decompress, branchless
+- none-one-or-several-members | Tell whether a 64-bit set has no member, one, or several. | popcount, bit trick, set bits, power of two
+- number-of-members-of-a-changing-set | Keep a set of numbers as bits in pages of 512, and say how many members it has after each batch of changes. | popcount, cardinality, dirty
+- numbers-brought-near-one | Scale a list of positive floats so that its largest item is near 1. | normalize, exponent, peak
+- numbers-lowered-into-foreign-memory | Copy a list of 32-bit numbers into a block of bytes that belongs to someone else, and refuse if it does not fit. | bounds check, memcpy, byte order
+- numbers-lowered-into-shared-memory | Copy a list of 32-bit numbers into a block of bytes when the compiler must assume that the two places can overlap, as with memory that is shared with others. | aliasing, bounds check, memcpy, volatile
+- numbers-of-variable-width | Read a stream of whole numbers that are mostly small and are stored in as few bytes as they need. | varint, leb128, stream vbyte, group varint, continuation
+- numbers-with-a-mark-for-missing | Copy a list of 64-bit floats in which one special "not a number" pattern means "missing", change that mark to another one, and every other "not a number" to the usual one. | sentinel, nan, conversion
+- objects-marked-through-a-graph | Starting from a few roots, mark every object that can be reached through references, as a garbage collector does. | cache miss, mark stack, garbage collection
 - one-algorithm-on-several-lane-types | Is any byte of a block at most a given small limit? The search must run on processors with and without vectors.
-- one-field-of-all-records-high-byte-first | Read one field of every record of a table that is stored with the high byte first.
-- one-frequent-case-among-many | Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others.
-- one-halved-list-against-many | Compute the dot products of one list of bfloat16 numbers with many other lists.
-- one-over-the-root-of-many-numbers | Compute 1/sqrt(x) for many positive floats when a small error is allowed.
-- one-recursive-filter-on-several-channels | Run the same second-order recursive filter (biquad) over several interleaved channels.
-- operations-on-values-of-mixed-types | An operator of an interpreter that takes values of any type.
-- output-into-a-list-of-buffers | Write runs of bytes one after the other into a list of buffers, where a run may cross from one buffer to the next.
-- own-block-tested-before-release | An allocator keeps its live blocks in a linked list and shall notice when somebody gives back an address that is not its own.
-- owner-of-a-place-among-equal-parts | The range of a hash is cut into equal parts; find the part that a hash belongs to.
-- pairs-copied-right-after-writing | Two halves are stored one after the other, and shortly afterwards the pair is copied.
-- pairs-saved-across-a-border | Save registers in pairs of 16 bytes in the frame of a function and load them again.
-- phase-brought-back-into-its-period | Add a step to a phase for each sample and bring the phase back into its period.
-- phases-joined-into-a-continuous-line | Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before.
-- picture-at-half-its-size | Make a picture of half the width and height, where each new pixel is the average of four.
-- pieces-needed-for-a-curve | Work out into how many straight pieces a curve must be cut: the fourth root of an error measure, rounded up, or 0 if it is within the limit.
-- pixels-between-four-texels | Mix 16 bytes from four rows with two weights of 0 to 256, first along x, then along y.
-- place-of-the-nth-character | Find the byte position of the n-th character of a UTF-8 text.
-- plain-text-with-few-marks | Copy a text, drop each backslash and turn each line end into a space.
-- polynomial-check-sum-of-a-message | Work out the check sum h = (h + block) * r modulo 2^130 - 5 (Poly1305) of one message with a key of its own.
-- polynomial-of-many-terms | Evaluate a polynomial with 6 or 12 coefficients in 64-bit floats.
-- polynomial-with-twice-the-digits | Evaluate a polynomial with 6 to 20 coefficients and give the result as a pair of 64-bit floats, with more digits than one float has.
-- position-limited-by-a-real-number | Work out a read position, start plus offset, not below zero and not above a limit that is a real number.
-- position-of-a-byte-in-sixteen | Find the place of a byte among 16 bytes; if it is not there, the answer is the length.
-- position-of-a-byte-in-thirty-two | Find the place of a byte among 32 bytes with two vector compares of 16 bytes; if it is not there, the answer is the length.
-- position-of-each-output-between-inputs | Work out, for each output of a change of sampling rate, the input in front of it and the fraction behind it.
-- positions-by-a-broken-step | Work out whole read positions that grow by a broken step, not below zero and not above a limit.
-- power-curve-on-floats | Raise every 32-bit float of a picture, between 1/16384 and 1, to the same power.
-- power-modulo-a-long-number | Multiply or raise numbers of 2 to 64 words of 64 bits modulo a long number.
-- power-of-two-not-below | Find the smallest power of two that is not below a size, between a least and a largest value.
-- power-with-a-half-exponent | Divide by a number to the power 1.5, as in the angle function of a haze.
-- power-with-an-exact-product | Raise one number to many powers in 32-bit floats, as 2 to the power of (y times log2 x).
-- prediction-of-a-length-known-late | Subtract from each sample a prediction made of the 1 to 32 samples before it; the number of coefficients is known only when the block is read.
-- prediction-weighted-by-nearby-errors | Mix four guesses for each sample with weights that come from the errors of these guesses at five neighbours.
-- premultiply-by-alpha | Multiply the three colours of 8-bit pixels by their alpha and divide by 255, rounded.
-- print-wide-integers | Write whole numbers of 128 or 256 bits in decimal.
-- probe-then-update-wide-records | Compare the key at the front of a record in a table, then add to a sum that lies at the end of the same record.
-- product-brought-below-a-long-modulus | Bring a number of up to 510 bits (a product) below 2^255 - 19.
-- product-of-many-factors | The product of many positive numbers that leaves the number range on the way.
-- product-of-rounded-vectors | Multiply one vector with many stored vectors, to find those with the largest product.
-- product-of-two-numbers-modulo-a-third | Work out a * b mod m for whole numbers of up to 64 bits.
-- product-that-waits-for-the-last-sum | Compute a hash or a polynomial of the form h = (h + block) * r over many blocks.
-- product-with-a-short-inner-size | Multiply matrices whose inner size is short, so that a packed panel fills only a corner of the first cache.
-- product-with-its-rounding-error | Find the exact rounding error of each product of two 64-bit floats, so that product and error together are exact.
-- products-and-sums-for-curve25519 | Work modulo 2^255 - 19, as signatures and key exchange do: products with some sums and differences between them.
-- products-modulo-a-prime-in-a-chain | Multiply numbers of 255 bits modulo 2^255 - 19, where each product needs the one before.
-- products-that-may-not-fit | Multiply lists of unsigned 64-bit numbers in pairs; a product that does not fit becomes the largest number.
-- projection-times-view | Multiply one projection matrix with many view matrices.
-- quantise-by-one-run-time-step | Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back.
-- quotient-by-ten-and-is-it-exact | Divide a small number (below 640) by 10 and tell whether a remainder is left.
-- quotient-compared-with-listed-values | Test whether x / z modulo a large prime is one of a few listed values.
-- quotients-rounded-down | Divide many signed 32-bit numbers by the same number and round toward minus infinity.
-- random-bytes-from-a-generator | Fill an array with random bytes from a fast generator that gives 64 bits at a time.
-- random-choices-for-one-item | Each item needs three random choices whose numbers of values are powers of two, such as a side, one of 8 directions and a size.
-- random-flags-one-by-one | Fill an array with random flags, one byte each, that are 1 with a chance of one half.
-- random-number-below-a-bound | Draw a random whole number below a bound of up to 32 bits.
-- random-numbers-below-a-limit | Fill an array with random whole numbers below a limit of at most 16 bits, each with the same chance.
-- range-of-one-paged-set-into-another | Put all ids of a set that lie in a range into another set; both are sorted pages of 512 bits.
-- rare-events-with-a-random-size | For each sample, let an event of random size happen with a given chance (noise pulses); all other samples are 0.
-- raw-bits-in-an-arithmetic-coder | Send numbers of 1 to 14 plain bits, whose chances are even, through an arithmetic coder.
-- record-starts-in-quoted-text | Cut a CSV text into chunks and find where the first record of each chunk begins; a line break inside quotes ends no record.
-- records-behind-their-lengths | Walk through records that follow each other, each behind its own length, which is stored in as few bytes as it needs.
-- records-visited-in-each-round | Go through all records in each round and work on those that have a certain fact set.
-- remainders-by-the-same-long-number | Bring many products below the same long number: remainders of numbers with twice as many words of 64 bits.
-- remainders-of-four-floats | Bring groups of four floats into a period whose size is known only at run time, with the sign of the value.
-- remember-matched-rows | Mark the entries of a table that some rows have hit, read the row number of each hit entry, and list the entries that were never hit.
-- requests-through-many-stages | Send waiting requests through several stages, each with a few kilobytes of code of its own.
-- restoring-from-a-prediction | Make samples from stored differences: each sample is the difference plus a prediction from the 1 to 32 samples before it, so none can be made before the last one is known.
-- rotate-image-by-90-degrees | Turn an image by 90 degrees.
-- rough-root-of-whole-numbers | Compute the root of a whole number, rounded down.
-- rounds-of-a-table-cipher | Encrypt blocks with a cipher whose rounds replace bytes through a table and then mix the columns, such as AES.
-- row-of-a-table-read-in-secret | Read one row of a small table so that neither the time nor the memory accesses show which row it was.
-- rows-added-to-and-taken-from-a-sum | Copy a long vector of 16-bit sums, take some rows of a table from it and add others.
-- rows-of-a-csv-block | Count the rows in a block of text with cells, some of them in quotes.
-- rows-put-at-places-with-their-bits | Copy the items of a column, some of which are missing, to other places, each with the bit that says whether it is there.
-- rows-that-are-nearly-equal | Walk through texts with a table that has a row for each state and an entry for each class of bytes; most rows differ from another row in a few entries only.
-- running-state-behind-a-pointer | A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer.
-- search-that-finds-few-matches | A compressor with a hash table of positions looks for an earlier equal word; how does it move on after a try without success?
-- second-order-recursion-on-a-signal | Run a second-order recursive filter (biquad) over one signal.
-- separators-outside-quotes | Find the places of all separators in a text that do not lie inside quotes.
-- several-fields-at-one-checked-place | Read several fields of a record at a place that comes from outside and may lie past the end of the memory.
-- short-blocks-with-codes-of-up-to-15-bits | Decode blocks of symbols in prefix codes of up to 15 bits, where each block brings its own code.
-- short-filter-over-an-array | Slide a filter with 3 to 32 weights over an array of 64-bit floats; every output is a sum of products.
-- short-hash-in-a-tagged-table | Use a 32-bit hash with a hash table that takes the place from the low bits and a tag of 7 bits from the top bits of a 64-bit hash.
-- short-runs-into-padded-output | Append many short runs of bytes, each with its own length, to one output.
-- short-tags-to-values | Find the value of a tag of 2 to 8 letters in a table of known tags.
-- short-tail-read-back-at-once | Write three of four 32-bit lanes to memory, and soon afterwards load the same place.
-- short-texts-into-fixed-slots | Copy each text of a column into a slot of 16 bytes: its length, then up to 12 bytes of text with zeros behind them; longer texts keep their first 4 bytes and their place.
-- side-of-a-plane | Test for many points or vectors whether their product with a direction is above zero.
-- signal-split-into-two-bands | Split a signal into a low and a high band, each at half the rate.
-- signed-compared-with-unsigned | For pairs of a signed and an unsigned 64-bit number, say whether the signed one is smaller.
-- signs-of-markup-written-as-names | Copy a text into a page and write the signs & < > and " as their names (&amp; and so on).
-- size-times-count-below-a-limit | Decide whether size * count stays within a limit, without being fooled by an overflow.
-- skip-characters-of-a-set | Split a text into fields: skip characters of one set, then find the next character of a second set. The caller gives both sets.
-- skip-terminated-blocks | Pass on blocks of known size that each end in CR LF, from data that arrives in reads of any length.
-- sliding-sum-with-bad-values | Give the sum of every window of w neighbouring 64-bit floats, and NaN if the window holds a NaN or an infinite value.
-- slope-of-an-error-function | Improve a factor x step by step until a * x fits b best over a long list; each step needs the summed error at three places near x.
-- slot-for-a-word-in-a-match-table | Work out where a compressor looks up the next bytes in its table of earlier positions.
-- slot-in-a-table-whose-size-is-a-prime | Look up whole numbers in a hash table that uses the number itself as its hash and has a prime number of buckets.
-- slot-of-a-ring | Put items into a ring and take them out again, one thread, with a size that is known only at run time.
-- slot-of-a-size-known-late | The remainder of a signed whole number and a positive size that is known only at run time; the result has the sign of the number.
-- small-angle-between-two-signals | Find the angle between a complex sample and its reference; the angle is nearly always small and serves as an error signal.
-- small-factors-of-a-long-number | Find the first small odd prime that divides a long random number, or tell that none does.
-- small-floats-rounded-to-bytes | Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes.
-- small-helper-in-hot-loop | Read a long list of numbers of variable length, most of which take one byte, with a small function for each number.
-- smaller-and-larger-of-two-wide-keys | Put the smaller of two keys of two 64-bit words into one list and the larger into another.
-- smallest-and-largest-of-narrow-numbers | Find the smallest and the largest of a list of numbers of 8 or 16 bits.
-- smooth-filter-inside-an-average | Average many samples of a picture for each pixel, each read through a smooth filter of 4 x 4 texels.
-- smoother-of-a-control-value | Smooth a control value sample by sample toward a target that changes once for a block.
-- smoother-with-a-constant-gain | Smooth a control value sample by sample toward a target that changes once for a block, and multiply it with a constant gain.
-- spread-values-over-present-rows | Spread packed values over the rows of a column, by a bitmap of the rows that have one; the others get a mark.
-- square-root-as-a-pair | Work out the square root of a number that is held as a pair of 64-bit floats, with about 32 digits.
-- stack-of-rare-values | Walk through a tree and keep a value of 40 bytes for those open levels that need one.
-- state-update-with-unused-output | Run a state over data that is only absorbed: each step of the cipher changes the state and also makes an output that nobody reads.
-- sum-of-a-column-in-any-form | Add up a column that can be stored as 64-bit or 32-bit floats or whole numbers, with either byte order and at any address.
-- sum-of-many-long-numbers | Add up a list of whole numbers of 256 bits; the sum fits into 256 bits.
-- sum-of-products-modulo-a-prime | Add up the products of two lists of numbers modulo a prime of 12, 23 or 61 bits.
-- sum-of-products-of-polynomials | Add up products of polynomials with 256 coefficients modulo 3,329, as in a product of a matrix and a vector; one factor of each product is given in transformed form.
-- sum-of-whole-numbers-in-floats | Add up floats that hold whole numbers; the largest possible sum of sizes stays below 2 to the power 24.
-- sum-that-may-overflow | Add up signed whole numbers and report an overflow.
-- sum-with-carry-added-back | Add up a block of 16-bit words so that every carry comes back in at the low end (the check sum of Internet packets).
-- symbols-from-an-alias-table | Decode symbols of an entropy coder (rANS) with an alias table: each row covers 16 slots and holds two candidates; the class of each symbol is known.
-- table-of-ids-or-hashes | Look up and insert whole-number keys (ids, or hashes) in a hash table that takes the place from the low bits and a short tag from the top bits.
-- table-slot-known-before-the-work | In each step some work of 100 to 400 ns is done, then one slot of a large table is read whose number was known before the work.
-- template-filled-for-every-match | Fill a template such as "\2, \1" for each match in a text and append it to the result.
-- text-for-a-page-mostly-clean | Replace the characters & < > " ' of a text by names such as &amp; and hand the text on; most texts hold none of them.
-- text-of-a-number-with-few-decimals | Write 32-bit floats with a fixed number of decimals (at most 6) and without zeros at the end.
-- text-without-forbidden-bytes | Find the first control character (below 32, or 127) in a text, or tell that there is none.
-- text-written-with-escapes | Write a text as JSON into an output buffer: quotes, backslashes and control characters get a backslash form, all other bytes are copied.
-- three-valued-and-of-conditions | Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in bitmaps.
-- three-valued-and-of-flag-bytes | Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in one byte for each row.
-- ticks-to-microseconds | Turn a number of processor ticks into microseconds; the rate, about 4,700 ticks for each, is known only at run time.
-- time-between-two-events | Take a reading of a clock at every event that later only serves for the time between two events.
-- top-of-a-stack-read-often | Keep a small state for each open level of a tree; the state of the innermost level is read once or many times in each step.
-- transform-modulo-a-small-prime | A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences.
-- transformed-difference-of-blocks | Add up the absolute values of the transformed difference (sums and differences in both directions) of one 8 x 8 block of bytes and another.
-- trim-text-column | Remove the spaces at the beginning of every row of a column of texts that lie one after the other in one buffer.
-- two-columns-with-missing-values | Two columns, each with a bitmap of the rows that have a value, are joined by an operation; a row without both values gets none.
-- two-lists-with-checked-index | Read and write two or more lists with one index in a language that tests every index against the length.
-- two-masks-of-lanes-equal | Are two vectors of 8 lanes, each lane all ones or zero, the same?
-- two-small-results-of-one-loop | Count the numbers of a list that lie below a limit, and add them up.
-- two-to-the-power-of-x | 2 to the power of x for every 64-bit float of a list.
-- unaligned-field-read | Read a 32-bit field from a stream of bytes in which the records may start at any address.
-- undo-premultiplied-alpha | Divide the three colours of each 8-bit pixel by its alpha, rounded down.
-- upper-half-of-a-signed-product | Take the upper 32 bits of the product of two signed 32-bit numbers.
-- validate-mostly-plain-text | Test whether a text is valid UTF-8; most texts are plain ASCII.
-- value-brought-back-into-a-range | Bring a 64-bit float back into a range from lo to hi by adding or subtracting its width as often as needed; mostly the value lies inside.
-- value-in-a-short-list-of-long-strings | Tell whether a value of 16 or 32 bytes is one of a few fixed ones.
-- value-limited-in-a-loop | In a loop choose between two cheap numbers by a comparison, such as a value and its upper limit.
-- value-of-a-hex-literal | Turn the digits of a hexadecimal literal such as `0xFF_FF`, which are known to be valid, into a number.
-- values-of-a-query-with-percent-signs | Cut a query such as `a=x%20y&b=1+2` at the `&` and decode its values.
-- variance-of-array | Compute the variance of a column of floats.
-- variance-of-whole-numbers | Compute the variance of a column of 32-bit whole numbers.
-- vector-with-gaps-read-many-times | The rows of a matrix are multiplied by a vector whose items lie far apart in memory.
-- vectors-of-almost-length-one | Bring directions that have drifted a little back to length 1.
-- walk-a-table-of-cache-line-buckets | Visit every entry of a hash table; the buckets of 64 bytes lie side by side, the entries anywhere.
-- walk-every-chain | Visit all nodes of a hash table with chains; the nodes of 64 bytes lie in random places.
-- wall-clock-asked-often | Note the time of day in microseconds at every event.
-- ways-to-choose-a-few | Compute the number of ways to choose k of n things, also if it does not fit a word.
-- weights-for-every-phase-of-a-filter | Fill the table of weights of a windowed-sine filter for every phase.
-- weights-of-four-corners | Take a pixel at a place between four pixels of a turned or scaled picture, in whole numbers.
-- whole-number-block-divided-by-steps | Divide the results of a transform in 16-bit whole numbers by a scale of 8 and by a step for each coefficient, with rounding.
-- wide-sums-of-small-values | Compute with an array of 128-bit numbers of which most would fit into 64 bits.
-- word-behind-a-match | In a compressor find the length of a match and load the four bytes behind it, at which the search goes on.
-- work-limit-for-every-step | Look for the next wanted item from each place of a list, and stop when a limit for all steps together is used up.
-- zeros-at-the-end-of-a-number | Take the zeros at the end of a whole number off and count them.
-- zeros-behind-the-last-digit-of-a-text | Write a number of 16 digits as text without the zeros at its end.
+- one-field-of-all-records-high-byte-first | Read one field of every record of a table that is stored with the high byte first. | byte swap, big endian, bswap, unaligned
+- one-frequent-case-among-many | Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others. | branch prediction, sort by type, jump table
+- one-halved-list-against-many | Compute the dot products of one list of bfloat16 numbers with many other lists. | packing, transpose, bf16, half precision
+- one-over-the-root-of-many-numbers | Compute 1/sqrt(x) for many positive floats when a small error is allowed. | rsqrt, newton, normalize, reciprocal
+- one-recursive-filter-on-several-channels | Run the same second-order recursive filter (biquad) over several interleaved channels. | iir, equalizer
+- operations-on-values-of-mixed-types | An operator of an interpreter that takes values of any type. | dynamic dispatch, inline cache, polymorphic, bytecode
+- output-into-a-list-of-buffers | Write runs of bytes one after the other into a list of buffers, where a run may cross from one buffer to the next. | iovec, buffer chain, memcpy
+- own-block-tested-before-release | An allocator keeps its live blocks in a linked list and shall notice when somebody gives back an address that is not its own. | heap corruption, canary, validation, double free, debug
+- owner-of-a-place-among-equal-parts | The range of a hash is cut into equal parts; find the part that a hash belongs to. | multiply-shift, routing, divide, hash ring
+- pairs-copied-right-after-writing | Two halves are stored one after the other, and shortly afterwards the pair is copied. | store forwarding, memcpy, stall
+- pairs-saved-across-a-border | Save registers in pairs of 16 bytes in the frame of a function and load them again. | alignment, stack frame, prologue, cache line
+- phase-brought-back-into-its-period | Add a step to a phase for each sample and bring the phase back into its period. | oscillator, conditional subtract, phase accumulator, fmod
+- phases-joined-into-a-continuous-line | Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before. | phase unwrap, unwrap, running sum, rounding, floor
+- picture-at-half-its-size | Make a picture of half the width and height, where each new pixel is the average of four. | bilinear, mipmap, downsample, box filter
+- pieces-needed-for-a-curve | Work out into how many straight pieces a curve must be cut: the fourth root of an error measure, rounded up, or 0 if it is within the limit. | square root, logarithm, bezier, tessellation, stroke
+- pixels-between-four-texels | Mix 16 bytes from four rows with two weights of 0 to 256, first along x, then along y. | bilinear, lerp, saturating, fixed point, warp
+- place-of-the-nth-character | Find the byte position of the n-th character of a UTF-8 text. | substring, popcount, continuation byte
+- plain-text-with-few-marks | Copy a text, drop each backslash and turn each line end into a space. | unescape, memchr, attribute
+- polynomial-check-sum-of-a-message | Work out the check sum h = (h + block) * r modulo 2^130 - 5 (Poly1305) of one message with a key of its own. | mac, limb, reduction
+- polynomial-of-many-terms | Evaluate a polynomial with 6 or 12 coefficients in 64-bit floats. | horner, estrin, fma, dependency chain
+- polynomial-with-twice-the-digits | Evaluate a polynomial with 6 to 20 coefficients and give the result as a pair of 64-bit floats, with more digits than one float has. | double-double, horner, fma, compensated, precision
+- position-limited-by-a-real-number | Work out a read position, start plus offset, not below zero and not above a limit that is a real number. | clamp, nan, bounds check, floating point
+- position-of-a-byte-in-sixteen | Find the place of a byte among 16 bytes; if it is not there, the answer is the length. | trailing zeros, bit scan, movemask, memchr
+- position-of-a-byte-in-thirty-two | Find the place of a byte among 32 bytes with two vector compares of 16 bytes; if it is not there, the answer is the length. | trailing zeros, bit scan, movemask, memchr
+- position-of-each-output-between-inputs | Work out, for each output of a change of sampling rate, the input in front of it and the fraction behind it. | resampler, phase, fixed point, polyphase, remainder
+- positions-by-a-broken-step | Work out whole read positions that grow by a broken step, not below zero and not above a limit. | resample, nearest, clamp, fixed point, scaling
+- power-curve-on-floats | Raise every 32-bit float of a picture, between 1/16384 and 1, to the same power. | powf, gamma, tone mapping, exp2, log2
+- power-modulo-a-long-number | Multiply or raise numbers of 2 to 64 words of 64 bits modulo a long number. | modular exponentiation, rsa, montgomery, bignum, reduction
+- power-of-two-not-below | Find the smallest power of two that is not below a size, between a least and a largest value. | round up, leading zeros, clz, clamp, capacity
+- power-with-a-half-exponent | Divide by a number to the power 1.5, as in the angle function of a haze. | rsqrt, square root, henyey-greenstein, powf, reciprocal
+- power-with-an-exact-product | Raise one number to many powers in 32-bit floats, as 2 to the power of (y times log2 x). | exp2, powf, precision, double
+- prediction-of-a-length-known-late | Subtract from each sample a prediction made of the 1 to 32 samples before it; the number of coefficients is known only when the block is read. | lpc, flac, residual, linear prediction
+- prediction-weighted-by-nearby-errors | Mix four guesses for each sample with weights that come from the errors of these guesses at five neighbours. | weighted average, jpeg xl, reciprocal, predictor
+- premultiply-by-alpha | Multiply the three colours of 8-bit pixels by their alpha and divide by 255, rounded. | premultiplied, fixed point, blending, rgba
+- print-wide-integers | Write whole numbers of 128 or 256 bits in decimal. | bignum, itoa, radix
+- probe-then-update-wide-records | Compare the key at the front of a record in a table, then add to a sum that lies at the end of the same record. | aggregation, cache line, hash table, inline key
+- product-brought-below-a-long-modulus | Bring a number of up to 510 bits (a product) below 2^255 - 19. | modular reduction, reciprocal, barrett, field arithmetic
+- product-of-many-factors | The product of many positive numbers that leaves the number range on the way. | determinant, frexp, logarithm, mantissa
+- product-of-rounded-vectors | Multiply one vector with many stored vectors, to find those with the largest product. | inner product, dot product, vector search, brute force
+- product-of-two-numbers-modulo-a-third | Work out a * b mod m for whole numbers of up to 64 bits. | mulmod, montgomery, barrett, reciprocal, 128-bit
+- product-that-waits-for-the-last-sum | Compute a hash or a polynomial of the form h = (h + block) * r over many blocks. | horner, polynomial hash, dependency chain, interleave
+- product-with-a-short-inner-size | Multiply matrices whose inner size is short, so that a packed panel fills only a corner of the first cache. | blocking, tile, gemm, cache blocking
+- product-with-its-rounding-error | Find the exact rounding error of each product of two 64-bit floats, so that product and error together are exact. | fma, fused multiply-add, dot product, two product
+- products-and-sums-for-curve25519 | Work modulo 2^255 - 19, as signatures and key exchange do: products with some sums and differences between them. | field arithmetic, limb, reduction
+- products-modulo-a-prime-in-a-chain | Multiply numbers of 255 bits modulo 2^255 - 19, where each product needs the one before. | field arithmetic, curve25519, limb, addition chain
+- products-that-may-not-fit | Multiply lists of unsigned 64-bit numbers in pairs; a product that does not fit becomes the largest number. | saturating, multiply-high, widening, clamp
+- projection-times-view | Multiply one projection matrix with many view matrices. | matrix multiply, broadcast, camera, transform
+- quantise-by-one-run-time-step | Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back. | quantization, dead zone, reciprocal, encoder
+- quotient-by-ten-and-is-it-exact | Divide a small number (below 640) by 10 and tell whether a remainder is left. | modular inverse, divisibility, multiply-shift, itoa
+- quotient-compared-with-listed-values | Test whether x / z modulo a large prime is one of a few listed values. | projective, modular inverse, ecdsa, cross-multiply, verify
+- quotients-rounded-down | Divide many signed 32-bit numbers by the same number and round toward minus infinity. | floor division, magic number, multiply-high, reciprocal
+- random-bytes-from-a-generator | Fill an array with random bytes from a fast generator that gives 64 bits at a time. | rng, bit field, xorshift
+- random-choices-for-one-item | Each item needs three random choices whose numbers of values are powers of two, such as a side, one of 8 directions and a size. | bit field, generator, rng, xorshift
+- random-flags-one-by-one | Fill an array with random flags, one byte each, that are 1 with a chance of one half. | expand, random number, pdep, bernoulli
+- random-number-below-a-bound | Draw a random whole number below a bound of up to 32 bits. | rejection sampling, lemire, modulo, multiply-shift, bias
+- random-numbers-below-a-limit | Fill an array with random whole numbers below a limit of at most 16 bits, each with the same chance. | generator, multiply-shift, rejection sampling, rng, bias
+- range-of-one-paged-set-into-another | Put all ids of a set that lie in a range into another set; both are sorted pages of 512 bits. | roaring, copy range
+- rare-events-with-a-random-size | For each sample, let an event of random size happen with a given chance (noise pulses); all other samples are 0. | geometric distribution, logarithm, poisson
+- raw-bits-in-an-arithmetic-coder | Send numbers of 1 to 14 plain bits, whose chances are even, through an arithmetic coder. | bypass, range coder, raw bits, cabac
+- record-starts-in-quoted-text | Cut a CSV text into chunks and find where the first record of each chunk begins; a line break inside quotes ends no record. | speculative
+- records-behind-their-lengths | Walk through records that follow each other, each behind its own length, which is stored in as few bytes as it needs. | length prefix, varint, protobuf
+- records-visited-in-each-round | Go through all records in each round and work on those that have a certain fact set. | active list, sparse, tag, linked list, ecs
+- remainders-by-the-same-long-number | Bring many products below the same long number: remainders of numbers with twice as many words of 64 bits. | barrett, modular reduction, montgomery, bignum, reciprocal
+- remainders-of-four-floats | Bring groups of four floats into a period whose size is known only at run time, with the sign of the value. | fmod, wrap, floor, reciprocal
+- remember-matched-rows | Mark the entries of a table that some rows have hit, read the row number of each hit entry, and list the entries that were never hit. | outer join, anti-join, hash join
+- requests-through-many-stages | Send waiting requests through several stages, each with a few kilobytes of code of its own. | instruction cache, queue
+- restoring-from-a-prediction | Make samples from stored differences: each sample is the difference plus a prediction from the 1 to 32 samples before it, so none can be made before the last one is known. | lpc, flac, linear prediction, decoder
+- rotate-image-by-90-degrees | Turn an image by 90 degrees. | transpose, tile, cache blocking, rotation
+- rough-root-of-whole-numbers | Compute the root of a whole number, rounded down. | isqrt, newton, square root, nth root, cbrt
+- rounds-of-a-table-cipher | Encrypt blocks with a cipher whose rounds replace bytes through a table and then mix the columns, such as AES. | gf(2^8)
+- row-of-a-table-read-in-secret | Read one row of a small table so that neither the time nor the memory accesses show which row it was. | cache timing, side channel, conditional move, masked
+- rows-added-to-and-taken-from-a-sum | Copy a long vector of 16-bit sums, take some rows of a table from it and add others. | nnue, accumulator, incremental update, neural network
+- rows-of-a-csv-block | Count the rows in a block of text with cells, some of them in quotes. | popcount, newline
+- rows-put-at-places-with-their-bits | Copy the items of a column, some of which are missing, to other places, each with the bit that says whether it is there. | null bitmap, validity bitmap, scatter, bit writer
+- rows-that-are-nearly-equal | Walk through texts with a table that has a row for each state and an entry for each class of bytes; most rows differ from another row in a few entries only. | sparse row, default transition, state table, json schema
+- running-state-behind-a-pointer | A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer. | aliasing, accumulator, local variable, reduction
+- search-that-finds-few-matches | A compressor with a hash table of positions looks for an earlier equal word; how does it move on after a try without success? | lz77, acceleration, match finder, incompressible
+- second-order-recursion-on-a-signal | Run a second-order recursive filter (biquad) over one signal. | iir, direct form, look-ahead, state space
+- separators-outside-quotes | Find the places of all separators in a text that do not lie inside quotes. | csv, prefix xor, movemask
+- several-fields-at-one-checked-place | Read several fields of a record at a place that comes from outside and may lie past the end of the memory. | bounds check, hoist, wasm, coalesce, range check
+- short-blocks-with-codes-of-up-to-15-bits | Decode blocks of symbols in prefix codes of up to 15 bits, where each block brings its own code. | huffman, deflate, two-level, inflate
+- short-filter-over-an-array | Slide a filter with 3 to 32 weights over an array of 64-bit floats; every output is a sum of products. | fir, convolution, numpy
+- short-hash-in-a-tagged-table | Use a 32-bit hash with a hash table that takes the place from the low bits and a tag of 7 bits from the top bits of a 64-bit hash. | hash mixing, crc, swiss table, hash function
+- short-runs-into-padded-output | Append many short runs of bytes, each with its own length, to one output. | memcpy, small copy, wild copy
+- short-tags-to-values | Find the value of a tag of 2 to 8 letters in a table of known tags. | hash table, perfect hash, exif
+- short-tail-read-back-at-once | Write three of four 32-bit lanes to memory, and soon afterwards load the same place. | store forwarding, stall, vec3, blend
+- short-texts-into-fixed-slots | Copy each text of a column into a slot of 16 bytes: its length, then up to 12 bytes of text with zeros behind them; longer texts keep their first 4 bytes and their place. | german string, string view, masked load, umbra
+- side-of-a-plane | Test for many points or vectors whether their product with a direction is above zero. | dot product, normalize, half space, backface
+- signal-split-into-two-bands | Split a signal into a low and a high band, each at half the rate. | filter bank, wavelet, qmf, polyphase, half-band
+- signed-compared-with-unsigned | For pairs of a signed and an unsigned 64-bit number, say whether the signed one is smaller. | mixed sign, integer compare, sql
+- signs-of-markup-written-as-names | Copy a text into a page and write the signs & < > and " as their names (&amp; and so on). | html escape, xml, memchr
+- size-times-count-below-a-limit | Decide whether size * count stays within a limit, without being fooled by an overflow. | overflow check, multiplication, leading zeros, builtin
+- skip-characters-of-a-set | Split a text into fields: skip characters of one set, then find the next character of a second set. The caller gives both sets. | strtok, delimiter, tokenizer
+- skip-terminated-blocks | Pass on blocks of known size that each end in CR LF, from data that arrives in reads of any length. | chunked encoding, http, state machine, crlf, streaming
+- sliding-sum-with-bad-values | Give the sum of every window of w neighbouring 64-bit floats, and NaN if the window holds a NaN or an infinite value. | rolling sum, sliding window, moving average, kahan
+- slope-of-an-error-function | Improve a factor x step by step until a * x fits b best over a long list; each step needs the summed error at three places near x. | newton, parabola, squared error, one pass, quantized
+- slot-for-a-word-in-a-match-table | Work out where a compressor looks up the next bytes in its table of earlier positions. | hash function, multiply-shift, lz4, crc, match finder
+- slot-in-a-table-whose-size-is-a-prime | Look up whole numbers in a hash table that uses the number itself as its hash and has a prime number of buckets. | modulo, multiply-high, fastmod
+- slot-of-a-ring | Put items into a ring and take them out again, one thread, with a size that is known only at run time. | power of two, wrap, conditional subtract
+- slot-of-a-size-known-late | The remainder of a signed whole number and a positive size that is known only at run time; the result has the sign of the number. | modulo, floor, multiply-high
+- small-angle-between-two-signals | Find the angle between a complex sample and its reference; the angle is nearly always small and serves as an error signal. | pll, atan2, phase detector, carrier recovery, small angle
+- small-factors-of-a-long-number | Find the first small odd prime that divides a long random number, or tell that none does. | trial division, gcd, modulo, remainder, multiply-high
+- small-floats-rounded-to-bytes | Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes. | float to int, pack, saturate, cast
+- small-helper-in-hot-loop | Read a long list of numbers of variable length, most of which take one byte, with a small function for each number. | varint, leb128, cold path, wasm
+- smaller-and-larger-of-two-wide-keys | Put the smaller of two keys of two 64-bit words into one list and the larger into another. | min/max, sorting network, conditional move
+- smallest-and-largest-of-narrow-numbers | Find the smallest and the largest of a list of numbers of 8 or 16 bits. | min/max, reduction, widen
+- smooth-filter-inside-an-average | Average many samples of a picture for each pixel, each read through a smooth filter of 4 x 4 texels. | bicubic, stochastic, monte carlo, texture fetch
+- smoother-of-a-control-value | Smooth a control value sample by sample toward a target that changes once for a block. | one-pole, ramp, automation, smoothing filter
+- smoother-with-a-constant-gain | Smooth a control value sample by sample toward a target that changes once for a block, and multiply it with a constant gain. | one-pole, ramp, fader, automation
+- spread-values-over-present-rows | Spread packed values over the rows of a column, by a bitmap of the rows that have one; the others get a mark. | null bitmap, expand, scatter, pdep, parquet
+- square-root-as-a-pair | Work out the square root of a number that is held as a pair of 64-bit floats, with about 32 digits. | double-double, newton, fma, precision, karp
+- stack-of-rare-values | Walk through a tree and keep a value of 40 bytes for those open levels that need one. | sentinel, null object, default, override, exception list
+- state-update-with-unused-output | Run a state over data that is only absorbed: each step of the cipher changes the state and also makes an output that nobody reads. | keystream, aes, permutation, associated data
+- sum-of-a-column-in-any-form | Add up a column that can be stored as 64-bit or 32-bit floats or whole numbers, with either byte order and at any address. | numpy, specialization, unaligned
+- sum-of-many-long-numbers | Add up a list of whole numbers of 256 bits; the sum fits into 256 bits. | bignum, decimal, limb, addition, adc
+- sum-of-products-modulo-a-prime | Add up the products of two lists of numbers modulo a prime of 12, 23 or 61 bits. | lazy reduction, mersenne, modular, inner product
+- sum-of-products-of-polynomials | Add up products of polynomials with 256 coefficients modulo 3,329, as in a product of a matrix and a vector; one factor of each product is given in transformed form. | ntt, kyber, lazy reduction, ml-kem, modular
+- sum-of-whole-numbers-in-floats | Add up floats that hold whole numbers; the largest possible sum of sizes stays below 2 to the power 24. | float to int, exact, order-independent, rounding
+- sum-that-may-overflow | Add up signed whole numbers and report an overflow. | overflow check, builtin, saturating, widen, wrap
+- sum-with-carry-added-back | Add up a block of 16-bit words so that every carry comes back in at the low end (the check sum of Internet packets). | internet checksum, ones complement, adc, tcp
+- symbols-from-an-alias-table | Decode symbols of an entropy coder (rANS) with an alias table: each row covers 16 slots and holds two candidates; the class of each symbol is known. | entropy coding, conditional move
+- table-of-ids-or-hashes | Look up and insert whole-number keys (ids, or hashes) in a hash table that takes the place from the low bits and a short tag from the top bits. | swiss table, metadata, probing, fingerprint
+- table-slot-known-before-the-work | In each step some work of 100 to 400 ns is done, then one slot of a large table is read whose number was known before the work. | cache miss, pointer chasing
+- template-filled-for-every-match | Fill a template such as "\2, \1" for each match in a text and append it to the result. | regex, replacement, substitution, parse once, capture group
+- text-for-a-page-mostly-clean | Replace the characters & < > " ' of a text by names such as &amp; and hand the text on; most texts hold none of them. | html escape, memchr, borrow, copy-on-write
+- text-of-a-number-with-few-decimals | Write 32-bit floats with a fixed number of decimals (at most 6) and without zeros at the end. | float to string, itoa, printf, fixed point, precision
+- text-without-forbidden-bytes | Find the first control character (below 32, or 127) in a text, or tell that there is none. | swar, sse2
+- text-written-with-escapes | Write a text as JSON into an output buffer: quotes, backslashes and control characters get a backslash form, all other bytes are copied. | swar, serialize
+- three-valued-and-of-conditions | Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in bitmaps. | kleene, three-valued logic, bitwise, validity bitmap, sql
+- three-valued-and-of-flag-bytes | Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in one byte for each row. | kleene, three-valued logic, bitwise, sql
+- ticks-to-microseconds | Turn a number of processor ticks into microseconds; the rate, about 4,700 ticks for each, is known only at run time. | rdtsc, tsc, fixed point, multiply-high, multiply-shift
+- time-between-two-events | Take a reading of a clock at every event that later only serves for the time between two events. | rdtsc, clock_gettime, monotonic, vdso, profiling
+- top-of-a-stack-read-often | Keep a small state for each open level of a tree; the state of the innermost level is read once or many times in each step. | sentinel, null object, cached top, always valid, depth
+- transform-modulo-a-small-prime | A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences. | ntt, barrett, butterfly, kyber, modular
+- transformed-difference-of-blocks | Add up the absolute values of the transformed difference (sums and differences in both directions) of one 8 x 8 block of bytes and another. | satd, hadamard, motion estimation, butterfly, encoder
+- trim-text-column | Remove the spaces at the beginning of every row of a column of texts that lie one after the other in one buffer. | string column, zero-copy, view, whitespace
+- two-columns-with-missing-values | Two columns, each with a bitmap of the rows that have a value, are joined by an operation; a row without both values gets none. | validity bitmap, bitwise, columnar, null propagation
+- two-lists-with-checked-index | Read and write two or more lists with one index in a language that tests every index against the length. | bounds check, zip, assert, go, iterator
+- two-masks-of-lanes-equal | Are two vectors of 8 lanes, each lane all ones or zero, the same? | movemask, ptest, xor
+- two-small-results-of-one-loop | Count the numbers of a list that lie below a limit, and add them up. | filter, branchless, mask, predicate
+- two-to-the-power-of-x | 2 to the power of x for every 64-bit float of a list. | exp2, range reduction, exponent
+- unaligned-field-read | Read a 32-bit field from a stream of bytes in which the records may start at any address. | memcpy, bswap, endian, little endian
+- undo-premultiplied-alpha | Divide the three colours of each 8-bit pixel by its alpha, rounded down. | unpremultiply, reciprocal, multiply-high
+- upper-half-of-a-signed-product | Take the upper 32 bits of the product of two signed 32-bit numbers. | mulhi, multiply-high, widen, emulation
+- validate-mostly-plain-text | Test whether a text is valid UTF-8; most texts are plain ASCII. | unicode, state machine
+- value-brought-back-into-a-range | Bring a 64-bit float back into a range from lo to hi by adding or subtracting its width as often as needed; mostly the value lies inside. | wrap, fmod, floor, phase, range reduction
+- value-in-a-short-list-of-long-strings | Tell whether a value of 16 or 32 bytes is one of a few fixed ones. | comparison, uint128, equality
+- value-limited-in-a-loop | In a loop choose between two cheap numbers by a comparison, such as a value and its upper limit. | conditional move, min/max, mispredict, cmov
+- value-of-a-hex-literal | Turn the digits of a hexadecimal literal such as `0xFF_FF`, which are known to be valid, into a number. | lexer, swar
+- values-of-a-query-with-percent-signs | Cut a query such as `a=x%20y&b=1+2` at the `&` and decode its values. | url decode, query string, parser, memchr
+- variance-of-array | Compute the variance of a column of floats. | standard deviation, welford, two pass, statistics
+- variance-of-whole-numbers | Compute the variance of a column of 32-bit whole numbers. | standard deviation, welford, sum of squares, integer sum
+- vector-with-gaps-read-many-times | The rows of a matrix are multiplied by a vector whose items lie far apart in memory. | gemv, pack, blas
+- vectors-of-almost-length-one | Bring directions that have drifted a little back to length 1. | renormalize, newton, reciprocal square root, quaternion
+- walk-a-table-of-cache-line-buckets | Visit every entry of a hash table; the buckets of 64 bytes lie side by side, the entries anywhere. | iteration, memory-level parallelism
+- walk-every-chain | Visit all nodes of a hash table with chains; the nodes of 64 bytes lie in random places. | linked list, iteration, pointer chasing, cache miss
+- wall-clock-asked-often | Note the time of day in microseconds at every event. | rdtsc, clock_gettime, cached, vdso, calibration
+- ways-to-choose-a-few | Compute the number of ways to choose k of n things, also if it does not fit a word. | binomial, factorial, pascal triangle, saturating
+- weights-for-every-phase-of-a-filter | Fill the table of weights of a windowed-sine filter for every phase. | sinc, kaiser, bessel, symmetry, filter bank
+- weights-of-four-corners | Take a pixel at a place between four pixels of a turned or scaled picture, in whole numbers. | bilinear interpolation, texture sampling, affine
+- whole-number-block-divided-by-steps | Divide the results of a transform in 16-bit whole numbers by a scale of 8 and by a step for each coefficient, with rounding. | quantize, dct, reciprocal, multiply-high, jpeg
+- wide-sums-of-small-values | Compute with an array of 128-bit numbers of which most would fit into 64 bits. | decimal, uint128, narrow, overflow check, multiplication
+- word-behind-a-match | In a compressor find the length of a match and load the four bytes behind it, at which the search goes on. | match length, lz77, ctz, xor, snappy
+- work-limit-for-every-step | Look for the next wanted item from each place of a list, and stop when a limit for all steps together is used up. | bounds check, countdown, regex, step budget, check once
+- zeros-at-the-end-of-a-number | Take the zeros at the end of a whole number off and count them. | trailing zeros, modular inverse, divisible, rotate, shortest
+- zeros-behind-the-last-digit-of-a-text | Write a number of 16 digits as text without the zeros at its end. | float to string, itoa, swar, decimal, bcd
 
-Pages in other lists that use a technique of this lens: addresses-as-keys-of-a-table, arc-sine-of-array, arguments-that-are-mostly-small, average-of-two-pictures, base64-text-decoded-over-itself, base64-text-in-lines, best-hits-by-score-and-number, best-sums-over-several-lists, bodies-that-may-not-shrink, bounded-cache-asked-then-filled, bounds-of-numbers-that-may-be-bad, boxes-in-the-world-in-a-view-volume, bucket-from-hash-few-sizes, buffers-at-equal-page-offsets, bytes-times-a-full-matrix, call-as-the-last-step-of-a-function, calls-between-interpreted-functions, calls-through-an-interface, candidates-compared-with-a-bucket, cell-with-random-points, certificates-of-many-sessions, chain-of-array-operations, chain-of-loose-differences, change-only-the-lanes-that-a-mask-selects, changed-lines-of-two-texts, changed-places-of-a-small-board, changes-since-the-last-look, channels-to-packed-bytes, characters-of-a-set-in-16-bit-text, cipher-stream-over-a-message, claimed-inverses-to-check, clamps-from-many-helpers, class-of-a-character-in-any-script, class-of-each-sample-by-a-tree, clean-up-steps-that-are-registered, clear-a-block-of-known-size, clock-for-each-item, code-parameter-for-residuals, codes-of-up-to-12-bits, codes-of-zeros-and-low-bits-read, column-built-value-by-value, columns-with-gaps-to-rows, commands-with-something-to-release, common-divisor-of-long-numbers, common-ids-of-several-lists, conditions-written-as-function-arguments, constant-for-a-long-modulus, cosine-of-every-angle, counts-lowered-through-a-structure, coverage-of-a-filled-outline, csv-block-to-columns, date-in-each-response, dead-objects-swept-into-free-lists, decimal-text-to-a-long-number, decoded-blocks-in-a-small-cache, delay-of-a-few-or-many-samples, delays-that-must-differ, differences-in-loose-words, digests-of-many-messages, distances-to-listed-rows, documents-cut-from-a-stream, doubles-that-are-mostly-whole-as-text, entries-hashed-again-on-growth, entries-ordered-by-a-hash, entries-with-own-lifetimes, equal-numbers-of-a-group-with-a-mask, equal-records-of-several-fields, equal-things-behind-an-exact-test, equality-of-short-texts, error-function-of-array, exact-enough-dot-product, far-letters-behind-percent-signs, few-fields-by-name, few-random-bytes-at-a-time, few-texts-as-keys-of-a-map, fields-of-messages-found-by-name, file-name-from-an-address, first-characters-of-each-text, first-day-of-a-month, fixed-delay-with-feedback, fixed-set-of-code-points, fixed-set-of-texts-asked-often, formulas-on-a-stack-machine, free-blocks-in-an-order-nobody-can-guess, functions-from-small-tables, glow-of-spots-on-a-row, gradient-noise-at-one-place, half-of-a-symmetric-product, head-of-a-reply, hexadecimal-text-to-bytes, histogram-slot-of-a-value, hour-from-timestamp, hyperbolic-sine-and-tangent, ids-in-any-of-two-large-sets, ids-in-both-of-two-large-sets, ids-in-the-first-set-only, index-from-keys-in-regular-steps, integer-with-its-length-in-front, inverse-of-a-falloff, inverses-modulo-a-prime, is-a-name-a-keyword, is-the-text-plain-ascii, joins-in-a-row-with-filters, keyed-digest-of-short-messages, keys-of-a-request-on-other-threads, keys-that-agree-in-the-low-bits, keys-that-an-attacker-chose, keys-that-begin-alike, lanes-that-a-mask-selects-in-memory, large-copy-on-threads, largest-level-that-fits, largest-size-against-a-limit, last-equal-tiny-square, last-use-time-of-shared-entries, last-value-of-a-smoothing-filter, layer-over-a-picture, length-of-a-match, letters-drawn-from-an-alphabet, letters-that-a-narrow-code-lacks, lexer-for-a-small-language, light-to-display-bytes, limit-for-inlined-functions, lines-of-a-request-head, list-between-two-loops, lists-of-rows-from-a-column-in-parts, lists-that-share-their-objects, logarithm-from-a-small-table, logarithm-of-a-factorial, lone-items-between-two-points, long-number-over-one-word, long-smooth-filter, longest-stretch-in-a-bit-mask, lookups-in-a-store-of-packed-blocks, loop-with-one-recursive-statement, machine-that-stays-in-few-states, machine-with-few-states, many-delay-lines-with-feedback, many-equations-of-signatures, many-keys-searched-in-one-sorted-list, mark-set-by-many-threads, marks-of-a-group-made-visible, method-of-an-object-by-class-and-name, middle-and-side-back-to-two-channels, minute-from-timestamp, move-a-few-overlapping-bytes, multiply-large-matrices, named-arguments-of-a-call, names-looked-up-by-shared-objects, names-of-many-records-in-order, names-that-are-mostly-normal, near-far-side-of-boxes, nearest-pattern-of-a-grouping, neighbour-tests-between-blocks, neighbouring-rows-differ, neighbours-of-listed-cells, nested-data-written-with-indentation, noise-added-to-rows, nudge-values-of-a-small-grid, number-field-of-a-request, number-in-a-short-table-of-ranges, number-in-as-few-bytes-as-needed, numbers-as-differences-in-blocks, numbers-from-a-range-for-selected-rows, numbers-of-a-source-map, numbers-with-a-mark-added-up, numbers-written-in-variable-width, objects-by-digest-in-a-probed-table, objects-found-by-a-counted-number, objects-held-by-clients, objects-that-form-circles, objects-written-as-text-by-shape, occurrences-of-a-character-in-16-bit-text, one-colour-through-a-mask, one-known-path-against-patterns, one-of-two-signals-by-a-gate, one-record-for-each-set-bit, ones-in-a-bitmap, order-of-blocks-by-their-jumps, order-of-short-texts, order-of-time-identifiers, pack-text-to-seven-bits, packed-samples-to-channels, packed-times-compared-field-by-field, page-with-levels-and-codes, paged-set-inside-another, part-of-an-inline-text, parts-and-slots-from-one-hash, pattern-in-many-short-texts, permutation-driven-by-tables, pitch-in-octaves-to-a-frequency, pixels-of-a-square-inside-all-planes, place-of-a-digest-in-a-sorted-list, pointer-stores-reported-while-marking, points-through-a-matrix, position-of-largest-value, positions-of-matching-slots, positions-of-true-bytes, prefix-sums-in-single-precision, presence-runs-of-a-column, present-values-appended-to-an-output, prime-among-random-numbers, probe-multi-column-keys, product-of-half-byte-codes, product-of-two-long-numbers, quantise-a-block-of-coefficients, quote-a-name, quotient-between-limits, random-entry-of-a-table, range-of-keys-in-one-mask, range-test-on-stored-steps, rare-16-bit-characters-of-any-script, reach-along-the-lines-of-a-board, record-behind-a-length-in-seven-bit-groups, record-behind-its-length, records-in-repetition-levels, records-written-by-their-type, references-copied-with-a-record-of-changes, registers-given-before-the-steps-are-ordered, remainder-of-a-huge-power-of-ten, repeat-short-pattern, repeated-name-in-a-list, repeats-of-the-last-value-decoded, replace-one-character, result-of-the-best-try, results-remembered-for-several-arguments, rewrite-a-sequence-with-few-changes, rising-keys-in-a-sorted-list, room-for-powers-of-ten, rotate-by-a-secret-amount, row-repeated-over-a-grid, runs-in-a-changing-set, same-name-as-before, same-name-in-a-short-list, scan-of-a-table-in-small-calls, score-of-a-count-and-a-length, scores-from-several-tables, search-for-a-victim-queue, search-in-sorted-time-identifiers, segment-of-a-curve-made-of-lines, sets-passed-along-edges, several-filters-one-after-another, several-groups-of-a-token-kind, several-running-values-behind-a-pointer, several-totals-per-group, short-lists-by-falling-score, short-text-keys-in-a-table, shortest-digits-of-a-double, sign-in-the-lowest-bit, signal-for-a-waiting-reader, signal-moved-to-another-frequency, signed-bytes-added-to-wider-sums, sine-and-cosine-of-angles, sine-and-cosine-of-small-angles, size-of-a-record-with-optional-parts, size-of-n-values-at-a-level, skip-in-difference-coded-values, small-objects-from-a-block, small-records-shared-by-threads, smallest-of-a-column-with-missing-values, soft-limit-on-loud-samples, solve-small-symmetric-system, sort-a-column-in-parts, sort-records-by-two-numbers, sort-values-of-any-type, speed-from-measurements, square-of-a-long-number, statistics-of-a-block-and-its-parts, step-repeated-between-two-buffers, steps-of-two-parts-in-turn, steps-over-parts-nobody-needs, steps-that-few-items-need, steps-that-must-not-expose-the-king, steps-through-a-volume-with-empty-space, stores-of-young-objects-into-old-ones, stream-with-few-changed-places, structure-of-json-text, sum-as-value-and-address, sum-of-4-to-200-terms, sum-of-a-list-of-whole-numbers, sum-of-floats, sum-of-loose-differences, sum-of-magnitudes-with-a-limit, sum-of-many-sine-components, sum-of-number-objects, sum-of-numbers-with-missing-ones, sum-of-terms-with-products-as-weights, sum-per-small-code, sums-for-each-channel, sums-with-weights-and-their-complements, table-cleared-for-every-input, table-of-multiples-for-one-use, table-of-recent-positions, table-rows-found-then-added, take-one-of-the-largest, tangent-of-angles, text-with-both-neighbours, text-with-many-places-replaced, texts-with-cleared-padding, texts-with-one-of-several-related-parts, three-steps-over-a-picture, tiles-missing-in-a-batch, time-identifiers-compared, time-of-a-log-line, tone-curve-on-small-integers, tone-of-many-equal-harmonics, trace-of-an-error-in-layers, two-buffers-swapped-by-a-secret-bit, two-bytes-from-a-list, two-jobs-with-many-running-values, two-results-from-one-input, two-small-sums-from-tables, unmask-payload, unpack-text-from-seven-bits, unused-low-bits-of-a-block, upright-box-around-a-turned-box, use-counts-in-little-memory, utf-8-bytes-to-the-narrowest-text, values-needed-behind-a-block, values-of-letters-in-a-secret-text, values-under-one-of-two-rules, vector-loop-tail, version-texts-read, version-written-as-text, vertical-filter-over-rows, voice-with-controls-that-settle, wait-for-other-thread, wanted-keys-in-one-request, wave-read-at-a-moving-phase, wide-decimal-text-to-a-number, wide-floats-in-order, wide-letter-found-by-one-byte, wide-names-in-a-table-of-bytes, wide-rows-in-sorted-order, widest-signed-number-of-a-block, window-over-ring-buffer, word-in-16-bit-text-any-case, words-in-front-of-a-sign
+Pages in other lists that use a technique of this lens: 337. The lines of ../../index/cpu-microopt.md name them.

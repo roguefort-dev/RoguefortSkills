@@ -2,6 +2,8 @@
 
 Problem: Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four blocks at once that needs powers of the key, for keys with few or many messages.
 
+Search words: mac, field arithmetic
+
 ## Versions
 
 - **A** `mold-047` + `h2o-075`: the four-block loop from 64 bytes on; the powers are made at the first such message. Needs AVX2.
@@ -20,7 +22,7 @@ Problem: Work out check sums modulo 2^130 - 5 (Poly1305) with a loop for four bl
   - On a processor without AVX2: **C**.
 - size: 1 KB or more: **A** (`mold-047` + `h2o-075`). Gain over B 0.97-1.04x, C 1.96-4.2x, D 0.98-1.03x, E 0.99-1.04x, F 0.98-1.00x.
   - On a processor without AVX2: **C**.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.24-1.33x. Slower than A in "long messages, 500 for each key" (compiled with AVX-512).
 
 ## Notes
 

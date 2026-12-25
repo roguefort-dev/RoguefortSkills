@@ -2,6 +2,8 @@
 
 Problem: The greatest common divisor of two numbers of several machine words.
 
+Search words: gcd, euclid, lehmer, binary gcd, bignum
+
 ## Versions
 
 - **A**: Euclid with a long division for each step

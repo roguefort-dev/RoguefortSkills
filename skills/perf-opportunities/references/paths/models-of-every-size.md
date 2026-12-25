@@ -2,6 +2,8 @@
 
 Problem: Predictors with 1, 2, 3 ... up to n coefficients are all wanted, each with its error.
 
+Search words: levinson, lpc, autocorrelation, linear prediction, recursion
+
 ## Versions
 
 - **A**: the step-by-step solver runs from the beginning for each size

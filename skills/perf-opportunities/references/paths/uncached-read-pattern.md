@@ -2,6 +2,8 @@
 
 Problem: Read 2,048 pages of 16 KB from a solid-state disk in the order of their keys, past the cache of the system.
 
+Search words: io_uring, direct io, queue depth, nvme, async io
+
 ## Versions
 
 - **A**: the pages lie all over the file; each one is read when it is needed

@@ -2,6 +2,8 @@
 
 Problem: A helper returns a value of 16 bytes to generated code.
 
+Search words: calling convention, xmm, abi
+
 ## Versions
 
 - **A**: the helper writes the value to a place whose address it was given; the caller loads it from there

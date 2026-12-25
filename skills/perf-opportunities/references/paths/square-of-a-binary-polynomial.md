@@ -2,6 +2,8 @@
 
 Problem: Square a polynomial of 128 bits over 0 and 1 (addition is XOR), modulo x^128 + x^7 + x^2 + x + 1.
 
+Search words: ghash, carry-less, pclmul, galois field, reduction
+
 ## Versions
 
 - **A**: a general product: three products without carries, one of them for both cross terms. Not if the processor has no instruction for products without carries (PCLMULQDQ).
@@ -18,10 +20,11 @@ Problem: Square a polynomial of 128 bits over 0 and 1 (addition is XOR), modulo 
     - If the input is secret: **E**.
 - use: many squares that do not depend on each other: **D** (`highway-024`). Gain over A 1.66-1.84x, B 1.66-1.84x, C 1.33-1.47x, E 0.92-2.6x, F 3.7-4.0x.
   - If the processor has no instruction for products without carries (PCLMULQDQ): **E**. Gain over F 1.44-4.3x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.50-1.98x. Slower than A in "chain of 126 squares" (compiled with AVX-512).
 
 ## Notes
 
+- See the path `check-sum-over-binary-polynomials` if the factors differ, as in a check sum with a key.
 - F shows the value through the places it reads. Do not use it for keys or secrets.
 - The byte order of the value must be the one of the reduction. Some formats turn the bits around.
 - A to D bring the 256 bits of the square back to 128 with two more products without carries. E and F do this with shifts, so only they run without that instruction.

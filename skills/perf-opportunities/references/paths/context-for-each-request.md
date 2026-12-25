@@ -2,6 +2,8 @@
 
 Problem: Have a context with several parts of its own (buffers, a list, a hash table) ready for each request.
 
+Search words: pool, arena, reuse, allocation
+
 ## Versions
 
 - **A**: the context and all its parts are made for each request

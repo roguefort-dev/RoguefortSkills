@@ -2,6 +2,8 @@
 
 Problem: Copy a block in which only the first diagonals hold anything.
 
+Search words: dct, zigzag, idct
+
 ## Versions
 
 - **A**: the whole block is copied

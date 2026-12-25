@@ -2,6 +2,8 @@
 
 Problem: The cube root of every positive 64-bit float of a list, to nearly all digits.
 
+Search words: cbrt, newton, halley
+
 ## Versions
 
 - **A**: the power function with 1/3
@@ -29,7 +31,7 @@ Problem: The cube root of every positive 64-bit float of a list, to nearly all d
     - If an error of 4 units in the last place is too large: **K** (`sleef-025`). Gain over A 13x, B 15-19x, C 2.3-2.4x, D 3.3x, E 1.02-1.04x, F 1.38-1.40x, G 1.28-1.31x, H 1.34-1.36x, L 1.40-1.54x, M 1.06-1.85x, N 1.48-1.77x.
 - shape: each number depends on the result before: **I** (`sleef-025`). Gain over A 1.30-1.67x, B 1.55-2.1x, C 2.1-2.7x, E 1.22-1.47x, G 1.21-1.55x, K 1.16-1.24x, M 1.26-1.39x.
   - If an error of 4 units in the last place is too large: **K** (`sleef-025`). Gain over A 1.07-1.36x, B 1.33-1.74x, C 1.78-2.2x, E 0.99-1.20x, G 1.01-1.27x, M 1.06-1.13x.
-- Anything else: **E** (`ffx-019`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffx-019`), the best over all measured cases without special needs. Gain over A 1.06-13x.
 
 ## Notes
 

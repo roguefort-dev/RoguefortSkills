@@ -2,6 +2,8 @@
 
 Problem: Build a filter with 10 bits for each key while a file is written, though the number of its keys is only estimated beforehand.
 
+Search words: bloom filter, bits per key, fold, buffer hashes, sst
+
 ## Versions
 
 - **A**: the filter is sized from the estimate and filled while the keys come

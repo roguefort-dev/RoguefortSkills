@@ -2,6 +2,8 @@
 
 Problem: Code each block of two channels in the smallest of four forms: left and right, or one or two of them replaced by the middle and the side.
 
+Search words: mid/side, stereo, flac, decorrelation, encoder
+
 ## Versions
 
 - **A**: each of the four pairs is coded completely, one pair after the other, and the smallest result is copied
@@ -19,6 +21,7 @@ Problem: Code each block of two channels in the smallest of four forms: left and
 
 ## Notes
 
+- See the path `middle-and-side-back-to-two-channels` if the block is decoded.
 - Size of the output against the smallest form: D and E 0 to 0.2% more in all five kinds of sound; F up to 7.6% more where wide and narrow blocks take turns; G the smallest form everywhere but in near silence, 0.2% more there.
 - The limit of 2.5 bits in G is assumed. It has to fit the sound: with quiet blocks G hardly looks at the other forms.
 - If only the choice between left and right and middle and side is allowed, compare two sums instead of four: it took the same time as D, and the output was up to 4.5% larger than with all four forms.

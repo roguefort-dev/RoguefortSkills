@@ -2,6 +2,8 @@
 
 Problem: Count the small vectors that are longer than a limit.
 
+Search words: square root, squared, norm, magnitude
+
 ## Versions
 
 - **A**: the square root of the sum of squares is compared with the limit

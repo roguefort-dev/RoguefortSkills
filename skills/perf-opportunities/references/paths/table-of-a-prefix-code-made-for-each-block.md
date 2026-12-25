@@ -2,6 +2,8 @@
 
 Problem: Make the look-up table of a prefix code from the lengths of its codes; the next bits of the input, lowest first, are the index.
 
+Search words: huffman, canonical, bit reversal, deflate
+
 ## Versions
 
 - **A**: one pass over all symbols for each length; each code fills its places in the table with a stride
@@ -16,11 +18,12 @@ Problem: Make the look-up table of a prefix code from the lengths of its codes; 
   - If a code may leave some bit patterns without a symbol: **B** (`ffmpeg-026`). Gain over A 0.89-1.39x. Slower than A in "long tails, table of 9 bits" (compiled for plain x86-64).
 - size: table of 11 bits or more: **C** (`ffmpeg-026` + `libdeflate-022`). Gain over A 1.71-16x, B 1.21-16x, D 0.99-1.27x.
   - If a code may leave some bit patterns without a symbol: **B** (`ffmpeg-026`). Gain over A 0.93-1.42x.
-- Anything else: **B** (`ffmpeg-026`), the best over all measured cases without special needs.
+- Anything else: **B** (`ffmpeg-026`), the best over all measured cases without special needs. Gain over A 0.89-1.42x. Slower than A in "long tails, table of 9 bits" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `codes-in-counting-order-turned-around` if only the codes are wanted, not the table.
 - See the path `next-symbol-of-a-prefix-code` for the decoding itself.
+- See the path `short-codes-turned-around` if a list of finished codes only has to be turned around, as for an encoder.
 - C and D leave old entries behind where a code is not complete: refuse such a code before, or clear the table.
 - Second tables for codes longer than the index are not part of this page.

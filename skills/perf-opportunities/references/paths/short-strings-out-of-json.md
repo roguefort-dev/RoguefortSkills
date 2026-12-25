@@ -2,6 +2,8 @@
 
 Problem: Decode strings from a JSON text into string objects that hold short texts inside themselves.
 
+Search words: unescape, small string, two pass, memcpy
+
 ## Versions
 
 - **A**: the text is decoded into a scratch area and then copied into the string
@@ -11,7 +13,7 @@ Problem: Decode strings from a JSON text into string objects that hold short tex
 
 - size: short strings without escapes: **B** (`simdjson-100`). Gain over A 4.1-4.2x.
 - size: about 1 string in 5 is long: **B** (`simdjson-100`). Gain over A 1.59-1.61x.
-- Anything else: **B** (`simdjson-100`), the best over all measured cases without special needs.
+- Anything else: **B** (`simdjson-100`), the best over all measured cases without special needs. Gain over A 1.59-4.2x.
 
 ## Notes
 

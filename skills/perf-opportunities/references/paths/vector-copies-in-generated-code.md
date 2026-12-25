@@ -2,6 +2,8 @@
 
 Problem: Generated code computes with vectors while the inputs of each step stay in use.
 
+Search words: avx, three-operand, register allocation, destructive
+
 ## Versions
 
 - **A**: a copy with movaps before each instruction that overwrites its first operand

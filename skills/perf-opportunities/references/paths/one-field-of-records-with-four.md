@@ -2,6 +2,8 @@
 
 Problem: Add up one of the four float fields of all records.
 
+Search words: soa, aos, struct of arrays
+
 ## Versions
 
 - **A**: one record at a time

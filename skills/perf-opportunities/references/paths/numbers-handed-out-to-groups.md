@@ -2,6 +2,8 @@
 
 Problem: Give each selected item in groups of eight a number of its own from one counter that all threads share.
 
+Search words: append buffer, compute shader
+
 ## Versions
 
 - **A**: a lock around the counter for each item
@@ -18,7 +20,7 @@ Problem: Give each selected item in groups of eight a number of its own from one
     - If numbers are needed before all groups are there: **C** (`ffx-045`). Gain over A 1.38-9.4x, B 1.11-5.0x.
 - threads: eight: **D** (`filament-055`). Gain over A 101-1784x, B 7.1-161x, C 3.5-24x.
   - If numbers are needed before all groups are there: **C** (`ffx-045`). Gain over A 12-73x, B 0.86-6.6x. Slower than B in "numbers, 8 threads, 1 of 8 selected: ns per item" (compiled with AVX-512).
-- Anything else: **C** (`ffx-045`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffx-045`), the best over all measured cases without special needs. Gain over A 1.11-73x.
 
 ## Notes
 

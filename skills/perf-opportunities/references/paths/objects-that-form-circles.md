@@ -2,6 +2,8 @@
 
 Problem: Find objects that only hold each other (a cycle collector).
 
+Search words: cycle detection, trial deletion, reference count
+
 ## Versions
 
 - **A**: references subtracted for all tracked objects, then a walk from those still held
@@ -19,7 +21,7 @@ Problem: Find objects that only hold each other (a cycle collector).
   - Compiled for plain x86-64: **F** (`cpython-004` + `cpython-005` + `zstd-106`). Gain over A 3.0-3.7x, B 1.28-1.37x, C 1.10-1.12x, D 1.09-1.20x, E 1.68-3.0x.
     - If objects without outgoing references cannot be kept apart: **C** (`cpython-005` + `redis-136`). Gain over A 2.8-3.3x, B 1.14-1.25x, D 1.00-1.07x.
   - Compiled with AVX-512 allowed: **B** (`cpython-005`). Gain over A 2.3-3.2x, C 0.91-0.99x, D 1.20-1.48x, E 1.30-2.4x, F 0.92-1.15x.
-- Anything else: **D** (`cpython-005` + `zstd-106`), the best over all measured cases without special needs.
+- Anything else: **D** (`cpython-005` + `zstd-106`), the best over all measured cases without special needs. Gain over A 1.42-3.1x.
 
 ## Notes
 

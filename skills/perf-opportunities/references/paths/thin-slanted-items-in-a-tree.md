@@ -2,6 +2,8 @@
 
 Problem: Find the first of many thin slanted items (hair, cables) that a ray hits, with a tree of boxes.
 
+Search words: oriented bounding box, bvh, obb, ray tracing
+
 ## Versions
 
 - **A**: a tree of upright boxes
@@ -24,6 +26,8 @@ Problem: Find the first of many thin slanted items (hair, cables) that a ray hit
 ## Notes
 
 - See the path `curves-mostly-outside-the-view` if curves are cut into lines for drawing.
+- See the path `batch-that-falls-apart` if the items fill their boxes, and the rays of a group go different ways.
+- See the path `nearest-item-in-box-tree` if the items fill their boxes well, and the order of the visits counts.
 - Measured with 20,000 and 200,000 items. D makes the tree four times as large, and building it was not timed.
 - C needs a box with its three directions for each item.
 - Not exactly the same result: within rounding at the rim of an item: with D a few rays in 10,000 hit another item or none.

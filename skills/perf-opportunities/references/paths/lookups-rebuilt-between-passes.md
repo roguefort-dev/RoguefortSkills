@@ -2,6 +2,8 @@
 
 Problem: Run many passes over a list; each pass asks one or both of two lookups (uses of a value, entries of a block), and some passes change the list.
 
+Search words: dirty flag, invalidation, use list
+
 ## Versions
 
 - **A**: both lookups are built before every pass

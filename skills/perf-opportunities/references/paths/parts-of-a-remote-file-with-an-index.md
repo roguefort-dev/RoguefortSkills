@@ -2,6 +2,8 @@
 
 Problem: Open a file in a slow remote store whose index stands at its end, and read some or all of its parts.
 
+Search words: footer, range request, parquet, object store
+
 ## Versions
 
 - **A**: requests one after the other for the size, the last 16 bytes and the index; then one for each part
@@ -19,7 +21,7 @@ Problem: Open a file in a slow remote store whose index stands at its end, and r
     - If the size of the file is not known from a listing: **B**. Gain over A 1.00-1.32x, D 1.00-1.21x.
 - size: any; use: about 1 ms to the first byte: **C** (`polars-112`). Gain over A 1.01-3.6x, B 1.01-1.71x, D 1.01-18x, E 1.00-18x.
   - If the server cannot send the last bytes of a file whose size is not known: **B**. Gain over A 1.00-2.1x, D 1.00-13x, E 0.58-13x. Slower than E in "file opened: file of 40 KB, all of it, 1 ms to the first byte: time in the model".
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.00-2.5x.
 
 ## Notes
 

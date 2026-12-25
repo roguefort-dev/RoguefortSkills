@@ -2,6 +2,8 @@
 
 Problem: Make the codes of a prefix code from a list of lengths, with each code turned around so that its last bit comes first.
 
+Search words: huffman, canonical, bit reversal, deflate
+
 ## Versions
 
 - **A**: a counter for each length is kept in turned form; to add one, the carry runs down from the top bit

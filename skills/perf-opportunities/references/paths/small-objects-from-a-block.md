@@ -2,6 +2,8 @@
 
 Problem: Make many small nodes of 16 to 64 bytes that are all given up together.
 
+Search words: arena, bump allocator, free list, malloc, bulk free
+
 ## Versions
 
 - **A**: each node comes from the general allocator and is freed on its own
@@ -20,6 +22,8 @@ Problem: Make many small nodes of 16 to 64 bytes that are all given up together.
 
 - See the path `small-objects-from-threads` if several threads take the objects.
 - See the path `unreachable-objects-of-a-compiler` if unreachable objects are to be removed before the end.
+- See the path `found-values-kept-until-the-reply` if the objects are copies of values with any length, for one request.
+- See the path `free-a-tree-of-many-objects` if the time to free the tree counts, or the caller must go on before all is freed.
 - The five ways to cut a block lie within a tenth of each other. A change from one to another is hardly worth the work.
 - Blocks of 64 KB were kept for the next round. A node must be smaller than a block; larger ones need a way of their own.
 - Things that must be closed or freed by code of their own do not belong into such a block.

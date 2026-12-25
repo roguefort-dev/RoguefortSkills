@@ -2,6 +2,8 @@
 
 Problem: Find where a block came from when it moved little or like the blocks beside it.
 
+Search words: motion estimation, block matching, diamond search, predictor
+
 ## Versions
 
 - **A**: every position in the window is compared in full

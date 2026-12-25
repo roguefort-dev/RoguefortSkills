@@ -2,6 +2,8 @@
 
 Problem: Write 4 KB to a file on Windows and flush them, again and again.
 
+Search words: fsync, flushfilebuffers, preallocate, write through, sqlite
+
 ## Versions
 
 - **A**: the full flush: data, facts of the file, and the cache of the disk

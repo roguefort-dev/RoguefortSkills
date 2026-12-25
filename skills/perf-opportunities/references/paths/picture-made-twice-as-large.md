@@ -2,6 +2,8 @@
 
 Problem: Make a picture twice as large in both directions; new pixels are the mean of two neighbours.
 
+Search words: upsample, chroma, interpolation, avg, half-pel
+
 ## Versions
 
 - **A**: all rows are made twice as wide into a buffer, then the rows between them are computed at full width

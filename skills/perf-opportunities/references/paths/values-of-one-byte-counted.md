@@ -2,6 +2,8 @@
 
 Problem: Count how often each of the 256 values of a byte occurs in a list of keys.
 
+Search words: radix sort, store forwarding, counting sort
+
 ## Versions
 
 - **A**: one table of counters; one key after the other
@@ -15,7 +17,7 @@ Problem: Count how often each of the 256 values of a byte occurs in a list of ke
 
 - shape: the values are spread evenly: **A**. Gain over B 7.5-8.2x, C 1.48-1.59x, D 0.94-1.03x, E 1.02-1.78x, F 4.9-6.3x.
 - shape: one value is frequent, or equal values stand together: **D** (`zstd-119`). Gain over A 1.72-2.8x, B 4.9-7.5x, C 2.1-2.7x, E 0.95-1.48x, F 3.4-5.3x.
-- Anything else: **D** (`zstd-119`), the best over all measured cases without special needs.
+- Anything else: **D** (`zstd-119`), the best over all measured cases without special needs. Gain over A 0.98-2.8x.
 
 ## Notes
 

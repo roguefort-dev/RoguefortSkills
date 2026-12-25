@@ -2,6 +2,8 @@
 
 Problem: Copy the items that a list of places names, where a place below zero counts from the end and a wrong place is an error.
 
+Search words: take, bounds check, fancy indexing, numpy
+
 ## Versions
 
 - **A**: each place is tested right before its item is copied; a branch handles places below zero
@@ -23,7 +25,7 @@ Problem: Copy the items that a list of places names, where a place below zero co
 - hits: one wrong place somewhere in the list:
   - Compiled for plain x86-64: **C** (`arrow-100`). Gain over A 1.50x, B 1.40x, D 2.7x, E 1.36x, F 4.5x, G 2.4x.
   - Compiled with AVX-512 allowed: **E** (`arrow-100` + `sqlite-110`). Gain over A 4.5x, B 4.2x, C 3.0x, D 1.77x, F 2.0x, G 4.0x.
-- Anything else: **B** (`sqlite-110`), the best over all measured cases without special needs.
+- Anything else: **B** (`sqlite-110`), the best over all measured cases without special needs. Gain over A 0.99-6.5x.
 
 ## Notes
 

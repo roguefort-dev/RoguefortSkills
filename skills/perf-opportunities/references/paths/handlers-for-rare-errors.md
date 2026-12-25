@@ -2,6 +2,8 @@
 
 Problem: Know at an error which handler belongs to the region of code that is running, where regions lie inside each other.
 
+Search words: exception, unwind, zero-cost, exception table
+
 ## Versions
 
 - **A**: the handler is pushed on a stack at the start of each region and taken off at its end

@@ -2,6 +2,8 @@
 
 Problem: For each node of a tree look among its ancestors for one that is about the same variable and proves the claim of the node; at most four such ancestors are tried.
 
+Search words: depth-first, cycle check
+
 ## Versions
 
 - **A**: walk up from parent to parent until a proof is found, four related nodes were tried, or the root is reached

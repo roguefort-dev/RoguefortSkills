@@ -2,6 +2,8 @@
 
 Problem: Write the indent, a run of equal bytes of varying length, in front of each line of generated text.
 
+Search words: memset, padding
+
 ## Versions
 
 - **A**: the bytes are appended one after the other, each with a test for room
@@ -15,7 +17,7 @@ Problem: Write the indent, a run of equal bytes of varying length, in front of e
 
 - size: runs of 0 to about 12 bytes: **D** (`simdjson-026`). Gain over A 1.39-1.83x, B 1.62-1.92x, C 1.68-1.90x, E 0.98-1.02x, F 1.22-1.33x.
 - size: runs of up to 80 bytes: **E** (`simdjson-026`). Gain over A 1.91-2.4x, B 1.08-1.11x, C 1.04-1.10x, D 1.05-1.07x, F 1.02-1.07x.
-- Anything else: **E** (`simdjson-026`), the best over all measured cases without special needs.
+- Anything else: **E** (`simdjson-026`), the best over all measured cases without special needs. Gain over A 1.37-2.4x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: On a board of 8 x 8 as a 64-bit set, tell whether any attacker reaches a given place along a free line.
 
+Search words: between, intersection, bitboard, chess
+
 ## Versions
 
 - **A**: the exact reach from the place is looked up and compared with the attackers

@@ -2,6 +2,8 @@
 
 Problem: Give each request an instance of a program, such as a sandbox, that needs time to start.
 
+Search words: snapshot, prewarm, cold start
+
 ## Versions
 
 - **A**: a new instance for each request

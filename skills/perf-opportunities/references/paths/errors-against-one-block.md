@@ -2,6 +2,8 @@
 
 Problem: Compare one block of 16 x 16 pixels with many candidates by the variance of the differences.
 
+Search words: motion estimation
+
 ## Versions
 
 - **A**: two sums in a loop over single pixels

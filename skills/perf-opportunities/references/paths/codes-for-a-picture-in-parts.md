@@ -2,6 +2,8 @@
 
 Problem: Turn a picture into symbols and write them with a prefix code that fits them.
 
+Search words: huffman, palette, png, entropy
+
 ## Versions
 
 - **A**: two walks with all predictions made twice: the first counts, the second writes; one code

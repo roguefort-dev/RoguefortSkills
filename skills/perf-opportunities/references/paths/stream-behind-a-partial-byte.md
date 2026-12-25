@@ -2,6 +2,8 @@
 
 Problem: Append a row of bytes to a bit stream whose last byte is only partly used, lowest bit first.
 
+Search words: bit writer, unaligned, memcpy, concatenate
+
 ## Versions
 
 - **A**: byte by byte: each byte is shifted and split over two bytes of the output
@@ -15,7 +17,7 @@ Problem: Append a row of bytes to a bit stream whose last byte is only partly us
 - size: about 40 bytes: **B**. Gain over A 2.7-2.9x, C 1.01-1.07x, D 0.99-1.00x, E 2.3-2.4x.
 - size: 300 bytes to 4 KB: **D** (`highway-075`). Gain over A 12-25x, B 1.64-2.8x, C 1.03-1.33x, E 1.04-1.09x.
   - On a processor without AVX2: **C** (`libjxl-110`). Gain over A 9.8-18x, B 1.49-2.1x.
-- Anything else: **C** (`libjxl-110`), the best over all measured cases without special needs.
+- Anything else: **C** (`libjxl-110`), the best over all measured cases without special needs. Gain over A 2.5-24x.
 
 ## Notes
 

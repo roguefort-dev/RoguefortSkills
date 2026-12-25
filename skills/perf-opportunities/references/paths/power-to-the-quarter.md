@@ -2,6 +2,8 @@
 
 Problem: Raise every 32-bit float of a list to the power 1/4.
 
+Search words: sqrt, square root, powf, fast math
+
 ## Versions
 
 - **A**: the general power function

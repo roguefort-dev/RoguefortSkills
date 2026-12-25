@@ -2,6 +2,8 @@
 
 Problem: Large pictures arrive in bursts, must be uploaded, and make single frames far too long.
 
+Search words: texture upload, budget, staging, frame time, spread
+
 ## Versions
 
 - **A**: all waiting pictures are uploaded in the same frame

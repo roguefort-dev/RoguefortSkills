@@ -2,6 +2,8 @@
 
 Problem: Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner).
 
+Search words: anti-join, outer join
+
 ## Versions
 
 - **A**: a mark for each left row; each right row searches its first match and marks all rows behind it
@@ -19,7 +21,7 @@ Problem: Of a sorted list "left", find the rows that are larger than no row of a
   - If each right row is searched for anyway, to write the pairs:
     - Compiled for plain x86-64: **E** (`datafusion-004`). Gain over B 1.63-16x, C 1.26-2.6x, D 1.03-1.08x.
     - Compiled with AVX-512 allowed: **C** (`duckdb-013`). Gain over B 2.2-40x, D 1.46-3.5x, E 1.34-3.1x.
-- Anything else: **C** (`duckdb-013`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-013`), the best over all measured cases without special needs. Gain over A 1.30-7.4x.
 
 ## Notes
 

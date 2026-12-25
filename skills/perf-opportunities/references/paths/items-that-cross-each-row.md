@@ -2,6 +2,8 @@
 
 Problem: Visit, for every row of an image, the items that reach into this row.
 
+Search words: scanline, bucket, sweep, active edge, sprite
+
 ## Versions
 
 - **A**: the items sorted by first row; each row goes through the sorted list from its start until an item begins later
@@ -19,7 +21,7 @@ Problem: Visit, for every row of an image, the items that reach into this row.
   - If the items of a row must be visited in the order of their first rows: **D** (`brotli-002`). Gain over A 2.8-21x, C 1.46-2.2x, F 0.95-1.14x.
 - shape: items over a tenth of the rows or more: **H**. Gain over A 1.99-36x, B 1.82-43x, C 2.2-17x, D 2.1-17x, E 1.55-12x, F 2.0-19x, G 2.3-19x.
   - If the items of a row must be visited in the order of their first rows: **D** (`brotli-002`). Gain over A 0.69-3.0x, C 0.93-1.48x, F 0.95-1.35x. Slower than A in "100 rows, 8 items over half of the rows, each visit adds to 16 cells, ns per row" (compiled with AVX-512).
-- Anything else: **D** (`brotli-002`), the best over all measured cases without special needs.
+- Anything else: **D** (`brotli-002`), the best over all measured cases without special needs. Gain over A 0.69-21x. Slower than A in "100 rows, 8 items over half of the rows, each visit adds to 16 cells, ns per row" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A loop adds samples to a few running values (sum, weight, largest) that lie in a structure behind a pointer.
 
+Search words: aliasing, accumulator, local variable, reduction
+
 ## Versions
 
 - **A**: each step reads the values through the pointer and stores them again

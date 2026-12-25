@@ -39,7 +39,7 @@ Lens: laziness · Source: yyjson
 Principle: To end a token in place, a terminator must overwrite the separator, which the parser still has to read. Remember the position and write the terminator when the next token is found.
 Why it is faster: It makes zero-copy, terminated tokens possible without saving and restoring bytes. The cost is one pointer and one test for each token.
 Applies elsewhere: Web / backend: In-place splitting of header lines in native servers. • Native / systems: Tokenizers that hand C strings to other libraries. • Audio / DSP / graphics: Overwrite a ring-buffer slot only after its last reader has passed. • Embedded: Split command lines in the receive buffer.
-Watch out: Until the terminator is written, only the stored length is valid. The last token needs a final write at the end of the input.
+Watch out: Until the terminator is written, only the stored length is valid. The last token needs a final write at the end of the input. Measured for this catalogue on a Ryzen 9 7900X: 1.25-1.54x over copies in one second buffer. Where the separator fits in a register, read it first and write the terminator at once: equal or up to 1.12x faster, and nothing has to be remembered.
 Seen in yyjson: 804a8b2771 2022-04-09 "Add read number as raw option": the raw number reader keeps a pointer to the end of the previous raw number and stores the terminator when the next one starts.
 
 ### yyjson-009 — Derive error details from the position only after a failure
@@ -151,7 +151,7 @@ Lens: cpu-microopt · Source: yyjson
 Principle: To insert something in the middle of a short text, write the text without it at a known place, move a fixed-size block by one position, and store the character. Pre-fill the area with the padding character.
 Why it is faster: The digit writer stays simple and works in pairs. The move is a single 16-byte load and store, whatever the position. Pre-filled zeros remove loops for leading and trailing zeros.
 Applies elsewhere: Web / backend: Thousands separators in short amounts. • Native / systems: Insert into small sorted arrays held in one vector register. • Audio / DSP / graphics: Time-code strings with separators at fixed places. • Embedded: Use two 8-byte or four 4-byte moves, loaded before storing.
-Watch out: Load the whole block before storing, since source and target overlap. The block must cover the longest tail. Measured for this catalogue on a Ryzen 9 7900X: with the point always after the first digit it gained only 1.10x to 1.20x, against 1.6x to 1.7x at varying places on long input.
+Watch out: Load the whole block before storing, since source and target overlap. The block must cover the longest tail. Measured for this catalogue on a Ryzen 9 7900X: with the digits made from a number, it ran at 0.88-1.01x of a loop byte by byte with the point always after the first digit, and gained 1.37-1.50x with the point anywhere inside and 1.80-1.87x with mixed forms. If the 16 digits already stand in a register, shift the tail out there instead of loading it back from the text: 2.2-2.7x faster with the point among the digits.
 Seen in yyjson: e6d49912d4 2024-08-10 The rewritten writer fills 32 bytes with '0', writes 16 or 17 digits at an offset, moves 16 bytes to leave space for the point and stores it. • 6d41604782 2024-08-25 The fixed-precision writer uses the same layout.
 
 ### yyjson-040 — Feed big-number arithmetic with the largest chunks a word can hold

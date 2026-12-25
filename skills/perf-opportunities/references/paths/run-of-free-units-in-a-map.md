@@ -2,6 +2,8 @@
 
 Problem: Find the lowest place with n free units in a row in a bitmap, take it, and give runs back, again and again.
 
+Search words: page allocator, allocator, bit trick, free pages
+
 ## Versions
 
 - **A**: bit by bit, with a counter for the free units in a row
@@ -16,7 +18,7 @@ Problem: Find the lowest place with n free units in a row in a bitmap, take it, 
 - size: tens of thousands of units; rate: half of them used: **C** (`golang-002` + `rocksdb-131`). Gain over A 7.5-7.9x, B 2.4x, D 1.19-1.20x, E 1.53-1.59x, F 1.76-1.84x.
 - size: tens of thousands of units; rate: nine in ten used: **E** (`golang-001` + `golang-002`). Gain over A 17-41x, B 3.4-4.9x, C 1.53-1.91x, D 1.93-2.5x, F 1.04-1.18x.
 - size: millions of units: **F** (`golang-001` + `golang-002`). Gain over A 286-1139x, B 42-204x, C 13-81x, D 18-70x, E 1.38-3.2x.
-- Anything else: **F** (`golang-001` + `golang-002`), the best over all measured cases without special needs.
+- Anything else: **F** (`golang-001` + `golang-002`), the best over all measured cases without special needs. Gain over A 4.3-1139x.
 
 ## Notes
 

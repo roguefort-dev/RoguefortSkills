@@ -2,6 +2,8 @@
 
 Problem: Draw a list of rectangles that use different pictures, with few calls and few bindings.
 
+Search words: texture atlas, bindless, texture array
+
 ## Versions
 
 - **A**: a new call at each change of the picture, which is bound each time

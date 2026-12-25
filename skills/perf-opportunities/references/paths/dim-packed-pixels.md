@@ -2,6 +2,8 @@
 
 Problem: Scale an image of 5-6-5 bit pixels by a brightness.
 
+Search words: rgb, rgb565
+
 ## Versions
 
 - **A**: three channels are unpacked, multiplied and packed again, in a loop that the compiler vectorizes

@@ -2,6 +2,8 @@
 
 Problem: Give each name in a long list a number, so that equal names get equal numbers.
 
+Search words: intern, symbol, join
+
 ## Versions
 
 - **A**: a hash table that holds a copy of every name, and new names get the next number

@@ -2,6 +2,8 @@
 
 Problem: Several threads count their steps, and the total is read now and then.
 
+Search words: relaxed, per-thread, sharded counter, false sharing
+
 ## Versions
 
 - **A**: one counter with an atomic addition for each step
@@ -17,7 +19,7 @@ Problem: Several threads count their steps, and the total is read now and then.
   - If two threads can add to the same counter: **A**. Gain over B 2.1-2.5x, C 0.99x, E 1.00-1.19x.
 - threads: several: **F** (`redis-143` + `rocksdb-162` + `aeron-087`). Gain over A 49-169x, B 539-1656x, C 57-173x, D 11-36x, E 3.8x.
   - If two threads can add to the same counter: **E** (`redis-143` + `rocksdb-162`). Gain over A 13-44x, B 143-434x, C 15-46x.
-- Anything else: **E** (`redis-143` + `rocksdb-162`), the best over all measured cases without special needs.
+- Anything else: **E** (`redis-143` + `rocksdb-162`), the best over all measured cases without special needs. Gain over A 0.84-44x. Slower than A in "count of all steps, 1 threads" (compiled with AVX-512).
 
 ## Notes
 

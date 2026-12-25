@@ -2,6 +2,8 @@
 
 Problem: Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work.
 
+Search words: bounds check, denial of service, validation, parser
+
 ## Versions
 
 - **A** `capnp-001`: every checked range is charged to the budget

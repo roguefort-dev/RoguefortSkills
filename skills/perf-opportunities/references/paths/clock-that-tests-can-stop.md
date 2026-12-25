@@ -2,6 +2,8 @@
 
 Problem: Read the time from a clock that tests can stop, though it is hardly ever stopped.
 
+Search words: mock, time source
+
 ## Versions
 
 - **A**: each reading first asks whether the thread has a stopped clock

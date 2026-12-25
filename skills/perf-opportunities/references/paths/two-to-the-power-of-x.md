@@ -2,6 +2,8 @@
 
 Problem: 2 to the power of x for every 64-bit float of a list.
 
+Search words: exp2, range reduction, exponent
+
 ## Versions
 
 - **A**: the function of the library for base 2

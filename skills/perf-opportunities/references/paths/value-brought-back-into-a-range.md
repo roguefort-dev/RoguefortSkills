@@ -2,6 +2,8 @@
 
 Problem: Bring a 64-bit float back into a range from lo to hi by adding or subtracting its width as often as needed; mostly the value lies inside.
 
+Search words: wrap, fmod, floor, phase, range reduction
+
 ## Versions
 
 - **A**: v - width * floor((v - lo) / width)
@@ -25,11 +27,12 @@ Problem: Bring a 64-bit float back into a range from lo to hi by adding or subtr
   - Compiled with AVX-512 allowed: **B** (`liquiddsp-036`). Gain over A 3.1x, C 11x, D 11x, E 8.7x, F 3.1x, G 10x.
 - use: one position that moves on by small steps, each from the last: **G**. Gain over A 5.6-7.7x, B 3.5-4.8x, C 8.4-12x, D 4.5-5.7x, E 2.1-3.4x, F 1.03-1.48x, H 2.1-3.4x.
   - If a value can be thousands of widths away or infinite: **F** (`ffmpeg-116`). Gain over A 5.2-5.4x, B 3.2-3.3x, C 7.9-8.2x, D 3.9-4.3x, E 2.0-2.3x, H 2.0-2.3x.
-- Anything else: **F** (`ffmpeg-116`), the best over all measured cases without special needs.
+- Anything else: **F** (`ffmpeg-116`), the best over all measured cases without special needs. Gain over A 0.97-5.4x.
 
 ## Notes
 
 - See the path `phase-brought-back-into-its-period` if the value is a phase that is brought back into one period.
+- See the path `remainders-of-four-floats` if groups of 32-bit floats are brought below a period, and the result keeps the sign of the value.
 - Rounding can give hi itself as a result, also in A, although the range should end before it. It did not happen in 32,768 values of each kind. If the result is an index, test for it.
 - NaN stays NaN in all versions. Infinity gives NaN in A, B, D, E and F and stays infinite in C and H; the loop of G never ends with it.
 - In lists the best version is not the same in both builds. Measure with your own compiler and target.

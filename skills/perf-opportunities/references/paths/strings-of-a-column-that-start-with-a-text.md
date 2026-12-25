@@ -2,6 +2,8 @@
 
 Problem: Find the strings of a column that begin with a given text.
 
+Search words: starts with, like, string view
+
 ## Versions
 
 - **A**: the bytes of each string are found through a list of positions and compared

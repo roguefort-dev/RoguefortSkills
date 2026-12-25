@@ -2,6 +2,8 @@
 
 Problem: A long transfer breaks before its end and must be finished.
 
+Search words: resume, retry, checkpoint, range request
+
 ## Versions
 
 - **A**: the transfer starts again from the first byte

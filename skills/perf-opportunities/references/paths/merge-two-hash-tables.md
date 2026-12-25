@@ -2,6 +2,8 @@
 
 Problem: Add all entries of one hash table to another one that uses the same hash.
 
+Search words: rehash, hash seed, aggregation
+
 ## Versions
 
 - **A**: the entries are taken in slot order, and the target grows whenever it is too full
@@ -18,7 +20,7 @@ Problem: Add all entries of one hash table to another one that uses the same has
   - If the added table must stay as it is: **C** (`redis-085`). Gain over A 1.74-6.5x, B 1.00-1.04x, D 0.99-1.03x, F 1.71-2.3x, G 1.04-1.40x.
 - size: both tables about equal; rate: tables at most half full: **A**. Gain over B 0.89-1.58x, C 0.88-2.1x, D 0.89-1.25x, E 0.98-1.02x, F 0.98-1.55x, G 0.94-2.7x. Slower than B in "100000 into 100000, 50% of the smaller in both" (compiled for plain x86-64), C in "100000 into 100000, 0% of the smaller in both" (compiled for plain x86-64), D in "100000 into 100000, 0% of the smaller in both" (compiled for plain x86-64).
 - size: both tables about equal; rate: tables up to 7/8 full: **B** (`clickhouse-002`). Gain over A 0.88-266x, C 0.82-1.53x, D 0.87-1.01x, E 0.32-14x, F 0.92-6.1x, G 0.84-1.59x. Slower than A in "1750 into 1000, 100% of the smaller in both, up to 7/8 full" (compiled with AVX-512), C in "1750 into 1000, 100% of the smaller in both, up to 7/8 full" (compiled with AVX-512), D in "1750 into 1000, 50% of the smaller in both, up to 7/8 full" (compiled for plain x86-64), E in "1750 into 1000, 100% of the smaller in both, up to 7/8 full" (compiled with AVX-512), G in "1750 into 1000, 100% of the smaller in both, up to 7/8 full" (compiled with AVX-512).
-- Anything else: **B** (`clickhouse-002`), the best over all measured cases without special needs.
+- Anything else: **B** (`clickhouse-002`), the best over all measured cases without special needs. Gain over A 0.63-266x. Slower than A in "1000 into 1000, 100% of the smaller in both" (compiled for plain x86-64).
 
 ## Notes
 

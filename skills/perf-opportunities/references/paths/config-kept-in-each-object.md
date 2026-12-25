@@ -2,6 +2,8 @@
 
 Problem: Make many objects from a configuration and read a few of its fields later.
 
+Search words: copy-on-write, prototype
+
 ## Versions
 
 - **A**: each object holds a full copy of the configuration
@@ -13,7 +15,7 @@ Problem: Make many objects from a configuration and read a few of its fields lat
 - use: many objects are made: **C** (`envoy-039`). Gain over A 282-389x, B 3.7-5.0x.
 - use: fields are read; size: about 100 objects: **A**. Gain over B 1.10-1.11x, C 0.97-1.01x.
 - use: fields are read; size: about 100,000 objects: **C** (`envoy-039`). Gain over A 1.47-1.73x, B 1.61-1.69x.
-- Anything else: **C** (`envoy-039`), the best over all measured cases without special needs.
+- Anything else: **C** (`envoy-039`), the best over all measured cases without special needs. Gain over A 0.99-389x.
 
 ## Notes
 

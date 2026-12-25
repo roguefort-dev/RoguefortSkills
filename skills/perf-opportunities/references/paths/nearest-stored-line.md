@@ -2,6 +2,8 @@
 
 Problem: Find the stored line (a point and a direction) that fits a small group of points best.
 
+Search words: codebook, least squares, endpoint
+
 ## Versions
 
 - **A**: the full error for all lines

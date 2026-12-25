@@ -2,6 +2,8 @@
 
 Problem: Find out which files of a tree have changed, when size and time of each file are known from before.
 
+Search words: stat, readdir, mtime, git status, fsmonitor
+
 ## Versions
 
 - **A**: the system is asked for each file, one after the other

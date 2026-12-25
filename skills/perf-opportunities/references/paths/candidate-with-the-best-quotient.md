@@ -2,6 +2,8 @@
 
 Problem: Find the candidate with the largest quotient of two numbers; the first one wins among equals.
 
+Search words: cross-multiply, argmax, ratio, fraction
+
 ## Versions
 
 - **A**: a division for each candidate, compared with the best quotient so far

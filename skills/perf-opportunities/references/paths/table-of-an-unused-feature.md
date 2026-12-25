@@ -2,6 +2,8 @@
 
 Problem: Bind a table or texture that the program must have, while the feature that uses it is switched off.
 
+Search words: placeholder, dummy texture, shader variant, descriptor
+
 ## Versions
 
 - **A**: the table is made and cleared in its full size

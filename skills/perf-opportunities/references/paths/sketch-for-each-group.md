@@ -2,6 +2,8 @@
 
 Problem: Estimate how many different values each of many groups has, with a sketch of 4,096 registers for each group.
 
+Search words: hyperloglog, cardinality, sparse, distinct
+
 ## Versions
 
 - **A**: each group owns its registers from its first row on
@@ -20,7 +22,7 @@ Problem: Estimate how many different values each of many groups has, with a sket
   - Compiled with AVX-512 allowed: **C** (`redis-072`). Gain over A 1.20x, B 1.50x, D 1.44x.
 - size: about 1,000 different values or more in a group: **A**. Gain over B 1.08-1.27x, C 1.11-1.99x, D 1.06-2.4x.
 - use: memory counts; size: up to about 60 different values in a group (fewest bytes): **C** (`redis-072`). Gain over A 6.0-54x, B 1.00-6.0x, D 1.26-1.75x.
-- Anything else: **C** (`redis-072`), the best over all measured cases without special needs.
+- Anything else: **C** (`redis-072`), the best over all measured cases without special needs. Gain over A 0.50-9.4x. Slower than A in "1000 groups of about 1000 rows" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Many threads ask for one cached value; it expires, and getting it again takes long.
 
+Search words: single flight, thundering herd, refresh, stale, coalesce
+
 ## Versions
 
 - **A**: each thread that finds the value expired fetches it
@@ -26,7 +28,7 @@ Problem: Many threads ask for one cached value; it expires, and getting it again
   - If each request must ask an origin that has just failed: **B** (`varnish-144`).
 - use: answers given; hits: the answers cannot be shared (most answers in): **A**. Gain over B 7.5-7.6x, F 1.00-1.01x.
 - use: longest wait; hits: the answers cannot be shared: **A**. Gain over B 134-198x, F 1.54-1.58x.
-- Anything else: **B** (`varnish-144`), the best over all measured cases without special needs.
+- Anything else: **B** (`varnish-144`), the best over all measured cases without special needs. Gain over A 0.01-1.00x. Slower than A in "8 threads ask for a value good for 20 ms, the answers cannot be shared: longest wait" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Compare the key at the front of a record in a table, then add to a sum that lies at the end of the same record.
 
+Search words: aggregation, cache line, hash table, inline key
+
 ## Versions
 
 - **A**: a loop finds the records of a batch, a second one adds; no prefetch

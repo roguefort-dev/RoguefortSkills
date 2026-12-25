@@ -2,6 +2,8 @@
 
 Problem: Count the rows of each key with several threads.
 
+Search words: aggregation, group by
+
 ## Versions
 
 - **A**: each thread fills a table of all keys it meets; the tables are merged by parts of the hash
@@ -15,7 +17,7 @@ Problem: Count the rows of each key with several threads.
 - size: about 100,000 different keys: **A**. Gain over B 0.99-1.06x, C 2.4-2.6x, D 1.65-1.67x.
 - size: a million different keys or more: **B** (`duckdb-134`). Gain over A 1.83-4.4x, C 1.27-1.97x, D 1.05-1.50x.
 - order: rows with the same key lie close together: **C** (`duckdb-010`). Gain over A 1.53-1.54x, B 1.51-1.56x, D 2.1-2.2x.
-- Anything else: **D** (`clickhouse-087`), the best over all measured cases without special needs.
+- Anything else: **D** (`clickhouse-087`), the best over all measured cases without special needs. Gain over A 0.60-2.9x. Slower than A in "100K keys" (compiled for plain x86-64).
 
 ## Notes
 

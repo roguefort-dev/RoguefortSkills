@@ -2,6 +2,8 @@
 
 Problem: Fetch a list from a distant service, choose an entry, and fetch the details of this entry.
 
+Search words: speculative, round trip, prediction
+
 ## Versions
 
 - **A**: the details are asked for when the choice is made

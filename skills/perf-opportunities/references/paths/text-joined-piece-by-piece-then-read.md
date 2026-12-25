@@ -2,6 +2,8 @@
 
 Problem: A text grows piece by piece and is then read in one part.
 
+Search words: string builder, concatenation, rope, quadratic
+
 ## Versions
 
 - **A**: each step makes a new text with all characters so far
@@ -22,7 +24,7 @@ Problem: A text grows piece by piece and is then read in one part.
 - size: 30 pieces or more; order: each piece goes to the front; use: read once at the end: **E** (`luajit-112`). Gain over A 2.9-39x, B 2.2-27x, C 1.87-2.8x, D 1.72-2.1x, F 1.07-1.22x, G 1.33-2.1x.
 - size: thousands of pieces; use: the whole text is read again and again while it grows: **B** (`re2-037`). Gain over A 36-38x, C 24-26x, D 25-27x, E 22-25x, F 6.5-6.6x, G 4.0-4.2x.
   - If an older state of the text must stay readable: **E** (`luajit-112`). Gain over A 1.54-1.60x, C 1.06x, D 1.08-1.12x.
-- Anything else: **E** (`luajit-112`), the best over all measured cases without special needs.
+- Anything else: **E** (`luajit-112`), the best over all measured cases without special needs. Gain over A 0.90-42x. Slower than A in "3 pieces, read once at the end" (compiled for plain x86-64).
 
 ## Notes
 

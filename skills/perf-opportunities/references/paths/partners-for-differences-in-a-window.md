@@ -2,6 +2,8 @@
 
 Problem: Store many versions of many files as differences: find for each object another one from which its difference is short.
 
+Search words: delta compression, similarity, git, name hash
+
 ## Versions
 
 - **A**: every object is tried with every larger one

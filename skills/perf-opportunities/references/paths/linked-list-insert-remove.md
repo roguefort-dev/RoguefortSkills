@@ -2,6 +2,8 @@
 
 Problem: Insert and take out nodes of a doubly linked list.
 
+Search words: sentinel, intrusive, circular
+
 ## Versions
 
 - **A**: null links at both ends, and a branch for each end in every insert and removal

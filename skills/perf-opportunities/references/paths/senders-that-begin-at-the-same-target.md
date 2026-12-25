@@ -2,6 +2,8 @@
 
 Problem: Several senders deal out their batches in turn to a number of targets.
 
+Search words: round-robin, random offset, load balance, sharding, exchange
+
 ## Versions
 
 - **A**: each sender begins at target 0

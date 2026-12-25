@@ -2,6 +2,8 @@
 
 Problem: A cache on disk has reached its limit; decide which files go when a new result is stored.
 
+Search words: eviction, lru, compiler cache, mtime
+
 ## Versions
 
 - **A**: for each new file the ages of all files are read, and the oldest one is deleted
@@ -18,6 +20,9 @@ Problem: A cache on disk has reached its limit; decide which files go when a new
 
 ## Notes
 
+- See the path `cache-that-fills-up` if the entries are in memory, not in files.
+- See the path `cache-file-in-regions` if the whole cache is one large file that holds all pieces.
+- See the path `disk-cache-trimmed-from-time-to-time` if the cache may grow over its limit for some time and is cleaned now and then.
 - Nothing was timed: a model counted this, with 20 us to read an age, 60 us to delete a file and 20 ms to compute a result that is not in the cache.
 - The model counts for 1,000 and 20,000 files, with a few favourites that stay or that change. B to E miss a few more requests than A.
 - E needs a way to pick a file at random without reading the whole folder, for instance a list of names or folders by the first letters of a hash.

@@ -2,6 +2,8 @@
 
 Problem: Every call of a function is counted and notes details for a later compiler, such as the kind of its argument.
 
+Search words: profiling, tiering, feedback, type profile
+
 ## Versions
 
 - **A**: count and details at every call, for ever

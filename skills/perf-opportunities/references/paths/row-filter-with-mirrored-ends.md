@@ -2,6 +2,8 @@
 
 Problem: Filter a row of numbers with a small symmetric kernel, where the neighbours beyond an end are mirrored.
 
+Search words: convolution, separable, reflection
+
 ## Versions
 
 - **A**: each value computes the mirrored index of all its neighbours

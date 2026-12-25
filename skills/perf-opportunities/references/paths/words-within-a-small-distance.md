@@ -2,6 +2,8 @@
 
 Problem: Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
 
+Search words: levenshtein, edit distance, spell check, automaton, symspell
+
 ## Versions
 
 - **A**: a full table of distances for each word
@@ -21,7 +23,7 @@ Problem: Which words of a list can be turned into a given word by at most 1 or 2
   - If the words are not sorted: **H** (`lucene-020`). Gain over A 11-42x, B 1.42-3.8x, C 4.8-9.5x, D 1.37-3.7x, E 2.2-4.2x, F 0.58-2.3x, G 0.90-2.1x. Slower than F in "100,000 words, query of 10 to 14 letters, distance 2, ns per word" (compiled with AVX-512).
 - size: up to a few thousand words: **G** (`datafusion-085`). Gain over A 17-42x, B 2.1-2.5x, C 6.2-8.6x, D 2.3-2.8x, E 1.84-2.8x, F 1.12-1.17x, H 1.88-35x, I 1.58-34x, J 1.36-7.3x.
   - If the given word may have more than 64 letters: **B**. Gain over A 7.6-17x, H 0.85-14x, I 0.72-14x, J 0.62-3.4x. Slower than H in "3000 words, distance 1, ns per word" (compiled with AVX-512), I in "3000 words, distance 1, ns per word" (compiled for plain x86-64), J in "3000 words, distance 1, ns per word" (compiled for plain x86-64).
-- Anything else: **H** (`lucene-020`), the best over all measured cases without special needs.
+- Anything else: **H** (`lucene-020`), the best over all measured cases without special needs. Gain over A 0.76-42x. Slower than A in "100 words, distance 1, ns per word" (compiled for plain x86-64).
 
 ## Notes
 

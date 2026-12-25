@@ -2,6 +2,8 @@
 
 Problem: Find the best place to cut a row of bins in two, where the cost of a side comes from the box around its bins.
 
+Search words: sweep, sah, bvh, surface area
+
 ## Versions
 
 - **A**: for each cut, the boxes of both sides are merged from all their bins

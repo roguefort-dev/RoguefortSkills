@@ -2,6 +2,8 @@
 
 Problem: Find the line number of positions in a text; an index of the text was made before.
 
+Search words: line index, newline, sorted, source map
+
 ## Versions
 
 - **A**: no index: line breaks are counted from the start of the text for each position
@@ -17,7 +19,7 @@ Problem: Find the line number of positions in a text; an index of the text was m
 - use: thousands of positions; order: rising; shape: text with line breaks: **D** (`v8-018` + `pebble-012`). Gain over B 2.7-4.0x, C 1.00-1.48x, E 3.6-9.2x.
 - use: thousands of positions; order: near the last one, or anywhere; shape: text with line breaks: **B** (`v8-018`). Gain over C 1.28-1.99x, D 1.64-4.1x, E 0.96-2.6x.
 - shape: text with hardly any line breaks (minified): **B** (`v8-018`). Gain over A 71-23672x, C 1.64-9.4x, D 3.5-33x, E 21-419x.
-- Anything else: **B** (`v8-018`), the best over all measured cases without special needs.
+- Anything else: **B** (`v8-018`), the best over all measured cases without special needs. Gain over A 6.2-23672x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: One thread builds a new value from the old one and stores it, while several threads read that value.
 
+Search words: rcu, copy-on-write, snapshot, publish, single writer
+
 ## Versions
 
 - **A**: a read-write lock held by the writer for the whole change
@@ -27,11 +29,13 @@ Problem: One thread builds a new value from the old one and stores it, while sev
     - If a reader follows pointers or lengths in the value before it can test it: **F** (`crossbeam-066`). Gain over A 1.02-7.3x, B 1.11-4.4x, C 1.73-7.8x, D 0.97-6.5x, E 0.89-3.8x, G 0.87-1.37x. Slower than E in "write, value of 128 bytes, writer never rests" (compiled with AVX-512), G in "write, value of 16384 bytes, writer never rests" (compiled with AVX-512).
 - use: the time of a write counts; size: values of hundreds of KB: **H**. Gain over A 1.32-2.6x, B 1.82-4.0x, C 1.52-6.1x, D 1.44-3.0x, E 1.07-2.7x, F 1.94-13x, G 1.46-3.9x, I 0.71-5.6x. Slower than I in "write, value of 524288 bytes, writer rests" (compiled for plain x86-64).
   - If a reader follows pointers or lengths in the value before it can test it: **A**. Gain over B 1.28-1.59x, C 1.15-2.4x, D 1.04-1.21x, E 0.81-1.20x, F 1.10-5.2x, G 1.10-1.53x. Slower than E in "write, value of 524288 bytes, writer rests" (compiled for plain x86-64).
-- Anything else: **F** (`crossbeam-066`), the best over all measured cases without special needs.
+- Anything else: **F** (`crossbeam-066`), the best over all measured cases without special needs. Gain over A 0.19-103x. Slower than A in "write, value of 524288 bytes, writer never rests" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `readers-of-rarely-replaced-data` if the data is replaced seldom.
 - See the path `elements-read-from-a-shared-list` if single elements of a list are replaced.
 - See the path `a-set-that-grows-while-threads-look` if the value is a set to which ids are added.
+- See the path `list-that-only-grows-read-by-all` if entries are only added, and none is changed.
+- See the path `change-one-entry-of-a-published-table` if the value is a large table of which a change touches a few entries.
 - Not exactly the same result: within the age of the value: a reader sees the old or the new one, never a mixture.

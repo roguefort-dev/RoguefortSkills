@@ -2,6 +2,8 @@
 
 Problem: Read values by name again and again, where each reader nearly always asks for the same name.
 
+Search words: inline cache, variable lookup, intern
+
 ## Versions
 
 - **A**: a walk through the list of all entries that compares the names
@@ -18,7 +20,7 @@ Problem: Read values by name again and again, where each reader nearly always as
 - size: about 10 names: **H** (`haproxy-080`). Gain over A 1.62-1.73x, B 1.60-2.5x, C 1.85-3.0x, D 2.4-2.9x, E 1.07-1.33x, F 2.4-3.0x, G 0.99-1.10x.
 - size: 200 names or more; rate: a reader keeps its name: **H** (`haproxy-080`). Gain over A 28-2118x, B 19-835x, C 12-148x, D 2.9-3.6x, E 1.14-1.43x, F 3.1-3.8x, G 0.97-1.04x.
 - size: 200 names or more; rate: one reader in ten changes its name each time: **G** (`haproxy-080` + `redis-003`). Gain over A 27-1437x, B 18-158x, C 15-58x, D 2.3-2.5x, E 1.06-1.21x, F 2.4-2.7x, H 3.0-136x.
-- Anything else: **G** (`haproxy-080` + `redis-003`), the best over all measured cases without special needs.
+- Anything else: **G** (`haproxy-080` + `redis-003`), the best over all measured cases without special needs. Gain over A 1.52-2041x.
 
 ## Notes
 

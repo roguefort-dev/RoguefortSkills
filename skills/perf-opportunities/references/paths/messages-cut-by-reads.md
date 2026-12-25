@@ -2,6 +2,8 @@
 
 Problem: Take whole messages out of a stream whose reads end anywhere.
 
+Search words: framing, length prefix, ring buffer, parser, partial read
+
 ## Versions
 
 - **A**: every read is appended to a buffer of the connection; whole messages are taken from it and the rest is moved to the front
@@ -14,7 +16,7 @@ Problem: Take whole messages out of a stream whose reads end anywhere.
 
 - size: messages mostly shorter than a read: **B** (`uws-018`). Gain over A 1.09-1.80x, C 0.97-1.12x, D 0.94-1.05x, E 1.02-2.3x.
 - size: messages longer than a read: **A**. Gain over B 0.93-0.97x, C 0.92-0.99x, D 2.8-3.3x, E 0.93-1.00x.
-- Anything else: **B** (`uws-018`), the best over all measured cases without special needs.
+- Anything else: **B** (`uws-018`), the best over all measured cases without special needs. Gain over A 1.03-1.80x.
 
 ## Notes
 

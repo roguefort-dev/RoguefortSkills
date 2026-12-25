@@ -2,6 +2,8 @@
 
 Problem: Compute the cosine and the sine of one angle between 0 and a quarter turn, as gains for two speakers.
 
+Search words: pan, equal power, sincos, quarter wave
+
 ## Versions
 
 - **A**: two calls of the library
@@ -16,7 +18,7 @@ Problem: Compute the cosine and the sine of one angle between 0 and a quarter tu
 - use: hundreds of positions at once: **F** (`filament-094`). Gain over A 15-44x, B 3.2-7.3x, C 3.2-7.4x, D 5.0-10x, E 1.64-1.78x.
   - If the result must be exact: **E** (`volk-004`). Gain over A 8.3-27x, D 2.8-6.1x.
 - use: one position now and then between other work: **A**. Gain over B 0.95x, C 0.95-0.98x, D 0.97x, E 0.94x, F 0.94-0.95x.
-- Anything else: **E** (`volk-004`), the best over all measured cases without special needs.
+- Anything else: **E** (`volk-004`), the best over all measured cases without special needs. Gain over A 1.06-27x.
 
 ## Notes
 

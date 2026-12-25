@@ -2,6 +2,8 @@
 
 Problem: Split a text into fields: skip characters of one set, then find the next character of a second set. The caller gives both sets.
 
+Search words: strtok, delimiter, tokenizer
+
 ## Versions
 
 - **A**: each character is searched in the set
@@ -19,6 +21,7 @@ Problem: Split a text into fields: skip characters of one set, then find the nex
 
 - See the path `end-of-a-name-in-source-text` if the search is for the end of a name, with ranges known beforehand.
 - See the path `first-byte-of-a-class` if the characters are known when the program is compiled.
+- See the path `split-line-into-fields` if one known character, such as the space, separates the fields.
 - The tables are made in each call, for 8,000 characters or more. For much shorter texts make them once and keep them.
 - E needs SSSE3, which all processors with AVX have. The last 15 characters are done one by one.
 - Eight patterns are always enough for a set of up to eight characters.

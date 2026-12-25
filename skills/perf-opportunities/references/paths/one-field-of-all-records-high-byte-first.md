@@ -2,6 +2,8 @@
 
 Problem: Read one field of every record of a table that is stored with the high byte first.
 
+Search words: byte swap, big endian, bswap, unaligned
+
 ## Versions
 
 - **A**: all records are turned into native ones first

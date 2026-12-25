@@ -2,6 +2,8 @@
 
 Problem: Double or halve a hash table whose slots point to text keys.
 
+Search words: rehash, stored hash, open addressing
+
 ## Versions
 
 - **A**: every key is read and hashed again

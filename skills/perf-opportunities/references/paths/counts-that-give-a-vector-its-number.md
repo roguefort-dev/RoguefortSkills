@@ -2,6 +2,8 @@
 
 Problem: Give a vector of n whole numbers, whose magnitudes add up to k, its number among all such vectors.
 
+Search words: pvq, combinatorial number, enumeration, binomial, opus
+
 ## Versions
 
 - **A**: for each place the count of vectors is worked out from its recurrence in a new list

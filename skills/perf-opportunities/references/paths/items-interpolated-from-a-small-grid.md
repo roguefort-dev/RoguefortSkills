@@ -2,6 +2,8 @@
 
 Problem: Compute each item from four entries of a small grid of bytes, with four weights of its own.
 
+Search words: interpolation, pshufb, astc
+
 ## Versions
 
 - **A**: item by item: index, value and weight are loaded, multiplied and added

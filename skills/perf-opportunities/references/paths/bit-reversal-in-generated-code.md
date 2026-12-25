@@ -2,6 +2,8 @@
 
 Problem: Machine code that a program writes reverses the order of the 32 bits of a register.
 
+Search words: bit reversal, rbit, bswap
+
 ## Versions
 
 - **A**: a loop of 32 steps that moves one bit each

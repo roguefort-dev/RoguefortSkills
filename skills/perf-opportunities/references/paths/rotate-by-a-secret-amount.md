@@ -2,6 +2,8 @@
 
 Problem: Rotate a short buffer of bytes by an amount that must not show in time or memory accesses.
 
+Search words: cache timing, tls, barrel shifter, side channel
+
 ## Versions
 
 - **A**: for each byte of the output all bytes of the input are read and one is kept by a mask
@@ -19,4 +21,5 @@ Problem: Rotate a short buffer of bytes by an amount that must not show in time 
 ## Notes
 
 - See the path `rotate-lanes-by-a-count` if the amount is no secret.
+- See the path `row-of-a-table-read-in-secret` if one row out of a table is wanted.
 - Compute the pattern of the shuffle: a table read at a secret place shows the amount, and so does a copy from an offset in a doubled buffer.

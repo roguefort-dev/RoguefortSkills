@@ -2,6 +2,8 @@
 
 Problem: Hold many small linked objects of a program that is being compiled, and get rid of those that nothing reaches any more.
 
+Search words: arena, bump allocator, garbage collection, dead code, ir
+
 ## Versions
 
 - **A**: each object is allocated alone and hung into a list of its owner; the clean-up marks what is reached and frees the rest of the list

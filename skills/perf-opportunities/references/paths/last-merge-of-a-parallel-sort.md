@@ -2,6 +2,8 @@
 
 Problem: Merge the last two sorted runs of a parallel sort; equal keys keep their order.
 
+Search words: merge path, parallel merge, merge sort
+
 ## Versions
 
 - **A**: one thread merges while the others wait

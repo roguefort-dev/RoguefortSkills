@@ -2,6 +2,8 @@
 
 Problem: Each entry has a lifetime of its own; take it out when it is due, or earlier when it is cancelled.
 
+Search words: ttl, timer wheel, deadline, expire
+
 ## Versions
 
 - **A**: a sorted list of due times; a cancelled entry is only marked
@@ -24,11 +26,12 @@ Problem: Each entry has a lifetime of its own; take it out when it is due, or ea
   - Compiled for plain x86-64: **I** (`dotnet-242`). Gain over A 207x, B 6.4-23x, C 2.4-2.8x, D 1.86-2.1x, E 1.74-1.94x, F 1.46-1.50x, G 1.14-1.58x, H 0.80-1.10x. Slower than H in "1000000 planned, 99% cancelled" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **H** (`redis-034`). Gain over A 189x, B 6.0-30x, C 2.3-3.6x, D 1.95-2.4x, E 1.81-2.2x, F 1.36-1.87x, G 1.09-1.99x, I 0.95-1.28x.
     - If a due entry must leave within milliseconds: **I** (`dotnet-242`). Gain over A 199x, B 6.3-23x, C 2.4-2.8x, F 1.43-1.46x.
-- Anything else: **I** (`dotnet-242`), the best over all measured cases without special needs.
+- Anything else: **I** (`dotnet-242`), the best over all measured cases without special needs. Gain over A 1.07-207x.
 
 ## Notes
 
 - See the path `events-due-soon` if all events are due within a few places of the clock and none is cancelled.
+- See the path `one-timer-for-many-deadlines` if the question is how often a timer of the system is set and fires.
 - An entry that is found by a key can also be tested for its due time when it is read; then a late removal only costs memory.
 - The wheels of F reach about two years (2^36 milliseconds); keep later entries apart.
 - Not exactly the same result: within how late a due entry leaves: D, E and G are up to a second late, H up to some seconds, the others go at the next look at the clock.

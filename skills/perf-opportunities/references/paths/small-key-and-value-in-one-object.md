@@ -2,6 +2,8 @@
 
 Problem: A store keeps millions of entries with a short key and a value, each as an object of its own that is read, replaced and freed.
 
+Search words: redis, small object, memory footprint, embedded string
+
 ## Versions
 
 - **A**: the object points to a block with the key and to a block with the value
@@ -24,7 +26,7 @@ Problem: A store keeps millions of entries with a short key and a value, each as
   - If the address of an object must stay the same when its value is replaced, or several objects share one value: **B** (`envoy-044`). Gain over A 1.20-1.33x.
 - use: reading or replacing; size: 500,000 entries, values of about 100 bytes: **D** (`redis-060` + `sqlite-055`). Gain over A 1.01-1.37x, B 1.00-1.36x, C 0.96-1.34x.
   - If the address of an object must stay the same when its value is replaced, or several objects share one value: **A**. Gain over B 0.89-1.00x. Slower than B in "500000 entries, values of 100 bytes, read" (compiled with AVX-512).
-- Anything else: **B** (`envoy-044`), the best over all measured cases without special needs.
+- Anything else: **B** (`envoy-044`), the best over all measured cases without special needs. Gain over A 0.95-1.40x.
 
 ## Notes
 

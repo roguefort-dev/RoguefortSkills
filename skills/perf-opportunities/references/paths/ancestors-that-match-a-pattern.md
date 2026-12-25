@@ -2,6 +2,8 @@
 
 Problem: For every node of a tree: does the path from the root to it match a pattern (kinds that must follow each other from the outside in, with others between them, the last one being the node)?
 
+Search words: recursion, css selector, descendant
+
 ## Versions
 
 - **A**: a recursive function cuts the last element off the path (and off the pattern) and copies the rest into a new list
@@ -18,7 +20,7 @@ Problem: For every node of a tree: does the path from the root to it match a pat
   - If single nodes are asked, without a walk from the root down: **C** (`filament-051`). Gain over A 48-56x, B 45-57x, D 1.23-1.28x.
 - hits: the last part fits every second node: **E** (`mesen2-115`). Gain over A 23-806x, B 19-800x, C 1.03-10x, D 0.98-15x.
   - If single nodes are asked, without a walk from the root down: **C** (`filament-051`). Gain over A 15-104x, B 12-93x, D 0.92-1.63x.
-- Anything else: **C** (`filament-051`), the best over all measured cases without special needs.
+- Anything else: **C** (`filament-051`), the best over all measured cases without special needs. Gain over A 15-205x.
 
 ## Notes
 

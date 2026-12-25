@@ -2,6 +2,8 @@
 
 Problem: Insert keys into a tree with sorted leaves when they often arrive in rising order.
 
+Search words: b-tree, bulk load, fill factor
+
 ## Versions
 
 - **A**: the leaf is searched for each key, and a full leaf is split in halves
@@ -19,7 +21,7 @@ Problem: Insert keys into a tree with sorted leaves when they often arrive in ri
 - order: random, or rising with neighbours mixed; use: lookups and walks after the inserts: **A**. Gain over B 0.86-1.01x, C 0.85-1.12x, D 0.96-1.55x. Slower than B in "1000000 keys, rising, 16 neighbours mixed, walk over all, per key" (compiled with AVX-512), C in "1000000 keys, rising, 16 neighbours mixed, walk over all, per key" (compiled for plain x86-64).
 - order: all keys rise; use: memory counts (highest share): **C** (`highway-011` + `h2o-013`). Gain over A 1.99-2.0x, B 1.99-2.0x, D 1.00x.
 - order: several sources, each of which rises; use: memory counts (highest share): **D** (`postgresql-015` + `h2o-013`). Gain over A 1.74-2.0x, B 1.74-2.0x, C 1.69-1.93x.
-- Anything else: **D** (`postgresql-015` + `h2o-013`), the best over all measured cases without special needs.
+- Anything else: **D** (`postgresql-015` + `h2o-013`), the best over all measured cases without special needs. Gain over A 0.65-5.7x. Slower than A in "1000000 keys, rising, 16 neighbours mixed, walk over all, per key" (compiled for plain x86-64).
 
 ## Notes
 

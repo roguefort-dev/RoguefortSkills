@@ -2,6 +2,8 @@
 
 Problem: Pass a small value to a function that takes any type behind an interface (a table of functions).
 
+Search words: boxing, escape analysis, virtual call, generic
+
 ## Versions
 
 - **A**: the value is copied into a block of its own on the heap, and the function gets that block

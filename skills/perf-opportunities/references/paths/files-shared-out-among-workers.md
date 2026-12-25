@@ -2,6 +2,8 @@
 
 Problem: Divide a list of files among eight workers; some files turn out not to be needed.
 
+Search words: work stealing, load balance, shared counter
+
 ## Versions
 
 - **A**: the list is cut into equal shares; each worker drops the files that it does not need

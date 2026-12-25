@@ -2,6 +2,8 @@
 
 Problem: Work out the cost of values, where the cost of one depends on the costs of others (a sum, or the cheaper one of two forms).
 
+Search words: fixpoint, dynamic programming, relaxation, e-graph
+
 ## Versions
 
 - **A**: all values are worked out in the order of their numbers, again and again until nothing changes
@@ -18,12 +20,13 @@ Problem: Work out the cost of values, where the cost of one depends on the costs
     - If chains of needs can be long: **B** (`stockfish-023`). Gain over A 1.55-8.2x, D 1.40-1.92x, E 1.40-1.53x.
 - order: the numbers have nothing to do with the needs: **E**. Gain over A 2.3-25x, B 1.00-1.12x, C 0.90-1.09x, D 1.20-1.85x.
 - order: one long chain, the last value has the lowest number: **E**. Gain over A 34-673x, B 1.08-1.15x, C 1.23-1.52x, D 1.51-1.57x.
-- Anything else: **B** (`stockfish-023`), the best over all measured cases without special needs.
+- Anything else: **B** (`stockfish-023`), the best over all measured cases without special needs. Gain over A 1.55-615x.
 
 ## Notes
 
 - See the path `answers-spread-until-nothing-changes` if an answer is only yes or no and one won neighbour is enough.
 - See the path `facts-spread-over-a-flow-graph` if values depend on each other in loops and joining only goes towards "unknown".
+- See the path `value-of-a-graph-with-shared-parts` if the values follow from the nodes below in a single step, and only one node is asked.
 - B, C and E are right only if no value needs itself, directly or through others. A and D also find the lowest costs in a circle, as long as costs only add up.
 - The recursive form (C) can run out of stack on a long chain.
 - D and E need a list of the users of each value.

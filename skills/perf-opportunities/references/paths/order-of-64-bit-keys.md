@@ -2,6 +2,8 @@
 
 Problem: Give the numbers of the items of a list in the order of the lowest 50 bits of a 64-bit key, by five passes of 10 bits over a list of indices.
 
+Search words: radix sort, morton, argsort, scatter
+
 ## Versions
 
 - **A**: each pass reads its digit from the key through the index

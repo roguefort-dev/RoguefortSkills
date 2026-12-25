@@ -2,6 +2,8 @@
 
 Problem: Add many pieces [start, end) to a region that is kept as a sorted list without overlaps.
 
+Search words: interval, dirty rectangle
+
 ## Versions
 
 - **A**: each piece is merged into the region by a pass over both lists
@@ -18,7 +20,7 @@ Problem: Add many pieces [start, end) to a region that is kept as a sorted list 
 - order: nearly sorted, about 1 piece in 50 at a wrong place; size: thousands of pieces: **C** (`kafka-011`). Gain over A 80-83x, B 5.3-5.4x, E 0.99x, F 1.70-1.74x.
 - order: any; size: a handful of pieces: **F** (`sqlite-005` + `nginx-061`). Gain over A 2.2x, B 3.3x, C 1.20-1.23x, E 1.23-1.24x.
 - order: any; size: 100 pieces or more: **C** (`kafka-011`). Gain over A 5.5-69x, B 5.0-7.1x, E 0.99-1.00x, F 1.45-3.5x.
-- Anything else: **C** (`kafka-011`), the best over all measured cases without special needs.
+- Anything else: **C** (`kafka-011`), the best over all measured cases without special needs. Gain over A 1.72-396x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Send many small requests to a service on the same machine and read the answers.
 
+Search words: keep-alive, connection pool, unix socket, tcp, pipelining
+
 ## Versions
 
 - **A**: a new connection for each request
@@ -20,5 +22,7 @@ Problem: Send many small requests to a service on the same machine and read the 
 ## Notes
 
 - See the path `small-requests-over-tcp` for header and body in one or two calls.
+- See the path `one-way-stream-of-small-writes` if nobody answers.
+- See the path `idle-connection-to-take` if connections are kept in a pool already, and one must be chosen.
 - A kept connection can have been closed by the other side: be ready to open it again and repeat what may be repeated.
 - Read answers while many requests are still being written, or both sides can wait for each other with full buffers.

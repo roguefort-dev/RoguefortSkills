@@ -2,6 +2,8 @@
 
 Problem: Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added.
 
+Search words: addressing mode, lea, instruction selection, displacement
+
 ## Versions
 
 - **A**: the sum is made for the value, and a second one with the distance for the address
@@ -13,7 +15,7 @@ Problem: Generated code needs the sum of two numbers as a value and also for the
 
 - shape: enough registers are free: **B** (`wasmtime-044`). Gain over A 1.08-1.14x.
 - shape: the values have to wait in memory between sum and load: **B** (`wasmtime-044`). Gain over C 1.29-1.38x, D 0.99-1.06x.
-- Anything else: **B** (`wasmtime-044`), the best over all measured cases without special needs.
+- Anything else: **B** (`wasmtime-044`), the best over all measured cases without special needs. Gain over A 1.08-1.14x.
 
 ## Notes
 

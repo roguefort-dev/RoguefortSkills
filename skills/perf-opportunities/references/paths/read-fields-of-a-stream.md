@@ -2,6 +2,8 @@
 
 Problem: Read commands with fields of 1 to 4 bytes from a stream and hand each one to a handler.
 
+Search words: command buffer, unaligned, interpreter
+
 ## Versions
 
 - **A**: each field is read with a virtual call to the reader, and each command goes to a virtual handler

@@ -2,6 +2,8 @@
 
 Problem: Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again.
 
+Search words: refit, bvh, bottom-up, dirty, bounding volume
+
 ## Versions
 
 - **A**: the tree is built again
@@ -21,11 +23,11 @@ Problem: Some or all items of a tree of boxes moved a little, none was added or 
 - size: 50,000 items or more; hits: a tenth or all items moved: **F** (`embree-023` + `box2d-001` + `embree-069`). Gain over A 33-70x, B 3.4-7.9x, C 2.2-4.1x, D 2.6-13x, E 3.6-55x.
   - On one thread: **C** (`embree-023` + `box2d-001`). Gain over A 11-18x, B 1.45-2.2x, D 1.12-3.5x, E 1.62-15x.
     - If the storage order is given: **B** (`embree-023`). Gain over A 5.2-12x, E 1.08-9.2x.
-- Anything else: **E** (`embree-023`), the best over all measured cases without special needs.
+- Anything else: **E** (`embree-023`), the best over all measured cases without special needs. Gain over A 0.74-990x. Slower than A in "1000000 items, 100% moved, ns per item" (compiled with AVX-512).
 
 ## Notes
 
-- See the path `parents-made-from-children` if you look for an order in which every parent comes after its children.
+- See the path `parents-made-from-children` if the parents are made for the first time, or from other data than boxes, so that every node has to be made.
 - See the path `sum-for-each-tree-node` if each node needs a total of the nodes below it.
 - See the path `heights-of-a-tree-measured-again` if the nodes hold heights of a layout and not boxes.
 - See the path `one-large-tree-on-threads` if the work for a node uses the node and its parent, not its children.

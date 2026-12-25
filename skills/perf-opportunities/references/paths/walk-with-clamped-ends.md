@@ -2,6 +2,8 @@
 
 Problem: Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row.
 
+Search words: gradient, fixed point, scanline, palette
+
 ## Versions
 
 - **A**: each place is limited to 0 and 255, then the colour is read

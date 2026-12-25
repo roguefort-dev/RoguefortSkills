@@ -2,6 +2,8 @@
 
 Problem: Look up the value of a 32-bit number in a set that never changes.
 
+Search words: perfect hash, frozen, phf
+
 ## Versions
 
 - **A**: the hash map of the library with a cheap hash

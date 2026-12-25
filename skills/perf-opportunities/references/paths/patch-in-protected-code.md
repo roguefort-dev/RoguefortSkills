@@ -2,6 +2,8 @@
 
 Problem: Change a few bytes in a large area of generated code that is kept without the right to write.
 
+Search words: mprotect, tlb shootdown, write protect
+
 ## Versions
 
 - **A**: the whole area is made writable, changed and protected again

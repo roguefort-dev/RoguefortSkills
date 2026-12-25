@@ -2,6 +2,8 @@
 
 Problem: A loop with a fixed time for each round shows a value (memory, load) that takes a slow call to the system.
 
+Search words: polling, refresh, vdso, background, ttl
+
 ## Versions
 
 - **A**: the loop makes the call in each round

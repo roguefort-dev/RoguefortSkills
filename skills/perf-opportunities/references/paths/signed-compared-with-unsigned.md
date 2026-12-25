@@ -2,6 +2,8 @@
 
 Problem: For pairs of a signed and an unsigned 64-bit number, say whether the signed one is smaller.
 
+Search words: mixed sign, integer compare, sql
+
 ## Versions
 
 - **A**: both numbers are converted to 64-bit floats and compared. Not if numbers can lie beyond 2^53.
@@ -20,7 +22,7 @@ Problem: For pairs of a signed and an unsigned 64-bit number, say whether the si
   - Compiled for plain x86-64: **G** (`highway-083` + `numpy-055`). Gain over A 3.0-3.9x, B 3.1-4.1x, C 2.0-18x, D 2.1-2.9x, E 2.1-2.9x, F 2.0-3.3x.
     - On a processor without AVX2: **E**. Gain over A 1.36-1.42x, B 1.40-1.46x, C 0.95-6.7x, D 0.99-1.04x, F 0.91-1.19x.
   - Compiled with AVX-512 allowed: **E**. Gain over A 1.00-1.05x, B 3.2-4.0x, C 0.99-1.04x, D 0.98-1.02x, F 0.98-1.45x, G 1.12-1.18x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.99-1.42x.
 
 ## Notes
 

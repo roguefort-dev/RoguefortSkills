@@ -2,6 +2,8 @@
 
 Problem: Add soft spots with the shape of a bell curve to a row of samples.
 
+Search words: gaussian, exponential, recurrence, brush
+
 ## Versions
 
 - **A**: the exponential of the library for each sample of the row

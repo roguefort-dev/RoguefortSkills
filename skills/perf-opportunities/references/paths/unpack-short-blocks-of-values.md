@@ -2,6 +2,8 @@
 
 Problem: Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
 
+Search words: bit unpack, multiply, bit packing, pext
+
 ## Versions
 
 - **A**: bit by bit
@@ -25,7 +27,7 @@ Problem: Unpack a short run of values of 1 to 8 bits that lies in a block of 16 
 - size: any; shape: the width changes from block to block: **I**. Gain over A 16-19x, B 4.2-6.9x, C 3.6-6.4x, D 3.6-4.7x, E 3.4-4.6x, F 4.4-6.1x, G 2.8-3.9x, H 1.56-2.4x, J 1.52-1.80x.
   - On a processor without BMI2: **J** (`ffmpeg-175`). Gain over A 10-11x, B 2.3-4.6x, C 2.0-4.2x, D 2.0-3.0x, E 1.87-3.0x, F 2.5-4.0x, G 1.65-2.4x.
     - If the processor has no byte shuffle (SSSE3): **G** (`highway-063`). Gain over A 4.2-6.7x, B 1.10-2.3x, C 0.98-2.0x, D 0.93-1.64x, E 0.86-1.43x, F 1.13-2.1x. Slower than E in "any width, up to 16 values: ns per block" (compiled for plain x86-64).
-- Anything else: **G** (`highway-063`), the best over all measured cases without special needs.
+- Anything else: **G** (`highway-063`), the best over all measured cases without special needs. Gain over A 3.0-29x.
 
 ## Notes
 

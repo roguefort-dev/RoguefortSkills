@@ -2,6 +2,8 @@
 
 Problem: Find matches for a fast compressor with tables of 32 KB in all.
 
+Search words: lz4, hash table, match finder, lz77
+
 ## Versions
 
 - **A**: one table with the last place of four bytes; the first match is taken
@@ -26,6 +28,7 @@ Problem: Find matches for a fast compressor with tables of 32 KB in all.
 ## Notes
 
 - See the path `table-of-recent-positions` if the question is what a slot of the table holds.
+- See the path `positions-indexed-after-a-match` if there is one table, and only the positions inside a match are in question.
 - Random bytes, long runs and short periods give nearly the same size with every version.
 - Places of 16 bits in the tables hold for blocks of up to 64 KB.
 - Not exactly the same result: within the size of the output; each output decodes to the same bytes.

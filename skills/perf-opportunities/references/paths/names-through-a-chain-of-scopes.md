@@ -2,6 +2,8 @@
 
 Problem: Find a name in a chain of nested scopes, from the innermost one outwards.
 
+Search words: symbol table, bloom filter
+
 ## Versions
 
 - **A**: the table of each scope is asked in turn
@@ -14,7 +16,7 @@ Problem: Find a name in a chain of nested scopes, from the innermost one outward
 
 - use: the same scopes again and again: **E** (`jemalloc-006`). Gain over A 2.1-3.0x, B 1.93-2.4x, C 1.08-2.1x, D 3.8-4.6x.
 - use: thousands of different scopes, each used little: **C** (`mgba-197`). Gain over A 1.37-3.8x, B 1.15-3.0x, D 2.3-9.2x, E 1.44-4.3x.
-- Anything else: **C** (`mgba-197`), the best over all measured cases without special needs.
+- Anything else: **C** (`mgba-197`), the best over all measured cases without special needs. Gain over A 1.32-3.8x.
 
 ## Notes
 

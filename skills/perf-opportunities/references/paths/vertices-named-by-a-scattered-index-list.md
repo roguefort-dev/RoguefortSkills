@@ -2,6 +2,8 @@
 
 Problem: Copy to a device the vertices that a list of 3,000 numbers names in a large array.
 
+Search words: index buffer, deindex, upload
+
 ## Versions
 
 - **A** `tigerbeetle-054`: one pass finds the smallest and the largest number; this range of the array is copied, and the smallest number is subtracted from every number
@@ -19,7 +21,7 @@ Problem: Copy to a device the vertices that a list of 3,000 numbers names in a l
 - shape: the range is shorter than the list (fewest bytes): **A** (`tigerbeetle-054`). Gain over B 1.00x, C 2.4-3.9x, D 0.99-1.00x, E 0.99-1.00x.
 - shape: the numbers lie far apart, most vertices are named once or twice (fewest bytes): **D** (`pcsx2-124`). Gain over A 12-170x, B 0.87-1.27x, C 0.87-1.27x, E 1.00x. Slower than B in "vertices of 16 bytes, spread over 40,000: bytes per number" (compiled for plain x86-64), C in "vertices of 16 bytes, spread over 40,000: bytes per number" (compiled for plain x86-64).
 - shape: vertices are named about 6 times, and a single number lies far away (fewest bytes): **D** (`pcsx2-124`). Gain over A 95-186x, B 2.6-4.1x, C 2.4-3.9x, E 1.00x.
-- Anything else: **D** (`pcsx2-124`), the best over all measured cases without special needs.
+- Anything else: **D** (`pcsx2-124`), the best over all measured cases without special needs. Gain over A 0.07-19x. Slower than A in "vertices of 16 bytes, dense part: ns per number" (compiled with AVX-512).
 
 ## Notes
 

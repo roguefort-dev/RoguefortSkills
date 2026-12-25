@@ -2,6 +2,8 @@
 
 Problem: Several threads take free slots from one pool and give them back; the threads would like to hold more slots than there are.
 
+Search words: thread-local, per-cpu, stealing, contention
+
 ## Versions
 
 - **A**: one list of free slots under one lock
@@ -13,7 +15,7 @@ Problem: Several threads take free slots from one pool and give them back; the t
 
 - threads: two: **D** (`tokio-004`). Gain over A 1.01-2.5x, B 1.07-2.5x, C 0.98-1.10x.
 - threads: eight: **D** (`tokio-004`). Gain over A 4.3-5.4x, B 1.88-2.6x, C 2.9-4.0x.
-- Anything else: **D** (`tokio-004`), the best over all measured cases without special needs.
+- Anything else: **D** (`tokio-004`), the best over all measured cases without special needs. Gain over A 1.01-5.4x.
 
 ## Notes
 

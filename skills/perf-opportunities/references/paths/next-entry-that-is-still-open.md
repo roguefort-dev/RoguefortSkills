@@ -2,6 +2,8 @@
 
 Problem: Give the first entry of a long list that is not done yet, again and again, while the entries are marked as done mostly in their order.
 
+Search words: cursor, find next, bit scan, watermark
+
 ## Versions
 
 - **A**: each search starts at the first entry and reads the flag in each record
@@ -14,7 +16,7 @@ Problem: Give the first entry of a long list that is not done yet, again and aga
 
 - order: the entries are finished strictly one after the other: **B** (`haproxy-003` + `nginx-020`). Gain over A 76-2170x, C 2.7-33x, D 0.95-1.10x, E 1.05-1.44x.
 - order: some entries behind the first open one are finished early, or an entry is opened again: **D** (`jemalloc-002` + `haproxy-003`). Gain over A 52-1645x, B 1.11-1.44x, C 2.2-25x, E 1.05-1.67x.
-- Anything else: **D** (`jemalloc-002` + `haproxy-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`jemalloc-002` + `haproxy-003`), the best over all measured cases without special needs. Gain over A 52-2276x.
 
 ## Notes
 

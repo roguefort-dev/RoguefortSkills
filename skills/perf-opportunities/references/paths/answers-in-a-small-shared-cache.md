@@ -2,6 +2,8 @@
 
 Problem: Several threads ask a small cache for answers that can always be worked out again.
 
+Search words: lock-free, seqlock, read-write lock, direct-mapped
+
 ## Versions
 
 - **A**: one lock around the whole cache for each question and each new entry
@@ -19,7 +21,7 @@ Problem: Several threads ask a small cache for answers that can always be worked
   - If memory is tight: **G** (`dolphin-125`). Gain over A 16-87x, B 7.8-51x, C 1.62-9.0x, D 1.03-1.35x, E 1.01-1.35x.
     - If key and value do not fit into one 64-bit word: **E** (`postgresql-153`). Gain over A 16-69x, B 6.3-37x, C 1.61-7.1x, D 0.89-1.03x. Slower than D in "4 threads, 2,000 keys, 60 ns to work one out" (compiled with AVX-512).
 - threads: 4 or more; use: an answer costs 1 us or more, and many questions miss: **E** (`postgresql-153`). Gain over A 1.02-5.4x, B 1.20-5.3x, C 1.02-1.12x, D 0.99-1.01x, F 0.93-1.00x, G 0.97-1.00x.
-- Anything else: **E** (`postgresql-153`), the best over all measured cases without special needs.
+- Anything else: **E** (`postgresql-153`), the best over all measured cases without special needs. Gain over A 1.02-69x.
 
 ## Notes
 

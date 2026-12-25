@@ -2,6 +2,8 @@
 
 Problem: Test whether all floats of a small record (six numbers) are finite.
 
+Search words: nan, isfinite, infinity, magnitude, exponent
+
 ## Versions
 
 - **A**: one test after the other, joined with &&

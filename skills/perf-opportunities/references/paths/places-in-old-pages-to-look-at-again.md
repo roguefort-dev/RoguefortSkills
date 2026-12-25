@@ -2,6 +2,8 @@
 
 Problem: Every store into old memory is noted, so that a later pass visits each stored slot once.
 
+Search words: remembered set, write barrier, card table
+
 ## Versions
 
 - **A**: the address goes into a log of fixed size; when it is full, its entries become bits for each page
@@ -25,10 +27,13 @@ Problem: Every store into old memory is noted, so that a later pass visits each 
 - size: about a hundred thousand stores before each pass; shape: slots anywhere, most are stored once: **C**. Gain over A 1.76-1.77x, B 1.41-1.42x, D 2.6x, E 1.43x, F 5.4-8.8x, G 1.27-1.28x.
   - If the number of stores between two passes has no known limit: **G** (`pebble-041`). Gain over A 1.37-1.40x, B 1.11x, F 4.3-6.9x.
 - size: about a hundred thousand stores before each pass; hits: the same slots or a few pages again and again: **G** (`pebble-041`). Gain over A 1.44-2.0x, B 1.09-1.46x, C 1.16-2.8x, D 4.6-9.1x, E 0.78-4.5x, F 0.77-2.7x. Slower than E in "100,000 stores, 400 slots again and again" (compiled for plain x86-64), F in "100,000 stores, 400 slots again and again" (compiled for plain x86-64).
-- Anything else: **G** (`pebble-041`), the best over all measured cases without special needs.
+- Anything else: **G** (`pebble-041`), the best over all measured cases without special needs. Gain over A 1.37-4.8x.
 
 ## Notes
 
+- See the path `objects-that-reach-into-the-next-page` if whole pages are marked as changed.
+- See the path `flags-of-changed-parts` if it is enough to know which part of the heap has changed.
+- See the path `stores-of-young-objects-into-old-ones` if the question is whether a store must be noted at all.
 - The bits of G take 1/64 of the memory that they describe, always; the bits of B only for pages with a store.
 - With several threads the bits must be set by an atomic operation, or each thread needs its own log.
 - The slots are visited in another order: by address in D and G, in the order of the first store in C and E, and by page or piece in the others.

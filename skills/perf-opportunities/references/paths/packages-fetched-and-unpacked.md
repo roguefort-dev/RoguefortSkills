@@ -2,6 +2,8 @@
 
 Problem: Fetch many packages over a few connections, unpack them and install them; all must be there as early as possible.
 
+Search words: download, concurrency, http/2, decompress
+
 ## Versions
 
 - **A**: packages are fetched in the order of the list and unpacked after their last byte; the install begins when all are there
@@ -21,7 +23,7 @@ Problem: Fetch many packages over a few connections, unpack them and install the
 - shape: a few large packages decide the end: **H** (`ffmpeg-229` + `duckdb-126` + `dav1d-077` + `zstd-128`). Gain over A 2.7-24x, B 2.5-24x, C 2.5-22x, D 2.7-24x, E 2.7-23x, F 1.18-3.2x, G 2.4-22x.
   - If the server cannot send a part of a file: **B** (`ffmpeg-229`). Gain over A 1.00-1.07x, C 0.93-1.00x, D 1.00-1.06x, E 0.98-1.07x, G 0.91-0.93x.
 - size: about 400 packages; shape: all packages have about the same size; threads: about 50 connections: **D**. Gain over A 1.14x, B 1.14x, C 1.10x, E 1.14x, F 1.14x, G 0.97x, H 0.97x.
-- Anything else: **B** (`ffmpeg-229`), the best over all measured cases without special needs.
+- Anything else: **B** (`ffmpeg-229`), the best over all measured cases without special needs. Gain over A 1.00-1.21x.
 
 ## Notes
 

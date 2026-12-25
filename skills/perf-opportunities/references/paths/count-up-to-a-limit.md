@@ -2,6 +2,8 @@
 
 Problem: Count how often a byte occurs in a text, but at most up to a limit; often there is no limit.
 
+Search words: memchr, popcount
+
 ## Versions
 
 - **A**: a loop over the bytes; at each hit the counter is compared with the limit
@@ -17,7 +19,7 @@ Problem: Count how often a byte occurs in a text, but at most up to a limit; oft
 - hits: a limit of 1,000 in a text of about 100 KB: **E** (`ppsspp-104`). Gain over A 24-68x, B 13-142x, C 28-44x, D 1.02-1.25x, F 0.98-29x.
 - size: texts of about 50 bytes; hits: a limit of 3: **F**. Gain over A 3.4-6.2x, B 2.9-10x, C 3.8-6.6x, D 1.10-1.33x, E 1.23-1.44x.
 - size: texts of 2,000 bytes or more; hits: a limit of 3: **D** (`ppsspp-104`). Gain over A 0.80-8.5x, B 2.1-4.4x, C 0.94-13x, E 1.71-3.4x, F 2.7-191x. Slower than A in "100 KB, 40% hits, limit 3 (for each text)" (compiled for plain x86-64).
-- Anything else: **D** (`ppsspp-104`), the best over all measured cases without special needs.
+- Anything else: **D** (`ppsspp-104`), the best over all measured cases without special needs. Gain over A 0.80-177x. Slower than A in "100 KB, 40% hits, limit 3 (for each text)" (compiled for plain x86-64).
 
 ## Notes
 

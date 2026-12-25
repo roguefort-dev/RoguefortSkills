@@ -2,6 +2,8 @@
 
 Problem: Let other threads stop a job that works block by block, and let the job ask whether it should stop.
 
+Search words: cancellation, relaxed, polling, stop token
+
 ## Versions
 
 - **A**: each job gets an object with a flag, which is entered into a table under a lock and taken out at the end
@@ -15,7 +17,7 @@ Problem: Let other threads stop a job that works block by block, and let the job
 - size: a job of one block of about 8 ns: **C**. Gain over A 8.5-9.1x, B 1.63-1.73x, D 1.14-1.22x, E 1.19-1.27x.
   - If a request to stop an old job can arrive after the next one has begun, or if several jobs run at once: **D** (`openblas-073`). Gain over A 7.4-7.5x, E 1.04-1.05x.
 - size: longer jobs, from about 80 ns on: **D** (`openblas-073`). Gain over A 1.00-1.40x, B 1.00-1.02x, C 0.98-1.00x, E 1.00-1.01x.
-- Anything else: **D** (`openblas-073`), the best over all measured cases without special needs.
+- Anything else: **D** (`openblas-073`), the best over all measured cases without special needs. Gain over A 1.00-7.5x.
 
 ## Notes
 

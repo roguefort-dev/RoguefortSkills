@@ -2,6 +2,8 @@
 
 Problem: Add thousands of objects to a shared buffer that must grow, while some older objects have been freed.
 
+Search words: allocator, free list, slab
+
 ## Versions
 
 - **A**: the new buffer is filled object by object, without the freed ones, and every offset is new. Not if something outside keeps the offsets of the objects and cannot be corrected at each growth.

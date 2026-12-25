@@ -2,6 +2,8 @@
 
 Problem: Write down the values of all slots at every position of a program, so that the state at any position can be read later.
 
+Search words: snapshot, persistent, debug info
+
 ## Versions
 
 - **A**: all slots are written at each position. Takes more memory.
@@ -17,7 +19,7 @@ Problem: Write down the values of all slots at every position of a program, so t
 - use: states are written often and hardly ever read: **A**. Gain over B 4.0-35x, C 3.9-35x, D 3.3-49x, E 9.8-44x.
   - If memory is tight: **B** (`luajit-017`). Gain over C 0.83-1.41x, D 0.75-2.5x, E 1.24-3.8x. Slower than C in "300 positions, 300 slots, a third changes: written" (compiled for plain x86-64), D in "6,000 positions, 100 slots, always the same 4 change: written" (compiled for plain x86-64).
 - use: the bytes in memory count (fewest bytes): **B** (`luajit-017`). Gain over A 2.2-47x, C 1.05-2.4x, D 1.99-26x, E 2.7-9.3x. But reading walks back over many positions; C takes a little more and is read much faster.
-- Anything else: **D** (`luajit-017` + `mesen2-103`), the best over all measured cases without special needs.
+- Anything else: **D** (`luajit-017` + `mesen2-103`), the best over all measured cases without special needs. Gain over A 0.02-0.67x. Slower than A in "300 positions, 300 slots, a third changes: written" (compiled with AVX-512).
 
 ## Notes
 

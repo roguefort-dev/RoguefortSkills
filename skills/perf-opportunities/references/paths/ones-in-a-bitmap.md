@@ -2,6 +2,8 @@
 
 Problem: Count the set bits of a byte array.
 
+Search words: popcount, harley-seal, population count, carry-save
+
 ## Versions
 
 - **A**: a table load for each byte
@@ -23,7 +25,7 @@ Problem: Count the set bits of a byte array.
 - size: 8 KB or more: **I**. Gain over A 19-24x, B 6.0-9.8x, C 3.3-6.2x, D 1.00-7.2x, E 1.35-2.7x, F 1.84-2.3x, G 1.90-2.4x, H 1.38-1.83x.
   - On a processor without AVX-512: **H** (`croaring-064`). Gain over A 13x, B 5.4-5.6x, C 3.4-3.5x, D 3.9-4.1x, E 1.50-1.54x, F 1.24-1.27x, G 1.22-1.27x.
     - On a processor without AVX2: **E** (`haproxy-090`). Gain over A 8.4-8.5x, B 3.6-3.7x, C 2.2-2.3x, D 2.6x.
-- Anything else: **E** (`haproxy-090`), the best over all measured cases without special needs.
+- Anything else: **E** (`haproxy-090`), the best over all measured cases without special needs. Gain over A 0.69-15x. Slower than A in "8 bytes, time for 64" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Read a log in shared memory and count the values of one tag out of six.
 
+Search words: ring buffer, zero-copy
+
 ## Versions
 
 - **A**: for each record the state is asked under a lock, and the record is copied into a new string

@@ -2,6 +2,8 @@
 
 Problem: Find the best of 24 ways to change the three colours of a picture before it is coded, then change the picture that way.
 
+Search words: image compression, entropy, sampling, lossless
+
 ## Versions
 
 - **A**: each trial changes the picture in place, measures it, and changes it back
@@ -23,7 +25,7 @@ Problem: Find the best of 24 ways to change the three colours of a picture befor
 - size: about 500,000 pixels: **G** (`meshopt-031` + `meshopt-001`). Gain over A 7.0-11x, B 7.5-11x, C 5.0-5.4x, D 3.0-3.5x, E 1.73-2.2x, F 1.33-1.57x, H 3.3-3.6x.
   - If the result must be exact: **E** (`zstd-142` + `meshopt-001`). Gain over A 3.4-6.0x, B 3.6-6.2x, C 2.5-3.0x, D 1.46-1.91x.
     - On one thread: **C** (`meshopt-001` + `astcenc-081`). Gain over A 1.32-2.0x, B 1.42-2.1x.
-- Anything else: **C** (`meshopt-001` + `astcenc-081`), the best over all measured cases without special needs.
+- Anything else: **C** (`meshopt-001` + `astcenc-081`), the best over all measured cases without special needs. Gain over A 1.32-2.1x.
 
 ## Notes
 

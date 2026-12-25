@@ -2,6 +2,8 @@
 
 Problem: In each pass open those of many objects whose time for the next check has come.
 
+Search words: polling, time slicing, stagger, backoff, bucket
+
 ## Versions
 
 - **A**: the time of the last check and the interval are fields of the object; the pass opens every object to compare them
@@ -21,7 +23,7 @@ Problem: In each pass open those of many objects whose time for the next check h
 - hits: 30 in 100 are due; size: 2,000 objects: **F** (`h2o-006`). Gain over A 1.84-2.0x, B 1.64-1.65x, C 1.69-1.90x, D 1.94-2.2x, E 8.1-8.2x.
   - If the due objects must be opened in the order of the list: **B** (`varnish-038`). Gain over A 1.12-1.23x, C 1.02-1.16x, D 1.17-1.32x.
 - hits: 30 in 100 are due; size: 100,000 objects: **C** (`varnish-038`). Gain over A 1.65-1.73x, B 1.03-1.06x, D 1.13-1.28x, E 6.9-7.3x, F 1.12-1.16x.
-- Anything else: **D** (`varnish-038`), the best over all measured cases without special needs.
+- Anything else: **D** (`varnish-038`), the best over all measured cases without special needs. Gain over A 0.72-23x. Slower than A in "200 objects, 30 in 100 due" (compiled for plain x86-64).
 
 ## Notes
 

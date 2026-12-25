@@ -2,6 +2,8 @@
 
 Problem: A server packs response bodies before it sends them, and some of them (pictures, packed files) do not get smaller.
 
+Search words: gzip, compress, content type, incompressible, deflate
+
 ## Versions
 
 - **A**: every body is packed; the result is thrown away if it is longer
@@ -19,7 +21,7 @@ Problem: A server packs response bodies before it sends them, and some of them (
   - If no body that would shrink may be sent whole: **C** (`zstd-021`). Gain over A 1.78-1.82x, B 1.79-1.82x.
 - hits: only the head of a body shrinks; use: no label: **C** (`zstd-021`). Gain over A 6.2-6.3x, B 6.2-6.3x, D 0.91-0.94x, E 6.3-6.5x, F 1.16-1.17x.
 - hits: a packed head with much text behind it; use: no label, few bytes shall be sent (lowest share): **A**. Gain over B 1.00x, C 1.00x, D 1.00x, E 1.77x, F 1.77x.
-- Anything else: **C** (`zstd-021`), the best over all measured cases without special needs.
+- Anything else: **C** (`zstd-021`), the best over all measured cases without special needs. Gain over A 1.13-6.3x.
 
 ## Notes
 

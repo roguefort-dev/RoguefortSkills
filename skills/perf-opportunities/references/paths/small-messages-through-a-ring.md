@@ -2,6 +2,8 @@
 
 Problem: One thread, or one part of a thread, sends small messages to another one through a ring of slots.
 
+Search words: spsc, ring buffer, false sharing, cached index
+
 ## Versions
 
 - **A**: the sender allocates a record for each message, the ring holds its address, and the reader frees it
@@ -32,6 +34,8 @@ Problem: One thread, or one part of a thread, sends small messages to another on
 - See the path `one-ring-for-several-senders` if several threads send.
 - See the path `queue-between-two-threads` if the messages are one word and the question is how the two sides tell their positions.
 - See the path `short-messages-between-two-processes` if the alternative is a pipe, or the sides are two processes.
+- See the path `stages-behind-a-queue` if it is open whether the second stage gets a thread of its own.
+- See the path `ring-beside-words-of-another-thread` if words beside the ring are written by another thread.
 - These rings have one sender and one reader. Each looks at the position of the other only when the ring seems full or empty. In all versions with messages in the ring its first slot begins at a multiple of 128 bytes.
 - Bytes for each slot with messages of 16 bytes: 16 in C and D, 128 in E, 40 in B. With 512 bytes C and E are the same code and layout.
 - With two threads and 65,536 slots the times of B and E for 16 and 64 bytes changed from run to run. For 64 bytes only one thing was the same in every run: E was the fastest with AVX-512 allowed.

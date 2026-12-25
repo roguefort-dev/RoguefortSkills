@@ -2,6 +2,8 @@
 
 Problem: Give one page of a list in sorted order, such as rows 20 to 40, the last 20 rows or only the first one; equal rows keep their order.
 
+Search words: top-k, partial sort, quickselect
+
 ## Versions
 
 - **A**: a stable sort of everything, then the page is cut out
@@ -22,7 +24,7 @@ Problem: Give one page of a list in sorted order, such as rows 20 to 40, the las
 - size: thousands of rows or more; shape: a page near the start, or near the end of a list that is not nearly sorted: **E** (`sqlite-008`). Gain over A 4.7-52x, B 15-56x, C 2.9-18x, D 1.72-5.3x, F 1.18-1.35x.
 - size: thousands of rows or more; order: random, or many equal keys; shape: a page in the middle: **D** (`redis-012`). Gain over A 1.54-8.1x, B 5.7-9.0x, C 2.7-3.4x, E 9.4-10x.
 - order: nearly sorted, each row at most about ten places off; shape: a page in the middle or at the end, or any page of a list of about a hundred rows: **C** (`redis-012`). Gain over A 1.35-14x, B 1.56-16x, D 0.89-1.89x, E 1.50-18x, F 0.84-2.3x. Slower than D in "100 rows, nearly sorted: last 20 rows" (compiled with AVX-512), F in "100 rows, nearly sorted: rows 20 to 40" (compiled with AVX-512).
-- Anything else: **D** (`redis-012`), the best over all measured cases without special needs.
+- Anything else: **D** (`redis-012`), the best over all measured cases without special needs. Gain over A 1.24-27x.
 
 ## Notes
 
@@ -30,6 +32,7 @@ Problem: Give one page of a list in sorted order, such as rows 20 to 40, the las
 - See the path `sorted-items-above-a-limit` if a limit of the value and not a number of rows ends the list.
 - See the path `numbers-whose-equals-look-the-same` if the whole list is wanted.
 - See the path `scored-lists-joined-in-order` if the scores must first be added up from several lists.
+- See the path `first-rows-when-the-first-column-is-sorted` if the rows arrive in the order of their first sort column.
 - Every version but the stable sort needs the row number as the last key, or equal rows change places from page to page.
 - The heap and the sorted list hold all rows up to the end of the page: they lose as the page moves to the middle.
 - The quicksort that goes on only in some parts has no guard here: a bad order can make it take quadratic time. Change to another way after too many cuts.

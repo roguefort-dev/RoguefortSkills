@@ -2,6 +2,8 @@
 
 Problem: Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it.
 
+Search words: open addressing, load factor, control bytes, swiss table
+
 ## Versions
 
 - **A**: slots probed one after the other, table doubles only when 7/8 full
@@ -19,7 +21,7 @@ Problem: Look up fixed-size keys in an open-addressing hash table when many of t
   - If memory is tight: **E** (`abseil-081`). Gain over A 2.3-5.1x, D 1.64-2.9x.
 - size: table far larger than the caches; hits: nearly all keys present: **C** (`velox-002`). Gain over A 1.65-2.9x, B 1.02-1.70x, D 1.48-5.2x, E 1.64-1.90x, F 1.56-1.89x. The byte array costs a second cache miss for each hit.
   - If memory is tight: **E** (`abseil-081`). Gain over A 0.87-1.76x, D 0.82-2.9x. Slower than A in "0.60 of 2^22 keys, 0% absent" (compiled with AVX-512), D in "0.60 of 2^22 keys, 0% absent" (compiled with AVX-512).
-- Anything else: **E** (`abseil-081`), the best over all measured cases without special needs.
+- Anything else: **E** (`abseil-081`), the best over all measured cases without special needs. Gain over A 0.87-5.1x. Slower than A in "0.60 of 2^22 keys, 0% absent" (compiled with AVX-512).
 
 ## Notes
 

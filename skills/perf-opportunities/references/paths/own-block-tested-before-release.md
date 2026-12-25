@@ -2,6 +2,8 @@
 
 Problem: An allocator keeps its live blocks in a linked list and shall notice when somebody gives back an address that is not its own.
 
+Search words: heap corruption, canary, validation, double free, debug
+
 ## Versions
 
 - **A**: a walk through the list of all live blocks before each release
@@ -19,7 +21,7 @@ Problem: An allocator keeps its live blocks in a linked list and shall notice wh
     - Compiled for plain x86-64: **B**. Gain over A 18-86x, D 0.92-0.97x.
     - Compiled with AVX-512 allowed: **D** (`varnish-100`). Gain over A 20-91x, B 1.09-1.13x.
       - If callers may give back a wrong address: **B**. Gain over A 17-84x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.25-86x.
 
 ## Notes
 

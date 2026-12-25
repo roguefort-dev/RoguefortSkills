@@ -2,6 +2,8 @@
 
 Problem: Find the child of a search tree node: the first separator text that is not below the key.
 
+Search words: b-tree, memcmp, linear search
+
 ## Versions
 
 - **A**: a binary search that compares the whole texts
@@ -19,7 +21,7 @@ Problem: Find the child of a search tree node: the first separator text that is 
 - shape: texts that differ within a few bytes behind their shared start: **G** (`valkey-065`). Gain over A 1.90-6.4x, B 2.2-5.5x, C 1.38-4.3x, D 1.26-2.7x, E 0.88-2.7x, F 1.74-3.7x, H 0.96-1.12x, I 1.96-12x. Slower than E in "numbered names, 32 separators, one node" (compiled with AVX-512).
   - On a processor without AVX2: **D**. Gain over A 1.38-3.2x, B 1.27-3.3x, C 0.90-3.0x, E 0.89-1.52x, F 1.24-2.0x, I 1.41-5.9x. Slower than C in "random bytes, 60 separators, 20,000 nodes" (compiled for plain x86-64), E in "numbered names, 32 separators, one node" (compiled for plain x86-64).
 - shape: long paths that stay equal for many bytes: **A**. Gain over B 1.25-1.63x, C 1.04-1.10x, D 0.94-1.01x, E 1.09-1.46x, F 1.42-2.8x, G 1.04-1.19x, H 0.99-1.33x, I 1.25-2.0x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 0.99-3.5x.
 
 ## Notes
 

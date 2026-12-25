@@ -2,6 +2,8 @@
 
 Problem: When a program writes into memory that also holds its code, throw away the translated blocks that are wrong now.
 
+Search words: self-modifying code, smc, page protection, invalidation
+
 ## Versions
 
 - **A**: all translated blocks of the page of 4 KB are thrown away
@@ -17,7 +19,7 @@ Problem: When a program writes into memory that also holds its code, throw away 
 - hits: 1 write in 20 goes into a page with code; rate: a block runs after every 10 writes: **F** (`melonds-155` + `dolphin-115`). Gain over A 2.2-2.3x, B 2.5-2.6x, C 1.27-1.80x, D 1.57-1.83x, E 0.99-1.43x.
 - hits: 1 write in 20 goes into a page with code, nearly always beside the code; rate: a block runs after every 1,000 writes: **C** (`ares-049`). Gain over A 1.11-1.18x, B 1.88-2.1x, D 1.08-1.21x, E 1.14-1.30x, F 1.17-1.31x.
 - hits: 1 write in 20 goes into code, and 9 of 10 of them change nothing; rate: a block runs after every 1,000 writes: **F** (`melonds-155` + `dolphin-115`). Gain over A 1.15-1.30x, B 2.1-2.5x, C 1.13-1.29x, D 1.21-1.39x, E 1.66-1.92x.
-- Anything else: **F** (`melonds-155` + `dolphin-115`), the best over all measured cases without special needs.
+- Anything else: **F** (`melonds-155` + `dolphin-115`), the best over all measured cases without special needs. Gain over A 0.85-2.3x. Slower than A in "no write near code, a block run per 1000 events, ns per event" (compiled for plain x86-64).
 
 ## Notes
 

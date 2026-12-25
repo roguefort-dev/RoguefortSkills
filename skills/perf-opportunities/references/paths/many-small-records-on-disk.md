@@ -2,6 +2,8 @@
 
 Problem: Write, read and remove 300 small records.
 
+Search words: small object, sqlite
+
 ## Versions
 
 - **A**: each record has a file of its own

@@ -2,6 +2,8 @@
 
 Problem: Find how much light passes along a line through a tree of thin layers that each let a part of it through.
 
+Search words: transparent, shadow, transmittance, any hit, bvh
+
 ## Versions
 
 - **A**: the nearest layer is searched, its part is multiplied, and the search starts again from the root behind it

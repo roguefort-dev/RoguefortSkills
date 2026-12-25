@@ -2,6 +2,8 @@
 
 Problem: Of the predictors with 1, 2, 3 ... up to n coefficients, only the one with the best error is wanted.
 
+Search words: lpc, levinson, flac, order selection
+
 ## Versions
 
 - **A**: the step-by-step solver runs from the beginning for each size

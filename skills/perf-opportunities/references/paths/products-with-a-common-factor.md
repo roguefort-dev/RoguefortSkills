@@ -2,6 +2,8 @@
 
 Problem: Compute g*x1 + g*x2 + ... for 2, 4 or 8 terms, with another g for each item.
 
+Search words: fma, dot product, matrix vector, rounding
+
 ## Versions
 
 - **A**: a product for each term

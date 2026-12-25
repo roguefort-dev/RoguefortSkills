@@ -2,6 +2,8 @@
 
 Problem: Read a block of text with rows of cells, some in quotes, into typed columns.
 
+Search words: parser, delimiter
+
 ## Versions
 
 - **A**: a text of its own is made for each cell, then converted
@@ -17,7 +19,7 @@ Problem: Read a block of text with rows of cells, some in quotes, into typed col
   - If lines may have different numbers of cells: **B** (`netty-152`). Gain over A 2.5-2.9x, C 1.03-1.22x.
 - shape: texts of 100 bytes or more in a cell: **E** (`duckdb-130` + `ffmpeg-269`). Gain over A 2.4-2.7x, B 1.72-2.2x, C 1.75-1.99x, D 1.90-2.4x, F 0.93-1.03x.
   - If lines may have different numbers of cells: **C** (`duckdb-130`). Gain over A 1.34-1.43x, B 0.98-1.21x.
-- Anything else: **B** (`netty-152`), the best over all measured cases without special needs.
+- Anything else: **B** (`netty-152`), the best over all measured cases without special needs. Gain over A 1.13-2.9x.
 
 ## Notes
 

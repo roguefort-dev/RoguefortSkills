@@ -2,6 +2,8 @@
 
 Problem: Test that no two slots of a list overlap.
 
+Search words: interval, validation, sweep
+
 ## Versions
 
 - **A**: each slot is compared with all earlier ones, and the loop ends at the first overlap
@@ -15,7 +17,7 @@ Problem: Test that no two slots of a list overlap.
 
 - size: about 20 slots: **D** (`kafka-011`). Gain over A 1.37-2.2x, B 1.31-1.94x, C 2.3-3.1x, E 3.0-10x, F 2.2-3.5x.
 - size: 300 slots or more: **D** (`kafka-011`). Gain over A 13-714x, B 9.3-1168x, C 1.86-20x, E 7.8-78x, F 1.81-8.3x.
-- Anything else: **D** (`kafka-011`), the best over all measured cases without special needs.
+- Anything else: **D** (`kafka-011`), the best over all measured cases without special needs. Gain over A 1.37-714x.
 
 ## Notes
 

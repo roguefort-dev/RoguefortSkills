@@ -2,6 +2,8 @@
 
 Problem: Go through all passes of a fast Fourier transform; every item is multiplied by its factor.
 
+Search words: twiddle, stockham, radix, butterfly, cooley-tukey
+
 ## Versions
 
 - **A**: one table of factors for all passes; the place of each factor is worked out with two shifts, one item at a time
@@ -21,6 +23,7 @@ Problem: Go through all passes of a fast Fourier transform; every item is multip
 
 ## Notes
 
+- See the path `transform-whose-length-has-an-odd-factor` if the length is not a power of two.
 - A table for each pass takes as many times the memory as there are passes, with every part stored twice also twice that.
 - The passes here are of size 2 and have the same form each. In other transforms the distances between the factors differ, so list them first.
 - The versions for four items need the fused multiply-add instructions beside AVX2, and a transform of at least 8 numbers.

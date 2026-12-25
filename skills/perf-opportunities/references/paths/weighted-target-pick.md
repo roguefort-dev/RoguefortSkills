@@ -2,6 +2,8 @@
 
 Problem: Pick the next target of a list again and again, each in proportion to its weight.
 
+Search words: weighted round-robin, alias method, smooth, scheduling
+
 ## Versions
 
 - **A**: each pick adds its weight to the credit of every target, takes the one with the largest credit, and subtracts the total from it
@@ -19,7 +21,7 @@ Problem: Pick the next target of a list again and again, each in proportion to i
   - If the weights change so often that a table for them never pays off: **B** (`envoy-145`). Gain over A 1.58-38x.
 - size: 64 or 2,000 targets; shape: many different weights: **F** (`envoy-144`). Gain over A 64-3367x, B 38-95x, C 13-19x, D 9.3-23x, E 7.4-10x.
   - If the weights change so often that a table for them never pays off: **B** (`envoy-145`). Gain over A 1.68-35x.
-- Anything else: **B** (`envoy-145`), the best over all measured cases without special needs.
+- Anything else: **B** (`envoy-145`), the best over all measured cases without special needs. Gain over A 0.78-38x. Slower than A in "4 targets, many different weights" (compiled for plain x86-64).
 
 ## Notes
 

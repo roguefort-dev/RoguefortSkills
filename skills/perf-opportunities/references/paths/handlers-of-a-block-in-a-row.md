@@ -2,6 +2,8 @@
 
 Problem: Call the handlers of a block of instructions, one after the other.
 
+Search words: unroll, template, dispatch, threaded code
+
 ## Versions
 
 - **A**: a loop over the list of handlers

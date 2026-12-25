@@ -2,6 +2,8 @@
 
 Problem: Note each hit in a cache, so that the entries that were not used for long can be thrown out.
 
+Search words: access buffer, eviction, clock, contention, promotion
+
 ## Versions
 
 - **A**: every hit takes the lock of the list and moves the entry to the front
@@ -26,7 +28,7 @@ Problem: Note each hit in a cache, so that the entries that were not used for lo
     - If the cache needs a list in the order of use: **D** (`memcached-018`). Gain over A 263-1310x, B 21-95x, C 16-76x, E 17-67x, F 23-69x.
       - If no thread of its own can be spared for the list: **E** (`memcached-018`). Gain over A 15-19x, B 1.09-1.41x, C 0.97-1.14x, F 1.02-1.37x.
         - If every use must be counted: **B** (`pebble-091`). Gain over A 13-16x.
-- Anything else: **B** (`pebble-091`), the best over all measured cases without special needs.
+- Anything else: **B** (`pebble-091`), the best over all measured cases without special needs. Gain over A 2.4-16x.
 
 ## Notes
 

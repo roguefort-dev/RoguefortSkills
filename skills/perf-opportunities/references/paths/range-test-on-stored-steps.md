@@ -2,6 +2,8 @@
 
 Problem: Tell for every row of a packed column whether its value lies in a range, and write the answers as bits.
 
+Search words: bit-packed, pushdown, range predicate, frame of reference
+
 ## Versions
 
 - **A**: each value is unpacked, brought back to its real size, and tested against both bounds
@@ -17,7 +19,7 @@ Problem: Tell for every row of a packed column whether its value lies in a range
 - order: values that rise with the row: **F** (`duckdb-070` + `faiss-051`). Gain over A 2.0-25x, B 2.0-25x, C 1.86-21x, D 1.82-17x, E 2.1-21x, G 0.59-15x. Slower than G in "rising times, 0.1% taken, ns per row" (compiled with AVX-512).
 - order: any other: **G**. Gain over A 1.74-3.5x, B 1.74-3.5x, C 1.42-3.2x, D 1.18-3.2x, E 1.45-3.7x, F 1.02-3.4x.
   - If memory is tight: **F** (`duckdb-070` + `faiss-051`). Gain over A 1.00-1.79x, B 1.00-1.72x, C 0.93-1.51x, D 0.91-1.24x, E 1.06-1.46x.
-- Anything else: **F** (`duckdb-070` + `faiss-051`), the best over all measured cases without special needs.
+- Anything else: **F** (`duckdb-070` + `faiss-051`), the best over all measured cases without special needs. Gain over A 1.00-25x.
 
 ## Notes
 

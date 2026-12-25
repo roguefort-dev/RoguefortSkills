@@ -2,6 +2,8 @@
 
 Problem: Predict a block along a slant from the column at its left, when a kernel for the row above exists already.
 
+Search words: intra prediction, transpose, directional
+
 ## Versions
 
 - **A**: a plain loop over all samples, with place and weight computed for each

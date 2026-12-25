@@ -2,6 +2,8 @@
 
 Problem: Write down the positions of all true bytes in an array of flags.
 
+Search words: set bits, selection vector, movemask, boolean mask
+
 ## Versions
 
 - **A**: a branch for each byte
@@ -27,11 +29,11 @@ Problem: Write down the positions of all true bytes in an array of flags.
     - On a processor without AVX2: **C** (`duckdb-095`). Gain over A 2.1-12x, B 1.59-1.74x, D 2.6-7.9x, E 2.4-7.9x, F 2.0-3.4x.
 - hits: true flags stand in runs of hundreds: **H** (`simdjson-067` + `polars-116`). Gain over A 8.7-17x, B 8.9-21x, C 6.1-17x, D 9.5-27x, E 6.9-25x, F 2.7-6.7x, G 1.94-6.9x, I 1.03-1.44x, J 1.35-7.4x.
   - On a processor without AVX2: **F** (`redis-130`). Gain over A 1.30-4.5x, B 1.57-7.1x, C 0.91-4.3x, D 3.6x, E 2.6-3.6x.
-- Anything else: **F** (`redis-130`), the best over all measured cases without special needs.
+- Anything else: **F** (`redis-130`), the best over all measured cases without special needs. Gain over A 0.90-7.3x. Slower than A in "100000 flags, 99% true" (compiled for plain x86-64).
 
 ## Notes
 
-- See the path `positions-of-matching-slots` if the positions of used slots of a table are wanted.
+- See the path `positions-of-matching-slots` if there are no flags yet: the test of a row or of a slot is part of the loop.
 - See the path `one-record-for-each-set-bit` if the flags are already bits in a word.
 - See the path `changed-places-of-a-small-board` if the places are the squares of a small board.
 - See the path `true-bytes-counted` if only the number of true bytes is wanted.

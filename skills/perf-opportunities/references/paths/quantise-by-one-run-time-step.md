@@ -2,6 +2,8 @@
 
 Problem: Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back.
 
+Search words: quantization, dead zone, reciprocal, encoder
+
 ## Versions
 
 - **A**: a whole-number division for each number

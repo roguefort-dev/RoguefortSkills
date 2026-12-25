@@ -2,6 +2,8 @@
 
 Problem: Save registers in pairs of 16 bytes in the frame of a function and load them again.
 
+Search words: alignment, stack frame, prologue, cache line
+
 ## Versions
 
 - **A**: the pairs stand right behind the local variables, wherever these end
@@ -14,7 +16,7 @@ Problem: Save registers in pairs of 16 bytes in the frame of a function and load
 - shape: a pair lies across the border of two pages: **B** (`dotnet-116`). Gain over A 3.9-4.0x, C 0.98-1.01x, D 1.23x.
 - shape: a pair lies across the border of two cache lines: **B** (`dotnet-116`). Gain over A 1.08-1.16x, C 1.00x, D 1.02-1.29x.
 - shape: no pair lies across a border, or only a few by chance: **A**. Gain over B 0.95-1.09x, C 0.96-1.09x, D 0.97-1.30x.
-- Anything else: **B** (`dotnet-116`), the best over all measured cases without special needs.
+- Anything else: **B** (`dotnet-116`), the best over all measured cases without special needs. Gain over A 0.92-4.0x.
 
 ## Notes
 

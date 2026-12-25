@@ -2,6 +2,8 @@
 
 Problem: Each number of a list goes through three tiny functions, which are passed as values.
 
+Search words: closure, inlining, higher-order, lambda, function call
+
 ## Versions
 
 - **A**: the functions are called through pointers

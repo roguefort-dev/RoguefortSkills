@@ -2,6 +2,8 @@
 
 Problem: Map ids that are handed out in rising order to their data: insert, look up, remove.
 
+Search words: sliding window, sequence, open addressing, modulo
+
 ## Versions
 
 - **A**: a general hash map
@@ -17,7 +19,7 @@ Problem: Map ids that are handed out in rising order to their data: insert, look
   - If one id may live on while very many newer ones come and go: **D** (`libuv-004`). Gain over A 1.01-2.5x, B 2.9-14x, C 2.1-4.8x, E 1.02-1.60x.
 - size: thousands of living ids or more: **F** (`curl-015`). Gain over A 1.70-2.6x, B 9.8-26x, C 5.0-7.0x, D 4.7-7.9x, E 1.48-2.5x.
   - If one id may live on while very many newer ones come and go: **E** (`envoy-001`). Gain over A 1.04-1.72x, B 5.3-13x, C 2.8-3.5x, D 3.1-3.2x.
-- Anything else: **E** (`envoy-001`), the best over all measured cases without special needs.
+- Anything else: **E** (`envoy-001`), the best over all measured cases without special needs. Gain over A 0.97-2.2x.
 
 ## Notes
 

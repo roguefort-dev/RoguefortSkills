@@ -2,6 +2,8 @@
 
 Problem: Collect all items of a source, seen only through "give me the next one", in one array of the right size.
 
+Search words: size hint, iterator
+
 ## Versions
 
 - **A**: an array that doubles, then a copy of the right size
@@ -17,7 +19,7 @@ Problem: Collect all items of a source, seen only through "give me the next one"
 
 - shape: an array, or an array whose items are changed one by one: **E** (`rayon-001` + `brotli-072`). Gain over A 1.28-17x, B 1.38-15x, C 1.02-14x, D 0.97-15x, F 0.94-1.22x, G 0.94-13x, H 1.53-26x.
 - shape: a source that does not know its size (a filter, a generator): **C** (`brotli-072`). Gain over A 1.00-1.34x, B 0.84-1.39x, D 0.98-1.05x, E 0.97-1.04x, F 0.97-1.04x, G 0.88-1.35x, H 1.08-1.92x. Slower than B in "a generator, 1000000 items" (compiled with AVX-512), G in "60% of an array, 1000000 items" (compiled with AVX-512).
-- Anything else: **E** (`rayon-001` + `brotli-072`), the best over all measured cases without special needs.
+- Anything else: **E** (`rayon-001` + `brotli-072`), the best over all measured cases without special needs. Gain over A 1.01-17x.
 
 ## Notes
 

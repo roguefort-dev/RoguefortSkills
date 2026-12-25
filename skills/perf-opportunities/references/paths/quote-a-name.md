@@ -2,6 +2,8 @@
 
 Problem: Put quotes around a text and double each quote inside it; every result gets memory of its own.
 
+Search words: escape, csv, sql, two pass
+
 ## Versions
 
 - **A**: one byte after the other is appended to a string that grows
@@ -20,7 +22,7 @@ Problem: Put quotes around a text and double each quote inside it; every result 
   - If memory is tight: **E** (`duckdb-115` + `postgresql-125`). Gain over A 7.6-19x, B 0.75-2.5x, C 0.59-2.3x, D 1.03-2.2x, H 1.36-1.81x. Slower than B in "4096 bytes, no quotes" (compiled for plain x86-64), C in "4096 bytes, no quotes" (compiled for plain x86-64).
 - hits: one byte in ten is a quote: **F** (`aeron-047`). Gain over A 3.0-4.8x, B 1.43-2.6x, C 1.45-2.8x, D 1.65-2.9x, E 2.3-2.8x, G 1.03-1.48x, H 3.7-4.5x.
   - If memory is tight: **B** (`duckdb-084` + `duckdb-115`). Gain over A 1.14-2.5x, C 0.99-1.09x, D 0.90-1.18x, E 0.88-1.61x, H 1.43-2.6x. Slower than D in "4096 bytes, one byte in ten a quote" (compiled for plain x86-64), E in "4096 bytes, one byte in ten a quote" (compiled for plain x86-64).
-- Anything else: **E** (`duckdb-115` + `postgresql-125`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckdb-115` + `postgresql-125`), the best over all measured cases without special needs. Gain over A 1.28-19x.
 
 ## Notes
 

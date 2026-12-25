@@ -2,6 +2,8 @@
 
 Problem: Give the digest of all messages so far, at one or more places of a conversation whose digest algorithm is agreed on in its first message.
 
+Search words: transcript hash, clone, tls, sha, copy of the state
+
 ## Versions
 
 - **A**: all messages are kept; each question hashes them from the beginning
@@ -18,7 +20,7 @@ Problem: Give the digest of all messages so far, at one or more places of a conv
   - If somebody needs the messages again later: **E** (`golang-054`). Gain over A 1.49-28x, C 0.98-1.29x.
 - use: bytes held in memory count (fewest bytes): **B** (`boringssl-018`). Gain over A 39-8777x, C 40-8779x, D 1.00x, E 40-8779x.
   - If somebody needs the messages again later: **A**. Gain over C 1.00-1.03x, E 1.00-1.03x.
-- Anything else: **E** (`golang-054`), the best over all measured cases without special needs.
+- Anything else: **E** (`golang-054`), the best over all measured cases without special needs. Gain over A 0.88-28x. Slower than A in "handshake, with instructions, digest once at the end, per byte" (compiled for plain x86-64).
 
 ## Notes
 

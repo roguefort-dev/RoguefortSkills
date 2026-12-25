@@ -2,6 +2,8 @@
 
 Problem: Work out, for each output of a change of sampling rate, the input in front of it and the fraction behind it.
 
+Search words: resampler, phase, fixed point, polyphase, remainder
+
 ## Versions
 
 - **A**: count * input rate / output rate, with a division for each output
@@ -17,7 +19,7 @@ Problem: Work out, for each output of a change of sampling rate, the input in fr
 - use: only the positions are worked out: **G** (`liquiddsp-040`). Gain over A 5.6-12x, B 4.0-7.1x, C 1.15-1.64x, D 4.1-9.7x, E 3.2-5.1x, F 1.88-4.3x.
   - If a block moves on by more than 65,535 inputs: **C**. Gain over A 4.8-7.4x, B 3.5-4.3x, D 3.5-5.9x, E 2.8-3.1x, F 1.62-2.6x.
 - use: a weighted sum over about 16 inputs follows for each output: **C**. Gain over A 1.14-1.24x, B 1.09-1.13x, D 1.09-1.19x, E 1.06-1.09x, F 1.02-1.06x, G 0.98-0.99x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 1.14-7.4x.
 
 ## Notes
 

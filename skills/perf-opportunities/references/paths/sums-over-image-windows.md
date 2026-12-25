@@ -2,6 +2,8 @@
 
 Problem: For every position in a picture of 8-bit pixels, add up the pixels of the window around it.
 
+Search words: box filter, integral image, sliding window, box blur
+
 ## Versions
 
 - **A**: for each position a loop over all pixels of its window

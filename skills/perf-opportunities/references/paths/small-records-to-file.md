@@ -2,6 +2,8 @@
 
 Problem: Write many small records to a file, one after the other.
 
+Search words: buffered write, writev, system call
+
 ## Versions
 
 - **A**: a write call for each record

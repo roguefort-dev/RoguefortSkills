@@ -2,6 +2,8 @@
 
 Problem: For each sample a short inner loop updates four running values in an array behind a pointer.
 
+Search words: local variable, aliasing, accumulator
+
 ## Versions
 
 - **A**: an inner loop with a count that comes from outside; each step reads and stores through the pointer

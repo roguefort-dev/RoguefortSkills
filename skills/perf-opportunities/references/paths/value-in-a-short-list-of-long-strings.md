@@ -2,6 +2,8 @@
 
 Problem: Tell whether a value of 16 or 32 bytes is one of a few fixed ones.
 
+Search words: comparison, uint128, equality
+
 ## Versions
 
 - **A**: each entry is compared byte by byte as a whole; the search ends at the first equal one. Its time depends on the input: not for secrets.
@@ -21,7 +23,7 @@ Problem: Tell whether a value of 16 or 32 bytes is one of a few fixed ones.
   - Compiled with AVX-512 allowed: **D** (`netty-088`). Gain over A 2.0-2.7x, B 21-33x, C 1.57-5.0x, E 2.5-3.7x, F 1.00-1.33x, G 1.57-2.1x.
 - size: 32 or 256 strings of 32 bytes: **G** (`netty-167`). Gain over A 1.21-2.0x, B 28-49x, C 1.50-8.0x, D 1.29-3.4x, E 1.46-2.8x, F 1.00-2.0x.
   - If the input is secret: **F** (`datafusion-081`). Gain over B 19-36x, C 0.99-5.6x, D 0.95-2.5x, E 1.10-2.0x.
-- Anything else: **F** (`datafusion-081`), the best over all measured cases without special needs.
+- Anything else: **F** (`datafusion-081`), the best over all measured cases without special needs. Gain over A 0.58-4.1x. Slower than A in "16 bytes, 7 strings, none, but near" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Add up all numbers in a tree of nested lists; an input can be nested so deeply that plain recursion runs out of stack.
 
+Search words: explicit stack, iterator, traversal, flatten
+
 ## Versions
 
 - **A**: a stack of open lists on the heap, made new for each tree

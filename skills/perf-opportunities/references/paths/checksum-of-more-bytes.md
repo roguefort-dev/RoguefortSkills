@@ -2,6 +2,8 @@
 
 Problem: Go on with a CRC-32 over the bytes of a further block.
 
+Search words: slicing, carry-less, pclmul
+
 ## Versions
 
 - **A**: one table look-up for each byte

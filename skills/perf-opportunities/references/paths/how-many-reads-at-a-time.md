@@ -2,6 +2,8 @@
 
 Problem: Decide how many reads, each with steps of work and waits for the disk, may run at the same time on one processor.
 
+Search words: concurrency limit, hill climbing, queue depth, thread pool
+
 ## Versions
 
 - **A**: one read at a time

@@ -2,6 +2,8 @@
 
 Problem: Turn pairs of signed whole numbers x and y into an angle in 256 steps of a turn.
 
+Search words: atan2, octant
+
 ## Versions
 
 - **A**: the arc tangent of the library for each pair
@@ -16,7 +18,7 @@ Problem: Turn pairs of signed whole numbers x and y into an angle in 256 steps o
   - Compiled for plain x86-64: **B** (`libvips-036`). Gain over A 13-33x, C 6.2x.
     - If an angle must be right to a few steps: **C** (`volk-050`). Gain over A 2.1-5.4x.
   - Compiled with AVX-512 allowed: **C** (`volk-050`). Gain over A 15-38x, B 1.14-1.15x.
-- Anything else: **C** (`volk-050`), the best over all measured cases without special needs.
+- Anything else: **C** (`volk-050`), the best over all measured cases without special needs. Gain over A 2.1-38x.
 
 ## Notes
 

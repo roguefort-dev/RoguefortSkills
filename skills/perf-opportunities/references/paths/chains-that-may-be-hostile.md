@@ -2,6 +2,8 @@
 
 Problem: Check a chain of certificates with names, limits of the issuers, dates and signatures, when the sender can drive up the cost of the names.
 
+Search words: quadratic, backtracking, visited set, x.509
+
 ## Versions
 
 - **A**: names against the limits first, signatures last
@@ -21,7 +23,7 @@ Problem: Check a chain of certificates with names, limits of the issuers, dates 
   - If no honest chain may be refused: **C** (`boringssl-112`). Gain over A 1.00-187x, B 1.00-187x.
 - use: the worst single chain counts: **I** (`h2o-150` + `boringssl-112` + `kafka-018`). Gain over A 38-373x, B 38-373x, C 38-373x, D 0.99-22x, E 1.00-1.85x, F 24-25x, G 24-25x, H 38x.
   - If no honest chain may be refused: **C** (`boringssl-112`). Gain over A 1.00-9.8x, B 1.00-9.8x.
-- Anything else: **C** (`boringssl-112`), the best over all measured cases without special needs.
+- Anything else: **C** (`boringssl-112`), the best over all measured cases without special needs. Gain over A 1.00-187x.
 
 ## Notes
 

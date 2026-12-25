@@ -2,6 +2,8 @@
 
 Problem: Find the handler for a path in a list of patterns with fixed parts and named parts such as /user/:id.
 
+Search words: trie, radix tree, regex, path parameters
+
 ## Versions
 
 - **A**: pattern and path are split at the slashes again for every pattern

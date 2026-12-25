@@ -2,6 +2,8 @@
 
 Problem: Fill a list by appending elements one at a time.
 
+Search words: vector growth, realloc, capacity, dynamic array
+
 ## Versions
 
 - **A** `redis-025`: one block; when it is full, all elements move to a block of twice the size. Not if the elements must keep their addresses.
@@ -22,10 +24,11 @@ Problem: Fill a list by appending elements one at a time.
   - If the number of elements is not known before: **E** (`entt-051`). Gain over A 1.13-1.66x, B 2.3-3.8x, D 0.89-1.41x. Slower than D in "1000000 elements of 64 bytes: filled" (compiled with AVX-512).
 - size: about a million elements; use: memory that the system hands out for the first time: **C**. Gain over A 2.3-3.0x, D 1.03-1.87x, E 0.96-1.46x.
   - If the number of elements is not known before: **E** (`entt-051`). Gain over A 1.59-3.1x, D 1.07-1.27x.
-- Anything else: **E** (`entt-051`), the best over all measured cases without special needs.
+- Anything else: **E** (`entt-051`), the best over all measured cases without special needs. Gain over A 0.66-3.1x. Slower than A in "10000 elements of 8 bytes: filled" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `list-read-in-pieces` if the time to read the list counts more.
+- See the path `room-behind-a-growing-array` if the capacity doubles already, and memory is lost because the allocator rounds sizes up.
 - C keeps the addresses only up to the length that was asked for. The constant step of B copies the whole list again and again when it gets long.
 - The longest single append of A moves half of all elements; D and E never move one.

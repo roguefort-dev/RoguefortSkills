@@ -2,6 +2,8 @@
 
 Problem: A sender gives pairs of numbers and says that they are inverse to each other modulo a prime; test each pair.
 
+Search words: modular inverse, batch verification, hint
+
 ## Versions
 
 - **A**: the inverse is computed as a power and compared

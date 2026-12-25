@@ -2,6 +2,8 @@
 
 Problem: Go once through a whole file that is not open yet, from the first byte to the last.
 
+Search words: sequential read, mmap, read-ahead, buffer size, fadvise
+
 ## Versions
 
 - **A**: the whole file is read into new memory with one call
@@ -13,7 +15,7 @@ Problem: Go once through a whole file that is not open yet, from the first byte 
 
 - size: files of about 64 KB: **B** (`aeron-124`). Gain over A 1.16-1.20x, C 1.09-1.10x, D 1.31-1.32x.
 - size: files of 4 MB or more: **C** (`aeron-124`). Gain over A 1.76-2.3x, B 1.13-1.19x, D 2.6-3.0x.
-- Anything else: **C** (`aeron-124`), the best over all measured cases without special needs.
+- Anything else: **C** (`aeron-124`), the best over all measured cases without special needs. Gain over A 1.05-2.3x.
 
 ## Notes
 

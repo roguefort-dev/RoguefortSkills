@@ -2,6 +2,8 @@
 
 Problem: Draw 8-bit pixels, already multiplied by their alpha, over the pixels of a picture.
 
+Search words: premultiplied, blend, src over, compositing
+
 ## Versions
 
 - **A**: for each channel a multiplication by 255 minus alpha and a division by 255 with rounding
@@ -30,7 +32,7 @@ Problem: Draw 8-bit pixels, already multiplied by their alpha, over the pixels o
     - If the result must be exact: **F**. Gain over A 2.1-2.6x, B 1.68-1.87x, C 1.23-1.29x, D 1.96-12x, E 1.71-2.3x, G 1.25-1.50x, H 1.11-1.28x, I 2.6-16x.
   - Compiled with AVX-512 allowed: **J** (`skia-071`). Gain over A 1.97-3.3x, B 1.43-2.8x, C 0.76-1.45x, D 0.83-1.79x, E 1.86-6.6x, F 1.17-3.5x, G 1.49-4.9x, H 1.28-3.7x, I 3.5-51x, K 0.98-2.6x, L 0.90-1.96x, M 1.36-6.0x. Slower than C in "soft everywhere, 30 pixels, ns per pixel" (compiled with AVX-512), D in "single pixels of all kinds, 30 pixels, ns per pixel" (compiled with AVX-512), L in "runs that are nearly opaque or nearly clear, 30 pixels, ns per pixel" (compiled with AVX-512).
     - If the result must be exact: **C** (`mgba-021`). Gain over A 2.1-2.6x, B 1.76-2.0x, D 1.08-1.45x, E 2.4-4.8x, F 1.51-2.5x, G 1.94-3.5x, H 1.67-2.8x, I 4.5-41x.
-- Anything else: **H** (`dav1d-046`), the best over all measured cases without special needs.
+- Anything else: **H** (`dav1d-046`), the best over all measured cases without special needs. Gain over A 0.62-8.1x. Slower than A in "a drawing, 1000000 pixels, ns per pixel" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: One thread puts messages into a ring and another reads them; the reader sleeps when nothing is there.
 
+Search words: spsc, wakeup, futex, store-load
+
 ## Versions
 
 - **A**: the sender takes a lock and signals for each message, and the reader also wakes up every millisecond to look. Not if the reader must not wake up while nothing comes.
@@ -19,13 +21,14 @@ Problem: One thread puts messages into a ring and another reads them; the reader
 - use: the delay of a message after a pause counts: **B** (`kafka-100`). Gain over A 0.99-1.01x, C 1.00-1.03x, D 1.03-1.06x, E 0.99-1.04x, F 10x.
 - use: the time of the sender counts: **F** (`aeron-098`). Gain over A 1483-1519x, B 1478-1515x, C 1449-1484x, D 1471-1515x, E 1410-1522x.
   - If a message must be read within microseconds after a pause: **B** (`kafka-100`). Gain over A 1.00x, C 0.96-1.00x, D 1.00x, E 0.95-1.00x.
-- Anything else: **E** (`onetbb-042` + `duckstation-186`), the best over all measured cases without special needs.
+- Anything else: **E** (`onetbb-042` + `duckstation-186`), the best over all measured cases without special needs. Gain over A 0.97-2.6x.
 
 ## Notes
 
 - See the path `partners-that-wake-each-other` if two tasks answer each other in turn.
 - See the path `signal-to-one-waiting-thread` if the question is which object of Windows carries the signal.
 - See the path `wait-for-next-item` for how long the reader looks before it sleeps.
+- See the path `hand-items-to-other-thread` if the items go through a queue under a lock.
 - The fence between the message and the look at the flag must stay. Without it a signal can get lost, and the reader sleeps on.
 - A and B differ by less than two runs do. So does C from a form that loads the position a second time.
 - F reads a message after a pause of 50 us about ten times later than the others, and wakes up all the time while nothing comes. After longer pauses the delay can grow to the shortest sleep of the system (not measured).

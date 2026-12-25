@@ -2,6 +2,8 @@
 
 Problem: Run queries of several kinds in batches of 8; a batch of one kind can use vector code, a mixed one cannot.
 
+Search words: counting sort, group by
+
 ## Versions
 
 - **A**: batches in the order of arrival; a mixed batch falls back to one query at a time

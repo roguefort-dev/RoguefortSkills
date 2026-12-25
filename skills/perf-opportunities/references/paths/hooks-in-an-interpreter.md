@@ -2,6 +2,8 @@
 
 Problem: Tell a watcher about chosen operations of an interpreter, and cost little as long as nobody watches.
 
+Search words: instrumentation, tracing, breakpoint, debugger
+
 ## Versions
 
 - **A**: before each operation the loop asks whether somebody watches, and then whether this place is watched

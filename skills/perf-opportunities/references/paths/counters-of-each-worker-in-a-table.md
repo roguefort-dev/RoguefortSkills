@@ -2,6 +2,8 @@
 
 Problem: Keep the current amount and the peak for each worker, for a report that is seldom read.
 
+Search words: metrics, gauge, per-thread, false sharing
+
 ## Versions
 
 - **A**: a table under a mutex; each change locks it

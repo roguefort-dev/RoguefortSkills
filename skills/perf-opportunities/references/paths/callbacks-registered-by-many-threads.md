@@ -2,6 +2,8 @@
 
 Problem: Threads register a callback at a common source and remove it soon after; the source can call them all.
 
+Search words: observer, sharded, listener, subscribe, per-cpu
+
 ## Versions
 
 - **A**: one list behind one lock, a new node for each registration
@@ -19,7 +21,7 @@ Problem: Threads register a callback at a common source and remove it soon after
   - Compiled with AVX-512 allowed: **D** (`folly-132`). Gain over A 15-111x, B 7.7-80x, C 10-77x, E 0.90-1.96x. Slower than E in "4 threads, 1 at a time each" (compiled with AVX-512).
     - If callbacks must be called in one fixed order, or all under one lock: **B**. Gain over A 1.25-2.1x, C 0.97-1.83x.
 - use: all callbacks are called far more often than one is registered: **C** (`jemalloc-096`). Gain over A 1.08-1.15x, B 1.08x, D 1.15-1.23x, E 1.46-1.54x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.00-4.0x.
 
 ## Notes
 

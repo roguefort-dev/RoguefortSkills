@@ -2,6 +2,8 @@
 
 Problem: Bytes wait in a buffer to be written; each write takes some from the front, and new ones may come in behind.
 
+Search words: ring buffer, memmove, compact
+
 ## Versions
 
 - **A**: after each write the rest is moved to the front
@@ -20,7 +22,7 @@ Problem: Bytes wait in a buffer to be written; each write takes some from the fr
   - If the bytes are gone or may change once they were handed over: **D** (`curl-065`). Gain over A 33-38x, B 21-31x, C 7.1-8.0x, E 6.5-7.5x, G 6.5-7.4x.
 - use: about 4 KB always wait, and new bytes come after each write: **C**. Gain over A 3.2x, B 3.2-3.3x, D 1.32-1.43x, E 1.30-1.33x, G 1.07-1.09x.
 - use: 64 KB to 4 MB always wait, and new bytes come after each write: **E** (`dolphin-041`). Gain over A 12-324x, B 6.8-37x, C 1.43-2.9x, D 1.02-1.13x, G 1.42-3.7x.
-- Anything else: **D** (`curl-065`), the best over all measured cases without special needs.
+- Anything else: **D** (`curl-065`), the best over all measured cases without special needs. Gain over A 1.00-313x.
 
 ## Notes
 

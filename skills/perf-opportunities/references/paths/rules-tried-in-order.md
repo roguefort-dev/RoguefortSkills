@@ -2,6 +2,8 @@
 
 Problem: At each place of a list of ids try the rules for this id in order; a rule wants one to three certain ids to follow, and the first rule that fits wins.
 
+Search words: opentype, ligature, font, first glyph
+
 ## Versions
 
 - **A**: every rule is tested in full, and each test looks for the next id that counts
@@ -27,7 +29,7 @@ Problem: At each place of a list of ids try the rules for this id in order; a ru
 - size: 200 rules in runs with the same first id; hits: the next id seldom begins a rule: **J** (`harfbuzz-004` + `harfbuzz-003`). Gain over A 21-26x, B 4.7-5.6x, C 3.5-4.5x, D 3.4-4.5x, E 3.7-4.1x, F 3.6-4.0x, G 0.87-1.03x, H 0.87-0.98x, I 4.3-5.0x, K 0.84-1.06x. Slower than G in "200 rules in runs of 20, 5%, a third do not count, ns per id" (compiled with AVX-512), H in "200 rules in runs of 20, 5%, a third do not count, ns per id" (compiled for plain x86-64), K in "200 rules in runs of 20, 5% begin a rule, ns per id" (compiled for plain x86-64).
 - size: 200 rules in runs with the same first id; hits: most ids begin a rule: **H** (`harfbuzz-004` + `clickhouse-011`). Gain over A 9.0-11x, B 2.6-3.2x, C 2.0-2.7x, D 1.63-2.2x, E 2.2-2.8x, F 1.73-2.3x, G 1.37-1.52x, I 6.0-7.3x, J 1.38-1.57x, K 1.49-1.68x.
   - If the rules come in a form that has no room for the end of each run: **J** (`harfbuzz-004` + `harfbuzz-003`). Gain over A 6.4-6.9x, B 1.86-2.1x, C 1.48-1.71x, D 1.15-1.37x, E 1.56-1.83x, F 1.23-1.51x, I 4.3-4.7x, K 1.06-1.08x.
-- Anything else: **J** (`harfbuzz-004` + `harfbuzz-003`), the best over all measured cases without special needs.
+- Anything else: **J** (`harfbuzz-004` + `harfbuzz-003`), the best over all measured cases without special needs. Gain over A 1.04-26x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find blocks of inserted lines that also occur, in the same order, among the deleted lines.
 
+Search words: move detection
+
 ## Versions
 
 - **A**: each line is looked up in a table of the deleted lines, and those places are kept that continue the block

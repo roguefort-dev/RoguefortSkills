@@ -2,6 +2,8 @@
 
 Problem: Among the entries of one name, choose the first one in the allowed range that also meets a slow condition, or else the first one in the range.
 
+Search words: predicate
+
 ## Versions
 
 - **A**: the condition is tested for all entries, they are sorted by the answer, and the first one in the range is taken

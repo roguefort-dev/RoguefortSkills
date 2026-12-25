@@ -2,6 +2,8 @@
 
 Problem: Search keys in a sorted table of records that is stored with the high byte first.
 
+Search words: byte order, big endian, bswap, font
+
 ## Versions
 
 - **A**: all records are turned into native ones when the table is opened, then a binary search
@@ -17,7 +19,7 @@ Problem: Search keys in a sorted table of records that is stored with the high b
 - use: at least as many questions as records for each opening: **B**. Gain over A 1.92-5.1x, C 2.4-7.2x, D 1.94-5.9x, E 2.7-7.3x, F 1.86-5.5x, G 1.73-5.6x.
   - If memory is tight: **A**. Gain over C 1.26-1.44x, D 1.01-1.16x, E 1.39-1.57x, F 0.97-1.14x, G 0.90-1.14x. Slower than G in "100 records, opened and asked 100 times, ns per question" (compiled with AVX-512).
 - use: fewer questions than records for each opening: **F** (`aeron-041`). Gain over A 1.39-4120x, B 7.7-821x, C 1.17-1.32x, D 1.02-1.07x, E 1.16-1.37x, G 0.97-1.09x.
-- Anything else: **F** (`aeron-041`), the best over all measured cases without special needs.
+- Anything else: **F** (`aeron-041`), the best over all measured cases without special needs. Gain over A 0.88-4120x. Slower than A in "100 records, opened and asked 10000 times, ns per question" (compiled with AVX-512).
 
 ## Notes
 

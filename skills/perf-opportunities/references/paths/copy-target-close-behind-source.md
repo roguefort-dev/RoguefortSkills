@@ -2,6 +2,8 @@
 
 Problem: A loop reads one buffer and writes another one on a different page; only the place of the target within its page can be chosen.
 
+Search words: aliasing, 4k aliasing
+
 ## Versions
 
 - **A**: the target starts 16 bytes behind the place of the source in the page

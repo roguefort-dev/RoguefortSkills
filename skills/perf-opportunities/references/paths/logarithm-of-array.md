@@ -2,6 +2,8 @@
 
 Problem: Natural logarithm of each 32-bit float of a list of ordinary positive numbers.
 
+Search words: mantissa, exponent, range reduction
+
 ## Versions
 
 - **A**: the function of the library, one number after the other

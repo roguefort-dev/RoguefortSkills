@@ -2,6 +2,8 @@
 
 Problem: Average two pictures byte by byte, rounded up or down.
 
+Search words: interpolation, rgb
+
 ## Versions
 
 - **A**: one pair of bytes at a time, in a loop that the compiler leaves as it is

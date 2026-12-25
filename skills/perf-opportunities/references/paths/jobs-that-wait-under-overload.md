@@ -2,6 +2,8 @@
 
 Problem: Decide what a queue in front of a few workers does when more jobs arrive than can be done and callers give up after a while. All figures are counts and waits from a model, not timings of real code.
 
+Search words: load shedding, admission, timeout, backpressure
+
 ## Versions
 
 - **A**: no limit; all jobs are done, also those whose caller has given up

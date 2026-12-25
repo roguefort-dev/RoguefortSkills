@@ -2,6 +2,8 @@
 
 Problem: Compute the rounded-down square root of whole numbers of 64 bits.
 
+Search words: isqrt, floating point, newton, clz
+
 ## Versions
 
 - **A**: steps of Newton with a division each, from a power of two that is not below the root, until nothing changes
@@ -20,11 +22,12 @@ Problem: Compute the rounded-down square root of whole numbers of 64 bits.
 - size: numbers of 2^16 and more; use: each number depends on the root before: **C** (`cmsisdsp-002`). Gain over A 0.88-1.54x, B 2.2-3.1x, D 1.37-1.46x, E 0.99-1.00x, F 1.02-1.22x, G 1.83-1.84x. Slower than A in "numbers near 2^64, each waits for the last root" (compiled for plain x86-64).
 - size: numbers of all sizes, a quarter of them below 2^16; use: each number depends on the root before: **E** (`ffmpeg-069` + `cmsisdsp-002`). Gain over A 1.94-2.0x, B 2.8-3.0x, C 1.26-1.27x, D 1.76-1.86x, F 1.29-1.56x, G 2.1-2.2x.
   - If memory is tight: **C** (`cmsisdsp-002`). Gain over A 1.52-1.60x, B 2.2-2.4x, D 1.38-1.48x, F 1.03-1.23x, G 1.69-1.71x.
-- Anything else: **F**, the best over all measured cases without special needs.
+- Anything else: **F**, the best over all measured cases without special needs. Gain over A 0.72-14x. Slower than A in "numbers near 2^64, each waits for the last root" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `integer-square-root` if the numbers have 32 bits.
+- See the path `rough-root-of-whole-numbers` if an estimate is enough.
 - In F the largest inputs round up to 2^32 as a float. The limit before the test is needed, or the square overflows.
 - For numbers near 2^64 that depend on each other A is the quickest, since its first guess is already close there.
 - E needs a table of 64 KB, which was in the cache here.

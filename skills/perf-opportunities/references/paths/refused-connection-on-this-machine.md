@@ -2,6 +2,8 @@
 
 Problem: Find out that nobody listens on a port of the same machine.
 
+Search words: localhost, socket, loopback
+
 ## Versions
 
 - **A**: a plain connect

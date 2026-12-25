@@ -2,6 +2,8 @@
 
 Problem: Send numbers of 1 to 14 plain bits, whose chances are even, through an arithmetic coder.
 
+Search words: bypass, range coder, raw bits, cabac
+
 ## Versions
 
 - **A**: each bit is coded like any symbol, with a chance of one half

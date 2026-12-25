@@ -2,6 +2,8 @@
 
 Problem: Hand out memory for objects of different sizes and take back what is no longer reachable, in a heap of fixed size.
 
+Search words: compaction, mark-sweep, fragmentation, allocator
+
 ## Versions
 
 - **A**: dead objects go to a list of free pieces, which is searched from the front for each new object
@@ -16,7 +18,7 @@ Problem: Hand out memory for objects of different sizes and take back what is no
   - If the address of an object must not change: **B** (`duckdb-079`). Gain over A 1.06-1.22x, C 0.99-1.01x.
 - rate: about 10 in 100 objects are alive at a cleaning: **B** (`duckdb-079`). Gain over A 1.48-15x, C 1.01-1.05x, D 1.15-1.23x, E 0.96-0.99x.
 - rate: about a third is alive at a cleaning: **B** (`duckdb-079`). Gain over A 2.0-39x, C 0.89-1.06x, D 1.06-1.17x, E 1.10-1.17x. Slower than C in "8 MB, about a third alive, per object made" (compiled for plain x86-64).
-- Anything else: **B** (`duckdb-079`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckdb-079`), the best over all measured cases without special needs. Gain over A 1.06-39x.
 
 ## Notes
 

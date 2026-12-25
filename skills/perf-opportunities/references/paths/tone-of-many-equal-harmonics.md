@@ -2,6 +2,8 @@
 
 Problem: Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample.
 
+Search words: blit, dirichlet, closed form, band-limited, oscillator
+
 ## Versions
 
 - **A**: a library cosine for each harmonic of each sample
@@ -18,7 +20,7 @@ Problem: Compute a tone that is the sum of n cosines of equal strength at 1, 2, 
   - If errors near the peak are not allowed: they grow with the number of harmonics, to 2.6 in 100 of the peak with 400: **C** (`kfr-027`). Gain over A 3.1-3.3x, B 1.30-1.41x, E 1.65-1.83x.
 - size: 50 harmonics or more: **F** (`supercollider-002` + `pffft-005`). Gain over A 125-993x, B 30-282x, C 7.0-38x, D 5.8-6.2x, E 5.7-6.2x, G 1.04-1.13x.
   - If errors near the peak are not allowed: they grow with the number of harmonics, to 2.6 in 100 of the peak with 400: **E** (`supercollider-002`). Gain over A 22-175x, B 5.1-50x, C 1.21-6.7x.
-- Anything else: **E** (`supercollider-002`), the best over all measured cases without special needs.
+- Anything else: **E** (`supercollider-002`), the best over all measured cases without special needs. Gain over A 1.79-175x.
 
 ## Notes
 

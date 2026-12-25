@@ -2,6 +2,8 @@
 
 Problem: Find the n smallest (or largest) of many numbers with their places, sorted.
 
+Search words: top-k, partial sort, quickselect, argsort
+
 ## Versions
 
 - **A**: all pairs of value and place are sorted
@@ -30,7 +32,7 @@ Problem: Find the n smallest (or largest) of many numbers with their places, sor
 - order: nearly every value beats all before it; use: n of about 10: **K** (`faiss-004`). Gain over A 11-759x, B 15-83x, C 57-198x, D 47-174x, E 42-171x, F 36-179x, G 63-237x, H 43-195x, I 33-270x, J 64-244x, L 1.95-7.1x.
   - If the result must be exact: **B** (`redis-012`). Gain over A 0.69-11x, C 2.3-3.7x, D 2.1-3.1x, E 1.99-2.8x, F 2.1-2.6x, G 2.6-4.4x, H 2.3-3.6x, I 1.78-3.7x, J 2.6-4.6x. Slower than A in "n = 10 of 4096 values, falling" (compiled for plain x86-64).
 - order: nearly every value beats all before it; use: n of 100 or more: **B** (`redis-012`). Gain over A 0.27-11x, C 15-215x, D 18-261x, E 3.8-12x, F 3.6-11x, G 1.49-3.2x, H 1.66-6.2x, I 3.8-12x, J 1.51-3.3x. Slower than A in "n = 1000 of 4096 values, falling" (compiled for plain x86-64).
-- Anything else: **G** (`tantivy-010`), the best over all measured cases without special needs.
+- Anything else: **G** (`tantivy-010`), the best over all measured cases without special needs. Gain over A 0.17-95x. Slower than A in "n = 10 of 4096 values, falling" (compiled for plain x86-64).
 
 ## Notes
 

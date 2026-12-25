@@ -2,6 +2,8 @@
 
 Problem: Add two small numbers and limit the sum to a ceiling that changes now and then.
 
+Search words: clamp, saturating, min/max, conditional move, hdr
+
 ## Versions
 
 - **A**: a comparison and a branch for each sum, in a loop that the compiler cannot put into lanes

@@ -2,6 +2,8 @@
 
 Problem: Reserve memory for the result of a product of two sparse matrices before its size is known.
 
+Search words: spgemm, csr, upper bound, symbolic, two pass
+
 ## Versions
 
 - **A**: nothing is reserved; the arrays grow while the result is written

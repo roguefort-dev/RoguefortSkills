@@ -2,6 +2,8 @@
 
 Problem: Count events in a large table where every counter loses half of its value in each time window.
 
+Search words: limiter, saturating, clock, half-life
+
 ## Versions
 
 - **A**: a timer goes over the table and halves every counter
@@ -17,7 +19,7 @@ Problem: Count events in a large table where every counter loses half of its val
 - size: a million counters or more; use: the time of an addition counts: **E** (`caffeine-039`). Gain over A 1.16-1.94x, B 2.5-4.6x, C 2.1-3.2x, D 1.28-2.6x, F 1.38-2.6x.
   - If counts above 15 must be told apart: **A**. Gain over B 1.75-2.5x, C 1.38-2.0x, D 1.03-1.37x, F 1.02-1.38x.
 - size: a million counters or more; use: the longest pause counts: **B** (`scylladb-027`). Gain over A 27-80x, C 1.00-1.36x, D 23-70x, E 3.9-19x. F has no such pause at all.
-- Anything else: **C** (`scylladb-027`), the best over all measured cases without special needs.
+- Anything else: **C** (`scylladb-027`), the best over all measured cases without special needs. Gain over A 0.49-80x. Slower than A in "1048576 counters, a window for 131072 additions" (compiled with AVX-512).
 
 ## Notes
 

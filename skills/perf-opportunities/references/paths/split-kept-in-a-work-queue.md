@@ -2,6 +2,8 @@
 
 Problem: Nodes of a tree wait in a queue until they are split. Decide what a waiting node carries with it.
 
+Search words: bvh, build, work record, recompute
+
 ## Versions
 
 - **A**: the split is searched when the node is put into the queue, and it waits there together with the bounds of all bins

@@ -2,6 +2,8 @@
 
 Problem: Fit two end colours to a list of items with weights w: this takes the sums of w*w, w*(1-w), (1-w)*(1-w), and of the colours times w and times 1-w.
 
+Search words: least squares, endpoint, bc1, accumulate, covariance
+
 ## Versions
 
 - **A**: all five sums, one item after the other

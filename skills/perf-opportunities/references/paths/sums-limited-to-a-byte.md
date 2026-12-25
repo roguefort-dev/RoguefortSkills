@@ -2,6 +2,8 @@
 
 Problem: Add a number and limit the result to 0 to 255.
 
+Search words: clamp, saturating, packuswb, residual
+
 ## Versions
 
 - **A**: two comparisons, the sum has 32 bits
@@ -16,7 +18,7 @@ Problem: Add a number and limit the result to 0 to 255.
 - use: a list, each sum on its own: **B** (`cmsisdsp-031`). Gain over A 0.94-2.6x, C 1.12-4.0x, D 3.8-18x, E 3.6-16x, F 0.93-2.2x.
 - use: a chain, each sum starts from the last limited one; shape: small steps, seldom at the limit: **A**. Gain over B 1.23-1.28x, D 1.88-2.3x, E 1.82-2.2x.
 - use: a chain, each sum starts from the last limited one; shape: large steps, often at the limit: **B** (`cmsisdsp-031`). Gain over A 2.1-4.4x, D 1.53-1.77x, E 1.48-1.75x.
-- Anything else: **B** (`cmsisdsp-031`), the best over all measured cases without special needs.
+- Anything else: **B** (`cmsisdsp-031`), the best over all measured cases without special needs. Gain over A 0.78-4.4x. Slower than A in "chain of 4096 sums, small steps" (compiled for plain x86-64).
 
 ## Notes
 

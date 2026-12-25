@@ -2,6 +2,8 @@
 
 Problem: Draw a long recording: find the smallest and the largest sample of the span behind each pixel.
 
+Search words: waveform, peak, downsample, pyramid
+
 ## Versions
 
 - **A**: all samples of the span, one after the other
@@ -15,7 +17,7 @@ Problem: Draw a long recording: find the smallest and the largest sample of the 
 - size: about 50 samples for a pixel: **B**. Gain over A 2.3-2.7x, C 1.14-1.17x, D 1.38-1.39x, E 1.14-1.20x.
 - size: 700 or more samples for a pixel: **D** (`duckdb-015` + `filament-108`). Gain over A 18-100x, B 2.7-13x, C 1.48-2.0x, E 1.34-2.1x.
   - If the recording is drawn only once, or most of it changes between two pictures: **B**. Gain over A 6.7-7.7x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 2.3-7.7x.
 
 ## Notes
 

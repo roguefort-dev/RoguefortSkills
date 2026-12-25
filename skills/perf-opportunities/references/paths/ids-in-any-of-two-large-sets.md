@@ -2,6 +2,8 @@
 
 Problem: Make the union of two large sets of ids, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
 
+Search words: roaring
+
 ## Versions
 
 - **A**: the first set is copied, and each id of the second one is added
@@ -26,7 +28,7 @@ Problem: Make the union of two large sets of ids, kept as bitmaps of 65,536 bits
     - Compiled with AVX-512 allowed: **C** (`duckdb-101`). Gain over A 6.6x, B 6.5x, D 1.00x, E 1.59x.
 - shape: one set about 1,000 times smaller: **F** (`croaring-008` + `duckdb-101`). Gain over A 1.82-1071x, B 1.76-6.3x, C 1.40-2.4x, D 1.40-2.3x, E 100-288x.
   - If the ids themselves are needed and not only how many there are: **C** (`duckdb-101`). Gain over A 1.30-517x, B 1.26-2.6x, D 0.96-1.00x, E 71-139x.
-- Anything else: **C** (`duckdb-101`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-101`), the best over all measured cases without special needs. Gain over A 1.30-541x.
 
 ## Notes
 

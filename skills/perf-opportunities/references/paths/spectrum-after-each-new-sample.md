@@ -2,6 +2,8 @@
 
 Problem: Know the spectrum of the last 64 to 1,024 samples while new samples arrive one by one.
 
+Search words: sliding dft, fft, recursive filter, goertzel
+
 ## Versions
 
 - **A**: the sum that defines each frequency is worked out anew for the whole window
@@ -15,7 +17,7 @@ Problem: Know the spectrum of the last 64 to 1,024 samples while new samples arr
 
 - use: the spectrum is wanted after each sample, or after each 16: **C** (`csound-095` + `duckdb-014`). Gain over A 13-254x, B 1.30-77x, D 6.7-26x, E 1.00-1.01x, F 1.24-1.94x.
 - use: the spectrum is wanted once for each quarter of a window of 256 samples or more: **B**. Gain over A 39-40x, C 1.09-6.1x, D 21-76x, E 1.06-6.1x, F 1.87-12x.
-- Anything else: **C** (`csound-095` + `duckdb-014`), the best over all measured cases without special needs.
+- Anything else: **C** (`csound-095` + `duckdb-014`), the best over all measured cases without special needs. Gain over A 13-254x.
 
 ## Notes
 

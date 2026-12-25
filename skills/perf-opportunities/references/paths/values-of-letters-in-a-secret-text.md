@@ -2,6 +2,8 @@
 
 Problem: Turn each letter of a secret base64 text into its 6 bits without showing the letters through time or memory.
 
+Search words: constant time, side channel, range compare
+
 ## Versions
 
 - **A**: letter by letter a chain of selects with masks; two comparisons for each range, and a barrier hides every mask from the compiler
@@ -26,7 +28,7 @@ Problem: Turn each letter of a secret base64 text into its 6 bits without showin
   - Compiled with AVX-512 allowed: **E** (`boringssl-065`). Gain over A 68-84x, B 60-74x, C 74-92x, D 56-69x, F 0.97x, G 1.61-1.71x, H 1.61-1.71x, I 1.89-2.2x.
     - If nobody looks at the machine code after each change of the compiler: **I** (`simdjson-037`). Gain over A 36-38x, B 32-34x, C 39-42x, D 30-31x.
       - If the processor cannot shuffle bytes in a register (SSSE3): **D** (`sqlite-110`). Gain over A 1.21-1.22x, B 1.07-1.08x, C 1.32-1.33x.
-- Anything else: **D** (`sqlite-110`), the best over all measured cases without special needs.
+- Anything else: **D** (`sqlite-110`), the best over all measured cases without special needs. Gain over A 1.15-1.22x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A first loop writes a list of numbers, and a second loop reads it and writes the result.
 
+Search words: fusion, deforestation, temporary
+
 ## Versions
 
 - **A**: the first loop runs to its end, then the second one

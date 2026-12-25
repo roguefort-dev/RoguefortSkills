@@ -2,6 +2,8 @@
 
 Problem: A function gets a mode as an argument and tests it at each call, though every caller passes a constant.
 
+Search words: constexpr, specialization
+
 ## Versions
 
 - **A**: one function that tests the mode inside

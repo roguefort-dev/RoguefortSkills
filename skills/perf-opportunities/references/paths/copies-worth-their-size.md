@@ -2,6 +2,8 @@
 
 Problem: Decide which loops of a program get a second copy without checks.
 
+Search words: loop versioning, multiversioning, bounds check, code size
+
 ## Versions
 
 - **A**: a loop is copied if this removes any check

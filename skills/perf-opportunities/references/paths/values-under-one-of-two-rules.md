@@ -2,6 +2,8 @@
 
 Problem: Compute for each number of a list one of two formulas; a comparison decides which.
 
+Search words: loop unswitching, blend
+
 ## Versions
 
 - **A**: a branch for each number

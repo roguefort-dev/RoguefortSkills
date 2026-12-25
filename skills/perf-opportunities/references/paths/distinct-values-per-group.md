@@ -2,6 +2,8 @@
 
 Problem: Count the distinct values of each group.
 
+Search words: cardinality, group by
+
 ## Versions
 
 - **A**: a hash set for each group
@@ -20,7 +22,7 @@ Problem: Count the distinct values of each group.
   - If the range of the values is not known, or large: **D** (`datafusion-020`). Gain over A 1.38-2.3x, B 1.06-2.1x, C 1.08-2.5x, G 1.32-5.4x.
     - On one thread: **B** (`datafusion-102`). Gain over A 0.95-1.64x, C 1.02-1.25x, G 0.67-5.0x. Slower than G in "100 groups, values below 65536" (compiled with AVX-512).
 - size: about 100 groups; hits: few different values: **A**. Gain over B 1.50-1.56x, C 1.50-1.55x, D 0.93-1.02x, E 5.2x, F 1.04-1.15x, G 4.9x.
-- Anything else: **B** (`datafusion-102`), the best over all measured cases without special needs.
+- Anything else: **B** (`datafusion-102`), the best over all measured cases without special needs. Gain over A 0.64-1.83x. Slower than A in "100 groups, values below 50" (compiled with AVX-512).
 
 ## Notes
 

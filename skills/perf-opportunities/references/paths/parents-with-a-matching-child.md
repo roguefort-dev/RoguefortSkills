@@ -2,6 +2,8 @@
 
 Problem: Child rows are stored directly before their parent; give the parents of a list of child rows, each once and in order.
 
+Search words: block join, nested
+
 ## Versions
 
 - **A**: the key of each child is looked up in a hash table of the parents, then the hits are sorted and repeats are dropped

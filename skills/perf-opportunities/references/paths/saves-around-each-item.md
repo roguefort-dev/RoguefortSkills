@@ -2,6 +2,8 @@
 
 Problem: Drawing commands save a state before each item and restore it behind it; only some items change something in the state.
 
+Search words: canvas, state stack, copy-on-write, dirty
+
 ## Versions
 
 - **A**: save copies the whole state onto a stack, restore takes it off
@@ -16,7 +18,7 @@ Problem: Drawing commands save a state before each item and restore it behind it
 - size: a state of 64 bytes; rate: every item changes it once or twice: **A**. Gain over B 1.16-1.33x, C 6.8-7.6x, D 6.1-6.9x, E 1.02-1.20x.
 - size: a state of 64 bytes; rate: every item changes it ten times: **A**. Gain over B 1.53-1.69x, C 32-33x, D 5.9-6.3x, E 1.76-1.82x.
 - size: a state of hundreds of bytes: **E** (`jpegturbo-009`). Gain over A 0.95-6.2x, B 1.18-4.2x, C 1.92-16x, D 1.75-6.8x.
-- Anything else: **E** (`jpegturbo-009`), the best over all measured cases without special needs.
+- Anything else: **E** (`jpegturbo-009`), the best over all measured cases without special needs. Gain over A 0.55-6.2x. Slower than A in "state of 64 bytes, 100% of the items change it ten times, ns per item" (compiled with AVX-512).
 
 ## Notes
 

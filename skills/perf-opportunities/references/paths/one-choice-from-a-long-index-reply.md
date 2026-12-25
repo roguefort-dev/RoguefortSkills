@@ -2,6 +2,8 @@
 
 Problem: Read a long JSON index with thousands of records, find the newest one whose rule fits, and use a few of its fields.
 
+Search words: parsing, lazy parsing, partial parse, reverse scan
+
 ## Versions
 
 - **A**: the reply becomes a general tree first; then every field of every record is parsed
@@ -23,7 +25,7 @@ Problem: Read a long JSON index with thousands of records, find the newest one w
   - If the text of the reply cannot stay in memory while the records are used: **F** (`uv-021` + `simdjson-006` + `polars-038` + `mesen2-094` + `sqlite-080` + `simdjson-013`). Gain over A 4.8-5.1x, B 1.84-1.87x, C 1.79x, D 1.55-1.56x, E 1.41-1.43x, H 1.16-1.18x.
 - hits: every record has a rule of its own: **K** (`uv-021` + `simdjson-006` + `mesen2-094` + `sqlite-080` + `simdjson-013` + `ppsspp-236`). Gain over A 5.2-5.3x, B 1.95-2.1x, C 2.1-2.2x, D 1.74-2.2x, E 1.66-2.1x, F 1.24-1.53x, G 0.96-1.20x, H 1.42-1.61x, I 1.07-1.10x, J 0.98-1.08x, L 1.33-1.52x.
   - If the text of the reply cannot stay in memory while the records are used: **F** (`uv-021` + `simdjson-006` + `polars-038` + `mesen2-094` + `sqlite-080` + `simdjson-013`). Gain over A 3.4-4.3x, B 1.38-1.58x, C 1.47-1.67x, D 1.41x, E 1.34-1.35x, H 1.06-1.15x.
-- Anything else: **F** (`uv-021` + `simdjson-006` + `polars-038` + `mesen2-094` + `sqlite-080` + `simdjson-013`), the best over all measured cases without special needs.
+- Anything else: **F** (`uv-021` + `simdjson-006` + `polars-038` + `mesen2-094` + `sqlite-080` + `simdjson-013`), the best over all measured cases without special needs. Gain over A 3.4-5.1x.
 
 ## Notes
 

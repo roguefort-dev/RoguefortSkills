@@ -2,6 +2,8 @@
 
 Problem: Work out the exact square of a number of 2 to 1,000 words of 64 bits.
 
+Search words: bignum, karatsuba, limb, schoolbook
+
 ## Versions
 
 - **A**: words of 32 bits, every word times every word
@@ -25,8 +27,9 @@ Problem: Work out the exact square of a number of 2 to 1,000 words of 64 bits.
   - If the input is secret: **D** (`dotnet-124`). Gain over A 4.4-9.2x, B 1.03-1.96x, C 1.05-1.23x, E 0.76-1.23x. Slower than E in "5 words, a third zero at the low end" (compiled with AVX-512).
 - size: 256 words or more; shape: a third or more of the words zero at the low end: **J** (`dotnet-008` + `golang-018` + `dotnet-124`). Gain over A 26-980x, B 6.0-220x, C 3.1-111x, D 3.0-108x, E 3.5-127x, F 3.3-111x, G 1.88-46x, H 1.81-42x, I 1.00-2.2x.
   - If the input is secret: **D** (`dotnet-124`). Gain over A 8.6-9.2x, B 1.95-2.0x, C 1.00-1.04x, E 1.14-1.21x.
-- Anything else: **D** (`dotnet-124`), the best over all measured cases without special needs.
+- Anything else: **D** (`dotnet-124`), the best over all measured cases without special needs. Gain over A 4.0-9.2x.
 
 ## Notes
 
+- See the path `product-of-two-long-numbers` if the factors are different numbers.
 - The versions that split the number stop a carry early, and the last two count zero words: their time tells something about the number.

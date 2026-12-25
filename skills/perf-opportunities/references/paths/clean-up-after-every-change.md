@@ -2,6 +2,8 @@
 
 Problem: Threads put changes on a list, and somebody has to apply them under a lock.
 
+Search words: try lock, combining, pending list, contention
+
 ## Versions
 
 - **A**: every thread waits for the lock, then applies what is on the list

@@ -2,6 +2,8 @@
 
 Problem: Remember the results of a function with several arguments, and find the result again when the same arguments come.
 
+Search words: cache key, hash table, tuple
+
 ## Versions
 
 - **A**: the arguments become a list of shared nodes, each found or made through a hash table; the last node is the key of a second table
@@ -13,7 +15,7 @@ Problem: Remember the results of a function with several arguments, and find the
 - size: 1 to 3 arguments: **C** (`kafka-087`). Gain over A 2.1-3.5x, B 0.98-1.20x.
 - size: 8 to 32 arguments: **C** (`kafka-087`). Gain over A 2.7-5.7x, B 0.99-1.47x.
 - use: memory (fewest bytes): **B** (`duckstation-244`). Gain over A 1.34-3.7x, C 1.02-1.11x.
-- Anything else: **C** (`kafka-087`), the best over all measured cases without special needs.
+- Anything else: **C** (`kafka-087`), the best over all measured cases without special needs. Gain over A 2.1-5.7x.
 
 ## Notes
 

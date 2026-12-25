@@ -2,6 +2,8 @@
 
 Problem: Multiply a sparse matrix that is stored by columns with a vector; neighbouring columns have their items in the same rows, as in factors of sparse matrices.
 
+Search words: spmv, supernode, csc
+
 ## Versions
 
 - **A**: one column after the other: each item is added to its place in the result
@@ -11,7 +13,7 @@ Problem: Multiply a sparse matrix that is stored by columns with a vector; neigh
 
 - shape: groups of 1 or 2 columns: **A**. Gain over B 0.97-1.47x.
 - shape: groups of 8 columns or more: **B** (`eigen-094`). Gain over A 1.80-3.3x.
-- Anything else: **B** (`eigen-094`), the best over all measured cases without special needs.
+- Anything else: **B** (`eigen-094`), the best over all measured cases without special needs. Gain over A 0.68-3.3x. Slower than A in "groups of 1 columns with the same 30 rows" (compiled for plain x86-64).
 
 ## Notes
 

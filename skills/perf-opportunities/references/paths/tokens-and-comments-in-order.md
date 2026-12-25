@@ -2,6 +2,8 @@
 
 Problem: Join two lists that are already sorted by position, such as the tokens and the comments of a file, into one sorted list.
 
+Search words: two pointers, lexer
+
 ## Versions
 
 - **A**: the lists are joined end to end and sorted with a stable sort
@@ -20,7 +22,7 @@ Problem: Join two lists that are already sorted by position, such as the tokens 
 - rate: one entry in six comes from the shorter list, or it is empty, or it lies wholly before the longer one: **C** (`kafka-011`). Gain over A 1.50-8.2x, B 1.51-21x, D 0.97-2.8x, E 1.00-1.32x, F 0.97-2.5x, G 0.95-2.7x.
 - rate: both lists are equally long and mixed at random: **F** (`kafka-011`). Gain over A 1.47-3.2x, B 3.9-11x, C 1.69-1.98x, D 2.4-2.5x, E 1.86-2.1x, G 1.85-2.2x.
 - use: the longer list has room behind it and is not needed afterwards: **C** (`kafka-011`). Gain over A 0.79-6.6x, H 0.86-2.1x. Slower than A in "10000 tokens, as many comments, token list has room and is not kept" (compiled for plain x86-64), H in "100 tokens, 1 comment for 200, token list has room and is not kept" (compiled for plain x86-64).
-- Anything else: **C** (`kafka-011`), the best over all measured cases without special needs.
+- Anything else: **C** (`kafka-011`), the best over all measured cases without special needs. Gain over A 0.79-8.2x. Slower than A in "10000 tokens, as many comments, token list has room and is not kept" (compiled for plain x86-64).
 
 ## Notes
 

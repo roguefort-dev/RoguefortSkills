@@ -2,6 +2,8 @@
 
 Problem: Take the smallest item out of a queue and put a later one in, again and again, such as the next event and the one that follows from it.
 
+Search words: calendar queue, event simulation, scheduler
+
 ## Versions
 
 - **A**: a binary heap: the smallest is removed, the last item sinks from the top, then the new item is put at the end and climbs
@@ -21,7 +23,7 @@ Problem: Take the smallest item out of a queue and put a later one in, again and
   - If the new item is not known at the moment when the smallest one leaves: **B** (`rayon-020`). Gain over A 0.93-2.1x, C 0.99-1.22x, E 1.16-2.3x, F 0.84-1.04x, G 0.81-1.15x, I 2.4-12x. Slower than F in "32 bytes, steady queue of 30000, new items anywhere" (compiled with AVX-512), G in "32 bytes, steady queue of 30000, new items anywhere" (compiled with AVX-512).
 - size: about a million items in the queue: **H** (`lucene-110` + `rayon-020` + `rocksdb-006`). Gain over A 1.05-1.67x, B 1.61-2.2x, C 2.2-2.8x, D 1.21-2.2x, E 1.00-1.88x, F 1.11-1.48x, G 1.14-1.90x.
   - If the new item is not known at the moment when the smallest one leaves: **A**. Gain over B 1.13-2.1x, C 1.39-2.6x, E 0.91-1.24x, F 0.86-1.19x, G 0.85-1.59x. Slower than F in "8 bytes, steady queue of 1000000, new items anywhere" (compiled for plain x86-64), G in "8 bytes, steady queue of 1000000, new items anywhere" (compiled for plain x86-64).
-- Anything else: **F** (`lucene-110` + `rayon-020`), the best over all measured cases without special needs.
+- Anything else: **F** (`lucene-110` + `rayon-020`), the best over all measured cases without special needs. Gain over A 0.78-2.1x. Slower than A in "32 bytes, steady queue of 16, new items soon" (compiled with AVX-512).
 
 ## Notes
 

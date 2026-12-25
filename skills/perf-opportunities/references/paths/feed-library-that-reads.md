@@ -2,6 +2,8 @@
 
 Problem: Hand received data to a library that reads through a stream object of its own.
 
+Search words: adapter, callback, parser
+
 ## Versions
 
 - **A**: each connection has a pipe in memory; the data is copied into it, and the library reads from there

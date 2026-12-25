@@ -2,6 +2,8 @@
 
 Problem: Fill a stretch of memory by repeating the 1 to 16 bytes just before it, as a decompressor does when source and target overlap.
 
+Search words: lz77, overlapping copy, memset, pattern fill
+
 ## Versions
 
 - **A**: byte by byte
@@ -24,7 +26,7 @@ Problem: Fill a stretch of memory by repeating the 1 to 16 bytes just before it,
     - If nothing may be written behind the end, not even a few bytes that are overwritten later: **A**. Gain over B 0.69-1.44x. Slower than B in "about 40 bytes, distance 1" (compiled for plain x86-64).
 - size: about 600 bytes: **I** (`lz4-046`). Gain over A 6.7-47x, B 1.56-2.6x, C 1.42-17x, D 7.7-10x, E 1.48-17x, F 0.94-14x, G 1.43-14x, H 1.13-1.40x, J 0.91-0.97x.
   - If the processor has no byte shuffle (SSSE3): **B** (`lz4-001`). Gain over A 3.5-22x, C 0.73-7.4x, D 3.8-6.3x, E 0.80-7.4x, F 0.45-7.3x, G 0.79-7.4x. Slower than C in "about 600 bytes, distance 2 or 4" (compiled with AVX-512), E in "about 600 bytes, distance 2 or 4" (compiled with AVX-512), F in "about 600 bytes, distance 1" (compiled with AVX-512), G in "about 600 bytes, distance 3, 5, 6 or 7" (compiled with AVX-512).
-- Anything else: **B** (`lz4-001`), the best over all measured cases without special needs.
+- Anything else: **B** (`lz4-001`), the best over all measured cases without special needs. Gain over A 0.43-22x. Slower than A in "about 6 bytes, distance 1 to 7" (compiled with AVX-512).
 
 ## Notes
 

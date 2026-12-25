@@ -2,6 +2,8 @@
 
 Problem: Give the tests of many files to several machines so that all are done soon.
 
+Search words: bin packing, longest processing time, shard, dynamic, ci
+
 ## Versions
 
 - **A**: whole files given to the machines in turn

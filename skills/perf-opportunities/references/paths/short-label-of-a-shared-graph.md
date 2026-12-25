@@ -2,6 +2,8 @@
 
 Problem: Give each node of a graph of expressions a name: its text with all parts written out, cut after a fixed number of bytes.
 
+Search words: fingerprint, dag, exponential
+
 ## Versions
 
 - **A**: each part returns its whole text as a new string, the caller joins them; the result is cut at the end
@@ -19,7 +21,7 @@ Problem: Give each node of a graph of expressions a name: its text with all part
     - If only a few nodes of a large graph need a name: **D** (`capnp-001`). Gain over A 8.8-12x, B 1.02-1.35x, C 1.31-2.2x.
 - shape: parts are shared, level after level: **E** (`postgresql-111`). Gain over A 224-21603x, B 11-1031x, C 1.61-52x, D 1.49-96x.
   - If only a few nodes of a large graph need a name: **C** (`faiss-088`). Gain over A 9.7-10915x, B 0.52-505x, D 0.51-1.84x. Slower than B in "10 levels, each used twice, 10000 characters" (compiled for plain x86-64), D in "10 levels, each used twice, 10000 characters" (compiled for plain x86-64).
-- Anything else: **D** (`capnp-001`), the best over all measured cases without special needs.
+- Anything else: **D** (`capnp-001`), the best over all measured cases without special needs. Gain over A 7.6-12178x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Pick the n-th of all items that are visible at a node of a tree: its own ones and those of all nodes above it.
 
+Search words: ancestor, prefix count, git
+
 ## Versions
 
 - **A**: the complete list of visible items is built for each pick
@@ -19,7 +21,7 @@ Problem: Pick the n-th of all items that are visible at a node of a tree: its ow
 - size: about 1,000 nodes; use: counts made for about 10 picks; shape: hundreds of levels: **C** (`spirv-008` + `git-028`). Gain over A 6.1-9.0x, B 0.96-2.2x, D 0.74-2.4x. Slower than D in "1000 nodes, chain, counts made in the call, 10 picks" (compiled for plain x86-64).
 - size: about 1,000 nodes; use: counts made for about 1,000 picks; shape: a tree of few levels: **C** (`spirv-008` + `git-028`). Gain over A 40-41x, B 2.7x, D 1.48-1.61x.
 - size: about 1,000 nodes; use: counts made for about 1,000 picks; shape: hundreds of levels: **D** (`spirv-008`). Gain over A 39-69x, B 5.0-23x, C 1.91-8.1x.
-- Anything else: **D** (`spirv-008`), the best over all measured cases without special needs.
+- Anything else: **D** (`spirv-008`), the best over all measured cases without special needs. Gain over A 0.89-1594x. Slower than A in "1000 nodes, flat, counts made in the call, 10 picks" (compiled with AVX-512).
 
 ## Notes
 

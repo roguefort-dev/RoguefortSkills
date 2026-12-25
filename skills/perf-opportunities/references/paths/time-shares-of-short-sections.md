@@ -2,6 +2,8 @@
 
 Problem: Find out which share of its time a thread spends in each of several short sections of its code.
 
+Search words: profiler, rdtsc, sampling, instrumentation, metrics
+
 ## Versions
 
 - **A**: the clock is read at the start and at the end of every section

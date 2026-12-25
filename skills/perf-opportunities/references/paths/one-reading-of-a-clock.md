@@ -2,6 +2,8 @@
 
 Problem: Read the time that has passed since some moment, on Windows.
 
+Search words: queryperformancecounter, rdtsc, tick count, conversion
+
 ## Versions
 
 - **A**: the counter of system ticks is read. Not exact.

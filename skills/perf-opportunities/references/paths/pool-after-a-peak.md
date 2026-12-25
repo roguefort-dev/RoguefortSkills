@@ -2,6 +2,8 @@
 
 Problem: A pool keeps buffers that were given back, and must shrink again after a time of high need.
 
+Search words: trim, high watermark, decay, release
+
 ## Versions
 
 - **A**: every buffer that comes back is kept for good. Not if the memory of the highest need must be given back.
@@ -24,7 +26,7 @@ Problem: A pool keeps buffers that were given back, and must shrink again after 
 - use: speed counts; shape: the need has a peak or goes up and down; size: large buffers, about 256 KB: **A**. Gain over B 5.6-60x, C 1.73-6.4x, D 1.31-5.8x, E 1.39-5.0x, F 1.29-5.5x, G 1.26-5.4x, H 1.39-5.7x, I 1.47-5.8x.
   - If the memory of the highest need must be given back: **G** (`jemalloc-120`). Gain over B 3.9-11x, D 0.99-1.08x, E 0.89-1.11x, F 1.01-1.11x, H 0.96-1.16x, I 1.02-1.20x. Slower than E in "waves, buffers of 256 KB" (compiled with AVX-512).
 - use: the free buffers held after the peak count (fewest buffers): **I**. Gain over A 27-152x, C 25-134x, D 2.4-2.8x, E 3.5-11x, F 3.4-4.6x, G 2.9-3.9x, H 2.4-2.8x. Counted, no time was measured.
-- Anything else: **E** (`haproxy-074`), the best over all measured cases without special needs.
+- Anything else: **E** (`haproxy-074`), the best over all measured cases without special needs. Gain over A 0.20-1.09x. Slower than A in "waves, buffers of 256 KB" (compiled for plain x86-64).
 
 ## Notes
 

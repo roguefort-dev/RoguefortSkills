@@ -2,6 +2,8 @@
 
 Problem: Copy the rows that a list of row numbers names out of one or several columns.
 
+Search words: selection vector, columnar, bounds check
+
 ## Versions
 
 - **A**: one loop for each column that copies row by row
@@ -17,7 +19,7 @@ Problem: Copy the rows that a list of row numbers names out of one or several co
 - shape: long runs with a few gaps or swaps; size: one column: **A**. Gain over B 0.99-1.17x, C 1.23-2.2x, D 1.00-1.17x, E 0.99-1.01x.
 - shape: long runs with a few gaps or swaps; size: 8 columns: **C**. Gain over A 1.37-2.0x, B 1.37-2.0x, D 1.37-2.0x, E 1.37-2.0x.
 - shape: numbers scattered: **A**. Gain over B 0.97-1.01x, C 1.80-8.8x, D 1.00-1.01x, E 1.00-1.01x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.86-2.6x. Slower than A in "8192 rows, 1 columns, two numbers swapped" (compiled for plain x86-64).
 
 ## Notes
 

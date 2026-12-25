@@ -2,6 +2,8 @@
 
 Problem: Make a picture of half the width and height, where each new pixel is the average of four.
 
+Search words: bilinear, mipmap, downsample, box filter
+
 ## Versions
 
 - **A**: a general function samples the picture at a real position between four pixels, with four weights

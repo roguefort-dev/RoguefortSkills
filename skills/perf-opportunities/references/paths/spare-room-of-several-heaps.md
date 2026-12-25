@@ -2,6 +2,8 @@
 
 Problem: Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
 
+Search words: memory limit, heap size, balancer
+
 ## Versions
 
 - **A**: each heap may grow by a fixed share of its live data

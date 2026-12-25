@@ -1,5 +1,6 @@
 == disk-cache-trimmed-from-time-to-time
 P Remove old entries from a cache of build results on disk.
+K eviction, clock, mtime
 S within which old entries are gone: a missing one is made again
 A rebuild-allowed | if making an old result again is dear
 0 once a day, all entries are looked at; those not used for 5 days go
@@ -8,11 +9,13 @@ A rebuild-allowed | if making an old result again is dear
 > use: average room on the disk counts | average size | @MB
 > use: largest room on the disk counts | largest size | @MB
 > use: the work of the cleaning counts | looked at by cleaning | @entries
+X results-stored-in-a-full-cache | room must be made at the moment when a new result is stored
 N The numbers come from a model of 60 days of builds, not from a real cache.
 N With C some results had to be made again in the model; with A and B none.
 N If a limit in MB can be set: at the same average room, dropping the oldest use first had fewer results made again than C, unless much was used only once.
 == display-width-of-a-text
 P Compute how many columns each text of a list takes on a terminal.
+K wcwidth, east asian, ascii, unicode
 S same
 0 each character is decoded and its width read from a table
 1 `sqlite-111` each character is decoded; a comparison answers for plain ASCII, the table for the others
@@ -34,6 +37,7 @@ N All versions add up the widths of single characters. A picture joined from sev
 X validate-mostly-plain-text | if the text is only tested for valid UTF-8
 == distances-to-listed-rows
 P Compute the squared distances of one vector to the rows of a table whose numbers are in a list.
+K euclidean, l2
 S within rounding
 0 row by row, one running sum
 1 `liquiddsp-058` row by row, 4 sums side by side
@@ -53,6 +57,7 @@ N The row length must be a multiple of the number of sums, or the rest needs a l
 N G and H as measured fill up a group of fewer than four rows with the last row again. For a list of one row that is the work of four: take such rows one by one.
 == distances-to-one-vector
 P Compute the cosine distances of one vector to all rows of a table.
+K cosine similarity, norm, dot product, embedding, knn
 S within rounding
 A rows-rarely-change | if rows change between two searches
 0 for each row one loop with three sums: the product, the squares of the query and the squares of the row
@@ -73,6 +78,7 @@ N From memory, D, E and G lose at 128 numbers or more in a row: the processor fe
 
 == distinct-codes-in-a-column
 P Count how many of the codes of a dictionary occur in a column.
+K cardinality, dense
 S same
 0 all codes go into a hash set
 1 `re2-002` the same, but the loop ends when the set holds as many codes as the dictionary has
@@ -89,6 +95,7 @@ N Every code must be below the size of the dictionary: C to F write to the place
 N B, E and F do not read the rest of the column, so a wrong code there stays unseen.
 == distinct-items-in-order-with-counts
 P List the different items in the order in which they first occur, each with its number.
+K dictionary encoding, palette
 S same
 0 a set is asked, then the item is put into it; a map counts
 1 the insertion into the set tells whether the item is new; a map counts
@@ -102,6 +109,7 @@ N E needs the largest value before it starts. Clearing its array costs time for 
 N In C and E a counter that wraps round to 1 would report its item a second time: it must be wide enough for the length of the list.
 == distinct-values-of-many-lists
 P Join many short lists of 32-bit numbers into one sorted list without repeats.
+K union
 S same
 0 each value is looked up in the sorted result and inserted at its place
 1 all values go into an ordered tree
@@ -124,6 +132,7 @@ X ids-of-unknown-number | if the numbers are ids below a known bound and the lis
 X ids-of-a-few-lists-without-repeats | if there are only a few short lists and the order of arrival must stay
 == divide-by-one-run-time-number
 P Divide many sums by one number that is only known at run time, with rounding to the nearest: the average of blocks of pixels.
+K multiply-high, magic number, reciprocal, box filter
 S same
 A pixel-average | if the divisor is 1 or above 255, or a sum can be above 255 times the divisor
 0 a whole-number division for each sum
@@ -142,6 +151,7 @@ X quotients-rounded-down | if the numbers have a sign and are rounded down
 == quantise-by-one-run-time-step
 M divide-by-one-run-time-number
 P Add an offset to the magnitude of signed 16-bit numbers, divide by one step that is only known at run time, and put the sign back.
+K quantization, dead zone, reciprocal, encoder
 S same
 A small-product | if the step is 1 or above 256, or magnitude plus offset, times the step, can reach 65,536
 0 a whole-number division for each number
@@ -157,6 +167,7 @@ N B and D were only tested for a step of 31 and magnitudes up to 2,047. D also n
 N C is right for all steps from 2 on; for step 1 its factor does not fit in 64 bits.
 == divide-floats-by-one-number
 P Divide all numbers of a list of floats by the same number.
+K reciprocal, multiply
 S within the last digit
 A normal-divisor | if the divisor can be so small or so large that its reciprocal is not a normal number
 0 a division for each item
@@ -172,6 +183,7 @@ N With a reciprocal a quotient that should be a whole number can come out just b
 == lists-divided-by-another-list
 M divide-floats-by-one-number
 P Divide three lists of floats, item by item, by a fourth list.
+K reciprocal, perspective divide
 S within the last digit
 A normal-divisors | if a divisor can be so small or so large that its reciprocal is not a normal number
 3 three divisions for each place
@@ -183,6 +195,7 @@ N With a reciprocal a quotient that should be a whole number can come out just b
 == numbers-brought-near-one
 M divide-floats-by-one-number
 P Scale a list of positive floats so that its largest item is near 1.
+K normalize, exponent, peak
 S within a factor of two: C divides by the power of two at or below the largest item, so the largest becomes 1 to 2
 5 each item is divided by the largest
 6 the reciprocal of the largest, then a multiplication for each item
@@ -194,6 +207,7 @@ N C loses no digit, so scaling back gives the same numbers again, except for ite
 N The largest item must be a normal number: zero, infinity and very small numbers need a test first.
 == divisions-that-may-fail
 P Divide two lists of unsigned 32-bit numbers item by item, or report the place of the first divisor that is zero.
+K division by zero, float division, exception, trap
 S within what the output holds after a failure: the results before the zero are not always there
 A fault-handler | if the program cannot install a handler for faults of the processor
 0 a test before each division
@@ -210,6 +224,7 @@ N B gains nothing even without zeros, because the test costs no time beside a di
 
 == do-two-conditions-agree-anywhere
 P Two conditions each cut the line of versions into ranges that are true or false. Tell whether some version makes both true.
+K bisect, intersection, monotonic, version range
 S same
 0 all pairs of ranges are intersected, the common true parts are collected, then their number is tested
 1 `nats-024` `curl-014` all pairs, and the function returns at the first common true part
@@ -224,6 +239,7 @@ N The walk needs ranges that are sorted and do not overlap.
 N The bounds of F are made together with the condition, outside of the measured time; make them again when it changes.
 == does-a-group-fit-on-the-line
 P Print a document of nested groups; each group stays on one line if its whole width fits in the rest of the line.
+K pretty printer, wadler
 S same
 0 at each question the widths of the parts of the group are added up, until they are too much
 4 `embree-016` each group stores its width while the document is made
@@ -237,6 +253,7 @@ N These widths count a possible line break as one blank. A break that is always 
 X facts-asked-again-after-each-edit | if the tree is edited between the questions
 == does-a-picture-have-few-colours
 P List the colours of a picture of 32-bit pixels if there are at most 256, else say "too many".
+K palette, png
 S same
 A no-alpha | if the pixels use all 32 bits, as with alpha
 A may-give-up | if a picture with few colours must never be called "too many"
@@ -254,6 +271,7 @@ N B, D, E and F mark an empty place with colour 0: treat it apart if it can occu
 N C takes 2 MB for colours of 24 bits. As measured it ignores the upper 8 bits, so two colours that differ only there count as one.
 == dot-of-four-floats
 P Compute the dot product of vectors of four floats.
+K matrix, horizontal sum
 S same
 0 one instruction that does all of it (dpps)
 1 `jolt-043` a multiplication, then swap, add, swap, add
@@ -270,6 +288,7 @@ N A needs SSE4.1, C and E need SSE3.
 
 == dot-of-halved-floats
 P Compute the dot product of two lists of numbers that are the upper 16 bits of 32-bit floats (bfloat16).
+K bf16, half precision, widen, neural network
 S within rounding: the versions with blocks add in another order
 0 both lists are widened into new arrays, with sign, exponent and fraction decoded one by one; then multiply and add
 1 `openblas-042` new arrays too, but the 16 bits are moved to the upper half of a 32-bit word that is read as a float
@@ -284,6 +303,7 @@ X one-halved-list-against-many | if one list is multiplied by many others
 == one-halved-list-against-many
 M dot-of-halved-floats
 P Compute the dot products of one list of bfloat16 numbers with many other lists.
+K packing, transpose, bf16, half precision
 S same
 7 the shared list is widened into a new array for each of the others
 8 `jolt-035` `openblas-042` the shared list is widened once, before the loop over the others
@@ -294,6 +314,7 @@ U ^dot product | another job, on a page of its own
 X dot-of-halved-floats | if both lists are used only once
 == doubles-that-are-mostly-whole-as-text
 P Write 64-bit floats as the shortest text that gives the same number again.
+K floating point, itoa, ryu, dtoa
 S same
 A known-bulk | if the program cannot tell a long pass over new numbers from normal use
 0 the general search for the shortest digits for every number
@@ -308,11 +329,13 @@ A known-bulk | if the program cannot tell a long pass over new numbers from norm
 > shape: ever new numbers with a fraction | ^all with fractions
 > hits: a few hundred numbers with fractions, again and again | ^300 numbers with fractions
 > hits: a few hundred numbers again and again, and long passes over new ones between them | ^the 300 numbers and long passes over new ones$
+X shortest-text-of-a-double | the numbers have fractions and are ever new, or the code tries one digit more each time
 N All versions write minus zero as "0". If the sign counts, test for it before the turn into an integer.
 N One place of the kept texts holds the bits and the text; compare all 64 bits before the text is used. An empty place needs a mark that no input can have.
 N In C and C++ the turn of a number outside the range of the integer, or of NaN, is undefined: test the range first.
 == drained-pages-given-back
 P Read a table of many megabytes once from front to back, and give its memory back to the system.
+K madvise, page table, mmap
 S same
 0 one call at the end frees all of it
 1 `valkey-084` after every 16 KB that were read, these pages are given back
@@ -328,6 +351,7 @@ N Measured on Windows, where pages are given back with VirtualFree; other system
 N The time of E is that of the reader; the other thread still gives the memory back after it.
 == draw-list-in-groups
 P Group a list of items to draw by their state: item numbers in the order of the states, and one entry with start and count for each state.
+K instancing, counting sort, sort key
 S same
 A narrow-state | if the fields of a state do not fit into 64 bits together
 3 wide records are sorted by comparing three fields one after the other
@@ -346,6 +370,7 @@ N D, E and F were measured with the state packed into 64 bits as key of the hash
 == draw-calls-for-a-list
 M draw-list-in-groups
 P Send a list of items to draw with few calls.
+K batching, instancing, draw call, index buffer, render state
 S within the order of drawing
 A any-order | if the picture depends on the order of the draws, as with blending
 0 one call for each item
@@ -357,6 +382,7 @@ X draw-list-in-groups | for the fastest way to make the groups
 N Drawing in state order loses the order from near to far, which lets the depth test skip hidden pixels.
 == drawing-commands-shared-by-threads
 P Draw a list of blended rectangles into a picture; every pixel must see them in the order of the list.
+K tile, bin, rasterizer, alpha blending, overdraw
 S same
 0 one thread draws one rectangle after the other
 1 `ispc-005` one thread; each tile of 64 x 64 pixels gets a list of the rectangles that touch it, then tile after tile is drawn
@@ -370,6 +396,7 @@ N The lists and bits of the tiles are made by one thread, and that time is inclu
 N The four threads wait spinning between two pictures; threads that sleep need longer to start.
 == drawing-that-switches-between-pictures
 P Run a list of draws and clears that go to several pictures, some of which are read later, in as few render passes as possible.
+K render graph, load action, render target, tile memory
 S same
 0 a pass ends at each change of the picture and at each clear
 1 `ppsspp-162` a new pass is joined with the last one if both have the same picture and nothing between them read or needs it
@@ -386,6 +413,7 @@ N A clear as a rectangle fills its pixels again, which costs time on some device
 N G is only right if the clear covers the whole picture; a clear of a part, or of colour without depth, still needs the old content of the rest.
 == draws-that-change-a-few-settings
 P Send the changed ones of 32 settings to a device before each draw.
+K dirty bit, render state, redundant state, shadow, uniform
 S same
 A known-slots | if it is not known which settings the current program reads
 0 each setting is sent at once when it is set
@@ -407,6 +435,7 @@ N The copy must hold what the device has: fill it before the first draw, and mak
 X members-of-some-kinds-only | if the members of several sets are visited
 == draws-with-changing-pictures
 P Draw a list of rectangles that use different pictures, with few calls and few bindings.
+K texture atlas, bindless, texture array
 S same
 0 a new call at each change of the picture, which is bound each time
 1 `dolphin-123` the same, but 8 places are remembered, and a picture that is still in one is not bound again
@@ -423,6 +452,7 @@ N The times come from a model with assumed costs: 1,000 ns for a call, 500 ns fo
 N C and G as measured look back over 32 calls at most. Draws may only share a call if all their other settings are equal too.
 == drop-cached-results-of-group
 P Keep computed values in a cache, and drop those of a group when the input of that group changes.
+K invalidation, cache tag, epoch
 S same
 A key-rule | if the keys of a group cannot be worked out from the group
 0 a change empties the whole cache
@@ -440,6 +470,7 @@ N The value must be read and stored with the number that was valid before its co
 
 == dropped-entries-scattered-in-a-list
 P A list holds live entries and others that are only remembered. When there are too many of the latter, drop the oldest.
+K lazy deletion, ghost, purge, compact
 S within what "oldest" means: B drops the entry that has been remembered longest, the others the one that lies nearest to the old end of the list
 0 a walk from the old end over live entries to the first remembered one
 1 `caffeine-006` remembered entries are also linked in a queue of their own; its first one is dropped
@@ -451,6 +482,7 @@ N An entry that comes back to life must leave the queue of B and lose its bit in
 N The ring of C must be longer than the span of numbers in use.
 == due-work-for-one-thread
 P Many threads read a value that is due for renewal every 50 us; exactly one of them renews it, the others go on with the old one.
+K single flight, stale-while-revalidate, refresh, try lock
 S same
 0 a thread that finds the work due takes a lock, looks again and claims it
 1 `varnish-108` the lock is only tried; a thread that does not get it goes on
@@ -463,6 +495,7 @@ N If the renewal fails, the claim must be taken back, or nobody renews the value
 N D loses the lowest bit of the time.
 == duplicate-pairs-under-one-parent
 P Drop repeated pairs of parent and child from a list in which all children of a parent stand together; the first of each stays, in order.
+K unique
 S same
 A dense-ids | if the ids of the children are not small whole numbers with a known limit
 1 a hash set of the library holds all pairs
@@ -479,6 +512,7 @@ N Store the number of the parent plus one in the array, so that 0 means "never".
 N The mark for an empty place must not be a possible pair: in B the pair of the two largest 32-bit numbers would be lost.
 == durable-append
 P Append records of 200 bytes to a log, each one safe on the disk before the next.
+K wal, fsync, write-ahead log, preallocate, journal
 S same
 A honest-disk | if the disk may ignore the write-through flag
 A reserved-space | if the log cannot be laid out before
@@ -488,12 +522,15 @@ A reserved-space | if the log cannot be laid out before
 3 {reserved-space honest-disk} `tigerbeetle-115` `tigerbeetle-124` opened as write-through, and the file is filled with zeros before
 4 {reserved-space honest-disk} `tigerbeetle-115` `tigerbeetle-124` the same, and whole sectors are written past the cache of the system
 > use: every record must be safe before the next one is written | each forced to the disk before the next
+X large-value-in-a-commit | one large value is written, and it must also reach its place in a data file
+X small-commit-record-behind-its-data | a record may be written only after the blocks that it names
 N First ask whether records may wait for each other, as when many clients write at once: collect them and force them with one write, opened and laid out as in D. Already with 8 records for each write this saves more than any version here.
 N If the last moments may be lost in a crash, write without force and let a second thread call sync at fixed times.
 N In a file that was filled before, the end of the log is not the end of the file: each record needs a length and a checksum.
 N Measured on Windows with one NVMe disk; test the write-through flag on your own system.
 == earliest-timer-of-a-list
 P In each turn of a loop, tell when the next of many timers fires, while timers are set and removed.
+K timer heap, min-heap, deadline, event loop, next deadline
 S within the order of timers that fire in the same turn; C may also wake the loop too early, when nothing is due
 0 all timers are compared in each turn
 1 the earliest timer is remembered; if it is moved to a later time or removed, all are compared again
@@ -507,6 +544,7 @@ N With C the loop must accept a turn without work.
 X take-expired-fields | if the due items themselves are taken in each millisecond
 == edge-between-two-nodes
 P Find the edge from one node to another in a graph that does not change.
+K hash table, adjacency
 S same
 A many-searches | if the graph changes before there were a few searches for each edge
 3 a loop over the edges of the node
@@ -529,6 +567,7 @@ N The hash map was timed with a cheap hash. A hash that resists chosen keys, whi
 
 == edges-for-many-modes
 P Try many prediction modes for one block; each mode wants the edge samples of the block plain or smoothed with one of three strengths.
+K satd, rate-distortion, intra prediction
 S same
 0 the edge is collected and smoothed again for each mode
 1 the edge is collected once and smoothed for each mode
@@ -539,9 +578,11 @@ S same
 > size: about 4 modes; hits: most modes want a smoothed edge | , 4 modes, (any strength|one strength mostly)
 > size: 12 modes or more; hits: most modes want a smoothed edge | , (12|56) modes, (any strength|one strength mostly)
 > hits: most modes want the plain edge | mostly none
+X mode-for-each-block | it is open which modes are tried at all
 N Kept edges are only right for one block and one size: forget them at the next block.
 == edges-to-a-shared-node
 P Keep for each node which parents point to it, and answer how many edges come in and whether there is more than one parent.
+K small vector, back-reference, predecessor
 S same
 0 a list with an entry for each edge
 1 `harfbuzz-131` a small hash map from parent to number of edges, and two counters: edges and parents
@@ -555,6 +596,7 @@ N If the parents come in random order, the search of C ends at a place that the 
 
 == edit-distance-of-short-texts
 P Compute the edit distance (insert, delete, replace) of two short texts, byte by byte.
+K levenshtein, bit-parallel, myers, common prefix
 S same
 A one-word | if both texts can be longer than 64 bytes, or the constant one
 0 the full table of distances is filled
@@ -567,6 +609,7 @@ A one-word | if both texts can be longer than 64 bytes, or the constant one
 > use: pairs of texts; size: up to 5 bytes | ^pairs of up to 5 bytes
 > use: pairs of texts; size: 12 to 60 bytes | ^pairs of up to (12|30|60) bytes
 > use: one constant text of up to 60 bytes against a column | ^one text against a column
+X changed-lines-of-two-texts | the list of changes is wanted, line by line
 N In D to F the shorter text must have at most 64 bytes, in G the constant 1 to 64: treat an empty constant apart.
 N Bytes are compared, not characters: a changed character that is not ASCII can count more than once.
 N In B and C the compiler may make a branch of the minimum; for texts with nothing in common it is often guessed wrong, and then neither is faster than A from about 30 bytes on. It helped to take the left cell last in the minimum.

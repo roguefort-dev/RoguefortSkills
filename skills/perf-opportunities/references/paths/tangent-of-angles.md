@@ -2,6 +2,8 @@
 
 Problem: The tangent of every angle of a list of 64-bit floats.
 
+Search words: sincos, range reduction, trigonometry
+
 ## Versions
 
 - **A**: the function of the library
@@ -33,5 +35,6 @@ Problem: The tangent of every angle of a list of 64-bit floats.
 
 - See the path `sine-and-cosine-of-every-angle` if sine and cosine are needed.
 - See the path `cosine-of-every-angle` if only the cosine is needed.
+- See the path `sine-and-cosine-of-angles` if the sine and the cosine are wanted, each for itself.
 - The reductions were checked for angles up to about 1,000 turns; the error grows for far larger ones, where the library is right.
 - Not exactly the same result: within about three units in the last place; the library (A) is off by about one.

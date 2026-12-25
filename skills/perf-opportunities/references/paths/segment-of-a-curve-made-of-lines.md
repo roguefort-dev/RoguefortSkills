@@ -2,6 +2,8 @@
 
 Problem: Find the piece of a curve made of straight lines that a number falls into, and compute the value there.
 
+Search words: interpolation, piecewise, tone curve
+
 ## Versions
 
 - **A**: the thresholds are compared one after the other
@@ -23,7 +25,7 @@ Problem: Find the piece of a curve made of straight lines that a number falls in
   - If the smallest gap between thresholds is far below the average gap, which makes the table large: **E**. Gain over A 5.4-29x, C 4.4-7.3x, D 2.6-13x, F 2.3-2.6x, G 1.93-19x.
 - size: 1,023 thresholds; order: each number near the last: **B** (`golang-072`). Gain over A 38-68x, C 8.4-23x, D 12-35x, E 1.84-3.2x, F 1.79-4.7x, G 2.5-57x.
   - If the smallest gap between thresholds is far below the average gap, which makes the table large: **E**. Gain over A 15-31x, C 4.5-7.2x, D 5.1-14x, F 0.97-1.46x, G 1.11-22x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.94-31x.
 
 ## Notes
 

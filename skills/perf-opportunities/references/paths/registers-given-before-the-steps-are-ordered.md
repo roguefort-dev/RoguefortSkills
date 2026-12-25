@@ -2,6 +2,8 @@
 
 Problem: A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits.
 
+Search words: instruction scheduling, false dependency
+
 ## Versions
 
 - **A**: a value gets the lowest free register

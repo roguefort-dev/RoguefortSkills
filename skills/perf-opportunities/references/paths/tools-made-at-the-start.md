@@ -2,6 +2,8 @@
 
 Problem: A program has 50 tools, each with a table of 256 numbers, and a run uses some of them.
 
+Search words: binary size, startup, rodata, constexpr
+
 ## Versions
 
 - **A**: all tools are built at the start

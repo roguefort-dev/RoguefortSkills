@@ -2,6 +2,8 @@
 
 Problem: Choose how many of 32 cores work on a job whose load changes.
 
+Search words: autoscaling, hill climbing, concurrency, utilization
+
 ## Versions
 
 - **A**: always all 32

@@ -2,6 +2,8 @@
 
 Problem: Store a stream of operations, some with an argument that is nearly always below 256 and never above 65,535, and run through it.
 
+Search words: opcode, bytecode, varint, interpreter
+
 ## Versions
 
 - **A**: one byte for the operation, two more for an argument if it has one

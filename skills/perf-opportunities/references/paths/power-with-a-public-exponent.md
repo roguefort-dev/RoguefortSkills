@@ -2,6 +2,8 @@
 
 Problem: A power modulo a large prime with an exponent that is no secret.
 
+Search words: modular exponentiation, verify, window, square and multiply
+
 ## Versions
 
 - **A**: starts from one, a square for each bit and a product for each set bit

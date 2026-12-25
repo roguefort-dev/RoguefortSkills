@@ -2,6 +2,8 @@
 
 Problem: Work out a costly function that rises without limit towards zero, for each number of a list.
 
+Search words: logarithm, singularity, approximation, log2
+
 ## Versions
 
 - **A**: the series for each number

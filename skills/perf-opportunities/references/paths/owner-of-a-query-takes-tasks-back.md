@@ -2,6 +2,8 @@
 
 Problem: A thread has cut its query into tasks for a shared pool and uses the results in order; choose what it does while the next result is missing.
 
+Search words: work stealing, help, spin, thread pool
+
 ## Versions
 
 - **A** `filament-060`: it runs the next task that nobody has started

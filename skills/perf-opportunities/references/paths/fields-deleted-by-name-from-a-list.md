@@ -2,6 +2,8 @@
 
 Problem: Fill a list with the header fields of a request, delete all fields with certain names, and read the rest.
 
+Search words: multimap, http, hash table, tombstone
+
 ## Versions
 
 - **A**: each hit moves the rest of the list down by one; each field owns its texts, which are freed

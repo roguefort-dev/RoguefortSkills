@@ -2,6 +2,8 @@
 
 Problem: One task waits for one event: it asks whether the event has happened, and if not, leaves its handle to be woken.
 
+Search words: waker, async, park, future
+
 ## Versions
 
 - **A**: flag and handle lie behind one lock
@@ -14,7 +16,7 @@ Problem: One task waits for one event: it asks whether the event has happened, a
 - threads: asker and waker come at different times: **D** (`polars-096`). Gain over A 3.0-12x, B 1.23-2.0x, C 0.87-2.2x. Slower than C in "10,000 events, already finished, asked 10 times" (compiled with AVX-512).
   - If a handle does not fit into one word together with the "done" mark: **C** (`polars-096`). Gain over A 2.0-10x, B 0.64-1.43x. Slower than B in "1,000,000 events, already finished, asked 10 times" (compiled for plain x86-64).
 - threads: asker and waker come at the same moment: **A**. Gain over B 1.13-1.28x, C 1.16-1.24x, D 1.14-1.23x.
-- Anything else: **C** (`polars-096`), the best over all measured cases without special needs.
+- Anything else: **C** (`polars-096`), the best over all measured cases without special needs. Gain over A 0.81-10x. Slower than A in "100 events, two threads at once" (compiled with AVX-512).
 
 ## Notes
 

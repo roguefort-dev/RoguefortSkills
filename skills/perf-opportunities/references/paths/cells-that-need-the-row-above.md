@@ -2,6 +2,8 @@
 
 Problem: Work through a grid in which each cell needs its left, upper and upper right neighbour, with several threads.
 
+Search words: wavefront, thread pool, diagonal, encoder
+
 ## Versions
 
 - **A**: one thread, row by row

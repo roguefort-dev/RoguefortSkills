@@ -2,6 +2,8 @@
 
 Problem: Objects lie in one block each, and some of them get a further field of 8 bytes later, such as a time to expire.
 
+Search words: realloc, size class, relocation
+
 ## Versions
 
 - **A**: the object is made again in a larger block when it gets the field

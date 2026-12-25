@@ -2,6 +2,8 @@
 
 Problem: Turn dates (year, month, day) into days since 1970-01-01.
 
+Search words: calendar, civil, gregorian, epoch, timestamp
+
 ## Versions
 
 - **A**: whole years with a formula, then a loop over the months before
@@ -21,7 +23,7 @@ Problem: Turn dates (year, month, day) into days since 1970-01-01.
 - size: thousands of dates or more; order: dates rise slowly, many in one month:
   - Compiled for plain x86-64: **F** (`duckdb-094` + `ares-096`). Gain over A 6.7-7.4x, B 6.1x, C 6.0-6.2x, D 1.36-1.67x, E 1.21-4.6x.
   - Compiled with AVX-512 allowed: **D** (`velox-094`). Gain over A 13-14x, B 13x, C 1.96-2.1x, E 2.3-9.7x, F 1.97-2.2x.
-- Anything else: **D** (`velox-094`), the best over all measured cases without special needs.
+- Anything else: **D** (`velox-094`), the best over all measured cases without special needs. Gain over A 1.39-30x.
 
 ## Notes
 

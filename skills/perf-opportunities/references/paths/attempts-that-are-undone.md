@@ -2,6 +2,8 @@
 
 Problem: A parser tries a reading, reports errors into a list, and takes the attempt back with all its errors if it fails.
 
+Search words: rollback, backtracking, checkpoint, speculative
+
 ## Versions
 
 - **A**: the list of errors is copied before each attempt and put back; texts are formatted at once

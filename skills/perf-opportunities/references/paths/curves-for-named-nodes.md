@@ -2,6 +2,8 @@
 
 Problem: In every frame, each animation curve finds its node by a path of names and sets a number in it.
 
+Search words: string path, binding, cache pointer, resolve, scene
+
 ## Versions
 
 - **A** `dolphin-211`: the path is split in each frame; at each step the names of the children are compared
@@ -18,7 +20,7 @@ Problem: In every frame, each animation curve finds its node by a path of names 
   - If nodes are added, removed or moved while the curves run: **D** (`ppsspp-008` + `dolphin-211` + `entt-045`). Gain over A 2.5-6.6x, B 22-31x, C 2.0-4.1x.
 - hits: about one node in ten has a curve: **G** (`bevy-056`). Gain over A 26-99x, B 1443-1728x, C 15-54x, D 6.1-19x, E 2.6-12x, F 11-16x.
   - If nodes are added, removed or moved while the curves run: **D** (`ppsspp-008` + `dolphin-211` + `entt-045`). Gain over A 4.3-5.3x, B 227-284x, C 2.4-2.9x.
-- Anything else: **D** (`ppsspp-008` + `dolphin-211` + `entt-045`), the best over all measured cases without special needs.
+- Anything else: **D** (`ppsspp-008` + `dolphin-211` + `entt-045`), the best over all measured cases without special needs. Gain over A 2.5-6.6x.
 
 ## Notes
 

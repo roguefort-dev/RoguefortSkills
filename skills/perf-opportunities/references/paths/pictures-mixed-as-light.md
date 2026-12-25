@@ -2,6 +2,8 @@
 
 Problem: Draw 8-bit pixels over a picture so that the colours mix as light: from bytes to light by a table, mixed, and back by a second table.
 
+Search words: gamma, blending, srgb
+
 ## Versions
 
 - **A**: every pixel goes through both tables
@@ -17,7 +19,7 @@ Problem: Draw 8-bit pixels over a picture so that the colours mix as light: from
 - shape: soft pixels everywhere: **A**. Gain over B 1.11-1.17x, C 0.99-1.04x.
 - shape: runs that are almost opaque or almost clear: **C** (`skia-058`). Gain over A 7.6-9.0x, B 8.6-10x.
   - If the result must be exact: **A**. Gain over B 1.12-1.14x.
-- Anything else: **B** (`harfbuzz-098`), the best over all measured cases without special needs.
+- Anything else: **B** (`harfbuzz-098`), the best over all measured cases without special needs. Gain over A 0.85-6.4x. Slower than A in "mixed as light, soft everywhere, 1000 pixels, ns per pixel" (compiled with AVX-512).
 
 ## Notes
 

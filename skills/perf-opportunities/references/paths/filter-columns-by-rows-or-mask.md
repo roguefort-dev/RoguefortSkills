@@ -2,6 +2,8 @@
 
 Problem: Copy the kept rows of a column; both a mask with a byte for each row and a list of the kept rows are at hand.
 
+Search words: selection vector, take, validity bitmap, set bits
+
 ## Versions
 
 - **A**: the mask byte of each row is tested

@@ -2,6 +2,8 @@
 
 Problem: Merge two sorted runs that lie next to each other in one array, so that the whole array is sorted and equal items keep their order.
 
+Search words: inplace merge, merge sort, galloping, rotate
+
 ## Versions
 
 - **A**: the left run is copied out and merged from the front, with a branch on each comparison

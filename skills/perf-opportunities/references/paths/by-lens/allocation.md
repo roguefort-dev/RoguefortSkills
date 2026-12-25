@@ -1,165 +1,165 @@
 # Problems: allocation (159)
 
-Format: `page | problem`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md.
 
-- 16-bit-text-to-utf-8-in-a-new-buffer | Turn 16-bit text into UTF-8 in a new buffer of the right size.
-- allocate-from-fixed-region | Hand out and take back blocks of many sizes from one fixed region of memory.
-- ancestors-that-match-a-pattern | For every node of a tree: does the path from the root to it match a pattern (kinds that must follow each other from the outside in, with others between them, the last one being the node)?
-- append-to-rows-of-a-packed-table | Items arrive for rows in any order; collect them by row, then read the table row by row.
-- attempts-that-are-undone | A parser tries a reading, reports errors into a list, and takes the attempt back with all its errors if it fails.
-- batches-taken-out-of-a-buffer | Gather items in a list and hand each full batch to a consumer that takes the items over.
-- bit-sets-of-every-block | Give every block of a program three sets of bits of one size, all cleared.
-- blocks-appended-to-a-growing-array | Threads make blocks of data and append them to one array that grows.
-- blocks-from-a-source-that-runs-low | Take many blocks from a source that gives neighbouring blocks for one request, or nothing if it has no run of that length.
-- buffer-of-a-newly-opened-reader | Open a reader with a buffer of its own that may hold data of an earlier use.
-- buffers-borrowed-by-several-threads | Threads borrow buffers of a few sizes for a short time from a common pool and give them back.
-- buffers-for-a-chain-of-steps | A block of numbers goes through a chain of steps, and each step writes its result into a buffer.
-- buffers-of-mixed-sizes | Jobs of very different size take a buffer and give it back later, many at the same time.
-- buffers-of-waiting-connections | A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives.
-- bytes-passed-between-two-ends | Pass data from a file or connection on to another one without a change.
-- call-as-the-last-step-of-a-function | An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on.
-- calls-between-interpreted-functions | The main loop of an interpreter meets a call: arguments go to the called function, which needs room for its values.
-- certificates-read-into-records | Read a certificate (nested elements with tag and length) and use some or all of its fields.
-- change-element-of-shared-list | Replace one element of a packed list (length byte and text for each element) that others may still hold in its old state.
-- children-in-order-of-a-key | Walk a tree and visit the children of each node in the order of a key that changes from time to time.
-- chunks-of-items-from-a-source | Hand out the items of a source in chunks of a size that the caller gives; the source may end early.
-- codec-state-of-connections | Compress messages of many connections, where each message stands alone.
-- columns-that-are-all-zero | Many columns come with a buffer that holds only zeros, for example "no value is missing".
-- commands-recorded-and-played | Record commands of different sizes in a list and carry them out later in the same order.
-- compressor-called-for-small-inputs | Compress many inputs, one call for each; every call needs a table, room for the input and room for the output.
-- compute-then-write-strips | Compute a result strip by strip and write each strip to a file.
-- context-for-each-request | Have a context with several parts of its own (buffers, a list, a hash table) ready for each request.
-- contexts-that-are-rarely-read | Give each nested call a context that depends on all its callers, although hardly any call reads it.
-- copy-of-a-sparse-block | Copy a block in which only the first diagonals hold anything.
-- decode-to-scratch-buffer | Decode a message whose decoded length is not known and hand it over in one piece.
-- decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known.
-- delete-all-entries | Empty a cache with a hash table and a list by age, whose entries were allocated one by one.
-- destination-that-lends-its-memory | Produce blocks and hand them to a destination that is known only through an interface.
-- device-buffers-made-and-freed-over-frames | Give a program the device buffers that it makes and frees in every frame.
-- drained-pages-given-back | Read a table of many megabytes once from front to back, and give its memory back to the system.
-- entry-that-is-mostly-there | Several threads ask a shared map for an entry and add it if it is missing; most of the time it is there.
-- feed-library-that-reads | Hand received data to a library that reads through a stream object of its own.
-- file-sent-over-a-connection | Send a whole file over a connection.
-- first-characters-of-each-text | Take the first n characters of every UTF-8 text of a column.
-- first-in-first-out-queue | Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end.
-- first-row-of-a-long-product | Multiply two long whole numbers.
-- first-use-of-large-buffer | Give each job a large zeroed buffer.
-- formula-over-boxed-numbers | A machine computes a formula over number objects with a count of their references.
-- found-values-kept-until-the-reply | Copy the values that a request with many keys has found, keep them until the reply is made, then free them.
-- frames-that-closures-may-keep | In an interpreter give each call a frame for its values, which a closure may keep after the call.
-- free-a-tree-of-many-objects | Build a tree of many nodes of one size and free it as a whole.
-- free-many-results | Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on.
-- freed-numbers-shared-by-threads | Several threads take numbers of free objects from a common stock and give them back.
-- front-of-a-list-handed-out | Hand out the first n values of a list as a list of their own and keep the rest.
-- full-blocks-of-a-moving-cache | A cache in blocks of movable memory needs an empty block for new entries.
-- graph-of-units-called-in-order | Run a list of units of different kinds and sizes in a fixed order, each through its function pointer.
-- growing-a-shared-buffer | Add thousands of objects to a shared buffer that must grow, while some older objects have been freed.
-- guesses-at-whole-offsets | Take a block from a reference picture at an offset that is often a whole number of pixels, and measure its error.
-- history-of-changing-values | At the start of each round, make the previous value of every item equal to its current one; some of the items have changed.
-- implementation-chosen-by-its-properties | Among many implementations, find those with a certain property and create them.
-- input-that-comes-in-pieces | Read records with a head and a short body from a source that delivers its bytes in pieces, whose borders can lie inside a record.
-- integer-with-its-length-in-front | Write whole numbers as text with its length in front, as in "$3\r\n123\r\n".
-- items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size.
-- label-sets-as-keys | Group rows by a set of text labels.
-- large-scratch-in-a-small-function | A function needs a large work array that must be empty at the start, but short inputs touch few entries of it.
-- last-of-packed-differences | Get the last few values of a packed list that is stored in runs of zeros, bytes and 16-bit numbers.
-- list-for-each-level-of-a-recursion | Fill a list for each part during a recursive walk.
-- list-in-an-arena-of-unknown-length | Read a list whose length is not known before into an arena, where memory is never given back one by one.
-- list-passed-on-to-a-function | Hand a list of numbers to a function that only reads it.
-- live-objects-in-sparse-pages | Move the living objects of a heap out of nearly empty pages, so that pages become free.
-- many-small-files-put-into-a-tree | Copy a few hundred small files into a new tree of folders.
-- memory-for-one-callback | Give a callback a list of small entries (name and value) whose memory is needed only until it returns.
-- memory-lost-to-rounded-sizes | Choose the block sizes of an allocator, so that little is lost when a request is rounded up to the next one.
-- memory-of-many-results-back-soon | Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free.
-- memory-reset-between-requests | Set a large private memory back to zero after each request, when only a part of its pages was written.
-- merge-two-hash-tables | Add all entries of one hash table to another one that uses the same hash.
-- message-in-pieces | Send a message that lies in memory in several pieces.
-- message-through-stages-that-rarely-change-it | A message goes through four stages; each one looks at some bytes, and one of them changes one message in ten.
-- messages-cut-by-reads | Take whole messages out of a stream whose reads end anywhere.
-- messages-kept-for-two-rounds | Keep messages readable for two rounds, then drop them.
-- method-called-on-an-object | An interpreter calls a method of an object with a few arguments.
-- names-in-nested-blocks | Keep the names of nested blocks, where an inner name hides an outer one until its block ends.
-- names-that-are-mostly-normal | Bring each name to its normal form: small letters, and each run of "-", "_" and "." becomes one "-"; most names have that form already.
-- nested-blocks-without-hidden-names | Keep the names of nested blocks, where an inner block never repeats a name of an outer one.
-- nested-data-written-with-indentation | Write nested lists as text, with each element on a line of its own that is indented by its level.
-- nested-lists-into-one-list | Turn nested lists of numbers into one flat list.
-- nested-text-assembly | Build a text with nested functions, where each puts the results of the inner ones into its own text.
-- nested-wrapper-allocation | Build a chain of small objects in which each one wraps and owns the one before, then release it.
-- notes-that-start-and-end-at-any-time | Get memory for the state of a note when it starts and give it back when the note ends, in a synthesiser that must never be late.
-- object-for-each-call | Get memory for an object at the start of a call and give it back soon after.
-- object-with-room-for-the-most | Make a short-lived object that holds a list of numbers whose greatest length is known.
-- objects-in-shared-buffers | Draw many objects of different size with as few changes of the bound buffer as possible.
-- objects-whose-fields-come-later | Objects are made before it is known how many fields they will get; the fields come one by one and are read later.
-- one-value-for-a-function-that-takes-a-list | A function takes a list, and the caller has one value to pass.
-- optional-field-in-an-object | Objects lie in one block each, and some of them get a further field of 8 bytes later, such as a time to expire.
-- output-of-a-claimed-size | Unpack data whose header states the size of the output, and give the output to a receiver that keeps it.
-- output-of-a-join-as-runs | Write the rows of a join whose output is ranges of the left input beside repeated rows of the right one.
-- output-of-unknown-length | Collect a stream of small pieces whose total length is not known, then read it.
-- output-whose-size-can-be-guessed | Unpack a body block by block into memory when the size of the result is not known for sure.
-- output-with-a-known-bound | Encode bytes into a new buffer, when the output can have at most twice the size of the input.
-- packed-differences-added-to-values | Decode a packed list of differences, stored in runs of zeros, bytes and 16-bit numbers, multiply them by a factor and add them to a list of values.
-- packed-parts-one-after-another | Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part.
-- page-for-a-new-object | Choose the page for a new object while objects come and go and their number stays the same.
-- pages-to-fill-after-a-clean-up | After a clean-up many pages have free places; choose the page that takes the next new objects.
-- part-of-a-packed-picture | Unpack a window of a compressed picture whose blocks can only be read one after the other.
-- path-from-links-to-the-parent | Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent.
-- pool-after-a-peak | A pool keeps buffers that were given back, and must shrink again after a time of high need.
-- pool-that-grows-for-many-threads | Threads take blocks of memory from a pool that asks the system for 1 MB whenever it is empty.
-- quote-a-name | Put quotes around a text and double each quote inside it; every result gets memory of its own.
-- reader-restarted-by-a-queue | A reader in the background fills a queue of limited size and stops when it is full; decide when it starts again.
-- record-behind-a-length-in-seven-bit-groups | Write records behind their length, which is stored in groups of seven bits and so has no fixed width.
-- record-behind-its-length | Write records behind their length in four bytes; a record can hold records that stand behind their lengths, too.
-- record-made-of-several-pieces | Encrypt a record that is made from several pieces in different buffers, and sum it, into an output.
-- records-counted-before-reading | Read a file of records with different lengths into a new list, and reserve the right room for it.
-- records-taken-from-a-queue | Take records of a fixed size out of a ring and read them.
-- records-written-by-their-type | Write records as JSON text; a description says which fields a type has.
-- registers-given-before-the-steps-are-ordered | A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits.
-- reply-with-its-length-in-front | Write a reply of many numbers and short texts whose total length stands in front of it.
-- rest-of-a-private-buffer | A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area?
-- results-remembered-for-several-arguments | Remember the results of a function with several arguments, and find the result again when the same arguments come.
-- results-that-are-mostly-ok | Give back the result of a function that nearly always says "ok", through several layers.
-- results-with-few-missing-values | Compute a column in which some results are missing, and a bitmap that says which ones are there.
-- rewrite-a-sequence-with-few-changes | Go through a sequence of records and replace those that pass a filter by none, one or several others.
-- rewrite-a-tree-of-expressions | Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again.
-- room-behind-a-growing-array | Grow an array whose memory comes from an allocator that rounds sizes up.
-- room-for-a-sparse-product | Reserve memory for the result of a product of two sparse matrices before its size is known.
-- scopes-where-a-name-is-live | For each variable, find the scopes between its declaration and its uses, in a tree of scopes.
-- send-a-reply-of-many-pieces | Send a reply that consists of many separate pieces of memory over a socket.
-- several-buffers-in-one-call | A function needs three buffers of known size in each call.
-- shared-resource-made-once | Every request of several threads needs a table that is dear to make and never changes.
-- short-scratch-in-each-call | A function that is called very often needs some working memory for numbers in each call.
-- size-class-of-a-request | Find the number of the block size that a request of n bytes gets, if the sizes are powers of two and 24 bytes.
-- size-of-the-young-area | New objects go into an area whose living objects are copied out when it is full; choose its size for programs that behave differently.
-- size-table-before-fill | Put the keys of many rows into a new hash table when nobody knows how many different keys there are.
-- small-blocks-from-a-heap-of-the-system | One or more threads take and give back small blocks of 16 to 72 bytes from a heap of Windows.
-- small-number-added-to-a-long-one | Add a small number to a whole number of many 64-bit digits, into a new number.
-- small-objects-from-a-block | Make many small nodes of 16 to 64 bytes that are all given up together.
-- small-objects-from-threads | Several threads take many small objects at the same time, and all are given up together.
-- small-records-appended-and-read-once | Collect small records of 24 bytes in a list, read them in order, and give the list up.
-- softmax-of-scores | Turn scores into shares that add up to 1: scale them, find the largest, take exponentials, divide by the sum.
-- state-handed-down-a-tree | Walk through a tree and have at each node the set of all entries that were added on the way from the root to it.
-- state-made-for-each-message | Compute a keyed checksum of each message; the tables made from the key are the same for all messages of a session.
-- table-cleared-for-every-input | A compressor (Snappy) uses a hash table of 32 KB with the last place of each word of four bytes; every input stands alone.
-- table-for-a-small-checksum | A checksum needs a fixed table of numbers that can be computed.
-- table-of-an-unused-feature | Bind a table or texture that the program must have, while the feature that uses it is switched off.
-- table-of-functions-mostly-unread | Each new instance gets a large table of addresses that follow from a plan; later only some entries are read, a few written.
-- take-from-front-of-buffer | Bytes wait in a buffer to be written; each write takes some from the front, and new ones may come in behind.
-- text-for-a-result-code | Give the message that belongs to a result code.
-- text-handed-on-with-escapes | Hand a text on in JSON form (quotes, backslashes and control characters with a backslash) to a caller that takes any buffer.
-- text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part.
-- text-with-many-places-replaced | Replace known, sorted places of a text by another text and give the result as a new text.
-- tree-of-boxes-built-once | Build a tree over a list of boxes that is complete, and find all boxes that meet a window.
-- two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number.
-- unreachable-objects-of-a-compiler | Hold many small linked objects of a program that is being compiled, and get rid of those that nothing reaches any more.
-- value-behind-an-interface-for-one-call | Pass a small value to a function that takes any type behind an interface (a table of functions).
-- version-texts-read | Turn a version text such as `1.2.3` or `2.0rc1` into numbers.
-- version-written-as-text | Append a version such as `1.26.4rc1` to a text that grows.
-- voices-added-into-one-output | Add the blocks of many voices into one output; each voice is called through a pointer.
-- wanted-keys-in-one-request | Answer a request for several keys: return those found in a cache, make values for the absent ones, and count hits and misses.
-- wide-names-in-a-table-of-bytes | Look up names that stand in a text of 16-bit units in a table that holds its names as bytes, and add the new ones.
-- work-buffer-from-a-shared-table | Give each job a work buffer for a short time, with several threads that run jobs at the same time.
-- work-buffer-of-changing-size | Give each job a work buffer of the size it asks for; the sizes change from job to job.
-- worker-started-for-each-request | Give each request an instance of a program, such as a sandbox, that needs time to start.
-- young-objects-that-survive | Empty a full area for new objects: move the living ones, first to a spare area or directly to the area for old objects.
+- 16-bit-text-to-utf-8-in-a-new-buffer | Turn 16-bit text into UTF-8 in a new buffer of the right size. | utf-16, transcode, ascii, surrogate
+- allocate-from-fixed-region | Hand out and take back blocks of many sizes from one fixed region of memory. | allocator, free list, buddy, size class, coalesce
+- ancestors-that-match-a-pattern | For every node of a tree: does the path from the root to it match a pattern (kinds that must follow each other from the outside in, with others between them, the last one being the node)? | recursion, css selector, descendant
+- append-to-rows-of-a-packed-table | Items arrive for rows in any order; collect them by row, then read the table row by row. | csr, sparse matrix, counting sort, scatter
+- attempts-that-are-undone | A parser tries a reading, reports errors into a list, and takes the attempt back with all its errors if it fails. | rollback, backtracking, checkpoint, speculative
+- batches-taken-out-of-a-buffer | Gather items in a list and hand each full batch to a consumer that takes the items over. | allocator, flush
+- bit-sets-of-every-block | Give every block of a program three sets of bits of one size, all cleared. | allocator, dataflow, liveness
+- blocks-appended-to-a-growing-array | Threads make blocks of data and append them to one array that grows. | thread-local, concurrent append, concatenate
+- blocks-from-a-source-that-runs-low | Take many blocks from a source that gives neighbouring blocks for one request, or nothing if it has no run of that length. | bulk allocation, extent, contiguous, buddy
+- buffer-of-a-newly-opened-reader | Open a reader with a buffer of its own that may hold data of an earlier use. | zeroing, uninitialized, memset
+- buffers-borrowed-by-several-threads | Threads borrow buffers of a few sizes for a short time from a common pool and give them back. | buffer pool, thread-local, free list, object pool
+- buffers-for-a-chain-of-steps | A block of numbers goes through a chain of steps, and each step writes its result into a buffer. | in-place, ping-pong
+- buffers-of-mixed-sizes | Jobs of very different size take a buffer and give it back later, many at the same time. | size class, buffer pool, backpressure
+- buffers-of-waiting-connections | A server holds thousands of open connections that wait for the next message, and needs a buffer when one arrives. | idle, keep-alive, buffer pool, websocket, poll
+- bytes-passed-between-two-ends | Pass data from a file or connection on to another one without a change. | splice, sendfile, zero-copy, proxy, relay
+- call-as-the-last-step-of-a-function | An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on. | tail call, stack frame, recursion, trampoline
+- calls-between-interpreted-functions | The main loop of an interpreter meets a call: arguments go to the called function, which needs room for its values. | stack frame, coroutine, free list, bytecode
+- certificates-read-into-records | Read a certificate (nested elements with tag and length) and use some or all of its fields. | zero-copy, parsing, asn.1, der, x.509
+- change-element-of-shared-list | Replace one element of a packed list (length byte and text for each element) that others may still hold in its old state. | listpack, copy-on-write, in-place, memmove, reference count
+- children-in-order-of-a-key | Walk a tree and visit the children of each node in the order of a key that changes from time to time. | tree traversal, ordered iteration, visible
+- chunks-of-items-from-a-source | Hand out the items of a source in chunks of a size that the caller gives; the source may end early. | iterator, generator
+- codec-state-of-connections | Compress messages of many connections, where each message stands alone. | permessage-deflate, compression context, websocket, deflate
+- columns-that-are-all-zero | Many columns come with a buffer that holds only zeros, for example "no value is missing". | null bitmap, allocation
+- commands-recorded-and-played | Record commands of different sizes in a list and carry them out later in the same order. | command buffer, arena, type erasure
+- compressor-called-for-small-inputs | Compress many inputs, one call for each; every call needs a table, room for the input and room for the output. | allocation, thread-local, reuse
+- compute-then-write-strips | Compute a result strip by strip and write each strip to a file. | double buffering, async io, writer thread, streaming
+- context-for-each-request | Have a context with several parts of its own (buffers, a list, a hash table) ready for each request. | pool, arena, reuse, allocation
+- contexts-that-are-rarely-read | Give each nested call a context that depends on all its callers, although hardly any call reads it. | per-thread, tls, linked list
+- copy-of-a-sparse-block | Copy a block in which only the first diagonals hold anything. | dct, zigzag, idct
+- decode-to-scratch-buffer | Decode a message whose decoded length is not known and hand it over in one piece. | decompress, output buffer, size estimate
+- decoded-text-of-unknown-size | Decode a text (base64 with line breaks) into memory when the exact length of the result is not known. | output size, upper bound, realloc, shrink
+- delete-all-entries | Empty a cache with a hash table and a list by age, whose entries were allocated one by one. | arena, bulk free, lru
+- destination-that-lends-its-memory | Produce blocks and hand them to a destination that is known only through an interface. | sink, virtual call, allocator, zero-copy
+- device-buffers-made-and-freed-over-frames | Give a program the device buffers that it makes and frees in every frame. | transient, free list, upload, suballocation
+- drained-pages-given-back | Read a table of many megabytes once from front to back, and give its memory back to the system. | madvise, page table, mmap
+- entry-that-is-mostly-there | Several threads ask a shared map for an entry and add it if it is missing; most of the time it is there. | thundering herd, get or insert, concurrent map
+- feed-library-that-reads | Hand received data to a library that reads through a stream object of its own. | adapter, callback, parser
+- file-sent-over-a-connection | Send a whole file over a connection. | sendfile, zero-copy, kernel tls, splice, http
+- first-characters-of-each-text | Take the first n characters of every UTF-8 text of a column. | substring, code point, truncate
+- first-in-first-out-queue | Elements of 8 to 64 bytes are added at the end of a queue and taken from its front, sometimes also from its end. | deque, circular buffer, linked list, chunked
+- first-row-of-a-long-product | Multiply two long whole numbers. | limb, uninitialized, schoolbook, multiplication, accumulate
+- first-use-of-large-buffer | Give each job a large zeroed buffer. | calloc, mmap, memset, page fault
+- formula-over-boxed-numbers | A machine computes a formula over number objects with a count of their references. | in-place, bignum, free list
+- found-values-kept-until-the-reply | Copy the values that a request with many keys has found, keep them until the reply is made, then free them. | arena, bump allocator, bulk free, free list, slab
+- frames-that-closures-may-keep | In an interpreter give each call a frame for its values, which a closure may keep after the call. | escape analysis, activation record
+- free-a-tree-of-many-objects | Build a tree of many nodes of one size and free it as a whole. | arena, bump allocator, bulk free, allocator
+- free-many-results | Free a large result of 8 parts, each made of many small allocations; what counts is how soon the caller can go on. | background free, destructor, thread pool
+- freed-numbers-shared-by-threads | Several threads take numbers of free objects from a common stock and give them back. | free list, thread-local, lock-free
+- front-of-a-list-handed-out | Hand out the first n values of a list as a list of their own and keep the rest. | truncate
+- full-blocks-of-a-moving-cache | A cache in blocks of movable memory needs an empty block for new entries. | slab, defragment, eviction, lru, compaction
+- graph-of-units-called-in-order | Run a list of units of different kinds and sizes in a fixed order, each through its function pointer. | indirect call, type sort
+- growing-a-shared-buffer | Add thousands of objects to a shared buffer that must grow, while some older objects have been freed. | allocator, free list, slab
+- guesses-at-whole-offsets | Take a block from a reference picture at an offset that is often a whole number of pixels, and measure its error. | motion compensation, sad, interpolation, subpixel
+- history-of-changing-values | At the start of each round, make the previous value of every item equal to its current one; some of the items have changed. | double buffering, dirty
+- implementation-chosen-by-its-properties | Among many implementations, find those with a certain property and create them. | factory, registry, plugin, metadata
+- input-that-comes-in-pieces | Read records with a head and a short body from a source that delivers its bytes in pieces, whose borders can lie inside a record. | streaming, reassembly, parser
+- integer-with-its-length-in-front | Write whole numbers as text with its length in front, as in "$3\r\n123\r\n". | redis, itoa, bulk string, digits
+- items-of-a-source-into-one-array | Collect all items of a source, seen only through "give me the next one", in one array of the right size. | size hint, iterator
+- label-sets-as-keys | Group rows by a set of text labels. | dictionary, metrics, series, fingerprint
+- large-scratch-in-a-small-function | A function needs a large work array that must be empty at the start, but short inputs touch few entries of it. | zeroing
+- last-of-packed-differences | Get the last few values of a packed list that is stored in runs of zeros, bytes and 16-bit numbers. | rle
+- list-for-each-level-of-a-recursion | Fill a list for each part during a recursive walk. | small vector, scratch
+- list-in-an-arena-of-unknown-length | Read a list whose length is not known before into an arena, where memory is never given back one by one. | realloc, chunked, scratch
+- list-passed-on-to-a-function | Hand a list of numbers to a function that only reads it. | span, iterator
+- live-objects-in-sparse-pages | Move the living objects of a heap out of nearly empty pages, so that pages become free. | compaction, defragmentation, fragmentation, evacuation, slab
+- many-small-files-put-into-a-tree | Copy a few hundred small files into a new tree of folders. | copy file, reflink, hard link, directory
+- memory-for-one-callback | Give a callback a list of small entries (name and value) whose memory is needed only until it returns. | arena, scratch, free list, bump allocator
+- memory-lost-to-rounded-sizes | Choose the block sizes of an allocator, so that little is lost when a request is rounded up to the next one. | size class, fragmentation, internal fragmentation, slab
+- memory-of-many-results-back-soon | Free a large result of 8 parts, each made of many small allocations; what counts is when all memory is free. | deallocate, destructor, thread pool
+- memory-reset-between-requests | Set a large private memory back to zero after each request, when only a part of its pages was written. | madvise, memset, dirty page, wasm
+- merge-two-hash-tables | Add all entries of one hash table to another one that uses the same hash. | rehash, hash seed, aggregation
+- message-in-pieces | Send a message that lies in memory in several pieces. | writev, scatter-gather, sendmsg, iovec, coalesce
+- message-through-stages-that-rarely-change-it | A message goes through four stages; each one looks at some bytes, and one of them changes one message in ten. | copy-on-write, zero-copy, proxy, middleware
+- messages-cut-by-reads | Take whole messages out of a stream whose reads end anywhere. | framing, length prefix, ring buffer, parser, partial read
+- messages-kept-for-two-rounds | Keep messages readable for two rounds, then drop them. | double buffering, arena
+- method-called-on-an-object | An interpreter calls a method of an object with a few arguments. | calling convention, method call
+- names-in-nested-blocks | Keep the names of nested blocks, where an inner name hides an outer one until its block ends. | scope, symbol table, undo, shadowing
+- names-that-are-mostly-normal | Bring each name to its normal form: small letters, and each run of "-", "_" and "." becomes one "-"; most names have that form already. | normalize, canonical, regex
+- nested-blocks-without-hidden-names | Keep the names of nested blocks, where an inner block never repeats a name of an outer one. | scope, symbol table, arena, undo
+- nested-data-written-with-indentation | Write nested lists as text, with each element on a line of its own that is indented by its level. | pretty print, json, serializer
+- nested-lists-into-one-list | Turn nested lists of numbers into one flat list. | flatten, recursion, extend, comprehension
+- nested-text-assembly | Build a text with nested functions, where each puts the results of the inner ones into its own text. | string builder, concatenate, quadratic, visitor
+- nested-wrapper-allocation | Build a chain of small objects in which each one wraps and owns the one before, then release it. | decorator, expression template, middleware, drop
+- notes-that-start-and-end-at-any-time | Get memory for the state of a note when it starts and give it back when the note ends, in a synthesiser that must never be late. | voice, real-time, preallocate
+- object-for-each-call | Get memory for an object at the start of a call and give it back soon after. | free list, thread-local, escape analysis
+- object-with-room-for-the-most | Make a short-lived object that holds a list of numbers whose greatest length is known. | small buffer, flexible array, capacity, inline storage
+- objects-in-shared-buffers | Draw many objects of different size with as few changes of the bound buffer as possible. | suballocation, vertex buffer, slab, alignment
+- objects-whose-fields-come-later | Objects are made before it is known how many fields they will get; the fields come one by one and are read later. | size class, hidden class, slack
+- one-value-for-a-function-that-takes-a-list | A function takes a list, and the caller has one value to pass. | span, initializer list, singleton, varargs
+- optional-field-in-an-object | Objects lie in one block each, and some of them get a further field of 8 bytes later, such as a time to expire. | realloc, size class, relocation
+- output-of-a-claimed-size | Unpack data whose header states the size of the output, and give the output to a receiver that keeps it. | decompress, preallocate, size hint, untrusted
+- output-of-a-join-as-runs | Write the rows of a join whose output is ranges of the left input beside repeated rows of the right one. | cross join, late materialization
+- output-of-unknown-length | Collect a stream of small pieces whose total length is not known, then read it. | rope, buffer list, chunked, concatenate
+- output-whose-size-can-be-guessed | Unpack a body block by block into memory when the size of the result is not known for sure. | size hint, realloc, decompress
+- output-with-a-known-bound | Encode bytes into a new buffer, when the output can have at most twice the size of the input. | upper bound, escape, worst case
+- packed-differences-added-to-values | Decode a packed list of differences, stored in runs of zeros, bytes and 16-bit numbers, multiply them by a factor and add them to a list of values. | dequantize, sparse gradient, rle, scatter
+- packed-parts-one-after-another | Unpack a file that holds several packed parts one behind the other, when only the decoder finds the end of a part. | gzip, concatenated, multi-member, streaming
+- page-for-a-new-object | Choose the page for a new object while objects come and go and their number stays the same. | slab, fragmentation, allocator, best fit, fullest
+- pages-to-fill-after-a-clean-up | After a clean-up many pages have free places; choose the page that takes the next new objects. | slab, allocator, fragmentation, fullest first, sweep
+- part-of-a-packed-picture | Unpack a window of a compressed picture whose blocks can only be read one after the other. | decode, seek, partial decode, jpeg, crop
+- path-from-links-to-the-parent | Build the path of a node ("$.orders.items.price") when each node knows only its name and its parent. | linked list, join, string builder
+- pool-after-a-peak | A pool keeps buffers that were given back, and must shrink again after a time of high need. | trim, high watermark, decay, release
+- pool-that-grows-for-many-threads | Threads take blocks of memory from a pool that asks the system for 1 MB whenever it is empty. | arena, allocator, contention, per-thread, doubling
+- quote-a-name | Put quotes around a text and double each quote inside it; every result gets memory of its own. | escape, csv, sql, two pass
+- reader-restarted-by-a-queue | A reader in the background fills a queue of limited size and stops when it is full; decide when it starts again. | hysteresis, watermark, backpressure, pause, wakeup
+- record-behind-a-length-in-seven-bit-groups | Write records behind their length, which is stored in groups of seven bits and so has no fixed width. | varint, protobuf, length prefix, backpatch, two pass
+- record-behind-its-length | Write records behind their length in four bytes; a record can hold records that stand behind their lengths, too. | backpatch, length prefix, serialize, nested
+- record-made-of-several-pieces | Encrypt a record that is made from several pieces in different buffers, and sum it, into an output. | aead, scatter-gather, tls, aes, one pass
+- records-counted-before-reading | Read a file of records with different lengths into a new list, and reserve the right room for it. | size hint, untrusted, realloc
+- records-taken-from-a-queue | Take records of a fixed size out of a ring and read them. | span, zero-copy
+- records-written-by-their-type | Write records as JSON text; a description says which fields a type has. | serialize, reflection, code generation
+- registers-given-before-the-steps-are-ordered | A compiler gives registers to the values of straight code, and afterwards puts the steps into an order with few waits. | instruction scheduling, false dependency
+- reply-with-its-length-in-front | Write a reply of many numbers and short texts whose total length stands in front of it. | length prefix, backpatch, serialize
+- rest-of-a-private-buffer | A thread takes memory for objects from its private buffer; an object does not fit into the rest: throw the rest away, or take this object from the shared area? | tlab, bump allocator, waste, garbage collection
+- results-remembered-for-several-arguments | Remember the results of a function with several arguments, and find the result again when the same arguments come. | cache key, hash table, tuple
+- results-that-are-mostly-ok | Give back the result of a function that nearly always says "ok", through several layers. | error handling, exception, status
+- results-with-few-missing-values | Compute a column in which some results are missing, and a bitmap that says which ones are there. | validity bitmap, null bitmap, nullable, two pass
+- rewrite-a-sequence-with-few-changes | Go through a sequence of records and replace those that pass a filter by none, one or several others. | splice, in-place, flat map
+- rewrite-a-tree-of-expressions | Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again. | clone, visitor, optimizer
+- room-behind-a-growing-array | Grow an array whose memory comes from an allocator that rounds sizes up. | realloc, malloc usable size, capacity, vector growth
+- room-for-a-sparse-product | Reserve memory for the result of a product of two sparse matrices before its size is known. | spgemm, csr, upper bound, symbolic, two pass
+- scopes-where-a-name-is-live | For each variable, find the scopes between its declaration and its uses, in a tree of scopes. | dominator, lca, ancestor, closure
+- send-a-reply-of-many-pieces | Send a reply that consists of many separate pieces of memory over a socket. | writev, iovec, coalesce, http, scatter-gather
+- several-buffers-in-one-call | A function needs three buffers of known size in each call. | arena, scratch, single allocation
+- shared-resource-made-once | Every request of several threads needs a table that is dear to make and never changes. | lazy initialization, call_once, double-checked
+- short-scratch-in-each-call | A function that is called very often needs some working memory for numbers in each call. | thread-local, alloca, small buffer
+- size-class-of-a-request | Find the number of the block size that a request of n bytes gets, if the sizes are powers of two and 24 bytes. | size class, malloc, clz, tcmalloc
+- size-of-the-young-area | New objects go into an area whose living objects are copied out when it is full; choose its size for programs that behave differently. | nursery, hysteresis, oscillation, survival
+- size-table-before-fill | Put the keys of many rows into a new hash table when nobody knows how many different keys there are. | hash aggregation, cardinality, rehash
+- small-blocks-from-a-heap-of-the-system | One or more threads take and give back small blocks of 16 to 72 bytes from a heap of Windows. | malloc, thread-local, free list, allocator
+- small-number-added-to-a-long-one | Add a small number to a whole number of many 64-bit digits, into a new number. | bignum, increment, propagate
+- small-objects-from-a-block | Make many small nodes of 16 to 64 bytes that are all given up together. | arena, bump allocator, free list, malloc, bulk free
+- small-objects-from-threads | Several threads take many small objects at the same time, and all are given up together. | arena, thread-local, bump allocator, per-thread, contention
+- small-records-appended-and-read-once | Collect small records of 24 bytes in a list, read them in order, and give the list up. | chunked, linked list, arena, vector growth
+- softmax-of-scores | Turn scores into shares that add up to 1: scale them, find the largest, take exponentials, divide by the sum. | neural network, normalize
+- state-handed-down-a-tree | Walk through a tree and have at each node the set of all entries that were added on the way from the root to it. | undo, copy-on-write, depth-first, watermark
+- state-made-for-each-message | Compute a keyed checksum of each message; the tables made from the key are the same for all messages of a session. | siphash, ghash, hmac, key schedule
+- table-cleared-for-every-input | A compressor (Snappy) uses a hash table of 32 KB with the last place of each word of four bytes; every input stands alone. | lz77, memset, epoch, match finder
+- table-for-a-small-checksum | A checksum needs a fixed table of numbers that can be computed. | crc, constexpr, lazy initialization, compile time
+- table-of-an-unused-feature | Bind a table or texture that the program must have, while the feature that uses it is switched off. | placeholder, dummy texture, shader variant, descriptor
+- table-of-functions-mostly-unread | Each new instance gets a large table of addresses that follow from a plan; later only some entries are read, a few written. | relocation, copy-on-write, calloc, indirection
+- take-from-front-of-buffer | Bytes wait in a buffer to be written; each write takes some from the front, and new ones may come in behind. | ring buffer, memmove, compact
+- text-for-a-result-code | Give the message that belongs to a result code. | string table
+- text-handed-on-with-escapes | Hand a text on in JSON form (quotes, backslashes and control characters with a backslash) to a caller that takes any buffer. | writer, stream
+- text-joined-piece-by-piece-then-read | A text grows piece by piece and is then read in one part. | string builder, concatenation, rope, quadratic
+- text-with-many-places-replaced | Replace known, sorted places of a text by another text and give the result as a new text. | splice, substitution, single pass
+- tree-of-boxes-built-once | Build a tree over a list of boxes that is complete, and find all boxes that meet a window. | r-tree, hilbert, bulk loading, spatial index, implicit
+- two-long-numbers-added | Add two whole numbers with the same number of 64-bit digits, into a new number. | bignum, adc, limb, addition, intrinsics
+- unreachable-objects-of-a-compiler | Hold many small linked objects of a program that is being compiled, and get rid of those that nothing reaches any more. | arena, bump allocator, garbage collection, dead code, ir
+- value-behind-an-interface-for-one-call | Pass a small value to a function that takes any type behind an interface (a table of functions). | boxing, escape analysis, virtual call, generic
+- version-texts-read | Turn a version text such as `1.2.3` or `2.0rc1` into numbers. | semver, parser, regex, package manager, pep 440
+- version-written-as-text | Append a version such as `1.26.4rc1` to a text that grows. | itoa, formatting, semver, digit
+- voices-added-into-one-output | Add the blocks of many voices into one output; each voice is called through a pointer. | polyphony, mixer, audio, virtual call
+- wanted-keys-in-one-request | Answer a request for several keys: return those found in a cache, make values for the absent ones, and count hits and misses. | multi get, lock
+- wide-names-in-a-table-of-bytes | Look up names that stand in a text of 16-bit units in a table that holds its names as bytes, and add the new ones. | utf-16, atom, latin-1, string pool
+- work-buffer-from-a-shared-table | Give each job a work buffer for a short time, with several threads that run jobs at the same time. | scratch, object pool, thread-local, free list, lock-free
+- work-buffer-of-changing-size | Give each job a work buffer of the size it asks for; the sizes change from job to job. | scratch, arena, size class, capacity
+- worker-started-for-each-request | Give each request an instance of a program, such as a sandbox, that needs time to start. | snapshot, prewarm, cold start
+- young-objects-that-survive | Empty a full area for new objects: move the living ones, first to a spare area or directly to the area for old objects. | scavenge, nursery, young generation, copying collector
 
-Pages in other lists that use a technique of this lens: addresses-that-may-change-in-an-update, base64-text-decoded-over-itself, bases-kept-while-chains-are-read, broadcast-to-subscribers, chain-of-array-operations, change-one-entry-of-a-published-table, close-objects-during-events, codes-of-zeros-and-low-bits-written, constant-operand-in-a-batch, copy-of-a-whole-hash-table, depth-first-order-of-a-graph, dictionaries-merged-into-one, distinct-values-per-group, dot-segments-of-a-path, draw-list-in-groups, elements-read-from-a-shared-list, equal-instructions-joined, equal-values-in-nested-scopes, events-with-a-few-values-copied-into-a-queue, expired-rows-in-a-cache, factor-that-separates-all-subsets, far-letters-behind-percent-signs, few-items-in-each-object, fields-deleted-by-name-from-a-list, finished-groups-that-stay, first-state-from-a-plan, group-items-by-key, hash-of-a-nested-value, head-of-a-reply, heap-cleaned-or-grown, heap-where-most-objects-die, items-that-arrive-at-the-front, join-constant-and-column-texts, library-and-user-state, lines-of-a-request-head, links-of-consumed-nodes, list-that-only-grows-read-by-all, log-line-from-its-parts, longest-pause-of-a-collector, message-opened-with-its-check-key, named-arguments-of-a-call, number-of-each-text, numbers-for-large-sets, one-choice-from-a-long-index-reply, own-file-read-back, packages-chosen-with-going-back, page-with-levels-and-codes, present-values-appended-to-an-output, ranges-of-one-set-without-another, region-from-sorted-pieces, replies-built-whole-or-in-pieces, results-stored-in-a-full-cache, room-found-by-cleaning-pages, rows-out-of-run-length-data, saved-list-of-many-paths-loaded, saves-around-each-item, sets-that-follow-branches, slots-of-a-page-handed-out, slots-of-a-pool-for-all-threads, small-messages-through-a-ring, spare-room-of-several-heaps, state-changed-and-put-back, state-of-a-search-that-branches, state-of-many-connections, sum-over-a-tree-that-may-be-deep, surplus-blocks-after-a-phase, take-rows-by-a-list-of-numbers, template-filled-for-every-match, text-for-a-page-mostly-clean, text-of-a-number-with-few-decimals, text-written-with-escapes, two-results-from-one-input, unescape-into-a-new-text, vertices-named-by-a-scattered-index-list, work-list-of-limited-size, workers-for-a-changing-load, write-that-reaches-a-read
+Pages in other lists that use a technique of this lens: 77. The lines of ../../index/allocation.md name them.

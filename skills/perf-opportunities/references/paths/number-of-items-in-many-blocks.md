@@ -2,6 +2,8 @@
 
 Problem: Count the items that lie in many blocks that each have their own length.
 
+Search words: metadata, chunked, row group
+
 ## Versions
 
 - **A**: the items are stepped through and counted one by one

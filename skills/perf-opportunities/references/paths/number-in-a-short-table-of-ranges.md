@@ -2,6 +2,8 @@
 
 Problem: Look a number up in a short sorted table of ranges (first number, count, index) and give its index, or say that it lies in no range.
 
+Search words: precompute, bucket
+
 ## Versions
 
 - **A**: the table is read from the front, with three tests for each range: end of the table, before the range, inside the range
@@ -19,7 +21,7 @@ Problem: Look a number up in a short sorted table of ranges (first number, count
   - If most of the numbers are 256 or larger: **C** (`tantivy-052`). Gain over A 1.28-1.30x, B 1.14-1.16x, D 1.44-1.51x, E 1.21-1.22x.
 - size: about 40 ranges; hits: all ranges alike: **C** (`tantivy-052`). Gain over A 1.75-2.1x, B 1.35-1.43x, D 0.89-1.57x, E 1.12-1.21x, F 1.31-1.42x. Slower than D in "40 ranges, rising by small steps" (compiled with AVX-512).
 - size: about 200 ranges: **E**. Gain over A 1.91-5.9x, B 1.28-3.3x, C 1.29-2.0x, D 1.28-2.1x, F 1.24-3.3x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 0.72-5.9x. Slower than A in "4 ranges, rising by small steps" (compiled with AVX-512).
 
 ## Notes
 

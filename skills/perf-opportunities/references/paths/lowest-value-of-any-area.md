@@ -2,6 +2,8 @@
 
 Problem: Build a pyramid with the lowest value of each area from a picture whose sizes are not powers of two.
 
+Search words: hi-z, occlusion, mipmap, depth, downsample
+
 ## Versions
 
 - **A**: each level is half as large; three cells instead of two are read where a size is odd

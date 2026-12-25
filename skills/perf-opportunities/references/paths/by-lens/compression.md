@@ -1,93 +1,93 @@
 # Problems: compression (87)
 
-Format: `page | problem`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md.
 
-- aggregate-with-missing-values | Add up a column of numbers in which a bitmap marks the missing ones.
-- all-subsets-of-a-mask-in-a-list | Write down all subsets of the set bits of a 64-bit mask, in rising order.
-- all-subsets-of-a-mask-visited | Go through all subsets of the set bits of a 64-bit mask in rising order and use each one once.
-- arguments-that-are-mostly-small | Store a stream of operations, some with an argument that is nearly always below 256 and never above 65,535, and run through it.
-- array-of-small-numbers-from-a-file | Read an array of 16-bit numbers, most of them small, from a file.
-- best-n-of-small-whole-numbers | Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first.
-- bit-planes-of-64-bytes | Turn blocks of 64 bytes into 8 planes of 64 bits.
-- bit-planes-of-eight-bytes | Turn 8 bytes into 8 bit planes: byte p of the result holds bit p of all 8 bytes.
-- bits-added-to-a-buffer-in-place | Pack small fields of bits into a buffer that is used again for each message.
-- bits-in-another-fixed-order | Send the bits of a 32-bit word to other places by a plan that is known when the program is written.
-- bits-under-a-fixed-mask | Collect the bits of a 32-bit number that lie under a mask known to the program and move them together.
-- blocks-with-an-equal-part | Look among the last blocks of 16 bytes for one that agrees with a given block in its upper n bits and in its mode bits.
-- byte-flags-packed-to-bits | Pack flags of one byte each into bits, the first flag into the highest bit; every value but 0 counts as true.
-- codes-of-up-to-12-bits | Read codes of 1 to 12 bits, whose widths are known, from a stream with the lowest bit first.
-- codes-of-zeros-and-low-bits-read | Read numbers that are stored as a run of zeros, a one and k low bits (Rice codes), highest bit first.
-- codes-of-zeros-and-low-bits-written | Write numbers as a run of zeros, a one and k low bits (Rice codes), highest bit first.
-- column-built-value-by-value | Build a column of values and a bitmap that says which ones are missing.
-- column-of-mostly-defaults | Work on a column in which most rows hold 0: sum and minimum of a function, a filter, or an addition to another column.
-- columns-with-gaps-to-rows | Turn many columns with missing values into a list of (column, value) for each row.
-- comparisons-of-half-floats | Count the pairs of 16-bit floats of which the first is less than the second.
-- csv-block-to-columns | Read a block of text with rows of cells, some in quotes, into typed columns.
-- decimal-floats-in-few-bits | Keep a column of 64-bit floats that were decimal numbers (prices, readings) in blocks, so that every value comes back bit for bit.
-- decimal-text-near-the-middle-of-two-doubles | Turn a decimal text with many digits into the nearest double when it lies almost exactly between two of them.
-- decode-short-runs | Decode many short runs of wanted rows out of a packed column.
-- digits-of-a-16-digit-number | Write the digits of a whole number with exactly 16 digits, without the zeros at the end.
-- directions-in-few-bytes | Store vectors of length 1 in 4 bytes each and get them back.
-- element-of-an-object-by-number | Read elements of many objects; each access has the number of an object and an index in it.
-- encode-a-block-of-numbers | Encode a block of 64-bit numbers of a time series small, and decode it again.
-- equality-of-short-texts | Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
-- gap-marked-from-both-ends | Fill a gap with a number that can be read from either end: six bits in each byte, a mark on the first and on the last byte.
-- hexadecimal-text-to-bytes | Turn text of hexadecimal digits into bytes, and say no if a character is no digit.
-- letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back.
-- long-text-in-a-prefix-code | Decode a text in a prefix code (Huffman code) with codes of up to 11 bits.
-- map-of-a-sparse-block | Make a map of clamped absolute values with a border from a block in which only the first diagonals hold anything.
-- mask-over-selected-items | Combine two masks, when the second has one bit for each item that passed the first.
-- mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
-- neighbour-tests-between-blocks | Find all places where a byte of one class follows a byte of another class, in blocks of vector width.
-- number-field-of-a-request | Turn a whole text field into a number, and refuse it if it holds anything but digits.
-- number-inside-sorted-keys | Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings.
-- numbers-as-differences-in-blocks | Unpack a column of 64-bit whole numbers that is stored in blocks with as few bits for each number as possible.
-- numbers-from-a-buffered-stream | Read lists of decimal numbers from a buffered stream, and leave the bytes behind the list in the stream.
-- numbers-from-a-range-for-selected-rows | Turn the values of the selected rows into small numbers, add them to an output, and report a selected value outside of the allowed range.
-- numbers-in-a-text-log | Write a log of small events with start time, length and thread, and read it again.
-- numbers-of-a-source-map | Write signed numbers as base-64 characters with 5 bits in each, lowest bits first, as in source maps.
-- numbers-with-a-common-step-in-few-bits | Store a column of 64-bit numbers in as few bits as possible, so that single rows can still be read.
-- numbers-written-in-variable-width | Write a list of whole numbers that are mostly small in as few bytes as they need.
-- offsets-of-texts-before-a-compressor | Write the offsets of a text column (32 bits each) so that they take little room, and read them back as offsets.
-- one-model-size-chosen-by-its-error | Of the predictors with 1, 2, 3 ... up to n coefficients, only the one with the best error is wanted.
-- ones-in-a-bitmap | Count the set bits of a byte array.
-- order-of-short-texts | Order texts that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
-- pack-groups-with-shared-codes | Write groups of short bit fields.
-- packed-bits-spread-to-bytes | Turn each bit of a packed list into a byte of 0 or 1, highest bit first.
-- packed-numbers-of-one-width | Read a run of whole numbers that all have the same width of 1 to 31 bits and lie in memory without gaps.
-- packet-numbers-seen-before | Refuse packets whose number was seen before or is older than a window.
-- page-with-levels-and-codes | Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups.
-- part-of-an-inline-text | Cut a part out of a text of at most 12 bytes that is stored inside its 16-byte view.
-- pieces-of-values-with-headers | Values are stored as one or more pieces in memory whose pieces can move; each piece has a header.
-- places-of-the-few-nonzero-values | List the places of the values that are not zero in a block of 64 numbers of 16 bits.
-- present-values-appended-to-an-output | Append the present values of a column with gaps to an output, one behind the other.
-- product-of-half-byte-codes | Multiply one vector with many stored vectors of 4-bit numbers, two in each byte, and add up the products.
-- product-with-one-bit-vectors | Multiply a query of 4-bit numbers with many stored vectors that have one bit for each number.
-- range-test-on-stored-steps | Tell for every row of a packed column whether its value lies in a range, and write the answers as bits.
-- records-from-a-small-read-buffer | Read numbers or records of fixed size from a source through a buffer of 4 or 64 KB.
-- residuals-into-a-bit-stream | Write small differences into a bit stream, each as a code for its size followed by its low bits, highest bit first.
-- rising-time-stamps-in-packed-blocks | Keep a long column of rising time stamps of 64 bits in little memory and read single ones or all of them.
-- short-strings-out-of-json | Decode strings from a JSON text into string objects that hold short texts inside themselves.
-- short-texts-in-a-prefix-code | Decode short texts in a fixed prefix code (as in the headers of HTTP/2), whose codes have 5 to about 16 bits.
-- shortest-digits-of-a-double | Turn 64-bit floats into their shortest decimal that reads back to the same number, as whole digits and a power of ten.
-- shortest-text-of-a-double | Write a double as the shortest text that reads back as the same number.
-- small-numbers-in-seven-bit-groups | Write whole numbers of up to 21 bits in groups of seven bits, with a flag in each byte that says whether another one follows.
-- small-table-for-every-byte | Replace every byte of a list by an entry of a small constant table of 16 to 128 bytes.
-- smallest-of-a-column-with-missing-values | Find the smallest value of a column in which a bitmap marks the missing ones.
-- sorted-ids-in-few-bytes | Keep a sorted list of different 32-bit ids and read all of them in order.
-- stream-behind-a-partial-byte | Append a row of bytes to a bit stream whose last byte is only partly used, lowest bit first.
-- sum-under-a-mask-word | Add up the values of a column whose bit is set; the bits stand in words of 32 or 64.
-- table-numbers-with-uneven-use | Write references to the entries of a table as numbers with seven bits in each byte.
-- tests-on-half-floats | Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
-- text-column-that-holds-numbers | Store a column of texts in blocks of 1,024 values, where the texts are often numbers, addresses or a few words, so that every text comes back exactly.
-- times-of-a-periodic-job | Store the times of the runs of a job that repeats at a fixed interval but comes a little early or late.
-- two-blocks-combined-at-a-bit | Join two blocks of 16 bytes: the upper n bits come from one, the rest from the other.
-- two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched.
-- unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
-- unpack-text-from-seven-bits | Turn a text that is stored with 7 bits for each character back into bytes.
-- variants-of-a-generated-text | Keep hundreds of variants of a generated text that share most of their lines.
-- wide-decimal-text-to-a-number | Turn a text of up to 38 decimal digits into a number of 128 bits.
-- wide-floats-in-order | Bring floating-point numbers of 128 bits, which the processor cannot compare itself, into order: in pairs, in a sort or in a binary search.
-- width-of-packed-numbers | Choose the form in which blocks of 32-bit numbers are packed with one width for each block, pack them and unpack them.
+- aggregate-with-missing-values | Add up a column of numbers in which a bitmap marks the missing ones. | null bitmap, validity bitmap, nullable
+- all-subsets-of-a-mask-in-a-list | Write down all subsets of the set bits of a 64-bit mask, in rising order. | enumerate, submask, bit trick
+- all-subsets-of-a-mask-visited | Go through all subsets of the set bits of a 64-bit mask in rising order and use each one once. | enumerate, submask, bit trick
+- arguments-that-are-mostly-small | Store a stream of operations, some with an argument that is nearly always below 256 and never above 65,535, and run through it. | opcode, bytecode, varint, interpreter
+- array-of-small-numbers-from-a-file | Read an array of 16-bit numbers, most of them small, from a file. | deserialize, varint, bulk read, byte order
+- best-n-of-small-whole-numbers | Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first. | top-k, quickselect, counting sort
+- bit-planes-of-64-bytes | Turn blocks of 64 bytes into 8 planes of 64 bits. | bit matrix, transpose, bitslice, movemask
+- bit-planes-of-eight-bytes | Turn 8 bytes into 8 bit planes: byte p of the result holds bit p of all 8 bytes. | bit matrix, transpose, chunky to planar, movemask
+- bits-added-to-a-buffer-in-place | Pack small fields of bits into a buffer that is used again for each message. | bit writer, bit stream, bit field, encoder
+- bits-in-another-fixed-order | Send the bits of a 32-bit word to other places by a plan that is known when the program is written. | permutation, pext, bit shuffle
+- bits-under-a-fixed-mask | Collect the bits of a 32-bit number that lie under a mask known to the program and move them together. | pext, bit extract, gather bits, morton
+- blocks-with-an-equal-part | Look among the last blocks of 16 bytes for one that agrees with a given block in its upper n bits and in its mode bits. | movemask
+- byte-flags-packed-to-bits | Pack flags of one byte each into bits, the first flag into the highest bit; every value but 0 counts as true. | movemask, bitmask, packbits, bool
+- codes-of-up-to-12-bits | Read codes of 1 to 12 bits, whose widths are known, from a stream with the lowest bit first. | bit reader, unpack, unaligned, refill, bit stream
+- codes-of-zeros-and-low-bits-read | Read numbers that are stored as a run of zeros, a one and k low bits (Rice codes), highest bit first. | golomb, unary, bit reader, clz, entropy
+- codes-of-zeros-and-low-bits-written | Write numbers as a run of zeros, a one and k low bits (Rice codes), highest bit first. | golomb, unary, bit writer, entropy
+- column-built-value-by-value | Build a column of values and a bitmap that says which ones are missing. | null bitmap, validity bitmap, nullable
+- column-of-mostly-defaults | Work on a column in which most rows hold 0: sum and minimum of a function, a filter, or an addition to another column. | sparse, run-length, default value
+- columns-with-gaps-to-rows | Turn many columns with missing values into a list of (column, value) for each row. | transpose, row format, unpivot, sparse
+- comparisons-of-half-floats | Count the pairs of 16-bit floats of which the first is less than the second. | half float, nan
+- csv-block-to-columns | Read a block of text with rows of cells, some in quotes, into typed columns. | parser, delimiter
+- decimal-floats-in-few-bits | Keep a column of 64-bit floats that were decimal numbers (prices, readings) in blocks, so that every value comes back bit for bit. | alp, gorilla, xor compression, lossless, floating point
+- decimal-text-near-the-middle-of-two-doubles | Turn a decimal text with many digits into the nearest double when it lies almost exactly between two of them. | strtod, float parsing, big integer, halfway
+- decode-short-runs | Decode many short runs of wanted rows out of a packed column. | parquet, page, rle, bit packing, selection
+- digits-of-a-16-digit-number | Write the digits of a whole number with exactly 16 digits, without the zeros at the end. | itoa, swar, trailing zeros, float formatting
+- directions-in-few-bytes | Store vectors of length 1 in 4 bytes each and get them back. | octahedral, normal map, quantize, normalize, square root
+- element-of-an-object-by-number | Read elements of many objects; each access has the number of an object and an index in it. | indirection, pointer chasing
+- encode-a-block-of-numbers | Encode a block of 64-bit numbers of a time series small, and decode it again. | delta-of-delta, gorilla, varint, bit packing, timestamp
+- equality-of-short-texts | Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer. | german string, inline prefix, short string, umbra
+- gap-marked-from-both-ends | Fill a gap with a number that can be read from either end: six bits in each byte, a mark on the first and on the last byte. | varint, listpack, endian
+- hexadecimal-text-to-bytes | Turn text of hexadecimal digits into bytes, and say no if a character is no digit. | hex decode, swar, nibble
+- letters-in-fewer-bits | Store texts of small letters, digits and a few signs, and read them back. | packed string, sixbit, ascii, compact string
+- long-text-in-a-prefix-code | Decode a text in a prefix code (Huffman code) with codes of up to 11 bits. | bit reader, entropy, inflate
+- map-of-a-sparse-block | Make a map of clamped absolute values with a border from a block in which only the first diagonals hold anything. | dct, coefficient
+- mask-over-selected-items | Combine two masks, when the second has one bit for each item that passed the first. | pdep, compose, selection vector, set bits
+- mostly-zero-bytes-times-a-small-matrix | Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes. | sparse, nonzero, nnue, neural network, matrix vector
+- neighbour-tests-between-blocks | Find all places where a byte of one class follows a byte of another class, in blocks of vector width. | shifted, classify, pair, lookahead, pshufb
+- number-field-of-a-request | Turn a whole text field into a number, and refuse it if it holds anything but digits. | atoi, swar, integer parsing, validation
+- number-inside-sorted-keys | Write a number, in groups of 7 bits, into keys that are stored sorted and share their beginnings. | sort key, varint, order preserving
+- numbers-as-differences-in-blocks | Unpack a column of 64-bit whole numbers that is stored in blocks with as few bits for each number as possible. | bit packing, frame of reference
+- numbers-from-a-buffered-stream | Read lists of decimal numbers from a buffered stream, and leave the bytes behind the list in the stream. | atoi, swar, istream
+- numbers-from-a-range-for-selected-rows | Turn the values of the selected rows into small numbers, add them to an output, and report a selected value outside of the allowed range. | dictionary encoding, frame of reference, encode
+- numbers-in-a-text-log | Write a log of small events with start time, length and thread, and read it again. | json, tracing, binary format, varint
+- numbers-of-a-source-map | Write signed numbers as base-64 characters with 5 bits in each, lowest bits first, as in source maps. | vlq, varint, zigzag, base64, continuation
+- numbers-with-a-common-step-in-few-bits | Store a column of 64-bit numbers in as few bits as possible, so that single rows can still be read. | frame of reference, bit packing, compression, random access
+- numbers-written-in-variable-width | Write a list of whole numbers that are mostly small in as few bytes as they need. | varint, leb128, streamvbyte, continuation
+- offsets-of-texts-before-a-compressor | Write the offsets of a text column (32 bits each) so that they take little room, and read them back as offsets. | bit packing, frame of reference, arrow, string column
+- one-model-size-chosen-by-its-error | Of the predictors with 1, 2, 3 ... up to n coefficients, only the one with the best error is wanted. | lpc, levinson, flac, order selection
+- ones-in-a-bitmap | Count the set bits of a byte array. | popcount, harley-seal, population count, carry-save
+- order-of-short-texts | Order texts that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer. | string view, byte swap, german string
+- pack-groups-with-shared-codes | Write groups of short bit fields. | bit writer, bit packing, encoder, bit stream
+- packed-bits-spread-to-bytes | Turn each bit of a packed list into a byte of 0 or 1, highest bit first. | unpack bits, pdep, boolean
+- packed-numbers-of-one-width | Read a run of whole numbers that all have the same width of 1 to 31 bits and lie in memory without gaps. | bit unpacking, bit-packed, frame of reference, unaligned
+- packet-numbers-seen-before | Refuse packets whose number was seen before or is older than a window. | replay protection, sliding window, sequence number, ipsec
+- page-with-levels-and-codes | Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups. | parquet, rle, dictionary encoding, definition level
+- part-of-an-inline-text | Cut a part out of a text of at most 12 bytes that is stored inside its 16-byte view. | substring, small string, string view
+- pieces-of-values-with-headers | Values are stored as one or more pieces in memory whose pieces can move; each piece has a header. | compact, varint, memory pool
+- places-of-the-few-nonzero-values | List the places of the values that are not zero in a block of 64 numbers of 16 bits. | coefficient, movemask, trailing zeros, jpeg, entropy
+- present-values-appended-to-an-output | Append the present values of a column with gaps to an output, one behind the other. | null bitmap, compact, compress store, set bits, parquet
+- product-of-half-byte-codes | Multiply one vector with many stored vectors of 4-bit numbers, two in each byte, and add up the products. | bit plane, popcount, dot product
+- product-with-one-bit-vectors | Multiply a query of 4-bit numbers with many stored vectors that have one bit for each number. | bit plane, hamming, binary quantization, vector search
+- range-test-on-stored-steps | Tell for every row of a packed column whether its value lies in a range, and write the answers as bits. | bit-packed, pushdown, range predicate, frame of reference
+- records-from-a-small-read-buffer | Read numbers or records of fixed size from a source through a buffer of 4 or 64 KB. | buffered read, bounds check, refill
+- residuals-into-a-bit-stream | Write small differences into a bit stream, each as a code for its size followed by its low bits, highest bit first. | huffman, bit writer, jpeg, variable-length code, magnitude
+- rising-time-stamps-in-packed-blocks | Keep a long column of rising time stamps of 64 bits in little memory and read single ones or all of them. | bit packing, frame of reference, timestamp, gorilla
+- short-strings-out-of-json | Decode strings from a JSON text into string objects that hold short texts inside themselves. | unescape, small string, two pass, memcpy
+- short-texts-in-a-prefix-code | Decode short texts in a fixed prefix code (as in the headers of HTTP/2), whose codes have 5 to about 16 bits. | hpack, huffman, dfa
+- shortest-digits-of-a-double | Turn 64-bit floats into their shortest decimal that reads back to the same number, as whole digits and a power of ten. | ryu, schubfach, grisu, float to string
+- shortest-text-of-a-double | Write a double as the shortest text that reads back as the same number. | dtoa, ryu, grisu, float to string, trailing zeros
+- small-numbers-in-seven-bit-groups | Write whole numbers of up to 21 bits in groups of seven bits, with a flag in each byte that says whether another one follows. | varint, leb128, encoder, pdep
+- small-table-for-every-byte | Replace every byte of a list by an entry of a small constant table of 16 to 128 bytes. | pshufb, vpermb, hex digits, nibble
+- smallest-of-a-column-with-missing-values | Find the smallest value of a column in which a bitmap marks the missing ones. | null bitmap, validity bitmap, masked
+- sorted-ids-in-few-bytes | Keep a sorted list of different 32-bit ids and read all of them in order. | roaring, bit packing, varint, inverted index
+- stream-behind-a-partial-byte | Append a row of bytes to a bit stream whose last byte is only partly used, lowest bit first. | bit writer, unaligned, memcpy, concatenate
+- sum-under-a-mask-word | Add up the values of a column whose bit is set; the bits stand in words of 32 or 64. | selection vector, set bits, null bitmap
+- table-numbers-with-uneven-use | Write references to the entries of a table as numbers with seven bits in each byte. | varint, leb128, code size, sort by frequency, serialize
+- tests-on-half-floats | Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not). | half precision, population count, bit trick
+- text-column-that-holds-numbers | Store a column of texts in blocks of 1,024 values, where the texts are often numbers, addresses or a few words, so that every text comes back exactly. | compression, fsst, columnar, front coding, encoding
+- times-of-a-periodic-job | Store the times of the runs of a job that repeats at a fixed interval but comes a little early or late. | delta of delta, gorilla, time series, compression
+- two-blocks-combined-at-a-bit | Join two blocks of 16 bytes: the upper n bits come from one, the rest from the other. | blend, variable shift
+- two-columns-that-step-alike | Two rising columns of a table are stored in few bytes and are read in order or searched. | bit packing, frame of reference, line table, debug info
+- unpack-short-blocks-of-values | Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes. | bit unpack, multiply, bit packing, pext
+- unpack-text-from-seven-bits | Turn a text that is stored with 7 bits for each character back into bytes. | gsm, sms, pdep, septet, swar
+- variants-of-a-generated-text | Keep hundreds of variants of a generated text that share most of their lines. | shader variant, compression, permutation, intern
+- wide-decimal-text-to-a-number | Turn a text of up to 38 decimal digits into a number of 128 bits. | uint128, swar, atoi
+- wide-floats-in-order | Bring floating-point numbers of 128 bits, which the processor cannot compare itself, into order: in pairs, in a sort or in a binary search. | quad precision, integer compare, total order, soft float
+- width-of-packed-numbers | Choose the form in which blocks of 32-bit numbers are packed with one width for each block, pack them and unpack them. | bit packing, frame of reference, patched
 
-Pages in other lists that use a technique of this lens: addresses-in-order, best-hits-by-score-and-number, bits-of-listed-rows, bits-under-a-mask-from-outside, byte-that-takes-a-marker-behind-it, checksum-of-fields-that-are-read, codes-for-a-picture-in-parts, counts-over-parts-with-own-dictionaries, counts-while-levels-are-written, date-of-a-request-header, dates-in-a-given-pattern, decimal-text-with-an-overflow-test, dictionary-rows-in-small-batches, evenly-spread-points-scrambled, far-letters-behind-percent-signs, filter-column-by-bitmap, filter-columns-by-rows-or-mask, filter-several-columns-by-one-mask, flags-stored-as-runs-to-a-bitmap, lanes-to-a-number, last-present-entries-before-a-row, limit-distinct-keys, literals-and-copies-decoded, long-number-from-hex-text, many-texts-with-repeats-to-write, nearest-pattern-of-a-grouping, numbers-of-a-record-all-finite, numbers-of-ten-or-twelve-bits, numbers-of-variable-width, numbers-packed-into-ten-or-twelve-bits, one-pass-of-a-byte-sort, one-record-for-each-set-bit, output-with-a-known-bound, pack-text-to-seven-bits, positions-of-matching-slots, positions-of-true-bytes, quantise-a-block-of-coefficients, quote-a-name, random-read-of-small-integers, reach-along-the-lines-of-a-board, record-behind-a-length-in-seven-bit-groups, record-behind-its-length, records-behind-their-lengths, records-in-repetition-levels, register-machine-that-checks-memory, results-with-few-missing-values, rows-left-between-excluded-runs, rows-out-of-run-length-data, scale-of-decimal-floats, short-appends-with-several-tests, short-text-in-each-object, signs-of-markup-written-as-names, sparse-word-packing, spread-values-over-present-rows, squares-attacked-by-a-set-of-pieces, starts-of-packed-blocks, state-of-a-paused-stream, sum-per-small-code, sums-per-group-with-rare-gaps, symbols-from-an-alias-table, symbols-through-an-arithmetic-coder, text-handed-on-with-escapes, text-test-on-coded-rows, text-written-with-escapes, two-channels-or-their-sum-and-difference, two-columns-with-missing-values, unescape-into-a-new-text, value-of-a-hex-literal, values-counted-in-equal-bins, values-of-one-byte-counted, version-texts-read, wide-text-into-a-given-buffer, words-within-a-small-distance
+Pages in other lists that use a technique of this lens: 73. The lines of ../../index/compression.md name them.

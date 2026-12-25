@@ -2,6 +2,8 @@
 
 Problem: Test one remembered chess move: there is one, it was not tried before, it is possible in the present position, and it does not leave the own king open to capture.
 
+Search words: move ordering, legal, hash move, alpha-beta, validate
+
 ## Versions
 
 - **A**: all tables are read and the full test for the king runs at the top; then the conditions are asked

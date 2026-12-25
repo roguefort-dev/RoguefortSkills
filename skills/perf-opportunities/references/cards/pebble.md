@@ -759,7 +759,7 @@ Lens: storage-engine · Source: Pebble
 Principle: Delta- or prefix-encoded data decodes only forward. To step backward, jump to the previous restart point, decode forward once, and cache the decoded entries compactly so later Prev calls pop from the cache.
 Why it is faster: Without a cache, each Prev re-decodes from the restart point, so iterating backward through a block of n entries costs O(n^2). Caching makes it O(n). Storing cache entries as small integer offsets rather than slices keeps the cache in L1, and filling it only when needed avoids paying for forward-only use.
 Applies elsewhere: Web / backend: backward scrolling over delta-encoded logs or chat histories. • Native / systems: reverse iteration over UTF-8 or varint streams, and undo stacks over compressed edit logs. • Data / databases: `ORDER BY ... DESC` scans over prefix-compressed index pages.
-Watch out: the cache costs memory per iterator. Size it to one restart interval and reuse it.
+Watch out: the cache costs memory per iterator. Size it to one restart interval and reuse it. Measured for this catalogue on a Ryzen 9 7900X: 0.77-0.90x for a single step backward, so do not fill the cache for a single step. For 10 steps it gave 1.21-1.40x with a whole key at every 4th entry and 4.24-4.77x at every 64th, for 200 steps 11x and more at every 64th.
 Seen in Pebble: 16f59c5ac6 2018-06-21 Added a `blockEntry` cache in `Last`/`Prev`. 4e31372216 2018-11-09 caches positioned key and validity state in `memTableIter`. • 217c62d17a 2019-07-15 Shrank `blockEntry` from 48 to 20 bytes using int32 offsets. c84a3b9965 2019-11-24 stopped caching entries that are never needed.
 
 ### pebble-172 — Randomly disable fast paths in test builds

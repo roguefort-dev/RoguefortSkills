@@ -2,6 +2,8 @@
 
 Problem: Sort row numbers by three fields of their records (two names, then a row of bytes); the records lie behind pointers, in no order.
 
+Search words: argsort, sort key, multikey quicksort, cached key
+
 ## Versions
 
 - **A**: a quicksort; each comparison goes to both records and compares field after field
@@ -21,7 +23,7 @@ Problem: Sort row numbers by three fields of their records (two names, then a ro
   - If a name can hold a zero byte: **E**. Gain over A 1.17-1.34x, B 1.22-1.38x, C 1.18-1.31x, D 1.03-1.05x, G 1.19-1.34x.
 - size: 5,000 rows; order: sorted but for a few rows: **F** (`rayon-007`). Gain over A 1.34-1.64x, B 1.14-1.31x, C 1.12-1.26x, D 1.89-2.3x, E 1.66-2.1x, G 1.10-1.27x.
   - If a name can hold a zero byte: **C** (`dotnet-043`). Gain over A 1.19-1.30x, B 1.01-1.05x, D 1.68-1.83x, E 1.48-1.70x, G 0.98-1.02x.
-- Anything else: **C** (`dotnet-043`), the best over all measured cases without special needs.
+- Anything else: **C** (`dotnet-043`), the best over all measured cases without special needs. Gain over A 0.95-2.0x.
 
 ## Notes
 

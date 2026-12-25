@@ -2,6 +2,8 @@
 
 Problem: Take the head of a web request apart into names and values, and answer the few questions of the handler about it.
 
+Search words: http, lazy parsing, perfect hash
+
 ## Versions
 
 - **A**: a pass each for line end, colon, name and value; name and value are copied into a hash table
@@ -19,7 +21,7 @@ Problem: Take the head of a web request apart into names and values, and answer 
 
 - size: up to a few dozen lines: **I** (`sqlite-014` + `dragonfly-006` + `h2o-039` + `netty-107` + `envoy-004` + `ppsspp-012`). Gain over A 4.7-6.1x, B 3.8-4.6x, C 1.65-2.4x, D 1.38-2.1x, E 1.14-1.62x, F 1.27-1.73x, G 1.31-1.82x, H 1.14-1.71x, J 1.03-1.08x.
 - size: hundreds of lines: **E** (`sqlite-014` + `dragonfly-006` + `h2o-039`). Gain over A 6.2-6.3x, B 4.9-5.2x, C 1.67-1.75x, D 1.22-1.28x, F 1.10-1.12x, G 1.21-1.26x, H 1.16-1.17x, I 1.11-1.12x, J 3.3-3.5x.
-- Anything else: **I** (`sqlite-014` + `dragonfly-006` + `h2o-039` + `netty-107` + `envoy-004` + `ppsspp-012`), the best over all measured cases without special needs.
+- Anything else: **I** (`sqlite-014` + `dragonfly-006` + `h2o-039` + `netty-107` + `envoy-004` + `ppsspp-012`), the best over all measured cases without special needs. Gain over A 4.7-6.1x.
 
 ## Notes
 

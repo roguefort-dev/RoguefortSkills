@@ -2,6 +2,8 @@
 
 Problem: Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes.
 
+Search words: float to int, pack, saturate, cast
+
 ## Versions
 
 - **A**: the rounding function of the C library

@@ -2,6 +2,8 @@
 
 Problem: Add up the sizes of the errors of five simple predictors (orders 0 to 4) over a block of sound samples, to choose the best one.
 
+Search words: fixed predictor, flac, rice, absolute value
+
 ## Versions
 
 - **A**: a pass over the block for each order; the order is looked at for each sample
@@ -17,7 +19,7 @@ Problem: Add up the sizes of the errors of five simple predictors (orders 0 to 4
 - shape: samples of 24 bits, sums of 64 bits:
   - Compiled for plain x86-64: **C**. Gain over A 1.23x, B 1.29x, D 1.11x, E 1.23x, F 1.23x.
   - Compiled with AVX-512 allowed: **D** (`jolt-008`). Gain over A 1.21x, B 1.20x, C 1.46x, E 1.07x, F 1.07x.
-- Anything else: **D** (`jolt-008`), the best over all measured cases without special needs.
+- Anything else: **D** (`jolt-008`), the best over all measured cases without special needs. Gain over A 1.00-2.4x.
 
 ## Notes
 

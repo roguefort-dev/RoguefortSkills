@@ -2,6 +2,8 @@
 
 Problem: Save the state that a large table has at one moment while the thread that owns it goes on writing.
 
+Search words: fork, copy-on-write, versioning
+
 ## Versions
 
 - **A**: the whole table is copied first, and the copy is saved
@@ -22,7 +24,7 @@ Problem: Save the state that a large table has at one moment while the thread th
   - If the buckets must be saved in their order: **E** (`kafka-119`). Gain over A 1.49-12x, C 1.50-11x, D 1.37-3.1x.
 - use: time for all; size: a table of 117 MB; rate: one to eight writes for each bucket saved, to any bucket: **B** (`dragonfly-091`). Gain over A 0.92-1.73x, C 1.26-2.1x, D 3.9-4.9x, E 2.4-5.5x.
   - If the buckets must be saved in their order: **A**. Gain over C 1.06-1.81x, D 2.6-4.8x, E 1.41-6.0x.
-- Anything else: **C** (`duckdb-146`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckdb-146`), the best over all measured cases without special needs. Gain over A 0.55-639x. Slower than A in "524288 buckets, 8 writes per 8 saved, time per bucket" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Compute the floor of every 32-bit float of a list.
 
+Search words: rounding, truncate, roundps, float to int, sse
+
 ## Versions
 
 - **A**: the floor function of the library
@@ -19,7 +21,7 @@ Problem: Compute the floor of every 32-bit float of a list.
 - use: no value is negative:
   - Compiled for plain x86-64: **E** (`ffmpeg-136`). Gain over A 2.8-24x, B 0.96-2.1x, C 1.00-2.1x, D 1.48-13x, F 0.86-1.05x. Slower than F in "not negative, 8 values, ns per value" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **A**. Gain over B 0.98-1.75x, C 1.26-3.0x, D 1.74-18x, E 1.05-1.41x, F 1.00-1.15x.
-- Anything else: **E** (`ffmpeg-136`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffmpeg-136`), the best over all measured cases without special needs. Gain over A 0.70-24x. Slower than A in "already whole, 1000 values, ns per value" (compiled with AVX-512).
 
 ## Notes
 

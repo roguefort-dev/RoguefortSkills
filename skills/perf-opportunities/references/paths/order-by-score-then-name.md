@@ -2,6 +2,8 @@
 
 Problem: Sort members by a floating-point score and, where scores are equal, by name.
 
+Search words: composite key, memcmp, sorted set, comparator
+
 ## Versions
 
 - **A**: a list of pointers; the comparison reads both scores, and both names if the scores are equal

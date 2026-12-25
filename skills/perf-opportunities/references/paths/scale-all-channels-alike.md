@@ -2,6 +2,8 @@
 
 Problem: Turn bytes into floats with a factor and an offset for each channel, for pictures whose number of channels is known at run time.
 
+Search words: normalize, specialization
+
 ## Versions
 
 - **A**: for each pixel an inner loop over the channels
@@ -18,7 +20,7 @@ Problem: Turn bytes into floats with a factor and an offset for each channel, fo
     - Compiled with AVX-512 allowed: **B** (`soundtouch-004`). Gain over A 5.6-6.1x, C 1.51-1.88x.
 - shape: four or five channels: **D** (`libvips-061`). Gain over A 4.6-13x, B 1.51-13x, C 1.13-1.93x.
   - If the channels have different factors or offsets: **C**. Gain over A 3.4-11x, B 0.99-8.9x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 2.8-11x.
 
 ## Notes
 

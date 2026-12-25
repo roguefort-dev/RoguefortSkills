@@ -2,6 +2,8 @@
 
 Problem: Walk through texts with a table that has a row for each state and an entry for each class of bytes; most rows differ from another row in a few entries only.
 
+Search words: sparse row, default transition, state table, json schema
+
 ## Versions
 
 - **A**: every state has a full row

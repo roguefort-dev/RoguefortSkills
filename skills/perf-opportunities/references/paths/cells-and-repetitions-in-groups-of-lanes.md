@@ -2,6 +2,8 @@
 
 Problem: Run a grid of cells and repetitions in groups of 32 lanes, where the program depends on the cell.
 
+Search words: uber shader, wavefront, simt
+
 ## Versions
 
 - **A**: the lanes of a group take neighbouring cells, so a group needs many programs

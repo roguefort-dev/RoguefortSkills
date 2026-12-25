@@ -2,6 +2,8 @@
 
 Problem: Blocks stand one behind the other; the offset of a block is the sum of the sizes before it. Sizes change, and offsets are read.
 
+Search words: fenwick, dirty, invalidation
+
 ## Versions
 
 - **A** `rocksdb-088`: all offsets are worked out again after each change
@@ -16,7 +18,7 @@ Problem: Blocks stand one behind the other; the offset of a block is the sum of 
 - rate: sizes change; size: about a hundred blocks; use: offsets are read between the changes: **C** (`ares-077`). Gain over A 1.38-6.4x, D 0.92-3.8x, E 1.24-1.69x.
 - rate: sizes change; size: thousands of blocks or more; use: only some dozen offsets are read for each batch of changes: **E**. Gain over A 26-1514x, B 3.2-135x, C 3.2-153x, D 10-779x.
   - If something reads the offsets as a plain table: **C** (`ares-077`). Gain over A 3.2-51x, B 0.97-1.29x, D 1.37-26x.
-- Anything else: **C** (`ares-077`), the best over all measured cases without special needs.
+- Anything else: **C** (`ares-077`), the best over all measured cases without special needs. Gain over A 1.38-51x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: From the address of an entry in a table, read its value and a field of its owner; long runs of entries have the same owner.
 
+Search words: pointer mask, slab, alignment, page
+
 ## Versions
 
 - **A**: a word beside each entry names its owner

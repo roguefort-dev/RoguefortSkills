@@ -2,6 +2,8 @@
 
 Problem: An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on.
 
+Search words: tail call, stack frame, recursion, trampoline
+
 ## Versions
 
 - **A**: every call takes a new frame from a free list
@@ -18,7 +20,7 @@ Problem: An interpreter runs functions that end with a call of another function,
   - If callers must show up in a stack trace, or if something still points into their frame: **B** (`speexdsp-052`). Gain over A 1.07-1.41x.
 - shape: a function calls itself: **D** (`supercollider-063`). Gain over A 1.30-2.0x, B 1.22-1.46x, C 1.00-1.30x, E 0.99-1.05x, F 1.32-2.7x, G 1.66-1.98x.
   - If callers must show up in a stack trace, or if something still points into their frame: **B** (`speexdsp-052`). Gain over A 1.07-1.40x.
-- Anything else: **B** (`speexdsp-052`), the best over all measured cases without special needs.
+- Anything else: **B** (`speexdsp-052`), the best over all measured cases without special needs. Gain over A 1.07-1.41x.
 
 ## Notes
 

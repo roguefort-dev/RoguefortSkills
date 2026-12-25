@@ -2,6 +2,8 @@
 
 Problem: A machine computes a formula over number objects with a count of their references.
 
+Search words: in-place, bignum, free list
+
 ## Versions
 
 - **A**: each step allocates an object for its result and counts references up and down

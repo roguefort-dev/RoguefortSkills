@@ -2,6 +2,8 @@
 
 Problem: Several threads send small records with a text of up to 40 bytes to one thread, which reads those of each sender in their order.
 
+Search words: logging, mpsc, spsc, per-thread, ring buffer
+
 ## Versions
 
 - **A**: each record is an object of its own in a queue behind one lock
@@ -18,7 +20,7 @@ Problem: Several threads send small records with a text of up to 40 bytes to one
   - If a sender must never wait for the reader: **B**. Gain over A 2.3-2.4x, C 2.4x, D 2.1-2.2x, G 2.3x.
 - threads: 4 senders, on the same die as the reader: **G** (`onetbb-038`). Gain over A 4.2-4.8x, B 3.3-3.5x, C 1.73-1.74x, D 1.14-1.15x, E 1.02-1.03x, F 1.20-1.22x.
 - threads: 11 senders, on two dies: **G** (`onetbb-038`). Gain over A 3.6x, B 1.87-1.96x, C 1.93-1.94x, D 1.11-1.15x, E 1.91-1.95x, F 1.23-1.25x.
-- Anything else: **G** (`onetbb-038`), the best over all measured cases without special needs.
+- Anything else: **G** (`onetbb-038`), the best over all measured cases without special needs. Gain over A 1.01-4.8x.
 
 ## Notes
 

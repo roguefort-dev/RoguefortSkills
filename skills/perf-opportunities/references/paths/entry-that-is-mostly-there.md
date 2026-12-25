@@ -2,6 +2,8 @@
 
 Problem: Several threads ask a shared map for an entry and add it if it is missing; most of the time it is there.
 
+Search words: thundering herd, get or insert, concurrent map
+
 ## Versions
 
 - **A**: the new entry is made, the lock is taken, the key is found, and the new entry is thrown away
@@ -19,7 +21,7 @@ Problem: Several threads ask a shared map for an entry and add it if it is missi
   - If entries can be removed while others read:
     - Compiled for plain x86-64: **A**. Gain over C 0.78-1.25x. Slower than C in "half there, 1 threads" (compiled for plain x86-64).
     - Compiled with AVX-512 allowed: **C** (`duckstation-244`). Gain over A 0.90-1.42x.
-- Anything else: **C** (`duckstation-244`), the best over all measured cases without special needs.
+- Anything else: **C** (`duckstation-244`), the best over all measured cases without special needs. Gain over A 0.80-3.5x. Slower than A in "half there, 8 threads" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Decode a page of a column: a flag for each row says whether there is a value, and codes for the values are looked up in a dictionary; flags and codes are stored as runs and packed groups.
 
+Search words: parquet, rle, dictionary encoding, definition level
+
 ## Versions
 
 - **A**: one row after the other: the next flag, then the next code, a test and a look-up
@@ -20,10 +22,11 @@ Problem: Decode a page of a column: a flag for each row says whether there is a 
 - order: codes at random; hits: half of the values are missing: **E** (`arrow-100` + `arrow-169` + `polars-116`). Gain over A 1.93-2.2x, B 1.25-1.44x, C 1.47-1.57x, D 1.21-1.30x, F 0.99-1.02x, G 0.98-1.05x.
 - order: codes at random; hits: nearly all rows have a value, or the gaps come in runs: **D** (`arrow-100` + `arrow-169` + `croaring-051`). Gain over A 1.83-4.1x, B 1.13-2.2x, C 1.41-2.9x, E 0.87-1.29x, F 0.86-1.41x, G 0.73-1.47x. Slower than E in "262144 rows, missing: none, 1000 words, codes at random" (compiled with AVX-512), F in "262144 rows, missing: none, 60000 words, codes at random" (compiled for plain x86-64), G in "262144 rows, missing: none, 60000 words, codes at random" (compiled for plain x86-64).
 - hits: 99% of the values are missing: **D** (`arrow-100` + `arrow-169` + `croaring-051`). Gain over A 3.7-8.1x, B 2.5-4.1x, C 2.6-7.2x, E 1.50-2.3x, F 1.38-2.1x, G 1.47-2.2x.
-- Anything else: **D** (`arrow-100` + `arrow-169` + `croaring-051`), the best over all measured cases without special needs.
+- Anything else: **D** (`arrow-100` + `arrow-169` + `croaring-051`), the best over all measured cases without special needs. Gain over A 1.59-8.1x.
 
 ## Notes
 
 - See the path `present-values-appended-to-an-output` if the values are only packed together.
 - See the path `flags-stored-as-runs-to-a-bitmap` if only the flags are decoded.
+- See the path `presence-runs-of-a-column` if the flags are written, not read.
 - In a file from outside, test first that there are as many codes as rows with a value: D to G spread the values without a test.

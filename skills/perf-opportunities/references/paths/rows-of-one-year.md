@@ -2,6 +2,8 @@
 
 Problem: Mark the rows of a column of day numbers that lie in a certain year.
 
+Search words: date, extract, range predicate, sargable
+
 ## Versions
 
 - **A**: a calendar object is made for each row, and its year is compared

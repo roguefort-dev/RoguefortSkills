@@ -2,6 +2,8 @@
 
 Problem: Count how often each key occurs, where the keys are whole numbers below a known limit.
 
+Search words: dense array, group by, bincount, per-thread
+
 ## Versions
 
 - **A**: a hash map from key to count
@@ -20,7 +22,7 @@ Problem: Count how often each key occurs, where the keys are whole numbers below
   - On one thread: **B** (`duckdb-001`). Gain over A 1.21-8.1x.
 - size: 10 million rows, millions of possible keys: **F** (`duckdb-001` + `duckdb-134`). Gain over A 7.4-57x, B 2.5-3.3x, C 1.69-3.9x, D 1.38-12x, E 1.52-5.6x.
   - On one thread: **B** (`duckdb-001`). Gain over A 3.0-19x.
-- Anything else: **B** (`duckdb-001`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckdb-001`), the best over all measured cases without special needs. Gain over A 1.21-35x.
 
 ## Notes
 

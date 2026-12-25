@@ -2,6 +2,8 @@
 
 Problem: Insert new keys into a hash table that has to grow while it is in use, and look keys up afterwards.
 
+Search words: incremental rehash
+
 ## Versions
 
 - **A**: chains of nodes; when the table is full, a table of twice the size is filled with all entries at once
@@ -16,7 +18,7 @@ Problem: Insert new keys into a hash table that has to grow while it is in use, 
 - use: all inserts together count; size: millions of keys: **D**. Gain over A 1.56-1.61x, B 1.78-1.80x, C 1.79-1.88x, E 1.69-1.81x.
 - use: the longest wait of a single insert counts: **E** (`dragonfly-026`). Gain over A 8.6-1016x, B 2.3-40x, C 2.2-5.0x, D 13-240x.
 - use: lookups count: **D**. Gain over A 1.16-1.44x, B 1.29-1.82x, C 1.28-1.86x, E 1.08-1.27x.
-- Anything else: **E** (`dragonfly-026`), the best over all measured cases without special needs.
+- Anything else: **E** (`dragonfly-026`), the best over all measured cases without special needs. Gain over A 0.53-1016x. Slower than A in "500000 keys, insert" (compiled for plain x86-64).
 
 ## Notes
 

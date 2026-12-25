@@ -2,6 +2,8 @@
 
 Problem: Scale samples, transform them in blocks of 8 x 8 as floats, scale again, divide by a step for each coefficient and round.
 
+Search words: dct, quantization, jpeg, reciprocal
+
 ## Versions
 
 - **A**: a pass for each scale, then a division for each coefficient

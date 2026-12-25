@@ -2,6 +2,8 @@
 
 Problem: Find for each row the entry that lies a fixed number of present entries back.
 
+Search words: lag, select, rank, window function
+
 ## Versions
 
 - **A**: a list of the places of all present entries and a binary search for the row

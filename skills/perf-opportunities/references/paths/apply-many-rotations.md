@@ -2,6 +2,8 @@
 
 Problem: Apply a long list of plane rotations, each to two neighbouring rows of a matrix that is stored column by column, to all columns.
 
+Search words: sweep, givens, qr, eigenvalue
+
 ## Versions
 
 - **A**: one rotation after another; each goes along its two rows over all columns
@@ -14,7 +16,7 @@ Problem: Apply a long list of plane rotations, each to two neighbouring rows of 
 - rate: about as many rotations as rows, or up to twice as many: **A**. Gain over B 1.30-4.5x, C 1.10-6.6x, D 0.79-4.4x. Slower than D in "31 rotations in 32 rows, 4000 columns" (compiled with AVX-512).
 - rate: many times more rotations than rows; size: about 64 columns: **A**. Gain over B 3.1-5.5x, C 0.86-1.67x, D 0.76-1.60x. Slower than C in "620 rotations in 32 rows, 64 columns" (compiled for plain x86-64), D in "620 rotations in 32 rows, 64 columns" (compiled for plain x86-64).
 - rate: many times more rotations than rows; size: about 1,000 columns or more: **D** (`eigen-009`). Gain over A 5.8-24x, B 15-32x, C 1.26-1.92x.
-- Anything else: **D** (`eigen-009`), the best over all measured cases without special needs.
+- Anything else: **D** (`eigen-009`), the best over all measured cases without special needs. Gain over A 0.22-24x. Slower than A in "31 rotations in 32 rows, 64 columns" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Finished tiles of a picture lie in a small fast buffer; bring them into the picture in main memory, where most tiles are the same as in the last picture.
 
+Search words: emulation, dirty, blit, checksum
+
 ## Versions
 
 - **A**: every tile is written
@@ -18,7 +20,7 @@ Problem: Finished tiles of a picture lie in a small fast buffer; bring them into
 - use: writes to main memory are dear and are counted; hits: up to half of the tiles change (fewest bytes): **B** (`dolphin-081`). Gain over A 2.1-20x, C 1.10-1.11x, D 1.10-1.11x.
   - If the result must be exact: **D** (`flycast-179`). Gain over A 1.93-18x, C 1.00x.
 - hits: all tiles change: **A**. Gain over B 0.94-1.00x, C 1.25-1.28x, D 1.54-1.55x.
-- Anything else: **D** (`flycast-179`), the best over all measured cases without special needs.
+- Anything else: **D** (`flycast-179`), the best over all measured cases without special needs. Gain over A 0.64-1.76x. Slower than A in "100% of the tiles change: ns per tile" (compiled for plain x86-64).
 
 ## Notes
 

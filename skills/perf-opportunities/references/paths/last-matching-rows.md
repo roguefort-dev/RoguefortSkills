@@ -2,6 +2,8 @@
 
 Problem: Find the last few rows that pass a test.
 
+Search words: zone map, late materialization
+
 ## Versions
 
 - **A**: all matching rows are collected and the last ones are taken
@@ -13,7 +15,7 @@ Problem: Find the last few rows that pass a test.
 
 - hits: one row in a hundred or more passes: **C** (`questdb-027`). Gain over A 1.39-88535x, B 1.49-10693x, D 1.06-1.91x.
 - hits: hardly any row passes, or none: **D** (`questdb-027`). Gain over A 1.81-18x, B 3.1-30x, C 1.78-5.5x.
-- Anything else: **D** (`questdb-027`), the best over all measured cases without special needs.
+- Anything else: **D** (`questdb-027`), the best over all measured cases without special needs. Gain over A 0.73-72349x. Slower than A in "1000 rows plain, 1 in 100 passes, ns for a query" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find the places of all separators in a text that do not lie inside quotes.
 
+Search words: csv, prefix xor, movemask
+
 ## Versions
 
 - **A**: byte by byte, with a flag that says whether a quote is open
@@ -18,7 +20,7 @@ Problem: Find the places of all separators in a text that do not lie inside quot
 - shape: a separator about every 12 bytes; size: texts of 256 KB or more: **F** (`simdjson-046`). Gain over A 6.1-14x, B 4.8-7.1x, C 5.0-8.6x, D 1.46-1.76x, E 1.07-1.85x, G 1.57-1.73x.
 - shape: a separator about every 12 bytes; size: texts of about 2,000 bytes: **E** (`simdjson-046`). Gain over A 9.3-17x, B 5.5-9.4x, C 6.5-11x, D 1.18-2.2x, F 0.94-1.79x, G 1.12-1.67x.
 - shape: a separator about every 80 bytes: **E** (`simdjson-046`). Gain over A 12-32x, B 10-27x, C 5.8-19x, D 1.25-2.2x, F 2.4-4.1x, G 1.03-2.1x.
-- Anything else: **E** (`simdjson-046`), the best over all measured cases without special needs.
+- Anything else: **E** (`simdjson-046`), the best over all measured cases without special needs. Gain over A 5.0-32x.
 
 ## Notes
 

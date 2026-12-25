@@ -2,6 +2,8 @@
 
 Problem: Keep a file with the list of all parts of a recording that is written part by part.
 
+Search words: manifest, playlist
+
 ## Versions
 
 - **A**: after each part the whole list is written into a new file that takes the place of the old one

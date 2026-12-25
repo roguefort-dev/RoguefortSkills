@@ -2,6 +2,8 @@
 
 Problem: Copy a text up to the closing quote and decode the backslash escapes in it.
 
+Search words: json, string parsing, unescape
+
 ## Versions
 
 - **A**: nested tests for each byte

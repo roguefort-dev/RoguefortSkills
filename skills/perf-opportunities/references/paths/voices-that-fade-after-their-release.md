@@ -2,6 +2,8 @@
 
 Problem: Voices that were released fade out, and all places of the pool are worked out and added for every block.
 
+Search words: polyphony, silence, active list, swap remove, envelope
+
 ## Versions
 
 - **A**: all places are worked out and added
@@ -17,7 +19,7 @@ Problem: Voices that were released fade out, and all places of the pool are work
   - If the level of a voice can only be measured: **C** (`faust-018`). Gain over A 18-20x, B 16-20x, E 0.95-0.97x.
 - hits: half of the voices sound: **D** (`mgba-080`). Gain over A 2.1-2.2x, B 2.0-2.2x, C 1.14-1.18x, E 1.14-1.18x, F 1.00x.
   - If the level of a voice can only be measured: **C** (`faust-018`). Gain over A 1.80-1.91x, B 1.77-1.87x, E 1.00x.
-- Anything else: **C** (`faust-018`), the best over all measured cases without special needs.
+- Anything else: **C** (`faust-018`), the best over all measured cases without special needs. Gain over A 1.80-20x.
 
 ## Notes
 

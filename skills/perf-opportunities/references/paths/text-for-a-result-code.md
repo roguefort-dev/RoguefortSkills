@@ -2,6 +2,8 @@
 
 Problem: Give the message that belongs to a result code.
 
+Search words: string table
+
 ## Versions
 
 - **A**: a new text is made at each call

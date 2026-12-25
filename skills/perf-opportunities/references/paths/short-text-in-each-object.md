@@ -2,6 +2,8 @@
 
 Problem: Each of many objects holds a text of its own, mostly a short one.
 
+Search words: small string, sso, inline storage, memory footprint
+
 ## Versions
 
 - **A**: pointer, length and capacity (24 bytes), a block of its own for each text

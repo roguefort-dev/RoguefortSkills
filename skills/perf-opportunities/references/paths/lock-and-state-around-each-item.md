@@ -2,6 +2,8 @@
 
 Problem: A loop takes a lock and saves and restores a state for every single item.
 
+Search words: hoist, loop-invariant, coarsen, mutex
+
 ## Versions
 
 - **A**: lock, save, work, restore, unlock for each item

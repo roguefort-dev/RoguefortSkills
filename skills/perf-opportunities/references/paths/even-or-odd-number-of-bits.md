@@ -2,6 +2,8 @@
 
 Problem: Tell whether the number of set bits of a masked 32-bit word is even or odd.
 
+Search words: parity, popcount, xor, simulation
+
 ## Versions
 
 - **A**: a general function counts all bits with four table loads; the result is taken modulo two

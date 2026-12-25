@@ -2,6 +2,8 @@
 
 Problem: Several threads handle events; those of the same key must be handled one after the other and in order.
 
+Search words: actor, ordering, serial queue, affinity
+
 ## Versions
 
 - **A**: one queue for all keys, and one event at a time

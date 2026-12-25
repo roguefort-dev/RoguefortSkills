@@ -2,6 +2,8 @@
 
 Problem: A main loop must not wait: read and decode files in steps, on helper threads or in the loop itself.
 
+Search words: event loop, thread pool, asset loading, async, budget
+
 ## Versions
 
 - **A**: every step (open, 8 KB, close) is handed to a helper thread; the loop hands over the next one when the answer is there. Needs several free threads.

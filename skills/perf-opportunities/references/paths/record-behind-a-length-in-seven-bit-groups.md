@@ -2,6 +2,8 @@
 
 Problem: Write records behind their length, which is stored in groups of seven bits and so has no fixed width.
 
+Search words: varint, protobuf, length prefix, backpatch, two pass
+
 ## Versions
 
 - **A** `jolt-056`: a first walk over the fields adds up the size, the length is written, and a second walk writes the fields; each level does this again
@@ -18,10 +20,11 @@ Problem: Write records behind their length, which is stored in groups of seven b
 - size: few bytes in each record; shape: records inside records, several levels deep: **D** (`h2o-043`). Gain over A 1.92-2.1x, B 1.19-1.22x, C 1.12-1.14x, E 1.02-1.05x, F 0.98-0.99x.
 - size: 1 KB or more in each record; shape: records inside records, several levels deep: **F** (`victoriametrics-109`). Gain over A 1.57-1.67x, B 1.15-1.17x, C 2.4-2.5x, D 2.7x, E 1.34x.
   - If records are handed on one by one, or if the output must begin at a fixed place: **B** (`redis-168`). Gain over A 1.37-1.43x, C 2.1x, D 2.3x, E 1.15-1.17x.
-- Anything else: **B** (`redis-168`), the best over all measured cases without special needs.
+- Anything else: **B** (`redis-168`), the best over all measured cases without special needs. Gain over A 0.95-1.73x.
 
 ## Notes
 
 - See the path `record-behind-its-length` if the length always has four bytes.
+- See the path `records-behind-their-lengths` if the records are read.
 - D moves the content of long records once for each level around it.
 - E and F grow their buffer at the front: everything written so far moves when it is full.

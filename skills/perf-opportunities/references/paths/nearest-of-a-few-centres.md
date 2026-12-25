@@ -2,6 +2,8 @@
 
 Problem: Find the nearest of a few centres for each item.
 
+Search words: k-means, centroid, euclidean, argmin, vector quantization
+
 ## Versions
 
 - **A**: item by item, centre by centre

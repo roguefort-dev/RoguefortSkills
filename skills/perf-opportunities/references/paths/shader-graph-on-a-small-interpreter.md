@@ -2,6 +2,8 @@
 
 Problem: A graph of small operations (add, multiply, mix by a weight, noise) from an editor is turned into instructions, which an interpreter runs for every point.
 
+Search words: node graph, constant folding, register allocation, vm
+
 ## Versions
 
 - **A**: every node becomes an instruction, and each number is loaded by an instruction of its own

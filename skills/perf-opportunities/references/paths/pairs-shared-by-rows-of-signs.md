@@ -2,6 +2,8 @@
 
 Problem: Search rows of signed inputs for pairs of inputs that occur in several rows, so that each pair is added only once.
 
+Search words: hadamard, common subexpression, greedy
+
 ## Versions
 
 - **A**: all pairs of all rows are counted, the most frequent one becomes a new input, and all are counted again

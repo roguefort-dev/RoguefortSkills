@@ -2,6 +2,8 @@
 
 Problem: Sorted rows are kept in files while batches with some late rows arrive; write as few rows as possible a second time.
 
+Search words: compaction, write amplification, time series, late data
+
 ## Versions
 
 - **A**: each batch is merged with all stored rows into a new file

@@ -2,6 +2,8 @@
 
 Problem: Work out the remainder of a decimal number, digits times a power of ten, by 2^61 - 1.
 
+Search words: modular reduction, mersenne, modular exponentiation
+
 ## Versions
 
 - **A**: the long number is built and divided word by word
@@ -15,7 +17,7 @@ Problem: Work out the remainder of a decimal number, digits times a power of ten
 
 - size: exponents up to 20: **F**. Gain over A 21-22x, B 3.8-4.2x, C 3.1-4.3x, D 2.4-3.5x, E 1.19-1.27x.
 - size: exponents up to 300 or 20,000: **F**. Gain over A 37-9221x, B 48-2410x, C 6.5-9.6x, D 5.4-6.6x, E 2.4-4.0x.
-- Anything else: **F**, the best over all measured cases without special needs.
+- Anything else: **F**, the best over all measured cases without special needs. Gain over A 21-9221x.
 
 ## Notes
 

@@ -1,5 +1,6 @@
 == two-channels-or-their-sum-and-difference
 P Code each block of two channels in the smallest of four forms: left and right, or one or two of them replaced by the middle and the side.
+K mid/side, stereo, flac, decorrelation, encoder
 S within the size of the output: A, B and C find the smallest form, the others may miss it; every form can be decoded to the same samples
 A larger | if the output must be the smallest that the four forms allow
 A limit | if no number of bits is known above which left and right are called too large
@@ -11,6 +12,7 @@ A limit | if no number of bits is known above which left and right are called to
 6 {larger} `jolt-017` `duckdb-068` in every 4th block the form is chosen as in C; the three blocks after it take the same form
 7 {limit larger} `embree-010` `duckdb-068` the size of left and right is computed first; the middle and the side are looked at only if left and right need more than 2.5 bits for a sample
 > use: blocks of 4,096 pairs of samples | : ns per sample of one channel$
+X middle-and-side-back-to-two-channels | the block is decoded
 N Size of the output against the smallest form: D and E 0 to 0.2% more in all five kinds of sound; F up to 7.6% more where wide and narrow blocks take turns; G the smallest form everywhere but in near silence, 0.2% more there.
 N The limit of 2.5 bits in G is assumed. It has to fit the sound: with quiet blocks G hardly looks at the other forms.
 N If only the choice between left and right and middle and side is allowed, compare two sums instead of four: it took the same time as D, and the output was up to 4.5% larger than with all four forms.
@@ -20,6 +22,7 @@ N The side needs one bit more than the samples: with samples that use all bits o
 
 == two-copies-that-differ-a-little
 P Bring two copies of a table to the same state: find the rows that are missing on one side and send them.
+K set reconciliation, merkle tree, checksum, sync, replication
 S within the chance that two hashes of 64 bits are equal by accident
 0 one digest for each range of 10,000 rows; if it differs, both sides send all rows of the range
 2 one digest for each range of 100 rows; if it differs, both sides send all rows of the range
@@ -35,6 +38,7 @@ N A coded set with one wrong answer in 2^10 is smaller, but rows stayed missing:
 
 == two-jobs-with-many-running-values
 P Run two jobs over the same range of items, each of which keeps several running values in vector registers.
+K loop fusion, loop fission, register pressure, spill
 S same
 0 `sqlite-014` one loop that does both jobs for each item
 1 `highway-035` two loops, one after the other, each over the whole range
@@ -50,6 +54,7 @@ X two-results-from-one-input | if the loops keep hardly any running values and w
 == list-between-two-loops
 M two-jobs-with-many-running-values
 P A first loop writes a list of numbers, and a second loop reads it and writes the result.
+K fusion, deforestation, temporary
 S same
 A unread | if something else reads the list afterwards
 3 the first loop runs to its end, then the second one
@@ -64,6 +69,7 @@ X two-results-from-one-input | if both loops read the same input and write a res
 
 == two-lists-with-checked-index
 P Read and write two or more lists with one index in a language that tests every index against the length.
+K bounds check, zip, assert, go, iterator
 S same
 A promise | if nothing tests the lengths before the loop
 0 the loop runs to a count that is not the length of any of the lists, and each access is tested
@@ -80,6 +86,7 @@ N Look at the machine code first: a loop without a call to the error routine nee
 
 == two-results-from-one-input
 P Compute two arrays of bytes from one array of 32-bit numbers and put both, one behind the other, into one buffer.
+K single pass, narrow, varint, stream vbyte
 S same
 A small | if a number can be 32,768 or more in size
 0 each result goes into a new buffer of its own; then both are copied into a third one
@@ -96,6 +103,7 @@ X list-between-two-loops | if the second loop reads what the first one wrote
 
 == two-short-locks-in-a-row
 P At the end of a session, store it in a shared table, count it, and start a clean-up after every 255th.
+K sharded, session cache, tls
 S same
 A later | if other threads must see each session at once
 A brief | if the clean-up takes longer than a few microseconds, or itself waits for something
@@ -113,6 +121,7 @@ N With 8 threads, four ran on each of the two dies of the processor.
 
 == two-small-results-of-one-loop
 P Count the numbers of a list that lie below a limit, and add them up.
+K filter, branchless, mask, predicate
 S same
 A small | if there can be more than 65,536 numbers between two unpackings, or one of them can be 65,536 or more
 1 a comparison and a branch for each number
@@ -128,6 +137,7 @@ X four-small-numbers-through-the-same-steps | if the results are doubled and add
 == four-small-numbers-through-the-same-steps
 M two-small-results-of-one-loop
 P Carry the four small entries of a matrix through 30 steps of a common divisor, each of which may exchange, add and double them.
+K gcd, modular inverse
 S same
 4 four variables, and masks in the place of branches
 5 `mimalloc-066` two entries in one 64-bit variable; every operation of a row is done once for both
@@ -140,6 +150,7 @@ X two-small-results-of-one-loop | if a count and a sum are taken from a list
 
 == unaligned-field-read
 P Read a 32-bit field from a stream of bytes in which the records may start at any address.
+K memcpy, bswap, endian, little endian
 S same
 A joined | if the compiler does not turn the four loads into one (look at the machine code)
 1 four bytes are loaded one by one and put together with shifts
@@ -154,6 +165,7 @@ N Compiled with Rust, C took about as long as D; only with the high byte first a
 
 == uncached-read-pattern
 P Read 2,048 pages of 16 KB from a solid-state disk in the order of their keys, past the cache of the system.
+K io_uring, direct io, queue depth, nvme, async io
 S same
 A layout | if the pages lie where they lie and cannot be written in the order of their keys
 7 the pages lie all over the file; each one is read when it is needed
@@ -170,6 +182,7 @@ X scattered-reads-past-the-file-cache | if the question is whether threads wait 
 
 == undo-premultiplied-alpha
 P Divide the three colours of each 8-bit pixel by its alpha, rounded down.
+K unpremultiply, reciprocal, multiply-high
 S same
 A empty | if a pixel with alpha 0 can hold a colour other than 0
 0 three divisions of whole numbers for each pixel
@@ -188,6 +201,7 @@ X premultiply-by-alpha | for the other direction
 
 == units-called-for-small-blocks
 P Call many small units of a sound engine one after the other for blocks of samples; each multiplies its input by a gain that is either one number or a signal.
+K dsp graph, specialization, audio, virtual call
 S same
 A alone | if the compiler cannot know that writing the output leaves the unit unchanged (in C and C++ without restrict, for example)
 A setup | if the kind of the gain or the size of the blocks can change after the unit was made
@@ -208,6 +222,7 @@ X inner-loop-with-modes | if there are several modes and long runs of the same o
 
 == unmask-payload
 P Take the repeated mask of 4 bytes off the payload of a frame (WebSocket).
+K xor, unaligned, word
 S same
 A moves | if the payload must stay where it is, or the 8 bytes behind it may not be read
 A barrier | if the language has no means to keep the compiler from joining several blocks of 64 bytes
@@ -230,6 +245,7 @@ N Moving the payload to the exact start of the header, in blocks as in E, was no
 
 == unreachable-objects-of-a-compiler
 P Hold many small linked objects of a program that is being compiled, and get rid of those that nothing reaches any more.
+K arena, bump allocator, garbage collection, dead code, ir
 S same
 A moving | if someone outside keeps addresses of objects that cannot be changed
 0 each object is allocated alone and hung into a list of its owner; the clean-up marks what is reached and frees the rest of the list
@@ -249,6 +265,7 @@ N The memory of A was counted without what the allocator adds to each block. B t
 
 == unrelated-data-under-one-lock
 P Guard a queue, a table of statistics and a list of free buffers that have nothing to do with each other.
+K lock splitting, fine-grained, mutex, false sharing
 S same
 A split | if someone must see or change two of them at one single moment
 0 one lock for all three
@@ -266,6 +283,7 @@ X locks-side-by-side | if there are many small locks in an array
 
 == unused-items-in-chains
 P Remove the unused variables of a program, where one that goes may leave others unused.
+K dead code, worklist, use count, fixpoint, cascade
 S same
 A roots | if it is not known which variables are used from outside
 0 all variables are passed over again and again until a pass removes nothing
@@ -288,6 +306,7 @@ X passes-repeated-until-nothing-changes | if several different passes depend on 
 
 == updates-of-a-shared-map
 P Many threads add to entries of one map.
+K concurrent map, sharded, per-thread, contention, mutex
 S same
 A answer | if the sender needs an answer at once, or the owner of a part can be busy elsewhere for long
 A late | if an update may not wait until 32 for the same owner have come together
@@ -307,6 +326,7 @@ N No single key was wanted much more often than the others. Dividing the map doe
 
 == updates-that-only-one-column-needs
 P Apply a row of updates to a symmetric matrix, each of which is made from the current state of one column.
+K rank update, cholesky, blas, blocking
 S within the rounding: the subtractions come in another order (measured: equal to 1e-9)
 A narrow | if a step reads more than one or two columns of the matrix
 0 each update changes the whole matrix at once
@@ -320,6 +340,7 @@ X difference-of-a-matrix-and-a-product | for the product at the end
 
 == upper-half-of-a-signed-product
 P Take the upper 32 bits of the product of two signed 32-bit numbers.
+K mulhi, multiply-high, widen, emulation
 S same
 A wide | if neither the language nor the processor has a product of twice the width
 0 the product of the absolute values is put together from four products of 16-bit halves; the sign is mended at the end
@@ -332,6 +353,7 @@ X product-of-two-64-bit-numbers | if the factors have 64 bits
 
 == upright-edges-of-a-clip
 P Fill a mask from upright edges: in each row, every pixel is set for which the directions of the edges to its left do not add up to zero.
+K winding, nonzero, scanline, polygon fill, rasterizer
 S same
 0 for each row all edges are looked at; those that cross it are sorted by their place
 1 `skia-003` edges past the right end of the mask are dropped first; then as A
@@ -349,9 +371,11 @@ N Joining finds only edges that stand next to each other in the list, as clippin
 N Edges to the left of the mask count for every pixel of their rows and must not be dropped.
 N G and H need one number of 32 bits for each pixel of the mask, cleared for each mask.
 X coverage-along-a-slanted-edge | if the edges are slanted and their borders are smoothed
+X rows-of-a-filled-outline | the edges are slanted, and spans are wanted
 
 == uses-moved-to-another-value
 P Replace one value after the other in a program: every place that uses the old value shall use the new one, and after each step the number of uses of the new value is asked.
+K rauw, replace all uses, union-find, forwarding, ssa
 S same
 A between | if somebody needs the places that use a value between two replacements
 0 before each replacement a table with the places of every value is made anew
@@ -362,6 +386,7 @@ A between | if somebody needs the places that use a value between two replacemen
 > rate: about 10 replacements in the whole program | , 10 values replaced$
 > size: 1,000 operands; rate: a fifth of all values are replaced | ^1000 operands, .*, 66 values replaced$
 > size: 200,000 operands; rate: a fifth of all values are replaced | ^200000 operands, .*, 13333 values replaced$
+X one-value-put-in-place-of-another | nobody asks for the number of uses between two replacements
 N The time of C and D includes making the table or the chains once, that of E the pass at the end.
 N In E the notes must not form a ring: a value that was replaced is never used as a new one.
 N A and B were not timed with 13,333 replacements in 200,000 operands: their time grows with both numbers.
@@ -369,6 +394,7 @@ N Skip a value that is to be replaced by itself: D would join the chain with its
 
 == uses-noted-by-many-readers
 P Note each hit in a cache, so that the entries that were not used for long can be thrown out.
+K access buffer, eviction, clock, contention, promotion
 S within what is noted: A and B bring every use into the list, C, D, E and F only a part of them, G, H and I keep no order, and J notes nothing
 A lossy | if every use must be counted
 A helper | if no thread of its own can be spared for the list
@@ -399,6 +425,7 @@ X mark-set-by-many-threads | if threads set a mark or a round number that mostly
 
 == utf-8-bytes-to-the-narrowest-text
 P Decode valid UTF-8 into a text with 1, 2 or 4 bytes for every letter, as few as its largest letter allows.
+K unicode, latin-1, ascii
 S same
 0 decoded into 4 bytes for each letter; the largest letter is searched with a comparison for each; then the text is copied to its width
 1 `scylladb-057` the same, but the letters are joined with OR, and only the result is tested
@@ -417,10 +444,12 @@ N G searches the rest only if the first byte outside ASCII is 0xC2 or 0xC3. With
 X numbers-stored-in-the-smallest-width | if numbers and not letters are stored
 X validate-mostly-plain-text | to test the input first
 X is-the-text-plain-ascii | if the only question is whether all bytes are plain ASCII
+X utf-8-to-utf-16-on-windows | the result must be UTF-16
 > shape: ASCII with a few accents of western Europe | ^Latin with accents, \d+ letters
 
 == validate-mostly-plain-text
 P Test whether a text is valid UTF-8; most texts are plain ASCII.
+K unicode, state machine
 S same
 A ssse3 | on a processor without SSSE3
 0 one character after the other: a test of the first byte, then of those that must follow
@@ -455,6 +484,7 @@ X display-width-of-a-text | if the width of the text on a screen is wanted
 
 == value-and-slope-of-a-curve
 P Compute the value, the slope and the second slope of a cubic curve in three dimensions at given positions.
+K spline, bezier, horner, derivative, hermite
 S within 1e-5 for control points between 0 and 1
 A avx | if the processor has no AVX
 0 three sums over the four control points, written with a loop over the coordinates
@@ -473,6 +503,7 @@ N Without AVX, D is the best version as soon as four positions are at hand.
 
 == value-at-sorted-position
 P Find the median or another quantile of one unsorted list of floats.
+K quickselect, percentile, nth_element, selection
 S same
 A trusted | if strangers can choose the order of the input
 0 a copy is sorted, and one place is read
@@ -495,6 +526,7 @@ X weighted-quantile-of-a-list | if each value has a weight
 == largest-number-of-a-list
 M value-at-sorted-position
 P Find the largest number of an unsorted list of floats.
+K median, top-k, reduction, argmax
 S same
 A alone | if the list must be left with its largest number in the last place
 0 a copy is sorted, and its last place is read
@@ -511,6 +543,7 @@ U , (median|99%)$ | other places have a page of their own
 
 == value-brought-back-into-a-range
 P Bring a 64-bit float back into a range from lo to hi by adding or subtracting its width as often as needed; mostly the value lies inside.
+K wrap, fmod, floor, phase, range reduction
 S within the last digits: at most 2e-14 of the width for values up to 40 widths away
 A near | if a value can be a whole width or more outside
 A steps | if a value can be thousands of widths away or infinite
@@ -530,9 +563,11 @@ N Rounding can give hi itself as a result, also in A, although the range should 
 N NaN stays NaN in all versions. Infinity gives NaN in A, B, D, E and F and stays infinite in C and H; the loop of G never ends with it.
 N In lists the best version is not the same in both builds. Measure with your own compiler and target.
 X phase-brought-back-into-its-period | if the value is a phase that is brought back into one period
+X remainders-of-four-floats | groups of 32-bit floats are brought below a period, and the result keeps the sign of the value
 
 == value-for-scope-and-name
 P Store and find values that belong to a pair of a scope and a name.
+K composite key, nested map, intern, symbol table
 S same
 A dense | if scopes or names are not small numbers without large gaps
 0 a hash map of scopes, which holds a hash map of names for each scope
@@ -555,6 +590,7 @@ N The maps were filled without being told how many values will come; the list an
 
 == value-for-two-adjacent-ids
 P For every two neighbours of a sequence, find the value that belongs to this pair of ids; most ids have a list of second ids with values, and most pairs have none.
+K kerning, font, opentype, bloom filter, digest
 S same
 A dense | if there are more than some hundred first or second ids, or their numbers have large gaps
 0 each first id has its own list; it is walked from the start
@@ -578,6 +614,7 @@ X rules-tried-in-order | if a pair leads to rules that must be tried one after t
 
 == value-held-until-the-next-event
 P Hold a random value for a random number of samples, then draw the next one; write it, or multiply an input by it, in blocks of 64 samples.
+K sample and hold, noise, lfo, audio, countdown
 S same
 A slack | if the 7 places behind the end of the output, and of the input that is read, may not be touched
 0 for each sample a test whether the time is over, and a countdown
@@ -591,6 +628,7 @@ N The lengths of the runs are random. Runs of a fixed length were not timed.
 X weight-that-is-only-0-or-1 | if a gate for each sample tells when the next value is taken
 == value-in-a-short-list-of-long-strings
 P Tell whether a value of 16 or 32 bytes is one of a few fixed ones.
+K comparison, uint128, equality
 S same
 0 {varies-time} each entry is compared byte by byte as a whole; the search ends at the first equal one
 1 all first bytes are compared, then all second ones and so on, with a byte of differences for each entry
@@ -612,6 +650,7 @@ N If a secret value is compared with 7 strings, D and E take about the same time
 == size-of-reads-from-a-disk
 M uncached-read-pattern
 P Choose the size of a read for a file that is read from start to end from a solid-state disk, past the cache of the system.
+K direct io, block size, read-ahead, throughput
 S same
 0 4 KB with each call
 1 `seastar-125` 16 KB with each call

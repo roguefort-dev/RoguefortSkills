@@ -2,6 +2,8 @@
 
 Problem: Turn the values of the selected rows into small numbers, add them to an output, and report a selected value outside of the allowed range.
 
+Search words: dictionary encoding, frame of reference, encode
+
 ## Versions
 
 - **A**: one row at a time, with a branch for "selected" and one for "outside"
@@ -31,7 +33,7 @@ Problem: Turn the values of the selected rows into small numbers, add them to an
   - Compiled with AVX-512 allowed: **C** (`polars-116`). Gain over A 4.5-11x, B 1.43-2.1x, D 8.4-20x, E 0.90-0.94x, F 1.50-2.2x, G 1.21-1.37x.
 - hits: half of the rows are selected; shape: the other rows often hold values outside: **G** (`velox-108`). Gain over A 2.9-18x, B 1.02-14x, C 1.65-5.2x, D 3.9-15x, E 1.01-6.9x, F 1.29-2.2x.
   - On a processor without AVX2: **C** (`polars-116`). Gain over A 1.81-6.4x, B 1.52-3.6x, D 1.83-3.8x, E 0.97-1.32x.
-- Anything else: **C** (`polars-116`), the best over all measured cases without special needs.
+- Anything else: **C** (`polars-116`), the best over all measured cases without special needs. Gain over A 1.06-31x.
 
 ## Notes
 

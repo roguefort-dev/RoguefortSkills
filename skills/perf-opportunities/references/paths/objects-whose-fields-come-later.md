@@ -2,6 +2,8 @@
 
 Problem: Objects are made before it is known how many fields they will get; the fields come one by one and are read later.
 
+Search words: size class, hidden class, slack
+
 ## Versions
 
 - **A**: a small block with four places for each object, and a growing list for the fields that do not fit

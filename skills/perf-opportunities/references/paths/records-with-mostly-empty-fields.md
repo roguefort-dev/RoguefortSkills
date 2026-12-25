@@ -2,6 +2,8 @@
 
 Problem: Records have six yes/no fields, ten numbers of which most can be missing, and a rare block of settings; store many of them.
 
+Search words: struct layout, optional, memory footprint, side table
+
 ## Versions
 
 - **A**: every number and the block have a mark of their own beside them
@@ -27,7 +29,7 @@ Problem: Records have six yes/no fields, ten numbers of which most can be missin
 - use: one number that may be missing is read, in random records: **G** (`envoy-037` + `ppsspp-059`). Gain over A 1.39-6.0x, B 1.05-1.77x, C 1.31-5.9x, D 1.16-2.2x, E 1.10-2.0x, F 1.11-2.1x, H 1.70-16x.
   - If every value of a number can occur, so that none is left to say "missing": **B** (`redis-061`). Gain over A 1.23-5.5x, C 1.23-5.3x, D 1.10-1.24x, E 1.04-1.16x, F 1.05-1.18x, H 1.32-14x.
 - use: the rare block is looked for in every record: **F** (`duckstation-285` + `ppsspp-059`). Gain over A 2.3-13x, B 2.1-11x, C 2.3-14x, D 1.81-8.8x, E 1.22-4.4x, G 0.97-1.04x, H 2.0-12x.
-- Anything else: **D** (`duckstation-285`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckstation-285`), the best over all measured cases without special needs. Gain over A 0.93-4.9x.
 
 ## Notes
 

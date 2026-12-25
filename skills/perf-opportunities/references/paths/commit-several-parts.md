@@ -2,6 +2,8 @@
 
 Problem: Write a commit that has several parts (record, summary, mark) so that after a crash it is there as a whole or not at all.
 
+Search words: fsync, transaction, atomic commit, write-ahead log, checksum
+
 ## Versions
 
 - **A**: a sync after the record, one after the summary and one after the mark

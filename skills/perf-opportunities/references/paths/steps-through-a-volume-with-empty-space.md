@@ -2,6 +2,8 @@
 
 Problem: Find how much light passes a box of densities along a ray; a large part of the box is empty.
 
+Search words: delta tracking, ray march, majorant, dda, transmittance
+
 ## Versions
 
 - **A**: every step of the ray reads the density
@@ -30,6 +32,8 @@ Problem: Find how much light passes a box of densities along a ray; a large part
 
 ## Notes
 
+- See the path `light-made-and-lost-along-a-ray` if the medium fills the way of the ray, and the exponentials are what costs.
+- See the path `light-made-along-a-ray` if the medium itself makes light that is added up.
 - One ray of J or I is a rough guess: with a fixed number of rays the picture gets far noisier. H has much less scatter for each ray.
 - A block counts as occupied if a cell next to it is: the mixing of 8 corners reads one cell further.
 - Boxes and largest densities must be made again when the volume changes.

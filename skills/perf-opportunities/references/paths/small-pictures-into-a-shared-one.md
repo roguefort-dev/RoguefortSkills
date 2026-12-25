@@ -2,6 +2,8 @@
 
 Problem: New small pictures, such as letters, are placed in a large shared picture in the memory of the graphics card in each frame.
 
+Search words: texture atlas, glyph, upload, staging
+
 ## Versions
 
 - **A**: each small picture is sent on its own at once

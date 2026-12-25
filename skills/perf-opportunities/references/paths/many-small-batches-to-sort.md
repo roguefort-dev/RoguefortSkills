@@ -2,6 +2,8 @@
 
 Problem: Sort rows that arrive in many small batches.
 
+Search words: lsm, merge sort, incremental sort, run, k-way merge
+
 ## Versions
 
 - **A**: each batch is sorted, then all of them are merged
@@ -14,7 +16,7 @@ Problem: Sort rows that arrive in many small batches.
 
 - order: rows at random: **D** (`rocksdb-004`). Gain over A 1.21-4.7x, B 1.13-2.4x, C 1.06-1.80x, E 1.25-4.4x.
 - order: each batch holds later keys than the one before: **E** (`rayon-010`). Gain over A 1.13-1.98x, B 1.22-2.5x, C 1.13-2.4x, D 1.03-2.2x.
-- Anything else: **D** (`rocksdb-004`), the best over all measured cases without special needs.
+- Anything else: **D** (`rocksdb-004`), the best over all measured cases without special needs. Gain over A 0.79-4.7x. Slower than A in "text of 24, 65536 rows in batches of 100, in time order" (compiled for plain x86-64).
 
 ## Notes
 

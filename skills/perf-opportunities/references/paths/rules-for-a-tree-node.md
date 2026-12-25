@@ -2,6 +2,8 @@
 
 Problem: For each node of a tree find the first rule of a list that fits its operation, size, children and constant.
 
+Search words: pattern matching, peephole, optimizer
+
 ## Versions
 
 - **A**: one rule after the other is tested in full
@@ -18,7 +20,7 @@ Problem: For each node of a tree find the first rule of a list that fits its ope
 - size: a hundred rules or more: **F** (`envoy-005`). Gain over A 19-197x, B 4.6-46x, C 2.9-18x, D 2.9-14x, E 2.3-6.6x.
   - If most combinations are new, or if strangers choose them and make the table grow: **E** (`wasmtime-040`). Gain over A 7.9-31x, B 2.0-6.9x, C 1.26-2.9x, D 1.22-2.2x.
     - If memory is tight: **D** (`re2-025`). Gain over A 6.2-15x, B 1.61-3.2x, C 0.94-1.44x.
-- Anything else: **D** (`re2-025`), the best over all measured cases without special needs.
+- Anything else: **D** (`re2-025`), the best over all measured cases without special needs. Gain over A 2.5-15x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A frequent operation runs in many threads, and a rare one must not run at the same time as any of them.
 
+Search words: read-write lock, sharded lock, asymmetric, exclusive
+
 ## Versions
 
 - **A**: one plain lock for both

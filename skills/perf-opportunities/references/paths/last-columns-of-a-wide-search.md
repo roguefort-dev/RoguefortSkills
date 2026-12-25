@@ -2,6 +2,8 @@
 
 Problem: Add up differences to 8 neighbouring positions, for a block whose width is not a multiple of the vector.
 
+Search words: masked load, sad, block matching, broadcast
+
 ## Versions
 
 - **A**: the columns that are left over are added sample by sample
@@ -15,4 +17,5 @@ Problem: Add up differences to 8 neighbouring positions, for a block whose width
 
 ## Notes
 
+- See the path `block-in-a-search-window` if the question is which positions to test and when to stop, for a block of 16 x 16.
 - C adds in 16 bits: left columns times rows must stay small enough that no sum passes 65,535. In taller blocks the sums must be widened in between.

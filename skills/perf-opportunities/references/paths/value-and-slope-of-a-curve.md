@@ -2,6 +2,8 @@
 
 Problem: Compute the value, the slope and the second slope of a cubic curve in three dimensions at given positions.
 
+Search words: spline, bezier, horner, derivative, hermite
+
 ## Versions
 
 - **A**: three sums over the four control points, written with a loop over the coordinates
@@ -22,7 +24,7 @@ Problem: Compute the value, the slope and the second slope of a cubic curve in t
       - If the processor has no AVX: **B**. Gain over A 1.75-1.77x, C 1.42-1.44x.
   - Compiled with AVX-512 allowed: **F**. Gain over A 5.0-5.3x, B 3.2-3.4x, C 3.3-3.5x, D 1.57-1.66x, E 2.8-2.9x.
     - If the positions come one at a time: **E** (`embree-049`). Gain over A 1.80-1.81x, B 1.14x, C 1.20x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.58-1.78x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Each item of a batch names its owner by a number; add a value of the owner to each item.
 
+Search words: join, dictionary, run, broadcast
+
 ## Versions
 
 - **A**: the owner is looked up for each item
@@ -15,7 +17,7 @@ Problem: Each item of a batch names its owner by a number; add a value of the ow
 - order: short runs of the same owner, or no runs; use: the owner is found by its index, or the table fits in the near caches: **A**. Gain over B 0.95-1.50x, C 1.02-2.6x, D 1.17-2.9x.
 - order: short runs of the same owner; use: a hash table that does not fit in the caches: **C** (`haproxy-080`). Gain over A 1.14-1.22x, B 1.13-1.19x, D 1.04-1.13x.
 - order: no runs; use: a hash table that does not fit in the caches: **A**. Gain over B 0.98-1.05x, C 1.05-1.12x, D 1.53-1.65x.
-- Anything else: **B** (`duckdb-112`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckdb-112`), the best over all measured cases without special needs. Gain over A 0.67-5.5x. Slower than A in "by index, 1000 owners, batches of 8, runs of about 6" (compiled with AVX-512).
 
 ## Notes
 

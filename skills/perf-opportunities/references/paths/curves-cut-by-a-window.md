@@ -2,6 +2,8 @@
 
 Problem: Turn curves into points under a matrix and keep the points that lie in the visible window.
 
+Search words: bezier, frustum culling, tessellation, affine transform
+
 ## Versions
 
 - **A**: every point is mapped and tested
@@ -20,7 +22,7 @@ Problem: Turn curves into points under a matrix and keep the points that lie in 
 - hits: the window shows everything:
   - Compiled for plain x86-64: **A**. Gain over B 1.15-1.26x, C 1.13-1.30x, D 1.11-1.23x, E 1.00-1.12x.
   - Compiled with AVX-512 allowed: **B** (`meshopt-005`). Gain over A 1.19-1.26x, C 1.06-1.12x, D 1.01-1.05x, E 1.22-1.39x.
-- Anything else: **B** (`meshopt-005`), the best over all measured cases without special needs.
+- Anything else: **B** (`meshopt-005`), the best over all measured cases without special needs. Gain over A 0.79-14x. Slower than A in "1 curves for each matrix, upright, window shows all, ns per curve" (compiled for plain x86-64).
 
 ## Notes
 

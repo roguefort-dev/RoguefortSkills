@@ -2,6 +2,8 @@
 
 Problem: Make a list of versions for each file out of the changes of all versions.
 
+Search words: csr, counting sort, git, inverted
+
 ## Versions
 
 - **A**: a growing list for each file

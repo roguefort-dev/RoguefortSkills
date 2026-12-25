@@ -2,6 +2,8 @@
 
 Problem: Find the names of a list that share the largest part of their letters, in order, with a given name.
 
+Search words: fuzzy, sequence matcher, similarity
+
 ## Versions
 
 - **A**: the exact share is worked out for each name

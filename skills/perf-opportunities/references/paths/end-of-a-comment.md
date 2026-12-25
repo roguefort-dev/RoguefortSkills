@@ -2,6 +2,8 @@
 
 Problem: Find the end of a block comment and tell whether there is a line break in it.
 
+Search words: set bits, bitmask, trailing zeros, lexer
+
 ## Versions
 
 - **A**: a vector search for the next star or line break, which stops at each of them
@@ -19,7 +21,7 @@ Problem: Find the end of a block comment and tell whether there is a line break 
 - size: 60 bytes; shape: many lines that begin with a star: **F**. Gain over A 2.8-2.9x, B 3.9-4.3x, C 2.6-2.7x, D 1.56-1.71x, E 2.0-2.1x.
 - size: 400 bytes or more; shape: many lines without other stars: **C** (`oxc-045`). Gain over A 4.1-13x, B 10-31x, D 1.04-1.46x, E 3.7-11x, F 1.00-2.1x.
 - size: 400 bytes or more; shape: many lines that begin with a star: **D** (`oxc-045`). Gain over A 5.1-13x, B 8.2-19x, C 4.0-9.2x, E 3.7-7.8x, F 0.85-1.92x. Slower than F in "400 bytes, lines of 40 with stars" (compiled with AVX-512).
-- Anything else: **D** (`oxc-045`), the best over all measured cases without special needs.
+- Anything else: **D** (`oxc-045`), the best over all measured cases without special needs. Gain over A 0.80-13x. Slower than A in "20000 bytes, one line" (compiled with AVX-512).
 
 ## Notes
 

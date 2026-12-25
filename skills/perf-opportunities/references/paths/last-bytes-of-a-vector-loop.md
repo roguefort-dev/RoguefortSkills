@@ -2,6 +2,8 @@
 
 Problem: A loop with vectors of 32 bytes over a text or a buffer leaves up to 31 bytes at the end.
 
+Search words: remainder, masked load
+
 ## Versions
 
 - **A**: a loop with one byte at a time for the rest

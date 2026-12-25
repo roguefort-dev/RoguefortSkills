@@ -2,6 +2,8 @@
 
 Problem: Set a block to zero whose size is known when the code is compiled, but not its address.
 
+Search words: memset, bzero, constant size
+
 ## Versions
 
 - **A**: a loop that stores one word at a time
@@ -22,7 +24,7 @@ Problem: Set a block to zero whose size is known when the code is compiled, but 
 - size: 400 to 1,000 bytes: **G** (`dolphin-310`). Gain over A 1.69-2.2x, B 1.00-4.4x, C 1.03-1.74x, D 1.03-1.83x, E 1.10-4.4x, F 1.00-3.6x.
   - If the processor has no AVX: **C**. Gain over A 1.06-2.1x, B 0.96-2.7x, D 0.96-1.76x, E 1.03-2.7x, F 0.96-2.2x.
 - size: about 4,000 bytes: **C**. Gain over A 1.44-2.3x, B 0.98-1.05x, D 1.10-1.93x, E 1.40-3.9x, F 1.00-1.13x, G 1.00-1.13x.
-- Anything else: **F** (`ffmpeg-171`), the best over all measured cases without special needs.
+- Anything else: **F** (`ffmpeg-171`), the best over all measured cases without special needs. Gain over A 0.48-2.3x. Slower than A in "400 bytes in 32 KB" (compiled for plain x86-64).
 
 ## Notes
 

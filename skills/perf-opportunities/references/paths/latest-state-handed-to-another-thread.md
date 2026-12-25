@@ -2,6 +2,8 @@
 
 Problem: One thread writes a record again and again; another reads the newest one from time to time.
 
+Search words: seqlock, triple buffer, snapshot, lock-free
+
 ## Versions
 
 - **A**: reader and writer copy the record under a lock
@@ -20,7 +22,7 @@ Problem: One thread writes a record again and again; another reads the newest on
 - use: the slowest reads count; size: records of about 16 bytes: **E** (`csound-072`). Gain over A 0.88-4.1x, B 0.52-2.6x, C 1.11-6.6x, D 0.73-3.6x, F 0.46-5.5x. Slower than A in "16 bytes, write every 50000 ns, read every 1000 ns: slow reads" (compiled with AVX-512), B in "16 bytes, write every 50000 ns, read every 1000 ns: slow reads" (compiled with AVX-512), D in "16 bytes, write every 2000 ns, read every 20000 ns: slow reads" (compiled for plain x86-64), F in "16 bytes, write every 50000 ns, read every 1000 ns: slow reads" (compiled with AVX-512).
   - If there are several readers: **B** (`dolphin-297`). Gain over A 1.01-1.83x, C 1.03-2.9x, D 0.60-2.2x. Slower than D in "16 bytes, write every 2000 ns, read every 20000 ns: slow reads" (compiled for plain x86-64).
 - use: the slowest reads count; size: records of about 256 bytes: **B** (`dolphin-297`). Gain over A 1.03-1.55x, C 1.07-2.3x, D 0.91-2.4x, E 0.69-1.62x, F 1.11-2.1x. Slower than E in "256 bytes, write every 50 ns, read every 1000 ns: slow reads" (compiled with AVX-512).
-- Anything else: **B** (`dolphin-297`), the best over all measured cases without special needs.
+- Anything else: **B** (`dolphin-297`), the best over all measured cases without special needs. Gain over A 0.80-4.4x. Slower than A in "4096 bytes, write every 50000 ns, read every 1000 ns: a write" (compiled with AVX-512).
 
 ## Notes
 

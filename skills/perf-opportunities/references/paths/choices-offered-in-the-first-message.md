@@ -2,6 +2,8 @@
 
 Problem: A client sends key shares in its first message without knowing which kind of key exchange the server will choose; a missing share costs one more round trip.
 
+Search words: tls, handshake, hello retry
+
 ## Versions
 
 - **A**: a share for every kind

@@ -2,6 +2,8 @@
 
 Problem: Append a version such as `1.26.4rc1` to a text that grows.
 
+Search words: itoa, formatting, semver, digit
+
 ## Versions
 
 - **A**: each number becomes a text; the texts are collected, joined and appended
@@ -14,7 +16,7 @@ Problem: Append a version such as `1.26.4rc1` to a text that grows.
 
 - size: small numbers as in an index: **E** (`netty-058` + `haproxy-070` + `haproxy-099`). Gain over A 3.5-3.6x, B 3.5x, C 2.8-2.9x, D 1.24-1.26x.
 - size: numbers of all sizes, such as dates: **E** (`netty-058` + `haproxy-070` + `haproxy-099`). Gain over A 2.7x, B 2.6-2.7x, C 1.97-2.0x, D 1.11-1.12x.
-- Anything else: **E** (`netty-058` + `haproxy-070` + `haproxy-099`), the best over all measured cases without special needs.
+- Anything else: **E** (`netty-058` + `haproxy-070` + `haproxy-099`), the best over all measured cases without special needs. Gain over A 2.7-3.6x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A value is made of a slow part, which depends on a few inputs that change rarely, and a fast part, which depends on all; work it out for one state after the other.
 
+Search words: cache key, state hash, partial key
+
 ## Versions
 
 - **A**: both parts are worked out each time
@@ -15,7 +17,7 @@ Problem: A value is made of a slow part, which depends on a few inputs that chan
 - hits: the few inputs take a few hundred different values: **C** (`postgresql-109`). Gain over A 34-42x, B 1.63-7.4x, D 1.32-4.4x, E 1.23-1.54x.
 - hits: the few inputs take thousands of different values and return to them: **E** (`postgresql-109`). Gain over A 7.1-24x, B 1.50-21x, C 1.23-4.7x, D 1.50-20x.
 - hits: the few inputs are new each time: **A**. Gain over B 1.00x, C 1.00x, D 1.01x, E 1.02-1.03x.
-- Anything else: **E** (`postgresql-109`), the best over all measured cases without special needs.
+- Anything else: **E** (`postgresql-109`), the best over all measured cases without special needs. Gain over A 0.98-28x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Find the version in a history with merges that splits the open versions best into two halves: those it contains and the rest.
 
+Search words: bisect, ancestor, commit graph, popcount, git
+
 ## Versions
 
 - **A**: for each version, a search through all its ancestors counts them
@@ -20,10 +22,11 @@ Problem: Find the version in a history with merges that splits the open versions
   - If the very best split is needed: **B** (`git-028`). Gain over A 42x, C 1.32-2.2x, D 0.94-0.95x.
 - size: thousands of versions; shape: nearly one line: **G** (`faiss-003` + `box2d-001` + `dolphin-173` + `git-028`). Gain over A 276-666x, B 4.0-44x, C 3.2-17x, D 1.25-1.36x, E 120-286x, F 1.73-11x.
   - If the very best split is needed: **D** (`box2d-001` + `dolphin-173` + `git-028`). Gain over A 213-523x, B 3.1-33x, C 2.5-13x.
-- Anything else: **D** (`box2d-001` + `dolphin-173` + `git-028`), the best over all measured cases without special needs.
+- Anything else: **D** (`box2d-001` + `dolphin-173` + `git-028`), the best over all measured cases without special needs. Gain over A 30-523x.
 
 ## Notes
 
+- See the path `versions-behind-one-start` if it is asked which of some known versions lie behind a branch.
 - The rows of bits need one bit for each version, in a row for each version that still has children to come. At worst the memory grows with the square of the number of versions.
 - Versions with rows of bits, and those that add one to the parent, need a list in which parents come before their children.
 - Not exactly the same result: within which version is taken if several split equally well; E, F and G take the first one that is close to a half.

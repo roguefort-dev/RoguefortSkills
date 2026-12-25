@@ -2,6 +2,8 @@
 
 Problem: Test for pairs of pixels whether their weighted colour distance (root of a sum of squares) is below a limit.
 
+Search words: euclidean, square root, squared distance, similarity
+
 ## Versions
 
 - **A**: the square root of each pair in double precision, one at a time

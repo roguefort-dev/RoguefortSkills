@@ -2,6 +2,8 @@
 
 Problem: Many threads walk over a list to which entries are added now and then and from which none is removed.
 
+Search words: rcu, copy-on-write, lock-free, append only, snapshot
+
 ## Versions
 
 - **A**: each walk copies the list under a shared lock, then visits the copy
@@ -21,5 +23,8 @@ Problem: Many threads walk over a list to which entries are added now and then a
 - See the path `readers-of-rarely-replaced-data` if the data is replaced as a whole.
 - See the path `a-set-that-grows-while-threads-look` if single ids are looked up and not the whole list visited.
 - See the path `change-one-entry-of-a-published-table` if entries that are already there are changed too.
+- See the path `readers-while-an-entry-is-rewritten` if an existing value is replaced.
+- See the path `table-that-many-threads-read` if keys are looked up.
+- See the path `elements-read-from-a-shared-list` if elements are also changed or taken away.
 - Without that lock (G) the array can be freed between reading the pointer and raising the count.
 - Not exactly the same result: within the moment: a walk sees the entries that were there when it began, or some newer ones.

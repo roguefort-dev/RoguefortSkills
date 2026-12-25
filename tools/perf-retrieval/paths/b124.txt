@@ -1,5 +1,6 @@
 == results-stored-in-a-full-cache
 P A cache on disk has reached its limit; decide which files go when a new result is stored.
+K eviction, lru, compiler cache, mtime
 S within the choice of the files that go: only A and F always delete the one that was unused for the longest time
 A one-process | if several processes write to the cache
 0 for each new file the ages of all files are read, and the oldest one is deleted
@@ -9,6 +10,9 @@ A one-process | if several processes write to the cache
 4 `memcached-060` five files are picked at random, their ages are read, and the oldest of the five is deleted
 5 {one-process} `nats-073` the program keeps the order of use in memory, reads no ages, and deletes the oldest before it stores the new one
 > size: any | assumed time$ | @ms of the model
+X cache-that-fills-up | the entries are in memory, not in files
+X cache-file-in-regions | the whole cache is one large file that holds all pieces
+X disk-cache-trimmed-from-time-to-time | the cache may grow over its limit for some time and is cleaned now and then
 N Nothing was timed: a model counted this, with 20 us to read an age, 60 us to delete a file and 20 ms to compute a result that is not in the cache.
 N The model counts for 1,000 and 20,000 files, with a few favourites that stay or that change. B to E miss a few more requests than A.
 N E needs a way to pick a file at random without reading the whole folder, for instance a list of names or folders by the first letters of a hash.
@@ -16,6 +20,7 @@ N F must read the order from the ages once at the start, or write it down.
 
 == results-that-finish-out-of-order
 P Results of parallel work arrive in any order, each with its number, and must leave in the order of the numbers.
+K reorder buffer, ring buffer, sequence number, tcp
 S same
 A known-bound | if nobody knows how far ahead of its turn a result can come
 0 early results wait in a list that is sorted again at each arrival
@@ -34,6 +39,7 @@ N Each number must come exactly once. If a result can fail, send an empty one, o
 
 == results-with-few-missing-values
 P Compute a column in which some results are missing, and a bitmap that says which ones are there.
+K validity bitmap, null bitmap, nullable, two pass
 S same
 0 a bit is set or cleared for each row
 1 `mgba-153` all bits are set before the loop; the loop only clears the bit of a missing row
@@ -44,6 +50,10 @@ S same
 > use: a costly function such as a division; rate: all results are missing | ^division, \d+ rows, 100% missing
 > use: a cheap function such as a sum; rate: at most 1 in 1,000 results is missing | ^sum that may overflow, \d+ rows, (0|0\.1)% missing
 > use: a cheap function such as a sum; rate: 1 in 10 results or more is missing | ^sum that may overflow, \d+ rows, (10|50|100)% missing
+X column-built-value-by-value | the values come from outside, one by one or as a list
+X aggregate-with-missing-values | the column is only read and added up
+X smallest-of-a-column-with-missing-values | the column is only read for its smallest value
+X rows-put-at-places-with-their-bits | existing items are copied to other places
 N C counts as the same result if no bitmap means that all rows are there. Readers of the column can then leave out their own tests; that was not timed.
 N E runs the function on every row. Give it a harmless input where the real one is not allowed, such as 1 in place of a divisor of 0.
 N In D the value of a missing row must be chosen without a branch. The compiler may turn the choice into a branch; look at the machine code if the missing rows lie at random.
@@ -51,6 +61,7 @@ N The last word of the bitmap has bits behind the last row; clear them if reader
 
 == rewrite-a-list-until-nothing-changes
 P Apply simplifications to a list of instructions until none of them applies any more.
+K worklist, peephole, fixpoint, combiner
 S within what the rules allow: the lists are equal if the rules lead to the same end in any order
 A one-pass-enough | if a change can make an earlier instruction simplifiable
 0 after each change the scan starts again at the first instruction
@@ -60,12 +71,15 @@ A one-pass-enough | if a change can make an earlier instruction simplifiable
 4 {one-pass-enough} `ispc-003` one single pass; each instruction is simplified until nothing applies to it
 > rate: few or many changes that do not touch other instructions | % change: ns per instruction$
 > shape: a change often makes the instruction before it simplifiable | chains towards the front: ns per instruction$
+X nodes-visited-until-stable | the values of the nodes of a graph change
+X passes-repeated-until-nothing-changes | several different passes run in rounds
 N D must put every instruction on the list that a change can affect. Here that is only the one before; with uses far away it needs a list of users.
 N Rules that undo each other never end in any version. Limit the number of rounds.
 N The time holds a copy of the list, which is the same for all.
 
 == rewrite-a-sequence-with-few-changes
 P Go through a sequence of records and replace those that pass a filter by none, one or several others.
+K splice, in-place, flat map
 S same
 A owned | if the input is still needed afterwards
 0 each record is tested and appended to a second list, which tests its room each time
@@ -88,6 +102,7 @@ N With 1 in 5 records passing and 30 records in a sequence, the time of the same
 X stream-with-few-changed-places | if some places of a text get new values
 == rewrite-a-tree-of-expressions
 P Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again.
+K clone, visitor, optimizer
 S same
 A sole-owner | if others still hold the old tree
 0 every node is built anew
@@ -104,6 +119,7 @@ N Trees with reference counts were measured, of 100 and 10,000 nodes.
 
 == rising-positions-in-a-list-of-intervals
 P Say for many positions, which mostly rise, whether an interval of a sorted list covers them.
+K cursor, galloping
 S same
 A yes-or-no | if the answer must say which interval it is
 0 the list is read from its beginning for each position
@@ -129,6 +145,7 @@ N With 100,000 intervals some versions were left out because they were far too s
 
 == rising-time-stamps-in-packed-blocks
 P Keep a long column of rising time stamps of 64 bits in little memory and read single ones or all of them.
+K bit packing, frame of reference, timestamp, gorilla
 S same
 0 plain numbers of 64 bits
 1 `duckdb-070` blocks of 128 values: the first value, and the distance of each value from it in as few bits as the largest one needs
@@ -147,8 +164,10 @@ N The values must rise, or the widths come out wrong.
 N 8 million values were measured, which is 64 MB in the plain form.
 N Packed values were taken out one at a time, not with vectors. Vectors would make reading all values faster in B to E.
 X sorted-ids-in-few-bytes | if the numbers are 32-bit ids and always read as a whole list
+X encode-a-block-of-numbers | blocks of changing numbers are encoded and decoded as a whole
 == room-behind-the-slowest-reader
 P The sender of a ring waits until every reader has passed the place it wants to write.
+K disruptor, sequence, cache line, cached minimum, ring buffer
 S same
 A chain | if the readers do not wait for each other
 0 for each item the sender reads the positions of all readers and takes the smallest
@@ -160,12 +179,14 @@ A chain | if the readers do not wait for each other
 > use: quick readers that follow each other; size: a ring of 8 or 64 places | ^(8|64) places, \d readers in a chain( |:|$)(?!.*slow)
 > use: quick readers that follow each other; size: a ring of 4,096 places | ^4096 places, \d readers in a chain( |:|$)(?!.*slow)
 > use: the last reader is much slower than the sender | the last one slow | the sender waits for the reader most of the time, so there is nothing to gain
+X stages-that-wait-for-the-one-before | a stage in the middle of the chain waits, not the sender
 N On x86-64 A and B are the same instructions; B can only help on processors with weaker ordering.
 N The remembered limit is never larger than the real one, so it is safe. A new reader must start at a place that the sender has not yet passed.
 N Every thread had a core of its own; with 7 readers they lay on two groups of cores.
 
 == room-for-the-writer-of-a-pipe
 P One writer puts small pieces of bytes into a pipe and hands them over to one reader from time to time.
+K stream, flush, spsc
 S same
 0 the lock of the pipe is taken for each piece, although the rest of the block already belongs to the writer
 1 the lock is taken for the first piece after a hand-over and for each new block
@@ -182,6 +203,7 @@ N In all versions the writer waited at 64 KB of unread bytes.
 
 == room-found-by-cleaning-pages
 P No free block of memory is large enough; decide which pages to clean of dead objects before the program goes on.
+K lazy sweep, garbage collector, compaction, fragmentation
 S same
 A may-grow | if the program must not take new pages from the system
 0 all pages are cleaned at the first miss
@@ -193,6 +215,10 @@ A may-grow | if the program must not take new pages from the system
 > use: all of the work counts; shape: some pages are nearly empty | ^most pages nearly full, some nearly empty.*: work$ | @units
 > use: all of the work counts; shape: no page is nearly empty | ^(every page about half full|all pages nearly full).*: work$ | @units
 > use: the longest wait counts; shape: some pages are nearly empty | ^most pages nearly full, some nearly empty.*: longest wait$ | @units
+X dead-objects-swept-into-free-lists | all blocks of the heap are to be cleaned after the marking, in the pause or later
+X pages-to-fill-after-a-clean-up | the pages are cleaned already, and one is chosen for new objects
+X longest-pause-of-a-collector | the marking itself makes the program wait
+X cleaning-paid-by-those-who-take | the question is when to clean: at a request, in a pause or behind a reserve
 N Nothing was timed: a model counted this, with 1 unit to clean a page and 0.3 units for a new page. If a new page costs more in your system, E and F lose some of their lead.
 N C and F need the number of living words for each page. One in five of these numbers was old in the model.
 N The pages that are left must be cleaned later in the background, or the memory grows.
@@ -202,6 +228,7 @@ N The requests took three tenths of the dead memory. If all pages are cleaned an
 
 == rotate-image-by-90-degrees
 P Turn an image by 90 degrees.
+K transpose, tile, cache blocking, rotation
 S same
 0 line by line, with an inner loop over the bytes of each pixel
 1 `duckdb-102` line by line, each pixel copied as one unit of fixed size
@@ -223,6 +250,7 @@ N For pixels of 1 byte at 1,920 x 1,080, compiled for plain x86-64, C and F are 
 X transpose-in-place | if a square matrix is turned over its diagonal in its own memory
 == rotation-factors-from-a-table
 P Read the cosine and sine of i/n of a turn from tables, as a Fourier transform does.
+K fft, twiddle, symmetry, octant, quarter wave
 S same
 A by-four | if n cannot be divided by 4
 A even | if n is odd
@@ -241,6 +269,7 @@ N The rest of the work was one complex product for each factor. In a transform t
 
 == rounds-of-a-table-cipher
 P Encrypt blocks with a cipher whose rounds replace bytes through a table and then mix the columns, such as AES.
+K gf(2^8)
 S same
 A aes | if the processor has no instruction for this cipher
 0 {varies-time} byte by byte: 16 loads from a table of 256 bytes, then doublings in the field for each byte
@@ -262,6 +291,7 @@ N Making the round keys was not timed. The program makes them through the table;
 
 == route-request-path
 P Find the handler for a path in a list of patterns with fixed parts and named parts such as /user/:id.
+K trie, radix tree, regex, path parameters
 S within the limits in the notes: the order of the patterns, empty parts, and paths of more than 16 parts
 0 pattern and path are split at the slashes again for every pattern
 1 `nats-078` the patterns are split when they are added, the path once for each request; then every pattern is tested
@@ -278,6 +308,7 @@ N Only the handler was looked up. The texts of the named parts were not handed o
 
 == row-filter-with-mirrored-ends
 P Filter a row of numbers with a small symmetric kernel, where the neighbours beyond an end are mirrored.
+K convolution, separable, reflection
 S same
 A whole-vectors | if the length of a row is not a multiple of the vector
 0 each value computes the mirrored index of all its neighbours
@@ -299,6 +330,7 @@ N From 256 values on D is a little faster than C in nearly all runs, so it is a 
 
 == row-made-longer-with-mirrored-weights
 P Make a row 2, 4 or 8 times longer; each output is a sum over 5 inputs, and the weights of the phases are mirrored.
+K upsample, polyphase, interpolation, symmetric, fir
 S within rounding: only F adds the products of half of the outputs in the opposite order; B to E give the same bits as A
 0 the table holds half of the phases; every product computes a mirrored index
 1 `ffmpeg-071` all phases are written out; the weights of one tap for all phases lie side by side, so that one input is multiplied by a whole vector
@@ -307,11 +339,15 @@ S within rounding: only F adds the products of half of the outputs in the opposi
 5 {avx2} `ffmpeg-071` the weights as in D; eight inputs are computed at once for each phase
 6 {avx2} `opus-023` the table stays halved; two mirrored phases are computed at once, one of them with the inputs read backwards
 > size: any | , rows of \d+(, 16 MB)?( |:|$)
+X rate-raised-by-a-broken-factor | the factor is not a whole number
+X rate-raised-by-a-power-of-two | the filter must be long and steep, as for sound
+X weights-for-any-fraction | the places between the inputs can be any fraction
 N Compiled with AVX-512 allowed, B and C should be the same code, and still one of them was up to a quarter slower. Smaller differences than that between B, C, D and F say nothing.
 N If the weights change for each row, writing them out costs little from about 256 inputs on, but it can cost much for a row of a dozen.
 
 == row-moved-by-an-offset
 P Move a row of floats by an offset with linear interpolation; places outside the row take the value at its end.
+K clamp, resample, warp
 S within rounding; for a whole offset, an infinite value or NaN no longer reaches its neighbour if the interpolation is left out
 0 place, whole part, fraction and both limits are computed for each output
 1 whole part and fraction are computed once for the row; both limits are tested for each output
@@ -326,6 +362,7 @@ N Offset plus length must fit in 32 bits, so test for infinity and NaN first. Th
 
 == row-numbers-in-key-order
 P Return the numbers of the rows in the order of their keys, with a radix sort of 8 bits for each pass.
+K argsort, counting sort, permutation
 S same
 0 records of key and row number go through all passes; then the row numbers are copied out
 1 `clickhouse-013` the last pass writes only the row numbers, straight into the result
@@ -335,12 +372,14 @@ S same
 5 `meshopt-081` as E, but before each pass the digit of every key is copied to an array of bytes
 > size: about 1,000 rows | ^1000 rows
 > size: 30,000 rows or more | ^(30000|1000000|10000000) rows
+X radix-sort-row-numbers | the number of bits in a pass is open, or the library sorts now
 N A to C need two buffers of records, D to F one list of row numbers, and F one byte more for each row.
 N E and F need an even number of passes, as with keys of 32 or 64 bits, or the result ends in the wrong list.
 N The keys are whole numbers without a sign. Change the top bit of signed ones first.
 
 == row-of-a-table-read-in-secret
 P Read one row of a small table so that neither the time nor the memory accesses show which row it was.
+K cache timing, side channel, conditional move, masked
 S same
 1 every byte of every row is masked and collected in the output; each mask passes a barrier that hides it from the compiler
 0 the same with words of 8 bytes, and a barrier for each word
@@ -357,8 +396,11 @@ N A plain copy of the one row is much faster than G, but it shows the row throug
 N The length of a row must be a multiple of 32 bytes for E, F and G, and of 16 bytes for D. D, E and G keep the masks of all rows in an array, here of 64 at most.
 X equality-of-secret-bytes | if two secret strings are compared
 X two-buffers-swapped-by-a-secret-bit | if two buffers change places or stay
+X rotate-by-a-secret-amount | the buffer is turned by a secret amount, not read from a table
+X large-table-of-points-read-in-secret | the rows are large numbers in words of 51 bits, or the table is far larger than the cache
 == row-repeated-over-a-grid
 P Fill a grid with copies of one row whose numbers have to be converted first.
+K broadcast, tile, memcpy, conversion, numpy
 S same
 0 each row is converted anew
 1 `mesen2-168` the row is converted to a buffer, and the buffer is copied to each row
@@ -376,6 +418,7 @@ N From rows of 100 numbers on, C and E differ by no more than two runs of the sa
 
 == rows-added-to-and-taken-from-a-sum
 P Copy a long vector of 16-bit sums, take some rows of a table from it and add others.
+K nnue, accumulator, incremental update, neural network
 S same
 0 row after row, each with a load and a store of all sums
 1 `eigen-008` one loop for the frequent shapes, one or two rows out and one in, that reads all rows at once; else as A
@@ -387,11 +430,14 @@ S same
 > shape: several rows out and in, or many rows in | numbers, (1 to 3 of both|30 in), rows
 U ^two updates | two updates in a row, on a page of its own
 X two-updates-of-a-sum-in-a-row | if several updates follow each other before the sum is read
+X sums-along-a-walk-through-a-tree | the question is which states get a sum at all
+X sum-of-two-parts-of-which-one-changes | a change of the table makes one part of the sum invalid
 N C, D and E need a length that is a multiple of 128.
 N The sums wrap around at 16 bits in all versions, so the order of the rows does not matter.
 == two-updates-of-a-sum-in-a-row
 M rows-added-to-and-taken-from-a-sum
 P Apply two updates to a long vector of 16-bit sums, one after the other; only the last sum is read.
+K loop fusion, nnue, accumulator
 S same
 5 one update after the other, each with a load and a store of all sums
 6 `eigen-008` all rows of both updates in one loop
@@ -403,8 +449,10 @@ X rows-added-to-and-taken-from-a-sum | if each sum is read before the next updat
 N B and C never compute the sum after the first update. Use them only if nobody reads it.
 N C was measured with single updates for the pairs that do not cancel. With the loop of B for these pairs it should not lose to B by more than the comparison.
 X several-updates-of-one-triangle | if the updates multiply by factors and go to a triangle of a matrix
+X sum-of-two-parts-of-which-one-changes | the sum is read after each step
 == rows-cached-from-large-groups
 P Cache rows from a disk that belong to sorted groups; reads ask for single rows, for rows that do not exist, or for a range of a group.
+K negative cache, row cache, lsm
 S same
 0 a group is read and cached as a whole, or not at all
 1 single rows are cached; nothing says what lies between them
@@ -427,6 +475,7 @@ N A frees up to a whole group at once, 50,000 rows in the largest case; D frees 
 
 == rows-gathered-from-parts
 P Fetch the values of many rows from a column that lies in parts of uneven size.
+K chunked array, take, bisect
 S same
 A fixed-parts | if parts are added or removed all the time
 0 `abseil-014` for each row the lengths of the parts are taken off until the row lies in one
@@ -446,6 +495,7 @@ N The list of F held part numbers of 16 bits, so at most 65,536 parts. If many p
 == lists-of-rows-from-a-column-in-parts
 M rows-gathered-from-parts
 P Fetch the values of one or several lists of rows from a column that lies in parts, with or without joining the parts first.
+K chunked array, take, concatenate
 S same
 A fixed-parts | if parts are added or removed all the time
 7 the parts are joined to one piece again for each list of rows
@@ -462,6 +512,7 @@ N Building the list of D was not timed. It needs two bytes for 256 rows.
 X sort-a-column-in-parts | if the rows are to be sorted
 == rows-in-range-through-a-value-tree
 P Return the rows whose value lies in a range, as a bitmap, from an index that is sorted by value and has the smallest and largest value of each block.
+K bitmap index, selectivity, zone map, sorted index, summary
 S same
 A one-value | if a row can have no value or several
 0 all blocks are read, and each value is tested
@@ -477,6 +528,7 @@ N 4 million rows were measured, in blocks of 512.
 == enough-rows-in-a-value-range
 M rows-in-range-through-a-value-tree
 P Say whether at least a given number of rows have a value in a range, from an index that is sorted by value and has the smallest and largest value of each block.
+K zone map, min/max
 S same
 7 all values are read and counted
 4 `clickhouse-015` blocks inside the range count as a whole, blocks outside are left out, and only those on the border are read
@@ -486,12 +538,14 @@ S same
 > hits: the range holds too few rows | ^(1|10)% of 4 million rows, at least 800000\?
 U rows as bits | the rows themselves, on a page of its own
 X rows-in-range-through-a-value-tree | if the rows themselves are needed
+X smallest-and-largest-of-a-sorted-column | the first and the last matching value are wanted, not a number of rows
 N A was only counted, not timed: it reads all 4 million values, the others at most two blocks of them.
 N The number that C returns is not the real count once the limit is reached.
 N D needs exactly one value for each row.
 
 == rows-left-between-excluded-runs
 P Hand on the ranges of rows that are not excluded; the excluded rows are a bitmap or a sorted list.
+K delete vector, tombstone
 S same
 0 one step for each excluded row
 1 `lucene-036` at an excluded row the end of its run is searched, and the run is skipped in one step
@@ -507,6 +561,7 @@ N The list must be sorted and hold each row once.
 
 == rows-of-a-filled-outline
 P Fill an outline of straight edges row by row: find for every row the spans that lie inside.
+K scanline, polygon fill, edge list, rasterizer, active edge
 S same
 A convex | if the outline may have dents or cross itself
 0 for each row all edges are tested, and the crossings are sorted
@@ -518,12 +573,14 @@ A convex | if the outline may have dents or cross itself
 > shape: convex | ^circle
 > shape: not convex | ^(star of|scribble of (1000|400))
 > shape: not convex, few edges that each cross many rows | ^scribble of 30 points, 300 rows
+X upright-edges-of-a-clip | all edges stand upright, and a mask is wanted
 N The places are kept in fixed point. With floats, adding the slope row by row gathers rounding errors, and B to F can differ from A.
 N Test again after a turn or a cut whether the outline is still convex.
 N B to F need the edges cut to the rows of the picture first. Else B and C never take in an edge that begins above the first row, nor any edge after it, D writes outside its lists, and F hands out rows outside the picture. A copes with such edges.
 
 == rows-out-of-run-length-data
 P Take a range of rows out of a column that is stored as runs of equal values, and hand it on in the same form.
+K run-end, rle, zero-copy
 S same
 A source-stays | if the result has to outlive its source
 0 the whole column is decoded and cut, and the rows are encoded again
@@ -538,6 +595,7 @@ N Answer an empty range before the search. In B to E the search for the first ro
 
 == rows-put-at-places-with-their-bits
 P Copy the items of a column, some of which are missing, to other places, each with the bit that says whether it is there.
+K null bitmap, validity bitmap, scatter, bit writer
 S within what a reader of the column can see: the bytes of a missing item may differ
 A whole-bitmap | if the batch does not write all rows of the bitmap
 0 a branch tests the bit; the item is copied only if it is there, and the new bit is set or cleared
@@ -552,10 +610,13 @@ A whole-bitmap | if the batch does not write all rows of the bitmap
 > rate: none, few or nearly all are missing, or they are missing in long runs | rows, missing: (none|1%|99%|runs of about 500)
 N C to G also copy what lies in the place of a missing item. It must be readable memory, and it must not be a secret or a value that has to be freed.
 X two-columns-with-missing-values | if two columns are joined by an operation and the rows stay in place
+X column-built-value-by-value | the values are appended one behind the other
+X results-with-few-missing-values | each result is computed and stays in its row
 N Two threads must not write bits of the same byte at once, in no version.
 
 == rows-rebuilt-from-the-left-neighbour
 P Rebuild every sample of a row from the one to its left, for many rows that do not depend on each other.
+K png, transpose, predictor
 S same
 0 row by row
 1 four rows at once, as four plain chains side by side

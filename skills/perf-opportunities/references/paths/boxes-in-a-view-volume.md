@@ -2,6 +2,8 @@
 
 Problem: Find the boxes that touch a view volume of six planes, when each box has a matrix that places it.
 
+Search words: bounding box, transform, frustum culling, aabb
+
 ## Versions
 
 - **A**: the turned box is tested exactly, plane by plane

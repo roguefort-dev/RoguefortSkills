@@ -2,6 +2,8 @@
 
 Problem: Give each new instance a memory that begins with the same start data, run it, and throw its changes away.
 
+Search words: copy-on-write, snapshot, mmap, fork, wasm
+
 ## Versions
 
 - **A**: new memory from the system for each instance, all start data copied into it
@@ -17,7 +19,7 @@ Problem: Give each new instance a memory that begins with the same start data, r
   - If memory is tight: **B** (`mgba-025`). Gain over A 2.0-68x.
 - size: 2 MB or more; rate: nearly all pages used: **C**. Gain over A 5.6-7.3x, B 11-13x, D 2.9-3.7x.
   - If memory is tight: **A**. Gain over B 1.82-1.96x.
-- Anything else: **B** (`mgba-025`), the best over all measured cases without special needs.
+- Anything else: **B** (`mgba-025`), the best over all measured cases without special needs. Gain over A 0.51-68x. Slower than A in "32 MB, 9 pages in 10 used, one instance" (compiled with AVX-512).
 
 ## Notes
 

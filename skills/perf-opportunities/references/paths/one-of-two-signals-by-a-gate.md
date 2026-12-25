@@ -2,6 +2,8 @@
 
 Problem: Write one of two signals for each sample; a gate of 0 or 1 chooses.
 
+Search words: blend, select
+
 ## Versions
 
 - **A**: a blend of both: a * (1 - g) + b * g

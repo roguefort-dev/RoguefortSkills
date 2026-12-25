@@ -2,6 +2,8 @@
 
 Problem: Find for each file of an import graph the length of the shortest way back to itself, if there is one.
 
+Search words: cycle, strongly connected, bfs, shortest path
+
 ## Versions
 
 - **A**: a search in breadth starts at each file and goes through all that can be reached
@@ -15,7 +17,7 @@ Problem: Find for each file of an import graph the length of the shortest way ba
 - shape: no cycle at all: **D** (`esbuild-003`). Gain over A 16-982x, B 1.40-1.88x, C 1.55-1.83x, E 1.69-2.3x.
 - shape: a few small cycles: **B** (`oxc-013`). Gain over A 8.5-613x, C 1.00-1.07x, D 8.9-599x, E 0.95-636x. B and C do nearly the same work here, but only B stays fast when a group grows.
 - shape: one large group of files that reach each other: **E**. Gain over A 8.9-76x, B 0.94-1.19x, C 1.43-2.6x, D 9.1-73x.
-- Anything else: **B** (`oxc-013`), the best over all measured cases without special needs.
+- Anything else: **B** (`oxc-013`), the best over all measured cases without special needs. Gain over A 8.0-668x.
 
 ## Notes
 

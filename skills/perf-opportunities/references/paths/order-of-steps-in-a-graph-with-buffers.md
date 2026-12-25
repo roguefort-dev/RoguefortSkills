@@ -2,6 +2,8 @@
 
 Problem: Run a graph of processing steps, each of which reads the output of one or two others and writes a buffer.
 
+Search words: depth-first, reference count, buffer reuse, topological sort
+
 ## Versions
 
 - **A**: the steps run level by level, and each has a buffer of its own

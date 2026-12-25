@@ -2,6 +2,8 @@
 
 Problem: Make evenly spread points for each pixel, scrambled with a seed so that neighbouring pixels do not use the same ones.
 
+Search words: sobol, low discrepancy, sampling, blue noise
+
 ## Versions
 
 - **A**: a loop over all bits; each bit is flipped by a hash of the seed and all higher bits

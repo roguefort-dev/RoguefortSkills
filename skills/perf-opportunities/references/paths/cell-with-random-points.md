@@ -2,6 +2,8 @@
 
 Problem: For a place in space find the distance to the nearest random point, one point in each of the 27 cells around it.
 
+Search words: hash function, square root, noise, worley noise, voronoi
+
 ## Versions
 
 - **A**: three hashes give the three coordinates of a point; a square root for each distance

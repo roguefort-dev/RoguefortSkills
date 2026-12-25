@@ -2,6 +2,8 @@
 
 Problem: Read the values of all entries of a table in order, when the table must also tell the owner of each entry.
 
+Search words: cache miss, storage layout, indirection, array of structs
+
 ## Versions
 
 - **A**: a word beside each entry names its owner; one loop runs over the whole table

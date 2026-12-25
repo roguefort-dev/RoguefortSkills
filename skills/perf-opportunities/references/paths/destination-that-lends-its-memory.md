@@ -2,6 +2,8 @@
 
 Problem: Produce blocks and hand them to a destination that is known only through an interface.
 
+Search words: sink, virtual call, allocator, zero-copy
+
 ## Versions
 
 - **A**: each block goes to a scratch buffer that is kept, then it is appended
@@ -15,7 +17,7 @@ Problem: Produce blocks and hand them to a destination that is known only throug
 - size: blocks of about 64 bytes; shape: destination with memory of its own: **D** (`zstd-058`). Gain over A 1.43-1.80x, B 4.6-5.6x, C 1.20-1.46x, E 1.13-1.35x.
 - size: blocks of 1,000 bytes or more; shape: destination with memory of its own: **C** (`haproxy-070`). Gain over A 1.10-1.20x, B 1.11-2.4x, D 0.98-1.18x, E 0.98-1.03x.
 - shape: destination that only reads the bytes, such as a sum: **A**. Gain over B 1.11-2.6x, C 0.99-1.08x, D 0.98-1.02x, E 0.99-1.08x.
-- Anything else: **D** (`zstd-058`), the best over all measured cases without special needs.
+- Anything else: **D** (`zstd-058`), the best over all measured cases without special needs. Gain over A 0.97-1.80x.
 
 ## Notes
 

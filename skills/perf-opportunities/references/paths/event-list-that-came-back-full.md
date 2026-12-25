@@ -2,6 +2,8 @@
 
 Problem: An event loop asks for ready events with a list of limited length and has to decide when to ask again.
 
+Search words: epoll, event batch, starvation, poll, io_uring
+
 ## Versions
 
 - **A**: one call for each turn, list of 1,024 places
@@ -23,7 +25,7 @@ Problem: An event loop asks for ready events with a list of limited length and h
 - use: longest wait of a timer; rate: the thread has much time left and no bursts come: **A**. Gain over B 1.00x, C 1.00x, D 1.84x, E 2.3x, F 1.00x, G 1.00x, H 1.00x.
 - use: longest wait of a timer; rate: the thread is nearly full or events come in bursts: **G**. Gain over A 2.2-7.7x, B 2.2-368x, C 2.2-751x, D 5.6-38x, E 25-368x, F 2.2-120x, H 19-46x.
 - use: number of calls for events; rate: the thread is almost full or events come in bursts (fewest polls): **F**. Gain over A 1.91-14x, B 1.91-14x, C 1.91-14x, D 2.4-14x, E 3.4-14x, G 13-112x, H 13-112x.
-- Anything else: **G**, the best over all measured cases without special needs.
+- Anything else: **G**, the best over all measured cases without special needs. Gain over A 0.34-7.7x. Slower than A in "events use 96 of 100, 99 of 100 answers within" (compiled for plain x86-64).
 
 ## Notes
 

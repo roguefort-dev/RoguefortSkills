@@ -2,6 +2,8 @@
 
 Problem: Make many objects, each with a part that costs time or room and that may never be used, such as a text that describes a metric, or a block of counters.
 
+Search words: lazy initialization
+
 ## Versions
 
 - **A**: the part is made together with its object
@@ -11,7 +13,7 @@ Problem: Make many objects, each with a part that costs time or room and that ma
 
 - hits: up to 1 in 10 parts is ever used: **B** (`kafka-175` + `envoy-162`). Gain over A 3.8-18x.
 - hits: every part is used: **A**. Gain over B 0.97-1.00x.
-- Anything else: **B** (`kafka-175` + `envoy-162`), the best over all measured cases without special needs.
+- Anything else: **B** (`kafka-175` + `envoy-162`), the best over all measured cases without special needs. Gain over A 1.00-18x.
 
 ## Notes
 

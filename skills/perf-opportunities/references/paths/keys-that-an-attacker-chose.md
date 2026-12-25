@@ -2,6 +2,8 @@
 
 Problem: Find the slot for a 32-bit key in a hash table whose keys come from outside.
 
+Search words: hash function, seed, hash flooding, multiply-shift, siphash
+
 ## Versions
 
 - **A**: times 31, then the low bits. Not if somebody can choose the keys to do harm.
@@ -23,11 +25,12 @@ Problem: Find the slot for a 32-bit key in a hash table whose keys come from out
 - hits: keys that nobody chose to do harm; use: the time to build counts: **F** (`haproxy-007`). Gain over A 0.98-716x, B 1.10-2.0x, C 1.24-6.3x, D 1.32-6.2x, E 1.32-6.4x, G 1.49-7.1x, H 1.11-4.4x.
   - If somebody can choose the keys to do harm: **H** (`abseil-047`). Gain over D 1.19-2.5x, E 1.16-2.5x, G 1.33-2.8x.
 - hits: keys chosen to fall into the same slots; use: the time to build counts: **H** (`abseil-047`). Gain over A 0.88-138x, B 0.97-134x, C 1.11-138x, D 1.18-1.20x, E 1.17-1.24x, F 0.89-136x, G 1.31-1.36x. Slower than A in "keys chosen against the prime, table built, ns per key" (compiled with AVX-512), F in "keys chosen against the prime, table built, ns per key" (compiled for plain x86-64).
-- Anything else: **H** (`abseil-047`), the best over all measured cases without special needs.
+- Anything else: **H** (`abseil-047`), the best over all measured cases without special needs. Gain over A 0.16-284x. Slower than A in "keys in a row, ns per lookup" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `index-from-keys-in-regular-steps` if the keys are harmless but lie in regular steps.
+- See the path `keys-with-equal-hashes` if the keys are texts or longer than one machine word, or a second table or a tree for crowded places is possible.
 - With D, E, G and H the order of the slots differs from table to table. Do not write it to a file or rely on it.
 - The seed must be random and must stay secret. None of these hashes is made against somebody who can measure the time of many lookups; take a keyed hash such as SipHash there.
 - E needs a limit for the number of rebuilds, or a larger table after a few. In a nearly full table no seed keeps every key within 64 steps, and the building never ends.

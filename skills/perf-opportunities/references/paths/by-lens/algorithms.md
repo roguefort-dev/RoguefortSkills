@@ -1,833 +1,833 @@
 # Problems: algorithms (827)
 
-Format: `page | problem`. The page is ../<page>.md.
+Format: `page | problem | search words`. The page is ../<page>.md.
 
-- absent-keys-and-table-fill | Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it.
-- add-a-batch-to-a-sorted-list | A batch of new entries, some of them known already, comes to a sorted list without duplicates.
-- add-many-ids-to-a-set | Add batches of 32-bit ids to a set.
-- addresses-as-keys-of-a-table | Find an address (or another 64-bit number whose low bits are mostly zero) in a hash table with a power of two of slots.
-- addresses-in-order | Sort a list of 64-bit addresses that are all multiples of 8.
-- addresses-that-may-change-in-an-update | Update an object when each allocation may start a clean-up that moves objects, so that an address found before may be wrong after it.
-- all-smaller-levels-of-an-image | Make all smaller levels of a picture (1/2, 1/4, 1/8 ...).
-- all-values-between-two-limits | Are all numbers of an array between two limits, and none of them NaN?
-- allocate-block-number | Give out the lowest free number from a bitmap of free blocks, and take numbers back in any order.
-- ancestor-questions-in-a-tree | Is node A an ancestor of node B (or B itself)?
-- answers-back-to-the-old-order | Values were computed in sorted order; bring them back to the order the items had before.
-- answers-spread-until-nothing-changes | Each entry of a table is won if one of its successors is won; find all won entries, beginning with a few known ones.
-- any-entry-taken-until-none-is-left | Take any entry out of a table, again and again, until it is empty.
-- any-free-block-number | Give out any free block number, and take numbers back in any order.
-- any-version-inside-rejected-ranges | Is any version of a sorted list inside one of the sorted, separate ranges?
-- append-to-a-packed-list-of-ids | Add ids at the end of a sorted list that is kept as steps in groups of seven bits.
-- apply-many-rotations | Apply a long list of plane rotations, each to two neighbouring rows of a matrix that is stored column by column, to all columns.
-- bases-kept-while-chains-are-read | Versions of files are stored as differences to a base, which can itself be a difference; bases that were built are kept for later reads.
-- batch-of-keys-in-a-sorted-list | Look up a batch of words in a sorted list of words.
-- batches-of-mixed-kinds | Run queries of several kinds in batches of 8; a batch of one kind can use vector code, a mixed one cannot.
-- best-groups-by-their-maximum | Find the k groups with the largest maximum among many (group, value) rows.
-- best-hits-by-score-and-number | Keep the k best (score, number) pairs out of many.
-- best-hits-with-an-optional-part | Find the k best rows of a sorted list of required rows, where the rows of a second list add to the score.
-- best-k-over-many-parts | Find the best k items over several parts, each of which can give its own best items in order.
-- best-n-of-many-values | Find the n smallest (or largest) of many numbers with their places, sorted.
-- best-of-a-list-by-a-costly-score | Choose the best of 32 candidates by a score that has a cheap and an expensive part.
-- best-of-several-source-pictures | Find the best match of a block in one of four pictures.
-- best-pair-of-two-settings | Find the best pair of two settings with n values and two signs each; the total cost is a cost of each setting plus a small term that depends only on the signs.
-- best-pattern-of-a-mirrored-set | Find the stored pattern that is closest to a short piece of a signal, in a set that holds the negative of each pattern too.
-- best-setting-for-each-class | Every value belongs to a class; find for each class the setting with the smallest total cost of its values.
-- best-step-of-one-parameter | Find the best of 64 steps of one parameter, where the cost of a step needs a loop over all samples.
-- best-step-with-eight-at-once | Find the best of 64 steps of one parameter, with the cost of eight steps computed in one pass, one in each lane.
-- best-sums-over-several-lists | Find the k documents with the largest sum of scores over several lists sorted by document number.
-- bit-filter-for-an-unknown-number-of-keys | Build a Bloom filter of the right size for a stream of keys whose number is known only at the end.
-- bitmaps-of-chosen-versions | Make for some versions of a history a bitmap of all versions behind them.
-- bits-under-a-mask-from-outside | Pack together the bits of a word that a mask selects, with another mask for each word.
-- blank-tiles-of-an-image | Cut a picture into tiles and make, encode and store each one, though many may be blank paper.
-- block-in-a-file-without-an-index | Find the block with a given sample in a file of blocks of different sizes, each of which starts with the number of its first sample.
-- block-scaled-changed-and-divided | Scale samples, transform them in blocks of 8 x 8 as floats, scale again, divide by a step for each coefficient and round.
-- block-sizes-along-a-line | Cut a line into blocks of 1 to 64 units so that the blocks take the fewest bits.
-- blocks-that-may-hold-a-wanted-key | Find the blocks of a column, each with its smallest and largest value, that may hold one of many wanted keys.
-- blocks-with-few-values | Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values).
-- bounded-cache-asked-then-filled | A cache with a fixed number of places is asked for a key; after a miss the value is worked out and stored in the place of another one.
-- bounds-of-a-bent-mesh | Find a box around a mesh that is bent by moving parts (bones), new for each picture.
-- bounds-of-a-range-asked-again | Find the smallest and largest index in a part of an index buffer before each draw; parts often come again and the buffer is sometimes written.
-- box-with-soft-borders | Fill a box whose borders lie between pixels: each pixel gets the number of its 4 x 4 parts that the box covers.
-- boxes-in-a-view-volume | Find the boxes that touch a view volume of six planes, when each box has a matrix that places it.
-- boxes-in-the-world-in-a-view-volume | Find the boxes that touch a view volume of six planes, when the boxes already stand in world space.
-- bucket-from-hash-few-sizes | Turn a hash into the number of a bucket in a table whose size is chosen at run time from a short list, here of primes.
-- buckets-of-a-table-that-grows-in-steps | A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow.
-- buffer-replaced-wherever-it-is-bound | A buffer gets new memory, and every place in the tables of bound buffers that names the old one must name the new one.
-- buffers-for-a-graph-of-units | Operations stand in a list in the order of work, each writes a result that later ones read; give each result a buffer.
-- busy-nodes-together | A finished search tree is walked many times; choose the order in which its nodes lie in memory.
-- bytes-as-hexadecimal-with-separators | Write bytes as hexadecimal digits, with a separator after every g bytes or none; groups are counted from the end.
-- cache-that-fills-up | A cache of computed entries has a fixed size; make room when it is full.
-- calls-replaced-by-their-bodies | Replace each call in a list of instructions by the body of the called function, which may hold calls itself.
-- calls-through-an-interface | Call a method of an interface on objects of different classes, where each class has a list of its interfaces.
-- calls-with-details-until-hot | Every call of a function is counted and notes details for a later compiler, such as the kind of its argument.
-- candidates-after-improvement | A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result.
-- candidates-compared-with-a-bucket | A filter names places in a text; find which strings of a bucket end at each place.
-- candidates-until-one-is-accepted | Make the candidates of a state, score them, and try them from the best down until one is accepted.
-- candidates-with-lower-bounds | Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test.
-- cell-with-random-points | For a place in space find the distance to the nearest random point, one point in each of the 27 cells around it.
-- cells-of-a-grid-under-a-tile | Find the cells of a regular grid that lie under a tile of a picture.
-- cells-of-a-tree-with-loose-bounds | Build a tree over points in several dimensions, whose cells have bounds, and ask it for all points in a box.
-- centres-far-from-each-other | Pick k items one by one, each time the one furthest from all items picked so far.
-- chain-of-array-operations | Work out a formula over whole arrays of real numbers, such as x * c * (2n - 1) / n - y + z.
-- chain-with-the-last-found-in-front | Find names in a finished hash table with chains.
-- chains-that-may-be-hostile | Check a chain of certificates with names, limits of the issuers, dates and signatures, when the sender can drive up the cost of the names.
-- change-one-entry-of-a-published-table | Change entries of a table while readers keep using the versions published before.
-- changed-items-of-two-lists | Find the smallest number of deletions and insertions that turn one list of numbers into another.
-- changed-lines-of-two-texts | Find a shortest list of deleted and inserted lines between two versions of a text.
-- changes-to-keys-in-steps | Work out the last value of each key after a series of steps that each set some keys.
-- cheap-bound-before-exact-distance | Find the distance from a point to the nearest of many shapes.
-- cheapest-form-of-shared-values | Work out the cost of values, where the cost of one depends on the costs of others (a sum, or the cheaper one of two forms).
-- cheapest-words-under-a-prefix | Find the k cheapest words that begin with a prefix.
-- check-of-types-with-shared-parts | Test a node and all nodes it refers to, directly or through others, where some are shared.
-- checks-of-nested-headers | Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work.
-- children-of-a-wide-node | Find all boxes that meet a query box, in a tree that was built with two children for each node.
-- choice-among-pins-of-a-package | Among the entries of one name, choose the first one in the allowed range that also meets a slow condition, or else the first one in the range.
-- choice-of-files-to-merge | Choose which sorted files to merge next while small ones keep arriving.
-- claimed-inverses-to-check | A sender gives pairs of numbers and says that they are inverse to each other modulo a prime; test each pair.
-- class-of-each-sample-by-a-tree | Find the leaf of a decision tree for each sample of a row, where some inputs of the tests are the same for the whole row.
-- close-objects-during-events | Handlers of a batch of events may close any object, also one that has further events in the same batch.
-- closing-tag-in-a-string | Find out whether a phrase that begins with "<" ("</script", any case) stands in a string.
-- code-checked-and-then-translated | Check the functions of a module by rules, and translate them into another form.
-- code-for-nested-types | A generator writes code that copies a value of a nested type; decide where to put the code of an inner type in place and where to call a function for it.
-- code-parameter-for-residuals | Choose the parameter k of a Rice code (k low bits, the rest in unary) for each part of a block.
-- code-under-any-of-several-prefixes | Find the codes in a list that begin with one of several bit prefixes.
-- codes-for-a-picture-in-parts | Turn a picture into symbols and write them with a prefix code that fits them.
-- comments-beside-nodes | For each node, in the order of the text, find the comments before it, inside it and right behind it that were not taken yet.
-- common-ancestors-in-a-history | Find the latest common ancestors of two versions in a history with branches and merges.
-- common-divisor-of-long-numbers | The greatest common divisor of two numbers of several machine words.
-- common-ids-of-several-lists | Find the ids that stand in all of several sorted lists.
-- common-keys-of-groups | Find all pairs of groups that share keys (edges, tags, words), and how many.
-- common-part-of-two-sequences | Find the longest common part of two sequences (the pairs that a comparison of two texts shows as unchanged).
-- common-versions-over-a-network | Two sides have histories that share the older part: find over the network which versions both have, so that only the missing ones are sent.
-- completion-to-object-and-kind | A completion brings back one 64-bit number: find the object and the kind of operation that belong to it.
-- connection-timeouts | Keep a timeout for each of many connections: activity moves the deadline, and each tick reports those that are due.
-- constant-for-a-long-modulus | Compute 2^(2N) mod m for an odd modulus m that fits into N bits (whole words), the constant that brings numbers into the scaled form for products modulo m.
-- contexts-while-values-change | Go through a list of small numbers from the last to the first and lower some by one; the choice depends on a sum over later neighbours, which may just have changed.
-- copies-out-of-a-repeating-base | Write a text as copies out of an older version and new bytes, where the older version may repeat itself a lot.
-- copy-of-a-whole-hash-table | Copy a whole open-addressing hash table.
-- cost-of-a-block-of-levels | Add up the cost in bits of a block of small numbers, where the price of a number depends on its size and its context.
-- cost-of-every-cut | Find the best place to cut a row of bins in two, where the cost of a side comes from the box around its bins.
-- cost-of-every-cut-with-sums | Find the best place to cut a row of bins in two, where the cost of a side comes from sums over its bins.
-- counters-that-seldom-reach-their-target | Move several counters on after each small step, and act when one reaches its target or overflows.
-- counts-for-small-batches-of-blocks | Count in a large table with a counter for each block, for one small batch after the other; each batch must start from zero.
-- counts-lowered-through-a-structure | The last use of an object ends: lower the counts of its children and free all that reach zero.
-- counts-of-small-keys-in-short-calls | A function gets a short list of 16-bit numbers and says how many different ones there are and how often the most frequent one occurs.
-- coverage-of-a-filled-outline | Fill an outline with smooth edges: find for each pixel of a row how much of it the outline covers.
-- curves-cut-by-a-window | Turn curves into points under a matrix and keep the points that lie in the visible window.
-- curves-mostly-outside-the-view | Cut curves into lines that are flat enough, for a view that shows only a part of them.
-- curves-on-the-right-of-a-pixel | For each pixel, add up the directions of the curves of an outline that a ray to the right crosses, to know whether it lies inside.
-- dead-entries-in-lists-without-order | Take a few dead entries out of lists whose order does not matter.
-- dead-entries-in-many-lists | Take a set of dead entries out of the lists that hold them; the others keep their order.
-- dead-objects-swept-into-free-lists | After marking, make the dead objects of all blocks of a heap free for new ones.
-- decoded-blocks-in-a-small-cache | Keep the recently decoded blocks of a texture in a small cache for single reads.
-- deep-copy-of-nested-data | Copy nested lists in depth; a list that is used twice must be used twice in the copy as well.
-- delays-that-must-differ | Give each waiting thread a delay from a small range, so that they do not all wake up together.
-- depth-first-order-of-a-graph | Walk a graph depth first and list each node after its children.
-- descriptions-compared-again-and-again | Count or find where a large description (a list of entries) differs from the one before, many times over the same items.
-- dft-of-composite-size | Compute the discrete Fourier transform of P x Q complex 32-bit floats.
-- dictionary-with-shared-endings | Store a sorted list of words in few bytes and answer whether a word is in it.
-- difference-of-a-matrix-and-a-product | Compute a matrix minus the product of two others.
-- different-values-of-one-list | List the different values of one list of 32-bit numbers.
-- digest-of-a-growing-transcript | Give the digest of all messages so far, at one or more places of a conversation whose digest algorithm is agreed on in its first message.
-- digest-of-a-hidden-length | The SHA-256 digest of a message inside a record of known size, when the time must not show how long the message is.
-- distances-to-one-vector | Compute the cosine distances of one vector to all rows of a table.
-- distinct-codes-in-a-column | Count how many of the codes of a dictionary occur in a column.
-- distinct-items-in-order-with-counts | List the different items in the order in which they first occur, each with its number.
-- distinct-values-of-many-lists | Join many short lists of 32-bit numbers into one sorted list without repeats.
-- distinct-values-per-group | Count the distinct values of each group.
-- do-two-conditions-agree-anywhere | Two conditions each cut the line of versions into ranges that are true or false. Tell whether some version makes both true.
-- documents-cut-from-a-stream | Cut a stream of JSON objects into single documents that are parsed later.
-- does-a-group-fit-on-the-line | Print a document of nested groups; each group stays on one line if its whole width fits in the rest of the line.
-- does-a-picture-have-few-colours | List the colours of a picture of 32-bit pixels if there are at most 256, else say "too many".
-- dot-segments-of-a-path | Resolve "." and ".." in an absolute path.
-- draw-list-in-groups | Group a list of items to draw by their state: item numbers in the order of the states, and one entry with start and count for each state.
-- dropped-entries-scattered-in-a-list | A list holds live entries and others that are only remembered. When there are too many of the latter, drop the oldest.
-- duplicate-pairs-under-one-parent | Drop repeated pairs of parent and child from a list in which all children of a parent stand together; the first of each stays, in order.
-- earliest-timer-of-a-list | In each turn of a loop, tell when the next of many timers fires, while timers are set and removed.
-- edge-between-two-nodes | Find the edge from one node to another in a graph that does not change.
-- effort-for-each-pixel-of-an-average | Average random samples for every pixel of a picture until the noise is low enough.
-- end-of-a-head-that-arrives-in-pieces | Find the empty line that ends the head of a message while the message arrives in pieces.
-- enough-rows-in-a-value-range | Say whether at least a given number of rows have a value in a range, from an index that is sorted by value and has the smallest and largest value of each block.
-- entries-between-two-clean-ups | Keep entries in order between periodic passes that visit all of them and drop some.
-- entries-listed-in-order-of-names | List the entries of a hash table in the order of their names.
-- entries-of-different-age-in-a-side-table | A table refers to objects of different age; a frequent pass wants only the entries of young objects.
-- entries-with-different-costs | A full cache drops the entry with the least worth: its cost to make plus a clock that rises with each eviction.
-- entry-at-a-position-in-runs | A list of runs (first value and count) stands for one long list; find the entry at a position.
-- entry-in-both-of-two-unsorted-lists | Tell whether two unsorted lists of names have an entry in common.
-- equal-blocks-with-frequent-lines | Compare two texts: find the longest block of equal lines, then the same on both sides of it.
-- equal-files-from-many-packages | Store the files of many packages; many files are equal, above all between versions of a package.
-- equal-instructions-joined | Give each instruction of a program the number of the first one that is equal to it.
-- equal-pieces-that-refer-to-each-other | Join pieces of code that are equal together with everything they call.
-- equal-records-of-several-fields | Give each record of several fields and a list the number of the first record that is equal to it.
-- equal-things-behind-an-exact-test | Find the equal ones among many lists of numbers with a hash table and an exact comparison.
-- equal-values-in-nested-scopes | Find for each item an equal one that stands earlier in the same scope or in a scope around it.
-- error-sum-with-a-limit | Find the candidate with the smallest sum of squared errors against one block.
-- evenly-spread-points-scrambled | Make evenly spread points for each pixel, scrambled with a seed so that neighbouring pixels do not use the same ones.
-- events-due-soon | Keep events that are due within the next few places of a clock, and fire them when the clock moves on.
-- events-of-many-sources-in-order | Many state machines each report matches in rising order; give out all matches in order of place.
-- every-object-found-through-a-tree | Objects are found by key through a tree, and now and then a pass needs all of them.
-- everything-reached-from-a-few-nodes | Collect all nodes of a graph that can be reached from a few given ones.
-- exact-enough-dot-product | The dot product of two lists of 32-bit floats with a smaller error than sums in 32 bits have.
-- exact-key-in-sorted-texts | Look up a text in a sorted list of texts, and tell its place or that it is missing.
-- export-called-through-a-handle | Call an exported function, again and again, through a handle that a host program keeps for it.
-- expressions-simplified-while-built | Fold constants, join equal expressions and apply simple rules in a list of expressions in which operands come before their users.
-- extremes-of-a-recording-for-each-pixel | Draw a long recording: find the smallest and the largest sample of the span behind each pixel.
-- factor-positive-definite-matrix | Compute the Cholesky factor of a symmetric matrix that is stored by rows.
-- factor-that-separates-all-subsets | Search by trial a multiplier for each of 64 masks that sends all subsets of the mask to places in a table without a conflict.
-- facts-about-a-deep-tree | Give every node of a tree a fact, such as its type, that follows from the facts of its children.
-- facts-asked-again-after-each-edit | Several passes ask for a fact of every node of a tree; after each pass one node is replaced, and the nodes above it are made new.
-- facts-spread-over-a-flow-graph | Carry facts along the edges of a flow graph, joining them where edges meet, until nothing changes.
-- facts-that-hold-along-branches | Follow facts about values through nested branches of a program; where two branches meet, keep only what holds in both.
-- far-letters-behind-percent-signs | Tell whether an address in percent notation holds a byte above 127, as it stands or behind a percent sign.
-- few-fields-by-name | Take in the few names and values of a request, then look some names up.
-- few-items-chosen-from-many | Draw k different numbers below n in random order.
-- few-random-bytes-at-a-time | Get a few random bytes for each request.
-- few-records-for-many-numbers | A record for some of many possible numbers, with look-ups by number and loops over all records.
-- few-texts-as-keys-of-a-map | Look up a text in a map that has three to eight texts as keys.
-- field-that-is-a-text-or-a-list | Read a field that may hold a text, a list of texts or a table of texts.
-- fields-deleted-by-name-from-a-list | Fill a list with the header fields of a request, delete all fields with certain names, and read the rest.
-- fields-of-messages-found-by-name | A reader of messages finds, for each name in a message, the field of a record that is known in advance.
-- fields-of-records-in-order | Find the column number for the name of every field, record after record.
-- file-name-from-an-address | Cut the file name out of an address: end at "?" or "#", start behind the last "/", decode percent signs.
-- files-below-rejected-folders | List the files that pass a filter on their folder values (year, month, day, shop).
-- files-that-differ-between-folder-trees | List the files that differ between a folder tree and one or several older versions of it; each folder is stored with a hash.
-- files-that-import-each-other | Find for each file of an import graph the length of the shortest way back to itself, if there is one.
-- filter-answer-to-shifted-inputs | Send the past signal from each of many delays on through a recursive filter that starts at rest, and compare each answer with a wanted signal.
-- filter-before-a-dear-lookup | A cheap filter stands in front of a dear look-up; decide whether to ask it.
-- filter-column-by-bitmap | Copy the values of a column whose bit is set in a bitmap to the front of a new array.
-- filter-columns-by-rows-or-mask | Copy the kept rows of a column; both a mask with a byte for each row and a list of the kept rows are at hand.
-- filter-length-for-a-stated-quality | Design a low-pass filter that keeps a stated damping with as few weights as possible, because each weight costs time at each output.
-- filter-several-columns-by-one-mask | Copy the kept rows of one or more columns; only a mask with a byte for each row is at hand.
-- find-substring | Find the first place of a short text in a longer one.
-- finished-groups-that-stay | Build thousands of small sorted groups without double entries once, and keep them for the whole run.
-- first-crossing-on-a-ray | Find where a ray first goes below a height field.
-- first-day-of-a-month | Replace each day number of a column by that of the first day of its month.
-- first-few-rows-of-each-group | Find the k smallest values of each group in a million rows.
-- first-lines-of-a-history-in-order | Print the newest versions of a history that pass a filter, children always before their parents, up to a limit.
-- first-of-each-equal-record | Keep the first of each group of equal records, in the old order.
-- first-parts-of-one-shared-list | Many owners share a list and each uses its first part; mark all entries that any owner uses.
-- first-record-that-covers-each-item | For each item find the first range in a list that covers it.
-- fixed-delay-with-feedback | Echo: add to each sample a part of the output of d samples ago.
-- fixed-set-of-numbers-asked-often | Look up the value of a 32-bit number in a set that never changes.
-- fixed-set-of-texts-asked-often | Tell whether a text is one of a fixed set, and which one.
-- flag-that-only-allows-a-shortcut | After a shape was moved or scaled, find out whether its flag "convex" can be kept; else compute it again.
-- flags-of-changed-parts | Mark changed parts of a heap, then collect all marked parts and clear the marks.
-- flood-fill-a-region | Fill the region around a start point that is connected to it by sides, not corners.
-- folders-left-empty | Files were removed; remove each folder that is empty now, and its parents as long as they are empty too.
-- folders-walked-for-a-pattern | Collect all files of a tree that match one of a few patterns such as src/*/tests/*.py.
-- formula-with-products-of-three-numbers | Compute a*a + b*b + c*c + a*b + a*c + b*c for 32-bit floats.
-- frame-of-a-box | Draw the outline of a box with square corners in one solid colour.
-- free-blocks-in-an-order-nobody-can-guess | Link the free blocks of a memory region in an order that an attacker cannot foresee.
-- free-place-for-several-registers | Find the first free place for a value of one to eight registers with an alignment.
-- functions-that-call-a-marked-function | Mark all functions that call a marked one, directly or through others.
-- glow-of-spots-on-a-row | Add soft spots with the shape of a bell curve to a row of samples.
-- gradient-noise-at-one-place | Compute gradient noise in three dimensions: eight corners with a hash and a product, then seven mixes.
-- grains-that-end-at-different-times | Mix all sounds that play now; sounds begin and end at different times.
-- graph-search-that-has-converged | Find the k nearest vectors with an approximate walk through a graph.
-- graph-search-with-a-filter | Find the 10 nearest vectors that a filter allows, with a graph of all vectors.
-- grid-visited-along-any-axis | Add two grids of whole numbers with three axes, item by item, when the size and the step of each axis are known only at run time.
-- group-ends-in-sorted-rows | Find where each group of equal rows ends in a table that is sorted by several columns of numbers and texts.
-- group-items-by-key | Build, for each key, the list of its items.
-- group-numbers-with-a-text-in-the-key | Give each row the number of its group, where the key is made of columns of whole numbers and one column of texts.
-- group-of-queries-against-boxes | Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array.
-- groups-by-two-small-keys | Group rows by two integer columns and add up a value for each group.
-- groups-inside-sorted-batches | For each row of a stream that is sorted by group, give the largest value of its group; the rows come in batches.
-- groups-joined-by-links | Links between items arrive one after the other, and in between comes the question whether two items belong to the same group.
-- groups-refined-by-a-key | Split a group of items into classes of items with an equal key.
-- groups-split-again-and-again | Find the smallest state machine: split groups of states until all states of a group behave alike.
-- groups-that-have-all-keys | Find all groups (tables, documents, entities) that hold every one of a few wanted keys.
-- half-of-a-symmetric-product | Multiply a matrix by its own transpose; the result is symmetric.
-- halving-point-of-a-history | Find the version in a history with merges that splits the open versions best into two halves: those it contains and the rest.
-- hash-table-nearly-full | An open-addressing table that must be nearly full to save memory.
-- heads-of-text-columns-in-a-merge | Merge several sorted columns of texts into one order; equal texts keep the order of the inputs.
-- heap-where-most-objects-die | Hand out memory for objects of different sizes and take back what is no longer reachable, in a heap of fixed size.
-- heights-of-a-tree-measured-again | Compute the heights of all boxes of a tree again after the texts of some leaves have changed.
-- histograms-joined-while-it-pays | Join pairs of histograms as long as a joined code is cheaper, the best pair first.
-- hits-counted-by-a-consumer | Count hits through a general interface: a walk over many sorted lists finds them in windows of bits and hands them to a consumer.
-- holes-in-bucket-chains | Delete, insert and look up keys in a hash table whose buckets hold 7 keys and are chained when they are full.
-- how-often-each-position-is-covered | Work out how often each position of a range is covered by a list of smaller ranges.
-- hyperbolic-sine-and-tangent | Compute the hyperbolic sine or tangent of 64-bit floats.
-- id-in-one-of-many-packs | Find in which of many immutable files an id stands; each file has a sorted list of its ids.
-- idle-connections-that-grow-old | Take the entries that were idle too long out of a pool that is in the order of last use; new ones come in at the other end.
-- ids-counted-in-any-list | Count the ids that stand in at least one of 8 sorted lists.
-- ids-in-any-of-many-lists | Visit every id that stands in at least one of many sorted lists, once and in rising order.
-- ids-in-any-of-two-large-sets | Make the union of two large sets of ids, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
-- ids-in-both-of-two-large-sets | Find the ids that are in both of two large sets, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
-- ids-in-the-first-set-only | Take the ids of a second large set out of a first one; both are bitmaps of 65,536 bits behind sorted bucket numbers.
-- ids-of-a-few-lists-without-repeats | Join a few short lists of numbers into one list without repeats, in the order in which the numbers come.
-- ids-seen-for-the-first-time | List the different ids of a sequence in the order in which they first appear.
-- ids-that-match-several-filters | Find the rows that match all filters of a query, with an index from each value of a column to its sorted row numbers.
-- implicit-heap-layout | Take the smallest number from a heap in an array and put a larger one in, again and again.
-- indent-of-each-line | Write the indent, a run of equal bytes of varying length, in front of each line of generated text.
-- index-from-keys-in-regular-steps | Find the slot of a whole number in a hash table with open addressing, when the keys may follow a pattern.
-- inputs-named-many-times | Walk through a graph from its top and mark every node that is reached, when nodes name the same input several times and the graph can have cycles.
-- insert-a-sorted-batch-into-a-sorted-list | Put a sorted batch of keys into a long sorted array.
-- insert-into-a-list-that-grows | Insert items one by one into a list that starts empty.
-- insert-into-a-long-sorted-list | Insert keys one at a time into a long sorted list.
-- inserts-while-a-table-shrinks | A hash table has just begun to move into a smaller one, a few keys with each call, when many new keys arrive.
-- instructions-that-name-their-type | Run code whose instructions name a type by a number, when the size of the type stands in a hash table behind a lock.
-- interpreted-fold-of-a-list | Reduce each list of a column to one value with a function of two values that a user wrote and an interpreter evaluates.
-- intersect-two-sorted-lists | Find the common entries of two sorted lists.
-- inverses-modulo-a-prime | Inverses of numbers modulo a large prime.
-- is-a-name-a-keyword | Tell for each name of a source text whether it is one of a few dozen fixed keywords, and which.
-- is-each-id-in-a-small-set | Tell for each id of a sequence whether it is in the small sorted set of the current rule.
-- items-crowded-in-a-grid-cell | Build a tree over boxes from short grid codes when many boxes may lie in one cell of the grid.
-- items-of-each-key-read-in-order | Go through the lists of items of all keys, one key after the other.
-- items-reached-from-roots | Mark all records that can be reached from some roots, and go through the references of each once.
-- items-taken-smallest-first-after-filling | Put all items into a queue, then take them out, the smallest first; all of them, or only the first few.
-- items-that-arrive-at-the-front | Build a list whose new items mostly go to its front, then read it in order.
-- items-that-cover-a-row | List the items whose range of rows covers a given row, in the order of the items.
-- items-that-cross-each-row | Visit, for every row of an image, the items that reach into this row.
-- join-constant-and-column-texts | Build a text for each row from constant pieces and the texts of columns.
-- join-the-closest-items | Reduce a set of weighted points to a few by joining close pairs.
-- join-two-key-columns | Join two tables on an integer key.
-- jumps-to-the-next-block | Write machine code block by block without jumps that lead to the very next place.
-- key-already-passed-by-a-scan | Tell whether a changed key was already handed out by a walk over a hash table that goes on in small steps.
-- key-of-a-tiny-square | Make a key for each 2 x 2 square of 8-bit samples of a picture.
-- keys-that-agree-in-the-low-bits | Look up numbers in an open-addressing table with a power of two as size.
-- keys-that-an-attacker-chose | Find the slot for a 32-bit key in a hash table whose keys come from outside.
-- keys-that-arrive-in-order | Insert keys into a tree with sorted leaves when they often arrive in rising order.
-- keys-that-begin-alike | Find the first key that is not below a wanted one in a sorted block of texts that may all begin with the same bytes.
-- keys-that-match-a-pattern | Find all keys of a sorted list that match a pattern given as a table of states.
-- keys-with-equal-hashes | A hash table whose keys may come from a stranger who chooses many keys with the same hash.
-- kinds-used-inside-a-type | Ask whether a type that is made of other types contains one of a few forbidden kinds.
-- kronecker-product-times-a-vector | Multiply the Kronecker product of two square matrices by a vector.
-- large-records-in-three-sort-orders | Find the best place to cut a set of records in two, trying the order of each of three keys.
-- largest-number-of-a-list | Find the largest number of an unsorted list of floats.
-- last-entry-not-behind-an-address | Find the last entry whose position is not behind a given address, among entries sorted by position.
-- last-equal-tiny-square | Find for each 2 x 2 square of a picture the last place before it with the same square, through a hash table.
-- last-merge-of-a-parallel-sort | Merge the last two sorted runs of a parallel sort; equal keys keep their order.
-- last-present-entries-before-a-row | Find the last present entry inside a window of rows that ends at each row.
-- late-small-terms-of-a-recursion | Add up what comes back over many levels of a recursion whose terms get smaller; stop early with a small error.
-- layers-and-cells-under-each-tile | Draw a picture tile by tile from many small layers that lie anywhere, in their order.
-- least-of-several-cursors | Walk over several sorted lists together; for each different value, move all cursors that show it.
-- least-used-entry-of-a-table | A cache counts the uses of each entry; when it is full, the entry used least often leaves.
-- leaves-emptied-by-deletes | Delete most keys from a tree with sorted leaves, and go on using it.
-- letters-that-a-narrow-code-lacks | Write text in a code of 7 bits; characters outside of it become a question mark, an escape, or nothing.
-- levels-of-nested-ranges | Check that each range has a higher level than the ranges around it, when ranges either nest or lie apart.
-- levels-over-several-window-lengths | Give the mean energy of the last samples for several window lengths, again and again at a fixed distance (a level meter).
-- library-and-user-state | A library keeps a part of its own for each connection, and the user of the library a second part.
-- light-through-many-thin-layers | Find how much light passes along a line through a tree of thin layers that each let a part of it through.
-- lights-for-each-pixel | Add up the light that each pixel of a picture with depth gets from many lights of limited reach.
-- limit-distinct-keys | Let at most a given number of different keys pass in a period.
-- line-ends-before-a-changing-cut | Tell again and again how many lines end before a cut in a text, while the cut moves.
-- line-of-a-step-in-packed-pairs | The line of each step of a program is stored as pairs of bytes (steps, difference of lines); find the lines of some steps.
-- line-of-a-text-position | Find the line number of positions in a text; an index of the text was made before.
-- lines-of-a-request-head | Take the head of a web request apart into names and values, and answer the few questions of the handler about it.
-- lines-of-positions-without-an-index | Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too.
-- linked-chain-cycle-guard | Follow a chain of links from untrusted data, add up the sizes, and refuse a chain that runs in a circle.
-- linked-list-in-order | Sort a linked list of records by a number, a time or a name, and leave the records where they are; records with equal keys keep their order.
-- linked-list-insert-remove | Insert and take out nodes of a doubly linked list.
-- links-between-blocks-after-each-pass | Passes over the blocks of a function sometimes change a branch; keep the lists of predecessors right for those who read them.
-- links-of-consumed-nodes | Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently.
-- list-between-two-loops | A first loop writes a list of numbers, and a second loop reads it and writes the result.
-- lists-divided-by-another-list | Divide three lists of floats, item by item, by a fourth list.
-- lists-of-rows-from-a-column-in-parts | Fetch the values of one or several lists of rows from a column that lies in parts, with or without joining the parts first.
-- lists-that-share-their-objects | Compare two lists of texts place by place, where equal texts are often the same object.
-- load-seen-by-all-cores | Each core stores its load after every reply and needs the largest load of all cores.
-- loads-repeated-in-straight-code | Find the loads in straight code whose result is known already, because the same field of the same object was loaded or stored before and no store to this field, of any object, came between.
-- lone-items-between-two-points | On a board of 8 x 8 as a 64-bit set, find the pieces that stand alone between the king and an attacker on the same line.
-- long-chains-of-states | Run a machine that looks for long strings in a text; most of its states have a single way forward.
-- long-copy-cut-in-pieces | Cut a copy that is longer than one item can hold into several items.
-- long-division-by-a-secret-number | Divide a long number by another long number that must stay secret.
-- long-smooth-filter | Smooth a signal with a long symmetric filter.
-- longest-stretch-in-a-bit-mask | Find the longest run of set bits in a list of 64-bit words.
-- lookups-in-a-store-of-packed-blocks | Look up a batch of thousands of keys first in a cache of single keys, then in a sorted store of packed blocks.
-- loops-in-nested-references | Walk a structure whose parts refer to other parts, and stop if a part contains itself.
-- lower-triangle-times-matrix | Add the product of a lower triangular matrix and a rectangular one to a third matrix.
-- machine-that-fell-behind | Bring a state machine up to date over a stretch of text that it has not seen, when a few line ends anywhere kill it.
-- machine-that-stays-in-few-states | Run a state machine with hundreds of states that spends nearly all its time in a dozen of them.
-- many-active-states | Run a machine that can be in many states at once over a text.
-- many-delay-lines-with-feedback | Read and write many delay lines of different lengths for every sample; each new value depends on the outputs of all lines.
-- many-equations-of-signatures | Tell for each of many public signatures whether its equation on the curve holds.
+- absent-keys-and-table-fill | Look up fixed-size keys in an open-addressing hash table when many of the keys are not in it. | open addressing, load factor, control bytes, swiss table
+- add-a-batch-to-a-sorted-list | A batch of new entries, some of them known already, comes to a sorted list without duplicates. | insert
+- add-many-ids-to-a-set | Add batches of 32-bit ids to a set. | insert
+- addresses-as-keys-of-a-table | Find an address (or another 64-bit number whose low bits are mostly zero) in a hash table with a power of two of slots. | pointer hash, hash function, fibonacci hashing, alignment
+- addresses-in-order | Sort a list of 64-bit addresses that are all multiples of 8. | pointers, radix sort, quicksort
+- addresses-that-may-change-in-an-update | Update an object when each allocation may start a clean-up that moves objects, so that an address found before may be wrong after it. | handle, moving gc, garbage collector
+- all-smaller-levels-of-an-image | Make all smaller levels of a picture (1/2, 1/4, 1/8 ...). | mipmap, downsample, box filter
+- all-values-between-two-limits | Are all numbers of an array between two limits, and none of them NaN? | range check
+- allocate-block-number | Give out the lowest free number from a bitmap of free blocks, and take numbers back in any order. | bit scan, ctz, find first set
+- ancestor-questions-in-a-tree | Is node A an ancestor of node B (or B itself)? | dominator, depth-first, preorder, interval, dominance
+- answers-back-to-the-old-order | Values were computed in sorted order; bring them back to the order the items had before. | permutation, unsort, scatter
+- answers-spread-until-nothing-changes | Each entry of a table is won if one of its successors is won; find all won entries, beginning with a few known ones. | fixpoint, worklist, propagation, retrograde
+- any-entry-taken-until-none-is-left | Take any entry out of a table, again and again, until it is empty. | drain, iterate, hash table, bit scan
+- any-free-block-number | Give out any free block number, and take numbers back in any order. | free list, allocator
+- any-version-inside-rejected-ranges | Is any version of a sorted list inside one of the sorted, separate ranges? | interval, range tombstone, mvcc
+- append-to-a-packed-list-of-ids | Add ids at the end of a sorted list that is kept as steps in groups of seven bits. | varint, posting list
+- apply-many-rotations | Apply a long list of plane rotations, each to two neighbouring rows of a matrix that is stored column by column, to all columns. | sweep, givens, qr, eigenvalue
+- bases-kept-while-chains-are-read | Versions of files are stored as differences to a base, which can itself be a difference; bases that were built are kept for later reads. | delta chain, lru, eviction, git
+- batch-of-keys-in-a-sorted-list | Look up a batch of words in a sorted list of words. | galloping, dictionary
+- batches-of-mixed-kinds | Run queries of several kinds in batches of 8; a batch of one kind can use vector code, a mixed one cannot. | counting sort, group by
+- best-groups-by-their-maximum | Find the k groups with the largest maximum among many (group, value) rows. | top-k, group by, aggregation
+- best-hits-by-score-and-number | Keep the k best (score, number) pairs out of many. | top-k, priority queue, partial sort
+- best-hits-with-an-optional-part | Find the k best rows of a sorted list of required rows, where the rows of a second list add to the score. | top-k, conjunction, upper bound, intersection
+- best-k-over-many-parts | Find the best k items over several parts, each of which can give its own best items in order. | top-k, priority queue, shard
+- best-n-of-many-values | Find the n smallest (or largest) of many numbers with their places, sorted. | top-k, partial sort, quickselect, argsort
+- best-of-a-list-by-a-costly-score | Choose the best of 32 candidates by a score that has a cheap and an expensive part. | satd, rate-distortion, lower bound
+- best-of-several-source-pictures | Find the best match of a block in one of four pictures. | motion estimation, sad, reference frame
+- best-pair-of-two-settings | Find the best pair of two settings with n values and two signs each; the total cost is a cost of each setting plus a small term that depends only on the signs. | exhaustive search, rate-distortion, codebook
+- best-pattern-of-a-mirrored-set | Find the stored pattern that is closest to a short piece of a signal, in a set that holds the negative of each pattern too. | codebook, vector quantization, dot product, nearest
+- best-setting-for-each-class | Every value belongs to a class; find for each class the setting with the smallest total cost of its values. | clustering, dynamic programming
+- best-step-of-one-parameter | Find the best of 64 steps of one parameter, where the cost of a step needs a loop over all samples. | golden section, grid search
+- best-step-with-eight-at-once | Find the best of 64 steps of one parameter, with the cost of eight steps computed in one pass, one in each lane. | grid, grid search, brute force
+- best-sums-over-several-lists | Find the k documents with the largest sum of scores over several lists sorted by document number. | top-k, wand, maxscore, inverted index, disjunction
+- bit-filter-for-an-unknown-number-of-keys | Build a Bloom filter of the right size for a stream of keys whose number is known only at the end. | false positive
+- bitmaps-of-chosen-versions | Make for some versions of a history a bitmap of all versions behind them. | reachability, ancestor, commit graph, depth-first
+- bits-under-a-mask-from-outside | Pack together the bits of a word that a mask selects, with another mask for each word. | pext, bit extract, compress, bmi2
+- blank-tiles-of-an-image | Cut a picture into tiles and make, encode and store each one, though many may be blank paper. | uniform tile, deduplicate, png
+- block-in-a-file-without-an-index | Find the block with a given sample in a file of blocks of different sizes, each of which starts with the number of its first sample. | seek, interpolation search, flac
+- block-scaled-changed-and-divided | Scale samples, transform them in blocks of 8 x 8 as floats, scale again, divide by a step for each coefficient and round. | dct, quantization, jpeg, reciprocal
+- block-sizes-along-a-line | Cut a line into blocks of 1 to 64 units so that the blocks take the fewest bits. | dynamic programming, rate-distortion, shortest path
+- blocks-that-may-hold-a-wanted-key | Find the blocks of a column, each with its smallest and largest value, that may hold one of many wanted keys. | zone map, min/max, pruning, statistics, bloom filter
+- blocks-with-few-values | Search the best parameters for many small blocks, some of which are simple (all equal, or a narrow range of values). | texture compression, bc1, astc
+- bounded-cache-asked-then-filled | A cache with a fixed number of places is asked for a key; after a miss the value is worked out and stored in the place of another one. | set associative, direct-mapped, eviction, fingerprint
+- bounds-of-a-bent-mesh | Find a box around a mesh that is bent by moving parts (bones), new for each picture. | aabb, skinning, bounding box, matrix
+- bounds-of-a-range-asked-again | Find the smallest and largest index in a part of an index buffer before each draw; parts often come again and the buffer is sometimes written. | min/max, dirty flag
+- box-with-soft-borders | Fill a box whose borders lie between pixels: each pixel gets the number of its 4 x 4 parts that the box covers. | coverage, anti-aliasing, msaa, rasterizer
+- boxes-in-a-view-volume | Find the boxes that touch a view volume of six planes, when each box has a matrix that places it. | bounding box, transform, frustum culling, aabb
+- boxes-in-the-world-in-a-view-volume | Find the boxes that touch a view volume of six planes, when the boxes already stand in world space. | bounding box, frustum, aabb
+- bucket-from-hash-few-sizes | Turn a hash into the number of a bucket in a table whose size is chosen at run time from a short list, here of primes. | modulo, multiply-high, hash table
+- buckets-of-a-table-that-grows-in-steps | A hash table grows one group of buckets at a time; choose where a key may go, so that a group gets as full as possible before it must grow. | fingerprint, load factor
+- buffer-replaced-wherever-it-is-bound | A buffer gets new memory, and every place in the tables of bound buffers that names the old one must name the new one. | rebind, descriptor, dirty, invalidate
+- buffers-for-a-graph-of-units | Operations stand in a list in the order of work, each writes a result that later ones read; give each result a buffer. | liveness, register allocation, memory planning
+- busy-nodes-together | A finished search tree is walked many times; choose the order in which its nodes lie in memory. | bvh, van emde boas, depth-first, cache line
+- bytes-as-hexadecimal-with-separators | Write bytes as hexadecimal digits, with a separator after every g bytes or none; groups are counted from the end. | nibble, itoa
+- cache-that-fills-up | A cache of computed entries has a fixed size; make room when it is full. | cache eviction, eviction, lru
+- calls-replaced-by-their-bodies | Replace each call in a list of instructions by the body of the called function, which may hold calls itself. | inlining, splice, intermediate representation
+- calls-through-an-interface | Call a method of an interface on objects of different classes, where each class has a list of its interfaces. | interface dispatch, vtable, itable, inline cache
+- calls-with-details-until-hot | Every call of a function is counted and notes details for a later compiler, such as the kind of its argument. | profiling, tiering, feedback, type profile
+- candidates-after-improvement | A cheap test of a block leaves several candidates; each gets an exact test that may improve the best result. | set bits, lower bound, sad, pruning
+- candidates-compared-with-a-bucket | A filter names places in a text; find which strings of a bucket end at each place. | fingerprint, aho-corasick, multi-pattern
+- candidates-until-one-is-accepted | Make the candidates of a state, score them, and try them from the best down until one is accepted. | lazy sort, quickselect, partial sort
+- candidates-with-lower-bounds | Up to 8 groups of points come with lower bounds from one vector test; find the nearest point, with a loop over the points of a group as the exact test. | sum of absolute differences, nearest neighbor, kd-tree
+- cell-with-random-points | For a place in space find the distance to the nearest random point, one point in each of the 27 cells around it. | hash function, square root, noise, worley noise, voronoi
+- cells-of-a-grid-under-a-tile | Find the cells of a regular grid that lie under a tile of a picture. | rasterizer, floor
+- cells-of-a-tree-with-loose-bounds | Build a tree over points in several dimensions, whose cells have bounds, and ask it for all points in a box. | range query, kd-tree
+- centres-far-from-each-other | Pick k items one by one, each time the one furthest from all items picked so far. | farthest point, k-center, sampling, distance
+- chain-of-array-operations | Work out a formula over whole arrays of real numbers, such as x * c * (2n - 1) / n - y + z. | expression template, temporary, loop fusion, numpy
+- chain-with-the-last-found-in-front | Find names in a finished hash table with chains. | symbol, hash chain, bucket
+- chains-that-may-be-hostile | Check a chain of certificates with names, limits of the issuers, dates and signatures, when the sender can drive up the cost of the names. | quadratic, backtracking, visited set, x.509
+- change-one-entry-of-a-published-table | Change entries of a table while readers keep using the versions published before. | copy-on-write, rcu, snapshot, versioning, persistent
+- changed-items-of-two-lists | Find the smallest number of deletions and insertions that turn one list of numbers into another. | myers, diff, edit distance
+- changed-lines-of-two-texts | Find a shortest list of deleted and inserted lines between two versions of a text. | diff, common prefix, myers, edit distance
+- changes-to-keys-in-steps | Work out the last value of each key after a series of steps that each set some keys. | fold, compaction, backward, last write
+- cheap-bound-before-exact-distance | Find the distance from a point to the nearest of many shapes. | culling, sphere, signed distance, sdf
+- cheapest-form-of-shared-values | Work out the cost of values, where the cost of one depends on the costs of others (a sum, or the cheaper one of two forms). | fixpoint, dynamic programming, relaxation, e-graph
+- cheapest-words-under-a-prefix | Find the k cheapest words that begin with a prefix. | autocomplete, top-k, trie
+- check-of-types-with-shared-parts | Test a node and all nodes it refers to, directly or through others, where some are shared. | visited set, depth-first, graph traversal, dag
+- checks-of-nested-headers | Check the ranges of nested headers and arrays in an untrusted file, with a budget that stops amplified work. | bounds check, denial of service, validation, parser
+- children-of-a-wide-node | Find all boxes that meet a query box, in a tree that was built with two children for each node. | wide tree, aabb, range query
+- choice-among-pins-of-a-package | Among the entries of one name, choose the first one in the allowed range that also meets a slow condition, or else the first one in the range. | predicate
+- choice-of-files-to-merge | Choose which sorted files to merge next while small ones keep arriving. | lsm, compaction, merge policy, tiered, write amplification
+- claimed-inverses-to-check | A sender gives pairs of numbers and says that they are inverse to each other modulo a prime; test each pair. | modular inverse, batch verification, hint
+- class-of-each-sample-by-a-tree | Find the leaf of a decision tree for each sample of a row, where some inputs of the tests are the same for the whole row. | predicate, random forest, gradient boosting
+- close-objects-during-events | Handlers of a batch of events may close any object, also one that has further events in the same batch. | use-after-free, epoll, callback
+- closing-tag-in-a-string | Find out whether a phrase that begins with "<" ("</script", any case) stands in a string. | substring search, case-insensitive, memchr, html
+- code-checked-and-then-translated | Check the functions of a module by rules, and translate them into another form. | validation, single pass, bytecode, wasm
+- code-for-nested-types | A generator writes code that copies a value of a nested type; decide where to put the code of an inner type in place and where to call a function for it. | inlining, code size, recursion
+- code-parameter-for-residuals | Choose the parameter k of a Rice code (k low bits, the rest in unary) for each part of a block. | rice parameter, golomb, log2, mean, flac
+- code-under-any-of-several-prefixes | Find the codes in a list that begin with one of several bit prefixes. | longest prefix, bitmask, routing, trie
+- codes-for-a-picture-in-parts | Turn a picture into symbols and write them with a prefix code that fits them. | huffman, palette, png, entropy
+- comments-beside-nodes | For each node, in the order of the text, find the comments before it, inside it and right behind it that were not taken yet. | ast, printer, attach, trivia
+- common-ancestors-in-a-history | Find the latest common ancestors of two versions in a history with branches and merges. | merge base, dag, priority queue, git
+- common-divisor-of-long-numbers | The greatest common divisor of two numbers of several machine words. | gcd, euclid, lehmer, binary gcd, bignum
+- common-ids-of-several-lists | Find the ids that stand in all of several sorted lists. | intersection, galloping, posting list, conjunction
+- common-keys-of-groups | Find all pairs of groups that share keys (edges, tags, words), and how many. | self-join, adjacency, sparse matrix, co-occurrence
+- common-part-of-two-sequences | Find the longest common part of two sequences (the pairs that a comparison of two texts shows as unchanged). | lcs, diff, edit distance, bit-parallel, dynamic programming
+- common-versions-over-a-network | Two sides have histories that share the older part: find over the network which versions both have, so that only the missing ones are sent. | set reconciliation, negotiation, git, skip list
+- completion-to-object-and-kind | A completion brings back one 64-bit number: find the object and the kind of operation that belong to it. | io_uring, tagged pointer, user data, handle, epoll
+- connection-timeouts | Keep a timeout for each of many connections: activity moves the deadline, and each tick reports those that are due. | idle timeout, timer wheel, lru, timer, linked list
+- constant-for-a-long-modulus | Compute 2^(2N) mod m for an odd modulus m that fits into N bits (whole words), the constant that brings numbers into the scaled form for products modulo m. | montgomery, r squared, modular exponentiation, rsa
+- contexts-while-values-change | Go through a list of small numbers from the last to the first and lower some by one; the choice depends on a sum over later neighbours, which may just have changed. | trellis, rate-distortion, quantization
+- copies-out-of-a-repeating-base | Write a text as copies out of an older version and new bytes, where the older version may repeat itself a lot. | hash chain, delta compression, lz77
+- copy-of-a-whole-hash-table | Copy a whole open-addressing hash table. | clone, memcpy, rehash
+- cost-of-a-block-of-levels | Add up the cost in bits of a block of small numbers, where the price of a number depends on its size and its context. | rate-distortion, bit cost, entropy, quantized
+- cost-of-every-cut | Find the best place to cut a row of bins in two, where the cost of a side comes from the box around its bins. | sweep, sah, bvh, surface area
+- cost-of-every-cut-with-sums | Find the best place to cut a row of bins in two, where the cost of a side comes from sums over its bins. | sah, gradient, decision tree
+- counters-that-seldom-reach-their-target | Move several counters on after each small step, and act when one reaches its target or overflows. | event, countdown, emulation, timer
+- counts-for-small-batches-of-blocks | Count in a large table with a counter for each block, for one small batch after the other; each batch must start from zero. | generation, memset
+- counts-lowered-through-a-structure | The last use of an object ends: lower the counts of its children and free all that reach zero. | reference count, release, destructor, garbage collection
+- counts-of-small-keys-in-short-calls | A function gets a short list of 16-bit numbers and says how many different ones there are and how often the most frequent one occurs. | distinct, mode
+- coverage-of-a-filled-outline | Fill an outline with smooth edges: find for each pixel of a row how much of it the outline covers. | anti-aliasing, rasterizer, accumulation, signed area
+- curves-cut-by-a-window | Turn curves into points under a matrix and keep the points that lie in the visible window. | bezier, frustum culling, tessellation, affine transform
+- curves-mostly-outside-the-view | Cut curves into lines that are flat enough, for a view that shows only a part of them. | bezier, flatten, tessellation, tolerance, clip
+- curves-on-the-right-of-a-pixel | For each pixel, add up the directions of the curves of an outline that a ray to the right crosses, to know whether it lies inside. | winding number, glyph, bezier, shader
+- dead-entries-in-lists-without-order | Take a few dead entries out of lists whose order does not matter. | swap-remove, erase, unordered, compact, linked list
+- dead-entries-in-many-lists | Take a set of dead entries out of the lists that hold them; the others keep their order. | compact, erase, bulk remove
+- dead-objects-swept-into-free-lists | After marking, make the dead objects of all blocks of a heap free for new ones. | sweep, garbage collector, free list
+- decoded-blocks-in-a-small-cache | Keep the recently decoded blocks of a texture in a small cache for single reads. | tag, bucket, movemask, texture cache
+- deep-copy-of-nested-data | Copy nested lists in depth; a list that is used twice must be used twice in the copy as well. | clone, intern, identity map
+- delays-that-must-differ | Give each waiting thread a delay from a small range, so that they do not all wake up together. | jitter, random, thundering herd, backoff
+- depth-first-order-of-a-graph | Walk a graph depth first and list each node after its children. | post-order, recursion, topological sort, traversal
+- descriptions-compared-again-and-again | Count or find where a large description (a list of entries) differs from the one before, many times over the same items. | content hash, intern, fingerprint, descriptor
+- dft-of-composite-size | Compute the discrete Fourier transform of P x Q complex 32-bit floats. | fft, twiddle, prime factor, four-step, butterfly
+- dictionary-with-shared-endings | Store a sorted list of words in few bytes and answer whether a word is in it. | trie, dawg, prefix compression, front coding, automaton
+- difference-of-a-matrix-and-a-product | Compute a matrix minus the product of two others. | matrix multiply, gemm, schur
+- different-values-of-one-list | List the different values of one list of 32-bit numbers. | distinct
+- digest-of-a-growing-transcript | Give the digest of all messages so far, at one or more places of a conversation whose digest algorithm is agreed on in its first message. | transcript hash, clone, tls, sha, copy of the state
+- digest-of-a-hidden-length | The SHA-256 digest of a message inside a record of known size, when the time must not show how long the message is. | constant time, tls, mac, side channel
+- distances-to-one-vector | Compute the cosine distances of one vector to all rows of a table. | cosine similarity, norm, dot product, embedding, knn
+- distinct-codes-in-a-column | Count how many of the codes of a dictionary occur in a column. | cardinality, dense
+- distinct-items-in-order-with-counts | List the different items in the order in which they first occur, each with its number. | dictionary encoding, palette
+- distinct-values-of-many-lists | Join many short lists of 32-bit numbers into one sorted list without repeats. | union
+- distinct-values-per-group | Count the distinct values of each group. | cardinality, group by
+- do-two-conditions-agree-anywhere | Two conditions each cut the line of versions into ranges that are true or false. Tell whether some version makes both true. | bisect, intersection, monotonic, version range
+- documents-cut-from-a-stream | Cut a stream of JSON objects into single documents that are parsed later. | bracket matching, quote, ndjson, prefix xor
+- does-a-group-fit-on-the-line | Print a document of nested groups; each group stays on one line if its whole width fits in the rest of the line. | pretty printer, wadler
+- does-a-picture-have-few-colours | List the colours of a picture of 32-bit pixels if there are at most 256, else say "too many". | palette, png
+- dot-segments-of-a-path | Resolve "." and ".." in an absolute path. | normalize, canonicalize, in-place, url
+- draw-list-in-groups | Group a list of items to draw by their state: item numbers in the order of the states, and one entry with start and count for each state. | instancing, counting sort, sort key
+- dropped-entries-scattered-in-a-list | A list holds live entries and others that are only remembered. When there are too many of the latter, drop the oldest. | lazy deletion, ghost, purge, compact
+- duplicate-pairs-under-one-parent | Drop repeated pairs of parent and child from a list in which all children of a parent stand together; the first of each stays, in order. | unique
+- earliest-timer-of-a-list | In each turn of a loop, tell when the next of many timers fires, while timers are set and removed. | timer heap, min-heap, deadline, event loop, next deadline
+- edge-between-two-nodes | Find the edge from one node to another in a graph that does not change. | hash table, adjacency
+- effort-for-each-pixel-of-an-average | Average random samples for every pixel of a picture until the noise is low enough. | monte carlo, adaptive sampling, variance, path tracing
+- end-of-a-head-that-arrives-in-pieces | Find the empty line that ends the head of a message while the message arrives in pieces. | http, crlf, resume scan, terminator
+- enough-rows-in-a-value-range | Say whether at least a given number of rows have a value in a range, from an index that is sorted by value and has the smallest and largest value of each block. | zone map, min/max
+- entries-between-two-clean-ups | Keep entries in order between periodic passes that visit all of them and drop some. | sweep, insert, append
+- entries-listed-in-order-of-names | List the entries of a hash table in the order of their names. | iterate, ordered, compact
+- entries-of-different-age-in-a-side-table | A table refers to objects of different age; a frequent pass wants only the entries of young objects. | remembered set, dirty, garbage collector
+- entries-with-different-costs | A full cache drops the entry with the least worth: its cost to make plus a clock that rises with each eviction. | greedy dual, priority, sampling
+- entry-at-a-position-in-runs | A list of runs (first value and count) stands for one long list; find the entry at a position. | run-length, rle, rank
+- entry-in-both-of-two-unsorted-lists | Tell whether two unsorted lists of names have an entry in common. | intersection, nested loop
+- equal-blocks-with-frequent-lines | Compare two texts: find the longest block of equal lines, then the same on both sides of it. | posting list, diff, longest common
+- equal-files-from-many-packages | Store the files of many packages; many files are equal, above all between versions of a package. | content-addressed, hard link, content hash
+- equal-instructions-joined | Give each instruction of a program the number of the first one that is equal to it. | value numbering, common subexpression, hash consing
+- equal-pieces-that-refer-to-each-other | Join pieces of code that are equal together with everything they call. | identical code folding, partition refinement, digest, linker
+- equal-records-of-several-fields | Give each record of several fields and a list the number of the first record that is equal to it. | composite key, first occurrence
+- equal-things-behind-an-exact-test | Find the equal ones among many lists of numbers with a hash table and an exact comparison. | cheap test, fingerprint, bloom, memcmp, checksum
+- equal-values-in-nested-scopes | Find for each item an equal one that stands earlier in the same scope or in a scope around it. | scoped hash table, dominator, value numbering
+- error-sum-with-a-limit | Find the candidate with the smallest sum of squared errors against one block. | ssd, motion search, distance
+- evenly-spread-points-scrambled | Make evenly spread points for each pixel, scrambled with a seed so that neighbouring pixels do not use the same ones. | sobol, low discrepancy, sampling, blue noise
+- events-due-soon | Keep events that are due within the next few places of a clock, and fire them when the clock moves on. | timer wheel, bucket, event queue, ring
+- events-of-many-sources-in-order | Many state machines each report matches in rising order; give out all matches in order of place. | k-way merge, regex, priority queue, automaton
+- every-object-found-through-a-tree | Objects are found by key through a tree, and now and then a pass needs all of them. | iterate, linked list, b-tree, side list
+- everything-reached-from-a-few-nodes | Collect all nodes of a graph that can be reached from a few given ones. | mark, reachability, worklist, visited set, traversal
+- exact-enough-dot-product | The dot product of two lists of 32-bit floats with a smaller error than sums in 32 bits have. | compensated, kahan, fused multiply-add, pairwise, widen
+- exact-key-in-sorted-texts | Look up a text in a sorted list of texts, and tell its place or that it is missing. | strcmp
+- export-called-through-a-handle | Call an exported function, again and again, through a handle that a host program keeps for it. | wrapper, invalidation, persistent handle
+- expressions-simplified-while-built | Fold constants, join equal expressions and apply simple rules in a list of expressions in which operands come before their users. | peephole, constant folding, value numbering, one pass
+- extremes-of-a-recording-for-each-pixel | Draw a long recording: find the smallest and the largest sample of the span behind each pixel. | waveform, peak, downsample, pyramid
+- factor-positive-definite-matrix | Compute the Cholesky factor of a symmetric matrix that is stored by rows. | factorization, blocking, triangular solve, linear algebra
+- factor-that-separates-all-subsets | Search by trial a multiplier for each of 64 masks that sends all subsets of the mask to places in a table without a conflict. | epoch, memset, magic bitboard, perfect hash
+- facts-about-a-deep-tree | Give every node of a tree a fact, such as its type, that follows from the facts of its children. | type check, post-order, recursion, bottom-up
+- facts-asked-again-after-each-edit | Several passes ask for a fact of every node of a tree; after each pass one node is replaced, and the nodes above it are made new. | intern, side table
+- facts-spread-over-a-flow-graph | Carry facts along the edges of a flow graph, joining them where edges meet, until nothing changes. | dataflow, worklist, fixpoint, liveness
+- facts-that-hold-along-branches | Follow facts about values through nested branches of a program; where two branches meet, keep only what holds in both. | abstract interpretation, snapshot, dataflow, undo
+- far-letters-behind-percent-signs | Tell whether an address in percent notation holds a byte above 127, as it stands or behind a percent sign. | url, percent-encoding, ascii, unescape
+- few-fields-by-name | Take in the few names and values of a request, then look some names up. | perfect hash, intern, hash table, linear search
+- few-items-chosen-from-many | Draw k different numbers below n in random order. | sampling, without replacement, fisher-yates
+- few-random-bytes-at-a-time | Get a few random bytes for each request. | csprng, getrandom, system call, uuid
+- few-records-for-many-numbers | A record for some of many possible numbers, with look-ups by number and loops over all records. | sparse set, entity, component, ecs
+- few-texts-as-keys-of-a-map | Look up a text in a map that has three to eight texts as keys. | small map, linear search, short string
+- field-that-is-a-text-or-a-list | Read a field that may hold a text, a list of texts or a table of texts. | tagged union
+- fields-deleted-by-name-from-a-list | Fill a list with the header fields of a request, delete all fields with certain names, and read the rest. | multimap, http, hash table, tombstone
+- fields-of-messages-found-by-name | A reader of messages finds, for each name in a message, the field of a record that is known in advance. | protobuf, json, perfect hash, expected order
+- fields-of-records-in-order | Find the column number for the name of every field, record after record. | json, expected order, schema, perfect hash
+- file-name-from-an-address | Cut the file name out of an address: end at "?" or "#", start behind the last "/", decode percent signs. | url, basename, percent-encoding, parsing
+- files-below-rejected-folders | List the files that pass a filter on their folder values (year, month, day, shop). | partition pruning, glob, object store
+- files-that-differ-between-folder-trees | List the files that differ between a folder tree and one or several older versions of it; each folder is stored with a hash. | merkle, tree diff, git, subtree
+- files-that-import-each-other | Find for each file of an import graph the length of the shortest way back to itself, if there is one. | cycle, strongly connected, bfs, shortest path
+- filter-answer-to-shifted-inputs | Send the past signal from each of many delays on through a recursive filter that starts at rest, and compare each answer with a wanted signal. | convolution, correlation, codebook, celp, impulse response
+- filter-before-a-dear-lookup | A cheap filter stands in front of a dear look-up; decide whether to ask it. | bloom filter, selectivity, join
+- filter-column-by-bitmap | Copy the values of a column whose bit is set in a bitmap to the front of a new array. | selection, compress store, null bitmap
+- filter-columns-by-rows-or-mask | Copy the kept rows of a column; both a mask with a byte for each row and a list of the kept rows are at hand. | selection vector, take, validity bitmap, set bits
+- filter-length-for-a-stated-quality | Design a low-pass filter that keeps a stated damping with as few weights as possible, because each weight costs time at each output. | fir, kaiser, half-band, stopband, resampler
+- filter-several-columns-by-one-mask | Copy the kept rows of one or more columns; only a mask with a byte for each row is at hand. | boolean mask, selection vector, take
+- find-substring | Find the first place of a short text in a longer one. | memmem, strstr, boyer-moore, two-way
+- finished-groups-that-stay | Build thousands of small sorted groups without double entries once, and keep them for the whole run. | arena, flat array, csr, set
+- first-crossing-on-a-ray | Find where a ray first goes below a height field. | ray march, displacement, parallax, terrain
+- first-day-of-a-month | Replace each day number of a column by that of the first day of its month. | date_trunc, truncate, calendar, timestamp
+- first-few-rows-of-each-group | Find the k smallest values of each group in a million rows. | top-k, row_number
+- first-lines-of-a-history-in-order | Print the newest versions of a history that pass a filter, children always before their parents, up to a limit. | topological sort, revision walk, git, streaming
+- first-of-each-equal-record | Keep the first of each group of equal records, in the old order. | unique, stable, distinct
+- first-parts-of-one-shared-list | Many owners share a list and each uses its first part; mark all entries that any owner uses. | watermark
+- first-record-that-covers-each-item | For each item find the first range in a list that covers it. | interval, sweep
+- fixed-delay-with-feedback | Echo: add to each sample a part of the output of d samples ago. | comb filter, delay line, ring buffer, reverb
+- fixed-set-of-numbers-asked-often | Look up the value of a 32-bit number in a set that never changes. | perfect hash, frozen, phf
+- fixed-set-of-texts-asked-often | Tell whether a text is one of a fixed set, and which one. | perfect hash, keyword, string match
+- flag-that-only-allows-a-shortcut | After a shape was moved or scaled, find out whether its flag "convex" can be kept; else compute it again. | invalidation, transform, skia
+- flags-of-changed-parts | Mark changed parts of a heap, then collect all marked parts and clear the marks. | card table, dirty card, remembered set, write barrier
+- flood-fill-a-region | Fill the region around a start point that is connected to it by sides, not corners. | flood fill, connected component, scanline, union-find, bfs
+- folders-left-empty | Files were removed; remove each folder that is empty now, and its parents as long as they are empty too. | rmdir, directory, bottom-up, system call, git
+- folders-walked-for-a-pattern | Collect all files of a tree that match one of a few patterns such as src/*/tests/*.py. | wildcard, glob, readdir, directory walk, pathspec
+- formula-with-products-of-three-numbers | Compute a*a + b*b + c*c + a*b + a*c + b*c for 32-bit floats. | fma, multiply-add
+- frame-of-a-box | Draw the outline of a box with square corners in one solid colour. | stroke, rectangle, rasterizer
+- free-blocks-in-an-order-nobody-can-guess | Link the free blocks of a memory region in an order that an attacker cannot foresee. | freelist, hardening, random number
+- free-place-for-several-registers | Find the first free place for a value of one to eight registers with an alignment. | register allocation, bitmask, set bits
+- functions-that-call-a-marked-function | Mark all functions that call a marked one, directly or through others. | call graph, reachability, worklist, propagation
+- glow-of-spots-on-a-row | Add soft spots with the shape of a bell curve to a row of samples. | gaussian, exponential, recurrence, brush
+- gradient-noise-at-one-place | Compute gradient noise in three dimensions: eight corners with a hash and a product, then seven mixes. | perlin, lerp, permutation
+- grains-that-end-at-different-times | Mix all sounds that play now; sounds begin and end at different times. | voice, swap-remove, linked list, active list
+- graph-search-that-has-converged | Find the k nearest vectors with an approximate walk through a graph. | nearest neighbor, hnsw, beam search
+- graph-search-with-a-filter | Find the 10 nearest vectors that a filter allows, with a graph of all vectors. | hnsw, knn, brute force
+- grid-visited-along-any-axis | Add two grids of whole numbers with three axes, item by item, when the size and the step of each axis are known only at run time. | ndarray, loop order, numpy
+- group-ends-in-sorted-rows | Find where each group of equal rows ends in a table that is sorted by several columns of numbers and texts. | run boundary, group by
+- group-items-by-key | Build, for each key, the list of its items. | group by, csr, counting sort, multimap
+- group-numbers-with-a-text-in-the-key | Give each row the number of its group, where the key is made of columns of whole numbers and one column of texts. | group by, hash table, composite key, aggregation
+- group-of-queries-against-boxes | Find which of a group of query rectangles touch which of many rectangles; neighbouring rectangles lie near each other in the array. | tile, narrow phase, broadphase, aabb, culling
+- groups-by-two-small-keys | Group rows by two integer columns and add up a value for each group. | group by, aggregation, composite key
+- groups-inside-sorted-batches | For each row of a stream that is sorted by group, give the largest value of its group; the rows come in batches. | window function, group by
+- groups-joined-by-links | Links between items arrive one after the other, and in between comes the question whether two items belong to the same group. | disjoint set, path compression, connected component
+- groups-refined-by-a-key | Split a group of items into classes of items with an equal key. | bucket, equivalence
+- groups-split-again-and-again | Find the smallest state machine: split groups of states until all states of a group behave alike. | dfa, hopcroft, partition refinement, minimization
+- groups-that-have-all-keys | Find all groups (tables, documents, entities) that hold every one of a few wanted keys. | intersection, archetype, posting list, ecs
+- half-of-a-symmetric-product | Multiply a matrix by its own transpose; the result is symmetric. | syrk, covariance, triangle, micro-kernel, gemm
+- halving-point-of-a-history | Find the version in a history with merges that splits the open versions best into two halves: those it contains and the rest. | bisect, ancestor, commit graph, popcount, git
+- hash-table-nearly-full | An open-addressing table that must be nearly full to save memory. | load factor, robin hood, cuckoo, swiss table, linear probing
+- heads-of-text-columns-in-a-merge | Merge several sorted columns of texts into one order; equal texts keep the order of the inputs. | k-way merge, loser tree, merge sort
+- heap-where-most-objects-die | Hand out memory for objects of different sizes and take back what is no longer reachable, in a heap of fixed size. | compaction, mark-sweep, fragmentation, allocator
+- heights-of-a-tree-measured-again | Compute the heights of all boxes of a tree again after the texts of some leaves have changed. | dirty, relayout, bottom-up
+- histograms-joined-while-it-pays | Join pairs of histograms as long as a joined code is cheaper, the best pair first. | clustering, huffman, priority queue, entropy, jpeg xl
+- hits-counted-by-a-consumer | Count hits through a general interface: a walk over many sorted lists finds them in windows of bits and hands them to a consumer. | intersection, query, disjunction, collector
+- holes-in-bucket-chains | Delete, insert and look up keys in a hash table whose buckets hold 7 keys and are chained when they are full. | tombstone, compact
+- how-often-each-position-is-covered | Work out how often each position of a range is covered by a list of smaller ranges. | difference array, sweep, interval, coverage
+- hyperbolic-sine-and-tangent | Compute the hyperbolic sine or tangent of 64-bit floats. | sinh, tanh, exp
+- id-in-one-of-many-packs | Find in which of many immutable files an id stands; each file has a sorted list of its ids. | multi index, git, fanout
+- idle-connections-that-grow-old | Take the entries that were idle too long out of a pool that is in the order of last use; new ones come in at the other end. | lru, timeout, eviction
+- ids-counted-in-any-list | Count the ids that stand in at least one of 8 sorted lists. | union, disjunction, cardinality
+- ids-in-any-of-many-lists | Visit every id that stands in at least one of many sorted lists, once and in rising order. | union, disjunction, k-way merge
+- ids-in-any-of-two-large-sets | Make the union of two large sets of ids, kept as bitmaps of 65,536 bits behind sorted bucket numbers. | roaring
+- ids-in-both-of-two-large-sets | Find the ids that are in both of two large sets, kept as bitmaps of 65,536 bits behind sorted bucket numbers. | roaring, intersection, galloping
+- ids-in-the-first-set-only | Take the ids of a second large set out of a first one; both are bitmaps of 65,536 bits behind sorted bucket numbers. | roaring, difference, and-not
+- ids-of-a-few-lists-without-repeats | Join a few short lists of numbers into one list without repeats, in the order in which the numbers come. | union, linear search
+- ids-seen-for-the-first-time | List the different ids of a sequence in the order in which they first appear. | unique, distinct
+- ids-that-match-several-filters | Find the rows that match all filters of a query, with an index from each value of a column to its sorted row numbers. | inverted index, posting list, intersection, composite index
+- implicit-heap-layout | Take the smallest number from a heap in an array and put a larger one in, again and again. | sift down, priority queue, k-way merge
+- indent-of-each-line | Write the indent, a run of equal bytes of varying length, in front of each line of generated text. | memset, padding
+- index-from-keys-in-regular-steps | Find the slot of a whole number in a hash table with open addressing, when the keys may follow a pattern. | hash function, linear probing, fibonacci, mixer, multiply
+- inputs-named-many-times | Walk through a graph from its top and mark every node that is reached, when nodes name the same input several times and the graph can have cycles. | visited set, depth-first, reachability
+- insert-a-sorted-batch-into-a-sorted-list | Put a sorted batch of keys into a long sorted array. | backward, gap buffer, galloping
+- insert-into-a-list-that-grows | Insert items one by one into a list that starts empty. | dynamic array
+- insert-into-a-long-sorted-list | Insert keys one at a time into a long sorted list. | b-tree, skip list, memmove
+- inserts-while-a-table-shrinks | A hash table has just begun to move into a smaller one, a few keys with each call, when many new keys arrive. | rehash
+- instructions-that-name-their-type | Run code whose instructions name a type by a number, when the size of the type stands in a hash table behind a lock. | generics, inline cache, type size
+- interpreted-fold-of-a-list | Reduce each list of a column to one value with a function of two values that a user wrote and an interpreter evaluates. | lambda, bytecode, udf
+- intersect-two-sorted-lists | Find the common entries of two sorted lists. | galloping, posting list
+- inverses-modulo-a-prime | Inverses of numbers modulo a large prime. | batch inversion, modular exponentiation, gcd, montgomery
+- is-a-name-a-keyword | Tell for each name of a source text whether it is one of a few dozen fixed keywords, and which. | perfect hash, lexer
+- is-each-id-in-a-small-set | Tell for each id of a sequence whether it is in the small sorted set of the current rule. | bloom
+- items-crowded-in-a-grid-cell | Build a tree over boxes from short grid codes when many boxes may lie in one cell of the grid. | lbvh, morton, median split, bvh
+- items-of-each-key-read-in-order | Go through the lists of items of all keys, one key after the other. | csr, counting sort, linked list, multimap
+- items-reached-from-roots | Mark all records that can be reached from some roots, and go through the references of each once. | visited set, reachability, garbage collector, dead code
+- items-taken-smallest-first-after-filling | Put all items into a queue, then take them out, the smallest first; all of them, or only the first few. | heapsort, priority queue, quickselect
+- items-that-arrive-at-the-front | Build a list whose new items mostly go to its front, then read it in order. | prepend, linked list, deque
+- items-that-cover-a-row | List the items whose range of rows covers a given row, in the order of the items. | interval, sweep, line table, linked list
+- items-that-cross-each-row | Visit, for every row of an image, the items that reach into this row. | scanline, bucket, sweep, active edge, sprite
+- join-constant-and-column-texts | Build a text for each row from constant pieces and the texts of columns. | concat, concatenate, string builder
+- join-the-closest-items | Reduce a set of weighted points to a few by joining close pairs. | clustering, centroid, sketch
+- join-two-key-columns | Join two tables on an integer key. | hash join, radix
+- jumps-to-the-next-block | Write machine code block by block without jumps that lead to the very next place. | fall-through, block layout, jump threading, linking
+- key-already-passed-by-a-scan | Tell whether a changed key was already handed out by a walk over a hash table that goes on in small steps. | cursor, snapshot, bit reversal
+- key-of-a-tiny-square | Make a key for each 2 x 2 square of 8-bit samples of a picture. | hash function, block matching, crc
+- keys-that-agree-in-the-low-bits | Look up numbers in an open-addressing table with a power of two as size. | linear probing, cache line, probing, hash function
+- keys-that-an-attacker-chose | Find the slot for a 32-bit key in a hash table whose keys come from outside. | hash function, seed, hash flooding, multiply-shift, siphash
+- keys-that-arrive-in-order | Insert keys into a tree with sorted leaves when they often arrive in rising order. | b-tree, bulk load, fill factor
+- keys-that-begin-alike | Find the first key that is not below a wanted one in a sorted block of texts that may all begin with the same bytes. | prefix compression, byte swap, common prefix, b-tree
+- keys-that-match-a-pattern | Find all keys of a sorted list that match a pattern given as a table of states. | automaton, dfa, regex, trie
+- keys-with-equal-hashes | A hash table whose keys may come from a stranger who chooses many keys with the same hash. | hash flooding, siphash, denial of service, balanced tree
+- kinds-used-inside-a-type | Ask whether a type that is made of other types contains one of a few forbidden kinds. | bitmask, flags, type check, cache key
+- kronecker-product-times-a-vector | Multiply the Kronecker product of two square matrices by a vector. | matrix multiply, tensor, transpose, vec trick
+- large-records-in-three-sort-orders | Find the best place to cut a set of records in two, trying the order of each of three keys. | sah, kd-tree
+- largest-number-of-a-list | Find the largest number of an unsorted list of floats. | median, top-k, reduction, argmax
+- last-entry-not-behind-an-address | Find the last entry whose position is not behind a given address, among entries sorted by position. | upper bound, predecessor, symbol
+- last-equal-tiny-square | Find for each 2 x 2 square of a picture the last place before it with the same square, through a hash table. | hash chain, block matching, crc, intra block copy
+- last-merge-of-a-parallel-sort | Merge the last two sorted runs of a parallel sort; equal keys keep their order. | merge path, parallel merge, merge sort
+- last-present-entries-before-a-row | Find the last present entry inside a window of rows that ends at each row. | bit scan, forward fill, last value, window function
+- late-small-terms-of-a-recursion | Add up what comes back over many levels of a recursion whose terms get smaller; stop early with a small error. | ambient occlusion, path tracing, russian roulette
+- layers-and-cells-under-each-tile | Draw a picture tile by tile from many small layers that lie anywhere, in their order. | bin, compositing, painter
+- least-of-several-cursors | Walk over several sorted lists together; for each different value, move all cursors that show it. | leapfrog, k-way merge, merge join, iterator
+- least-used-entry-of-a-table | A cache counts the uses of each entry; when it is full, the entry used least often leaves. | lfu, frequency, eviction, linked list
+- leaves-emptied-by-deletes | Delete most keys from a tree with sorted leaves, and go on using it. | b-tree, underflow, rebalance, tombstone
+- letters-that-a-narrow-code-lacks | Write text in a code of 7 bits; characters outside of it become a question mark, an escape, or nothing. | ascii, encode, transcode, utf-8
+- levels-of-nested-ranges | Check that each range has a higher level than the ranges around it, when ranges either nest or lie apart. | sweep, interval, validation
+- levels-over-several-window-lengths | Give the mean energy of the last samples for several window lengths, again and again at a fixed distance (a level meter). | moving average, rms, loudness, sliding window
+- library-and-user-state | A library keeps a part of its own for each connection, and the user of the library a second part. | intrusive, colocation, embedded
+- light-through-many-thin-layers | Find how much light passes along a line through a tree of thin layers that each let a part of it through. | transparent, shadow, transmittance, any hit, bvh
+- lights-for-each-pixel | Add up the light that each pixel of a picture with depth gets from many lights of limited reach. | tiled, clustered, light culling, bitmask
+- limit-distinct-keys | Let at most a given number of different keys pass in a period. | rate limit, cardinality, bloom
+- line-ends-before-a-changing-cut | Tell again and again how many lines end before a cut in a text, while the cut moves. | line index, newline, memchr
+- line-of-a-step-in-packed-pairs | The line of each step of a program is stored as pairs of bytes (steps, difference of lines); find the lines of some steps. | line table, checkpoint, varint, debug info
+- line-of-a-text-position | Find the line number of positions in a text; an index of the text was made before. | line index, newline, sorted, source map
+- lines-of-a-request-head | Take the head of a web request apart into names and values, and answer the few questions of the handler about it. | http, lazy parsing, perfect hash
+- lines-of-positions-without-an-index | Find the line numbers of a group of positions in a text of which no index exists yet; making one counts too. | line index, newline, memchr
+- linked-chain-cycle-guard | Follow a chain of links from untrusted data, add up the sizes, and refuse a chain that runs in a circle. | visited set, tortoise, denial of service
+- linked-list-in-order | Sort a linked list of records by a number, a time or a name, and leave the records where they are; records with equal keys keep their order. | merge sort, pointer chasing, radix sort
+- linked-list-insert-remove | Insert and take out nodes of a doubly linked list. | sentinel, intrusive, circular
+- links-between-blocks-after-each-pass | Passes over the blocks of a function sometimes change a branch; keep the lists of predecessors right for those who read them. | invalidation, cfg
+- links-of-consumed-nodes | Items pass through a linked queue in a language with a garbage collector that treats young and old objects differently. | ring buffer, generational, garbage collection, write barrier
+- list-between-two-loops | A first loop writes a list of numbers, and a second loop reads it and writes the result. | fusion, deforestation, temporary
+- lists-divided-by-another-list | Divide three lists of floats, item by item, by a fourth list. | reciprocal, perspective divide
+- lists-of-rows-from-a-column-in-parts | Fetch the values of one or several lists of rows from a column that lies in parts, with or without joining the parts first. | chunked array, take, concatenate
+- lists-that-share-their-objects | Compare two lists of texts place by place, where equal texts are often the same object. | intern, pointer comparison, memcmp
+- load-seen-by-all-cores | Each core stores its load after every reply and needs the largest load of all cores. | load balancing, false sharing, per-core, scheduler
+- loads-repeated-in-straight-code | Find the loads in straight code whose result is known already, because the same field of the same object was loaded or stored before and no store to this field, of any object, came between. | alias analysis, load elimination
+- lone-items-between-two-points | On a board of 8 x 8 as a 64-bit set, find the pieces that stand alone between the king and an attacker on the same line. | pinned, set bits, bitboard, chess
+- long-chains-of-states | Run a machine that looks for long strings in a text; most of its states have a single way forward. | aho-corasick, trie
+- long-copy-cut-in-pieces | Cut a copy that is longer than one item can hold into several items. | match length, lz77, encoder, deflate
+- long-division-by-a-secret-number | Divide a long number by another long number that must stay secret. | constant time, remainder, modular reduction, barrett
+- long-smooth-filter | Smooth a signal with a long symmetric filter. | gaussian, box filter, fir, moving average, recursive filter
+- longest-stretch-in-a-bit-mask | Find the longest run of set bits in a list of 64-bit words. | bit trick, leading zeros, clz
+- lookups-in-a-store-of-packed-blocks | Look up a batch of thousands of keys first in a cache of single keys, then in a sorted store of packed blocks. | multi get, block cache
+- loops-in-nested-references | Walk a structure whose parts refer to other parts, and stop if a part contains itself. | cycle, recursion, visited set, depth
+- lower-triangle-times-matrix | Add the product of a lower triangular matrix and a rectangular one to a third matrix. | gemm, blocking, tile
+- machine-that-fell-behind | Bring a state machine up to date over a stretch of text that it has not seen, when a few line ends anywhere kill it. | automaton, dictionary, dfa, regex
+- machine-that-stays-in-few-states | Run a state machine with hundreds of states that spends nearly all its time in a dozen of them. | dfa, automaton
+- many-active-states | Run a machine that can be in many states at once over a text. | nfa, bit-parallel, sparse set, thompson
+- many-delay-lines-with-feedback | Read and write many delay lines of different lengths for every sample; each new value depends on the outputs of all lines. | reverb, ring buffer, interleave, circular buffer
+- many-equations-of-signatures | Tell for each of many public signatures whether its equation on the curve holds. | batch verification, multi-scalar, elliptic curve, ed25519
 - many-inputs-mixed-into-one-buffer | Add several input buffers into one output buffer.
-- many-keys-searched-in-one-sorted-list | Find the places of many keys in one sorted list.
-- many-passes-over-one-input | Run a hundred passes over one sequence of ids; each pass looks for its own small set of ids and replaces or counts them.
-- many-ranges-into-a-paged-set | Add many ranges of ids, which may overlap, to a set that is stored as pages of 512 bits.
-- many-small-batches-to-sort | Sort rows that arrive in many small batches.
-- many-strings-in-a-text | Report every place in a text where one of a set of strings ends.
-- many-texts-with-repeats-to-write | Copy a column of texts, many of which repeat, into a write buffer, and note the place of the text of each row.
-- map-from-small-codes | A map from small whole numbers to values.
-- map-of-sequential-ids | Map ids that are handed out in rising order to their data: insert, look up, remove.
-- marks-on-overlapping-ranges | Set a flag on every item of many ranges that overlap.
-- marks-on-rows-with-equal-keys | Mark all stored rows whose key occurs in a probe, then list the rows without a mark.
-- match-wildcard-pattern | Match many keys against a pattern with * and ?.
-- matches-that-save-more | Find matches for a fast compressor with tables of 32 KB in all.
-- matrices-with-structure | Solve equations whose matrix is a diagonal plus a product of two thin matrices.
-- mean-and-deviation-over-image-windows | For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it.
-- median-of-the-last-samples | Give the median of the last n samples after each new sample.
-- members-between-two-names | Count the members of an ordered set (a skip list with counts at its links) between two names.
-- merge-blocks-that-rarely-overlap | Merge sorted lists whose rows lie in blocks; long stretches may come from one list.
-- merge-rows-of-many-columns | Merge sorted inputs whose rows have many columns.
-- merge-runs-of-plain-numbers | Merge sorted runs of plain whole numbers into one sorted run.
-- merge-sorted-inputs | Merge sorted inputs into one list of places (input, row); equal keys come in the order of the inputs.
-- merge-two-search-graphs | Merge parts that each have a neighbour graph over their vectors into one graph.
-- methods-found-by-name-in-a-type | Look up a few wanted names among the methods of a type; only public methods count.
-- missing-key-in-short-list | Ask a request for a few names, most of which are not among its fields; the list is new for each request.
-- mode-for-each-block | Find the cheapest of 13 ways to predict a block, where the exact cost of each way takes long.
-- most-common-value-of-a-column | Find the most frequent value of a column of whole numbers, the smallest one among equals.
-- most-frequent-keys | Find the most frequent keys of a long stream.
-- motion-of-blocks-between-pictures | For each block of a picture find the place in another picture that looks most alike.
-- move-a-few-overlapping-bytes | Move a short piece of memory whose source and target may overlap.
-- moved-lines-in-a-difference | Find blocks of inserted lines that also occur, in the same order, among the deleted lines.
-- moves-that-happen-at-once | Carry out a set of moves between places as if all happened at the same time.
-- multiply-small-matrices | Multiply small matrices of 32-bit floats whose size is known only at run time.
-- named-arguments-of-a-call | Bind the arguments of a call, some of them given by name, to the parameters of a function.
-- names-gathered-in-a-chained-table | Fill a hash table with chains, whose final size is not known at the start.
-- names-in-stacked-tables-with-deletions | List all living names from several sorted tables, where newer tables hide or delete names of older ones.
-- names-left-over-after-crossing-out | Take a list of existing names and a list of wanted ones; return the existing names that nobody wants, sorted.
-- names-looked-up-by-shared-objects | Look up texts in a hash table, where the text asked for is often the object that is the key.
-- names-of-items-removed-one-at-a-time | Items are removed one at a time; after each one all names that belong to it must be gone from a long list.
-- names-of-many-records-in-order | Make the sorted list of the different names that occur in many records.
-- names-of-removed-items | Items are removed; remove also all names that belong to them from one long list of names. All removed items are known at once.
-- names-outside-excluded-prefixes | List the names of a sorted table that begin with none of some excluded prefixes.
-- names-same-as-last-time | A source sends a list of names with values again and again; count which names came and which vanished since the last time.
-- names-that-begin-with-wanted-prefixes | List the names of a sorted table that begin with one of some wanted prefixes.
-- names-that-stand-for-other-names | In a program where each value has a number, find the joins whose inputs are all the same value; such a join gets the number of that value.
-- names-through-a-chain-of-scopes | Find a name in a chain of nested scopes, from the innermost one outwards.
-- names-under-any-number-of-folders | Find the entries of a folder tree that fit a pattern such as **/lib/**/*.js.
-- nearest-common-node-of-two-in-a-tree | Find the deepest node that is above both of two nodes of a tree.
-- nearest-item-in-box-tree | Find the first item that a ray hits in a tree of boxes.
-- nearest-item-of-a-kind | For items of a row, find the last one before them that is of a certain kind.
-- nearest-pattern-of-a-grouping | Find the table entry whose grouping of items disagrees least with a given one.
-- nearest-stored-line | Find the stored line (a point and a direction) that fits a small group of points best.
-- neighbouring-runs-merged-in-place | Merge two sorted runs that lie next to each other in one array, so that the whole array is sorted and equal items keep their order.
-- neighbours-by-shared-edge | Find for each edge of each triangle the edge of another triangle that joins the same two points, in a mesh in which no edge belongs to more than two triangles.
-- nested-unions-made-into-one | Turn unions that stand inside unions into one node with all inputs in order.
-- new-name-among-nested-names | Say whether a new path may be added to a set of paths, when no path may be a folder of another one ("a/b" and "a/b/c" exclude each other).
-- new-names-checked-in-a-batch | Check thousands of new paths against a set of paths in which no path may be a folder of another one, and add those that fit.
-- new-tree-from-an-ordered-tree | Make a new balanced tree from an existing one, with the elements in reverse order or with every value changed so that the order stays.
-- newest-earlier-row-of-a-key | For each row of one table find the newest row of a second table that has the same key and is not later.
-- newest-symbol-to-the-front | A move-to-front list of up to 256 symbols.
-- newest-version-inside-a-range | Find the newest usable version of a package inside a range of versions, in the sorted list of all its versions.
-- next-entry-that-is-still-open | Give the first entry of a long list that is not done yet, again and again, while the entries are marked as done mostly in their order.
-- next-event-of-a-register | Find the next place behind a given place where a register is used, in code in which a call uses a fixed set of registers at once.
-- next-id-in-a-list-of-blocks | Move forward in a long sorted list of numbers, stored in blocks, to the first number that is not below a target.
-- next-id-in-any-list-after-jumps | Find, for rising targets, the next id at or after each target that stands in at least one of many sorted lists.
-- next-item-that-counts | For each item of a row that counts, find the next one that counts.
-- next-page-of-a-result | Give a client the next page of a sorted result that is merged from several files.
-- next-size-class-with-a-free-block | Take a free block from the lists of an allocator: from the list of the wanted size class or, if it is empty, from the next larger class that has one.
-- next-use-of-each-key | Find for each event of a trace the place where the same key comes again.
-- nodes-behind-shared-inputs | Collect all nodes of a graph that one node depends on, directly or through others.
-- nodes-kept-once-in-a-table | Keep equal nodes of expression trees only once: look each new node up in a hash table with chains, and add it if it is not there.
-- nodes-ordered-after-their-inputs | Put all nodes of a graph without cycles into an order in which every node comes after all of its inputs.
-- nodes-that-matter-to-each-output | Evaluate a shared graph of nodes for each of many outputs, when each output has only some of the sources.
-- nodes-visited-until-stable | Visit the nodes of a graph until nothing changes any more; a node whose value has changed makes its users wait for another visit.
-- noise-added-to-rows | Add random noise to rows of floats.
-- noise-from-rows-at-halving-rates | Make pink noise: the sum of several rows of random numbers, in which each row changes half as often as the one before.
-- norms-of-shrinking-columns | Keep the length (norm) of every remaining column of a matrix up to date, while each step removes the first item of all columns.
-- notes-of-each-member | Go through the members of a large type and give each one the notes that belong to it, from one unordered list of notes.
-- nth-and-count-over-blocks | Find the n-th item when the items lie in many blocks that each have their own length.
-- nth-item-visible-at-a-node | Pick the n-th of all items that are visible at a node of a tree: its own ones and those of all nodes above it.
-- nth-present-entry-before-a-row | Find for each row the entry that lies a fixed number of present entries back.
-- number-of-each-text | Give each different text in a column a number, in the order of first appearance.
-- number-of-items-in-many-blocks | Count the items that lie in many blocks that each have their own length.
-- numbers-for-large-sets | Give each different set of bits a number, in the order of first appearance.
-- numbers-for-names | Give each name in a long list a number, so that equal names get equal numbers.
-- numbers-for-similar-records | Choose the numbers of records so that the lists of record numbers for each term become small and few blocks must be read.
-- numbers-that-occur-in-a-second-list | Say for each number of a long list whether it occurs in a second list.
-- numbers-whose-equals-look-the-same | Sort a list of plain numbers, where nobody can tell two equal ones apart.
-- objects-behind-some-but-not-others | List the objects that a receiver lacks: everything that can be reached from one version but not from another one.
-- objects-by-digest-in-a-probed-table | Find an object by its 160-bit digest in a hash table with open addressing.
-- objects-by-digest-in-chains | Find an object by its 160-bit digest in a hash table with a chain for each bucket.
-- objects-found-by-a-counted-number | Find objects by numbers that a counter gave out.
-- objects-held-by-clients | Keep track of which clients hold which objects, and give back everything that a client holds when it leaves.
-- objects-of-a-list-each-once | From a list of pointers with repeats, make the list of the different objects, in the order in which they first appear.
-- objects-of-one-kind-in-a-set | List all objects of one kind out of a set of objects that is stored as bits.
-- objects-that-form-circles | Find objects that only hold each other (a cycle collector).
-- objects-that-reach-into-the-next-page | A table names the first object of each page; visit every object that touches one of the changed pages.
-- offsets-refreshed-after-each-change | Blocks stand one behind the other; the offset of a block is the sum of the sizes before it. Sizes change, and offsets are read.
-- one-block-against-simple-guesses | Compare one 8 x 8 block with simple guesses that are flat, or equal in each column or in each row, by the sum of the transformed differences.
-- one-key-against-many-filters | Many files have a Bloom filter each; ask for one key which files may hold it.
-- one-known-path-against-patterns | Tell whether one known file belongs to the files of a few patterns.
-- one-machine-from-many-strings | Build one state machine that finds many plain strings in one pass over a text.
-- one-of-many-allowed-combinations | A file name carries a few values for each of three parts; is any combination of them in a list of allowed ones?
-- one-of-many-lights-by-importance | For a point, choose one of many lights by chance, so that lights that matter more are chosen more often, and return the chance with it.
-- one-of-many-words-at-this-place | Which word of a fixed list stands at this place of the text?
-- one-of-two-signals-by-a-gate | Write one of two signals for each sample; a gate of 0 or 1 chooses.
-- one-pass-of-a-byte-sort | One stable pass of a radix sort: count the values of one byte of each key, then move all keys to their places.
-- one-range-over-many-rows | Rows are sent in order of their keys together with ranges that delete older rows; the reader finds out which rows are left.
-- one-record-for-each-set-bit | Write one record for each set bit of a word.
-- one-reordering-of-many-blocks | Bring the items of many blocks into the same fixed new order.
-- one-set-inside-another | Is every member of one hash set also in another one?
-- one-value-put-in-place-of-another | In a program with many uses of values, replace some values by others, pair after pair.
-- openings-without-a-closing-mark | Go through a text with comments and similar parts: for each opening mark find the next closing mark of its kind, or see that there is none.
-- order-by-score-then-name | Sort members by a floating-point score and, where scores are equal, by name.
-- order-of-a-sparse-elimination | Factor a symmetric sparse matrix and solve with it.
-- order-of-float-keys | Give the numbers of the items of a list in the order of a 32-bit float key.
-- order-of-small-counts | Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used.
-- order-of-time-identifiers | Sort time-based identifiers of 16 bytes, whose order looks at the bytes of the time in another sequence than they are stored in.
-- order-of-two-long-lists | Find which of two lists of numbers comes first: the first unequal pair decides, or the length.
-- order-questions-in-a-changing-list | Answer whether item A comes before item B in a linked list that gets new items in between.
-- ordered-tree-insert-delete | Keep a changing set of numbers in order in a balanced tree: insert, delete, find.
-- outputs-that-are-signed-sums | Each of n outputs is a sum of the same n inputs, each with a plus or a minus sign.
-- overlaps-in-a-list-of-slots | Test that no two slots of a list overlap.
-- own-file-read-back | A program reads a text file that it wrote itself in a fixed layout, but that people may have changed.
-- packages-chosen-with-going-back | Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end.
-- packed-pixels-split-into-planes | Split packed pixels of three channels, bytes or floats, into planes.
-- packed-records-for-a-receiver-with-the-old-ones | Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others.
-- packed-times-compared-field-by-field | Say which of two packed values, such as a version with a major number, a minor number and a build, comes first.
-- page-out-of-a-sorted-list | Give one page of a list in sorted order, such as rows 20 to 40, the last 20 rows or only the first one; equal rows keep their order.
-- paged-set-inside-another | Two sets of ids are kept as sorted pages of 512 bits; tell whether all ids of one are in the other.
-- pairs-between-two-trees | Find all overlapping pairs between the items of two trees of boxes.
-- pairs-checked-after-an-insertion | A node keeps a short sorted list of neighbours in which no two may be too close to each other; after each insertion find the one that has to go.
-- pairs-held-by-several-rows | Find the pairs of numbers that occur in two or more rows, unless the work would be above a limit.
-- pairs-of-points-that-lie-close | Find all pairs of points that differ by no more than a small tolerance on each axis.
-- pairs-with-a-larger-left-value | For each row of a list "right", in the order of its values, find the first larger row of a sorted list "left"; rows without one are left out.
-- parameter-by-name | Read a parameter by its name from a request whose address matched a pattern such as /users/:id/posts/:post.
-- parentheses-or-parameters | A parser meets an open parenthesis and must find out whether the parameters of a function or an expression in parentheses follows.
-- parents-in-a-sparse-elimination | Find for each column of a symmetric sparse matrix the first later column that its elimination changes (its parent).
-- parents-made-from-children | Make each parent after all its children.
-- parents-with-a-matching-child | Child rows are stored directly before their parent; give the parents of a list of child rows, each once and in order.
-- partners-for-differences-in-a-window | Store many versions of many files as differences: find for each object another one from which its difference is short.
-- parts-of-a-message-in-any-order | Put the parts of a message together that arrive in any order and sometimes twice, and notice when it is complete.
-- parts-with-few-items | Search in many parts that hold a few items each, with a tree over all parts.
-- passes-repeated-until-nothing-changes | Run a list of passes over a program again and again until none of them finds anything to change.
-- pattern-in-many-short-texts | Find the first place in a text where one of a few alternatives begins; an alternative is a list of sets of characters.
-- pattern-with-the-best-fit | Choose, for a block of colours, the one of 256 ways to split it into two groups whose full trial gives the smallest error.
-- picture-cut-into-tiles-of-limited-area | Choose the size of the tiles for a picture so that one tile fits into a small memory.
-- pins-of-a-package | Keep known versions by name and version number: add one if it is not there, and look one up.
-- pivots-chosen-on-a-sketch | Choose some columns of a matrix one after another, each time the one with the largest rest after the chosen ones are taken off.
-- pixels-inside-a-small-triangle | Give every pixel inside a triangle a number; the edges are whole numbers, and the box around the triangle is known.
-- place-in-a-text-made-of-pieces | Input lies in many pieces; after a token the reader wants its place as piece and offset.
-- place-in-the-list-of-recent-values | Write each value as its place in the list of recently used values, then move it to the front.
-- place-of-a-digest-in-a-sorted-list | Find the place of an id of 20 bytes in a sorted list, or learn that it is not there.
-- place-of-a-present-row | Only the values of present rows are stored, close together; find the place of a row's value.
-- place-reached-by-any-attacker | On a board of 8 x 8 as a 64-bit set, tell whether any attacker reaches a given place along a free line.
-- places-from-a-sorted-order | The numbers of the items in sorted order are known; find for each item its place in this order.
-- plain-factors-that-change-seldom | Each sample is multiplied by one to seven plain factors that change only between blocks.
-- points-at-the-same-place | Give each point the number of the first point at exactly the same place.
-- points-inside-a-polygon | Count which of many points lie inside a polygon.
-- pool-for-each-request | Memory is divided into equal pools, one for each processor; choose the pool for each request.
-- pools-in-order-of-their-free-blocks | Blocks are always taken from the pool that has the fewest free ones, so the pools must stay in this order while blocks come and go.
-- positions-counted-to-a-depth | Count all sequences of moves of a game down to a given depth.
-- positions-of-matching-slots | List the positions of the used slots, or of the rows that pass a test.
-- power-of-numbers-near-one | Raise a float between a half and two to a fixed power.
-- power-with-a-public-exponent | A power modulo a large prime with an exponent that is no secret.
-- precisions-tried-for-a-known-structure | Try every precision for one structure and keep the one with the smallest error, or with the smallest sum of error and bits.
-- prefilter-rows-by-join-keys | Drop the rows whose key has no partner in a join, when the join table is an array indexed by the key.
-- prefix-sums-in-single-precision | Running sums of a row of 32-bit floats, stored as 32-bit floats.
-- prefixes-of-a-key | Find all stored prefixes with which a key begins, the shortest first.
-- presence-runs-of-a-column | Write which rows of a column have a value, as runs of present or missing rows.
-- prime-among-random-numbers | Say whether a random odd number of 256 to 1,024 bits is prime, with small divisors first and 8 rounds of the Miller-Rabin test behind them.
-- private-buffers-added-together | Several threads add numbers into the same array, at places in no order.
-- probe-multi-column-keys | Look up the rows of a batch in a hash table whose keys have one or several columns; each key is there at most once.
-- product-of-many-numbers | Multiply a list of small whole numbers into one long number, such as a factorial.
-- product-of-sparse-matrices | Multiply two sparse matrices that are stored row by row; the items of each row of the result must be in order.
-- product-of-two-long-numbers | Multiply two whole numbers of many machine words.
-- product-with-its-own-transpose | Add the product of a matrix and its own transpose to a result, of which only the lower half is needed.
-- product-with-many-slow-factors | Each sample is multiplied by factors that change only between blocks, and some of them are results of functions such as exp.
-- products-of-two-clamped-halves | Clamp two halves of 16-bit numbers to 0 to 255, multiply them in pairs, shift by 9 and store bytes, which a dot product with signed weights reads next.
-- products-with-a-common-factor | Compute g*x1 + g*x2 + ... for 2, 4 or 8 terms, with another g for each item.
-- proof-looked-for-up-a-tree | For each node of a tree look among its ancestors for one that is about the same variable and proves the claim of the node; at most four such ancestors are tried.
-- property-of-a-character | Look up a small property (a value of 4 bits) of a 21-bit character code; the characters that have one lie in 12 to 150 blocks.
-- quantiles-of-a-stream | Find the 50%, 99% and 99.9% quantile of a stream of numbers.
-- queries-for-some-kinds-of-items | Find the items of a tree of boxes that touch a query box and are of a wanted kind.
-- queries-of-mixed-directions | Follow many rays through a tree of boxes, in batches of eight.
-- question-that-splits-samples-best | Among all thresholds of six small properties, find the one that splits a set of samples so that the symbols of both sides cost the fewest bits.
-- questions-that-overlap-in-a-shared-graph | Answer many questions about nodes of one graph, where the answer of a node follows from its inputs and the inputs are shared.
-- queue-of-paths-that-shrinks | Many paths take one step in each round, and some end in each round; go on until all have ended.
-- queue-that-gives-the-smallest-first | Take the smallest item out of a queue and put a later one in, again and again, such as the next event and the one that follows from it.
-- quicksort-with-the-first-item-as-pivot | Sort a list of 32-bit numbers in place.
-- quotient-between-limits | Divide pairs of floats and keep the quotients that lie between two limits.
-- radix-sort-row-numbers | Sort row numbers by a 32-bit key.
-- raise-a-block-to-a-common-exponent | Multiply every number of a block by the same power of ten.
-- random-entry-of-a-table | Pick a random bucket of a table and a random entry in it.
-- random-identifiers-for-each-row | Write a new random identifier, 16 bytes as 32 hexadecimal digits, for each row of a column.
-- random-item-of-a-hash-table | Pick one random item from a hash table whose buckets hold up to 7 items; many buckets may be empty.
-- random-words-from-a-block-generator | Hand out single random numbers of 32 bits from a generator that makes blocks of 64 bytes (a cipher).
-- range-of-keys-in-one-mask | Set the bits of a whole range of keys in a 64-bit mask that is indexed by the key modulo 64.
-- range-query-over-blocks | Count and add up the values of a column that lie between two bounds.
-- range-that-holds-an-address | Find which of many ranges, sorted and one behind the other, holds an address.
-- ranges-added-first-then-asked | Add separate ranges in any order, then ask which range holds a number, then throw everything away.
-- ranges-and-rising-ids-into-a-paged-set | Add ids that come in rising order to a set that is stored as pages of 512 bits.
-- ranges-of-one-set-without-another | Take one set of numbers away from another; both are sorted lists of separate ranges.
-- ranges-put-into-shared-slots | Give items that are in use during ranges of time as few shared places as possible: two items share a place only if their ranges do not overlap.
-- ranges-that-cover-all-once | Say whether a list of ranges in any order covers every position exactly once.
-- rank-in-an-ordered-set | Keep a set of keys in order and answer how many keys are smaller than a given one, and which key has a given rank.
-- rank-of-an-item-you-hold | Find the rank of a member of an ordered set when its node is already in hand, for example from a hash table.
-- rank-of-each-window | Give the median, or another rank, of the window around each pixel of a picture with 8-bit values.
-- rare-16-bit-characters-of-any-script | Find the characters of a small set, which may come from any script, in 16-bit text where they are rare.
-- rate-raised-by-a-broken-factor | Raise the sample rate by a factor that is not a whole number, such as 44,100 to 192,000.
-- readers-open-while-a-list-changes | Several readers walk through a sorted list of blocks while entries are added and removed.
-- ready-trees-joined-into-one | Join ready trees of boxes under one upper tree, so that queries over all of them are fast.
-- reasons-that-repeat-close-together | Collect the reasons for a result while it is computed; the same reason comes again and again, and each one costs work later.
-- records-copied-into-a-new-file | Write a new file with a choice of the packed records of an old file; some records refer to an earlier one by its distance.
-- records-in-repetition-levels | A level of 0 marks the start of a record; find the place where the next so many records end.
-- reference-fields-of-objects | A pass over many objects must find which fields of each object are references.
-- refine-many-divisions | Refine 8 ways to divide the points of a small block, in at most 4 rounds that gain little each, and keep the best.
-- refine-many-starts | Refine several starts of a clustering (assign points, move centres, again) and keep the best result.
-- region-from-sorted-pieces | Add many pieces [start, end) to a region that is kept as a sorted list without overlaps.
-- registers-needed-by-straight-code | Find how many values are needed at the same time at most in a list of instructions without branches.
-- rejected-versions-of-a-package | A search for package versions rejects one version after another; keep the rejected ones and find the newest that is left.
-- remainder-of-a-huge-power-of-ten | Work out the remainder of a decimal number, digits times a power of ten, by 2^61 - 1.
-- remove-many-from-an-ordered-list | Take a given set of items out of a list.
-- renamed-files-in-a-merge | In a merge find out which new file of one version is a file that is missing there, by comparing contents.
-- renamed-files-paired | After a change of a folder tree some files are missing and others are new; find for each new file the missing one that it came from.
-- reorder-axes-of-an-array | Copy an array with several axes into another order of its axes.
-- repeat-short-pattern | Fill a stretch of memory by repeating the 1 to 16 bytes just before it, as a decompressor does when source and target overlap.
-- repeated-letters-in-a-pattern | Find a pattern that starts with "one or more letters of a class", such as [a-z]+ing.
-- repeated-name-in-a-list | Tell whether a name stands twice in a list of names, such as parameters or the keys of an object.
-- repeated-operations-in-straight-code | Find operations in a list of straight code that were worked out before with the same inputs, and turn them into copies.
-- repeats-counted-in-one-scan | Many counters wait for the same byte that ends a run, each with its own start and its own bounds; report every place where a count lies within them.
-- repeats-in-a-generated-sequence | Find all values that a generator gives more than once.
-- repeats-of-the-last-value-decoded | Decode a stream in which a token means "the last value again, n times"; store the values or add them to the last output.
-- replies-built-whole-or-in-pieces | Write a nested reply as JSON and send it; most replies are small, and some may be a megabyte.
-- resize-without-reading-keys | Double or halve a hash table whose slots point to text keys.
-- results-in-the-order-they-finish | Take the results of many tasks of an event loop in the order in which they finish.
-- results-of-branches-to-rows | Each row took one of several branches, and each branch gave a dense array of results; put the results back in the order of the rows.
-- rewrite-a-list-until-nothing-changes | Apply simplifications to a list of instructions until none of them applies any more.
-- rising-keys-in-a-sorted-list | Look up many rising keys in one sorted list.
-- rising-labels-in-the-ranges-of-a-state | One state has a sorted list of ranges of letters: find the range for each letter of a rising list.
-- rising-positions-in-a-list-of-intervals | Say for many positions, which mostly rise, whether an interval of a sorted list covers them.
-- room-behind-the-slowest-reader | The sender of a ring waits until every reader has passed the place it wants to write.
-- root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime: the even one of the two roots, or none.
-- rotate-by-a-secret-amount | Rotate a short buffer of bytes by an amount that must not show in time or memory accesses.
-- route-request-path | Find the handler for a path in a list of patterns with fixed parts and named parts such as /user/:id.
-- row-numbers-in-key-order | Return the numbers of the rows in the order of their keys, with a radix sort of 8 bits for each pass.
-- row-repeated-over-a-grid | Fill a grid with copies of one row whose numbers have to be converted first.
-- rows-gathered-from-parts | Fetch the values of many rows from a column that lies in parts of uneven size.
-- rows-in-range-through-a-value-tree | Return the rows whose value lies in a range, as a bitmap, from an index that is sorted by value and has the smallest and largest value of each block.
-- rows-inside-time-window | For each row of a sorted time column, find the first row inside a time span.
-- rows-left-between-excluded-runs | Hand on the ranges of rows that are not excluded; the excluded rows are a bitmap or a sorted list.
-- rows-of-a-filled-outline | Fill an outline of straight edges row by row: find for every row the spans that lie inside.
-- rows-of-one-year | Mark the rows of a column of day numbers that lie in a certain year.
-- rows-out-of-run-length-data | Take a range of rows out of a column that is stored as runs of equal values, and hand it on in the same form.
-- rows-picked-from-many-batches | Build a column from a list of (batch, row) pairs, where each batch knows how its values are stored.
-- rows-slightly-out-of-order | Keep rows sorted by time while they arrive in batches in which some rows are late; rows of the same time stay in the order in which they came.
-- rows-split-over-many-targets | Take a batch of rows apart by a target number for each row, such as the partition of a hash, and keep the order inside a target.
-- rows-with-a-larger-partner | Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner).
-- rules-for-a-tree-node | For each node of a tree find the first rule of a list that fits its operation, size, children and constant.
-- rules-for-trees-of-several-levels | For each node of an expression find the first rule whose pattern of two or three levels fits; a condition on the constants is tested last.
-- rules-that-ask-for-sets-of-ids | Try rules in order, where the first id that a rule wants is given as a set of ranges, so that each test is a search.
-- rules-that-exclude-each-other | Pairs of items must not be used together; split the work into cases in which one item of each pair is switched off.
-- rules-that-need-one-name | Tell whether a record with several fields fits any of a list of rules; nearly every rule asks for one exact name, and then for other fields.
-- rules-tried-in-order | At each place of a list of ids try the rules for this id in order; a rule wants one to three certain ids to follow, and the first rule that fits wins.
-- run-of-free-units-in-a-map | Find the lowest place with n free units in a row in a bitmap, take it, and give runs back, again and again.
-- run-of-pages-in-a-free-list | Find n free pages in a row in the free lists of a file, or let the file grow.
-- running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes.
-- runs-counted-with-a-byte-each | Each of several counters is ended by a byte of its own and reports when its run has reached a length; the reports must come in the order of their places.
-- runs-in-a-changing-set | Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has.
-- runs-of-one-byte-in-a-scan | Go through a text and report at each place which of some strings of up to 16 bytes end there; the text can have long runs of one byte.
-- runs-of-uneven-length-merged | Sort a list that consists of sorted stretches of different lengths.
-- same-name-as-before | Tell whether two names are equal, when both are mostly the very same piece of memory.
-- same-name-in-a-short-list | Find a name in a list of a few to 200 names; the texts lie somewhere else in memory.
-- samples-split-again-and-again | The same set of samples is priced again and again for splits, so work done once before can be left out of the count.
-- saves-around-each-item | Drawing commands save a state before each item and restore it behind it; only some items change something in the state.
-- scale-of-decimal-floats | Choose for each block of floats that were decimal numbers the two powers of ten that turn most of them into small whole numbers.
-- scaled-by-the-largest-of-all | Each row of a picture has a strength; all values are scaled by a factor that depends on the strength of their row and on the largest strength of all rows.
-- scaled-output-plus-terms | Work out c = beta * c + alpha * (sum of several lists), item by item.
-- scan-a-table-in-small-steps | Hand out all keys of a hash table in small steps, while the table may change and grow between the steps.
-- scan-of-a-table-in-small-calls | Visit a hash table one bucket for each call; the caller keeps a cursor and works between two calls.
-- scattered-cases | Find the target for a number among some or thousands of known numbers that lie far apart, often in short runs of neighbours.
-- score-of-a-count-and-a-length | Score each entry of a list from how often a word occurs in a document and from the length of the document.
-- scored-lists-joined-in-order | Join lists of members with scores: add up the scores of each member and give the members in order of their score.
-- search-by-score-then-name | Find the place of a member in a list that is sorted by a floating-point score and then by name.
-- search-for-a-victim-queue | A thread without work looks through the queues of the other threads for a task to take.
-- search-in-sorted-time-identifiers | Find the place of a time-based identifier of 16 bytes in a sorted list, when the order looks at the bytes in another sequence than they are stored in.
-- search-that-may-need-preparation | Find the first place of a pattern in a text; the same pattern may come once or many times.
-- search-windows-that-overlap | Find the cheapest match for a block of pixels in several search windows that may overlap.
-- seen-paths-with-own-keys | Give each different path in a stream a number; the map must own its keys, and the paths are only borrowed.
-- segment-of-a-curve-made-of-lines | Find the piece of a curve made of straight lines that a number falls into, and compute the value there.
-- segments-that-cross | Find all pairs of line segments that cross or touch.
-- segments-with-equal-settings | Filter the samples along an edge in segments of four, where each segment has its own limit and zero means no filter.
-- sequences-joined-one-after-another | Join sequences one after another, then go through the items of the result once.
-- server-for-the-next-request | Choose the server that gets the next request.
-- set-bits-in-part | Count the set bits in a part of a bitmap.
-- set-cleared-for-each-scan | Collect numbers in a set, without duplicates, visit all members, and start again with an empty set.
-- sets-checked-for-overlap | Check that no id occurs in two of many small sets, and name the first set that shares an id with an earlier one.
-- sets-passed-along-edges | Pass sets of small whole numbers along the edges of a graph; each node joins the sets of the nodes before it and adds its own.
-- sets-that-follow-branches | Follow a set for each variable through a program with branches: each arm adds values to some sets, and the sets are joined where the arms meet.
-- settings-tried-for-each-structure | For each block, try every structure with every precision and keep the pair with the smallest error.
-- settings-tried-on-a-picture | Find the best of 24 ways to change the three colours of a picture before it is coded, then change the picture that way.
-- several-digests-of-one-message | Make several blocks of output from one message with a hash function; only the last step differs from block to block.
-- several-filters-one-after-another | Send a list of items through several filters; each filter drops some of them.
-- several-groups-of-a-token-kind | Ask for each token of a source text whether its kind belongs to each of three fixed groups.
-- several-items-of-a-hash-table | Pick several different random items from a hash table.
-- several-quantiles-of-one-list | Compute several quantiles of a list that is complete in memory.
-- several-updates-of-one-triangle | Subtract several products of the same two vectors from one triangle of a symmetric matrix.
-- several-yes-no-stages | Ask for each of a group of queries whether any of several lists holds a hit for it.
-- shadow-of-a-box | Draw the soft shadow of a box: a filled box of one colour, blurred by the mean over a window of 2r + 1 pixels each way.
-- shape-for-each-block | Find the cheapest way to cut a square block into parts, when the cost of every part of every shape has to be worked out from its samples.
-- shared-records-in-a-stream | A stream names records by number and holds each record itself behind its first use; the reader has to find the records it already knows.
-- short-and-long-jumps | Write machine code in which a jump has a short form with a small reach and a long form, and every jump must reach its target.
-- short-codes-as-integers | Give each text of a column of short codes its number from a table that holds all codes.
-- short-label-of-a-shared-graph | Give each node of a graph of expressions a name: its text with all parts written out, cut after a fixed number of bytes.
-- short-text-keys-in-a-table | Give each different short text a number with a hash table.
-- simple-predictors-for-a-block | Add up the sizes of the errors of five simple predictors (orders 0 to 4) over a block of sound samples, to choose the best one.
-- sine-and-cosine-of-every-angle | The sine and the cosine of every angle of a list of 64-bit floats.
-- size-of-a-filter-from-an-estimate | Build a filter with 10 bits for each key while a file is written, though the number of its keys is only estimated beforehand.
-- sketch-for-each-group | Estimate how many different values each of many groups has, with a sketch of 4,096 registers for each group.
-- sliding-window-minimum | Give the smallest value of every window over an array of 32-bit integers.
-- slots-of-a-page-handed-out | Hand out the free slots of a page one after the other; a bitmap from the last clean-up says which slots are in use.
-- small-map-with-one-value-changed | Make a new version of a map that is never changed, in which one key that it already has gets another value; older versions stay readable.
-- small-messages-through-a-ring | One thread, or one part of a thread, sends small messages to another one through a ring of slots.
-- small-moves-from-the-neighbours | Find where a block came from when it moved little or like the blocks beside it.
-- small-part-of-a-large-mesh | Count how many triangles of one part of a mesh use each vertex, with the vertices in the order of their numbers.
-- small-pictures-into-a-shared-one | New small pictures, such as letters, are placed in a large shared picture in the memory of the graphics card in each frame.
-- smallest-k-with-row | Find the rows with the k smallest values, in order, and read a wide part of those rows.
-- smallest-of-numbers-that-change | Keep the place of the smallest number of an array of 64-bit numbers while single entries change.
-- soft-spots-around-random-points | Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place.
-- solve-inside-a-chain-of-products | Compute s * inverse(r) * w, where s and r are small square matrices, r is a triangle and w may be wide.
-- solve-small-symmetric-system | Solve 3 or 4 linear equations with a symmetric matrix.
-- solve-triangular-system | Solve a lower triangular system of equations for one right side; the matrix is stored by rows in 64-bit floats.
-- solve-triangular-system-for-many-right-sides | Solve one lower triangular system of equations for 64 right sides, which are stored by rows (all values of one unknown side by side).
-- sort-a-column-in-parts | Give the row numbers of a column of 64-bit whole numbers in sorted order; the column lies in several parts of uneven length. Equal values keep the order of their rows.
-- sort-a-list-with-two-values | Sort a list of whole numbers that often holds only two different values.
-- sort-by-a-costly-comparison | Sort row numbers by three fields of their records (two names, then a row of bytes); the records lie behind pointers, in no order.
-- sort-by-many-number-columns | Give the order of rows by several columns of whole numbers.
-- sort-by-several-columns | Sort the rows of a table by a small whole number, then a 32-bit float, then a text of at most 8 bytes without zero bytes; missing floats (NaN) come last. The result is a list of row numbers.
-- sort-few-small-items | Sort groups of 2 to 8 items by a 32-bit float; each item also holds a 32-bit number.
-- sort-keys-in-a-small-range | Sort 64-bit time stamps that often lie close together.
-- sort-keys-that-begin-alike | Sort a block of texts that may all begin with the same bytes.
-- sort-long-byte-keys | Sort entries of a key of 16 or 32 bytes and a row number; keys compare byte by byte, equal keys by row number.
-- sort-partly-ordered | Give the row numbers that sort a column of 32-bit keys which may already be partly in order. Equal keys keep the order of their rows.
-- sort-records-by-two-numbers | Sort records of 16 bytes by a 4-byte group and then an 8-byte number, both stored low byte first. Equal records keep their order.
-- sort-values-of-any-type | Sort a list of references to values whose type is only known at run time: whole numbers, floats, texts or pairs. Equal values keep their order.
-- sort-wide-records | Put records of 32 to 512 bytes with a 32-bit key into a second array in sorted order.
-- sort-wide-records-in-place | Sort an array of records of 32 to 512 bytes by a 32-bit key; the result must stand in the same array.
-- sorted-id-lists-joined-into-one | Join many sorted lists of ids of very different length into one sorted list.
-- sorted-index-from-entries-in-any-order | Make an index in the order of the positions from entries that come in any order.
-- sorted-items-above-a-limit | Give all items at or above a limit, from large to small.
-- spare-room-of-several-heaps | Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine.
-- spectrum-after-each-new-sample | Know the spectrum of the last 64 to 1,024 samples while new samples arrive one by one.
-- split-search-for-a-tree | Find the place where each node of a tree of boxes is split, while the tree is built.
-- square-of-a-long-number | Work out the exact square of a number of 2 to 1,000 words of 64 bits.
-- squares-attacked-by-a-set-of-pieces | All pieces of a set on a board of 8 x 8 move by the same steps; find the enemies that stand on their target squares.
-- stack-of-halving-search | Halve an interval again and again, drop the halves that fail a test, and give the smallest pieces that are left, in order.
-- start-of-a-pattern-of-classes | Find all places where a pattern of fixed length begins, if each place of the pattern allows a class of bytes, such as letter, letter, digit, comma.
-- starts-of-words-in-a-text | Write down where every word and every sign of a text begins; a word is a run of letters, digits, _, $ and bytes outside ASCII, and any other byte that is not blank is a sign of its own.
-- starts-that-reach-a-version | Which of 64 starting points, such as the heads of branches, reach a given version through the links to the parents?
-- state-changed-and-put-back | A search changes a state on the way down and must have the old state again on the way back.
-- state-machines-over-a-text | Run many small state machines one after the other over a list of glyph numbers; most machines do nothing for most numbers.
-- state-of-a-search-that-branches | Try several branches one after the other, each of which adds some entries to a long list of linked entries, and start each branch from the same state.
-- state-saved-and-restored | Save a state of 64 fields before a helper that may change some of them, and put it back afterwards.
-- states-found-by-many-settings | Look up a state in a hash map by a key of about ten small settings.
-- states-of-each-group-in-small-batches | Rows arrive in batches, each with a group number: bring the state of every group up to date after each batch.
-- statistics-of-a-block-and-its-parts | For a block of samples: sums of products for the whole, for each part, and for the whole without each part.
-- step-repeated-between-two-buffers | Repeat a step that combines block x with a second block and mixes the result into another place, so that each step reads what the last one wrote.
-- step-that-joins-two-states | Can one move lead from the present state to one of the earlier states, if each state has a hash that is an exclusive or of its parts?
-- steps-that-must-not-expose-the-king | List all moves of a chess position that do not leave the own king open to capture.
-- steps-through-a-volume-with-empty-space | Find how much light passes a box of densities along a ray; a large part of the box is empty.
-- stored-files-without-a-reader | Find the stored entries to which no link refers; the links are texts, and each names its target.
-- stored-queries-for-each-document | Many queries are stored; tell for each new document which of them match. A query is a list of groups, some with a word that must not occur; a document matches if it holds a word of every group and not that word.
-- stored-signal-read-between-its-samples | Read a signal at a delay between its samples, with an interpolating polynomial of order 1 to 7.
-- stream-with-few-changed-places | Write a text again in which some calls get a new value and everything else stays the same.
-- string-that-begins-with-a-run | Find every place of a string in a text, where the string holds a run of equal bytes, such as four blanks and a word.
-- strings-of-a-column-equal-to-a-text | Find the strings of a column that are equal to a given text.
-- strings-shared-out-among-buckets | A filter for many strings has eight buckets and looks at the last four bytes; share the strings out so that few places pass the filter by chance.
-- strings-that-end-alike | A filter gives places in a text and the strings that may end there; test them when some strings are the ends of others.
-- structure-of-json-text | Visit the brackets, commas, colons and starts of values in a JSON text in order.
-- sum-for-each-tree-node | Build a tree over a range that is cut in halves, with the bounds of its range in each node.
-- sum-of-4-to-200-terms | Add 4 to 200 terms, each worked out by itself (a product, or a root).
-- sum-of-many-sine-components | Make a sound out of many sine waves with their own frequency and strength, block by block.
-- sum-of-multiples-of-points | Add up multiples of several points on a curve, with factors that everybody may know.
-- sum-of-terms-with-products-as-weights | Work out many values, each a base plus some terms; a term belongs to one of 200 regions, and its weight is the product of one factor for each setting, as in fonts with variations.
-- sum-over-a-tree-that-may-be-deep | Add up all numbers in a tree of nested lists; an input can be nested so deeply that plain recursion runs out of stack.
-- sum-per-small-code | Add up a value for each group, where the group is a small whole number (a code below a known limit).
-- sum-that-is-compared-with-a-limit | Tell whether a sum of many terms is above a limit, where some terms are cheap and the others expensive.
-- sums-after-the-table-changed | Keep the sum of one row of weights for each present item; every step changes the table of weights that is in force and some of the items.
-- sums-of-parts-split-by-halving | Split a block into 1, 2, 4 and more equal parts and give the sum of every part at each level.
-- sums-over-image-windows | For every position in a picture of 8-bit pixels, add up the pixels of the window around it.
-- sums-with-weights-and-their-complements | Fit two end colours to a list of items with weights w: this takes the sums of w*w, w*(1-w), (1-w)*(1-w), and of the colours times w and times 1-w.
-- table-of-a-prefix-code-made-for-each-block | Make the look-up table of a prefix code from the lengths of its codes; the next bits of the input, lowest first, are the index.
-- table-of-multiples-for-one-use | Multiply a point of a curve by a public number, with a small table of odd multiples of this point made first.
-- table-of-one-base-with-scale-one | Build a table of sums of one point whose entries all have scale one.
-- table-ordered-by-level | Bring the entries of a table into the order of their level (a few levels), so that each phase finds its part at the start.
-- take-excluded-ids-out | Copy a sorted list of ids without those of a second sorted list.
-- take-expired-fields | Each item has a time at which it ends. In every millisecond some items get a new time, and all that end now are taken.
-- take-nearly-the-largest | From a small list of 4 to 64 entries take one with a large weight, let its weight grow, and put it back.
-- take-one-of-the-largest | The free space of many blocks changes all the time; now and then take a block with a lot of free space.
-- take-rows-by-a-list-of-numbers | Copy the rows that a list of row numbers names out of one or several columns.
-- take-the-smallest-items | Take the smallest members out of a set that is ordered by a score, one or 100 for each request, and write their names into an answer.
-- tangent-of-angles | The tangent of every angle of a list of 64-bit floats.
-- text-behind-the-last-possible-end | A state machine reads a text and reports matches; every match ends with one of a few known bytes.
-- text-that-refers-to-its-parts-twice | Write out a text that is stored as a tree of joined parts, in which the same part can be used several times.
-- texts-for-known-numbers | Give the text for one of about a thousand numbers, such as error numbers, that are all known when the program is built.
-- texts-with-one-of-several-related-parts | Tell whether a path must be cleaned: it contains "/./" or "/../", or ends in "/." or "/..".
-- texture-lookups-for-pixels-nobody-sees | Shade the pixels of triangles in blocks of 2 x 2, where some pixels of a block lie outside of the triangle and each lookup in a texture costs time.
-- thin-slanted-items-in-a-tree | Find the first of many thin slanted items (hair, cables) that a ray hits, with a tree of boxes.
-- threads-filter-into-one-array | Threads test the items of an input and write the converted valid ones into one array without gaps.
-- threads-partition-an-array | Bring the items of a large array that pass a test to the left side and the others to the right.
-- ticks-asked-for-now-and-then | The ticks of a device clock follow from the time of a main clock, and somebody asks for them only now and then.
-- ticks-of-one-clock-in-another | After each step of a main clock, find how many ticks a device clock has made.
-- tiles-or-direct-drawing | Choose for every pass of a frame between a mode with a fixed cost and cheap pixels (tiles) and one without the fixed cost and with dear pixels (direct), before the number of pixels is known.
-- time-identifiers-compared | Say which of two time-based identifiers of 16 bytes comes first, when the order looks at their bytes in another sequence than they are stored in.
-- time-of-a-log-line | Write a point in time as text with date and time of day.
-- timeouts-by-coarse-ticks | Keep one timeout for each connection, set it again whenever the connection is active, and find in each coarse tick of a timer those that have expired.
-- tokens-and-comments-in-order | Join two lists that are already sorted by position, such as the tokens and the comments of a file, into one sorted list.
-- tone-of-many-equal-harmonics | Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample.
-- total-over-a-long-moving-window | The total of the last W values is asked for again and again while the window moves over a long list.
-- transform-split-into-steps | Choose how a transform of 2^n items is cut into steps of 1 to 6 levels, by timing on the machine where it will run.
-- transform-whose-length-has-an-odd-factor | Fourier transform of complex numbers whose count is 3 or 5 times a power of two.
-- transpose-in-place | Swap the rows and columns of a square matrix of 32-bit numbers in its own memory.
-- tree-after-items-moved | Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again.
-- tree-into-a-flat-list-in-threads | Write a tree into a flat list, parents before children, with the size of each subtree.
-- tree-of-links-from-untrusted-data | Walk a tree of links from untrusted data, add up the sizes, and stop if the links do not form a tree.
-- tree-read-in-one-order | Keep many trees in which each node has four children or none, build them once and walk them from front to back.
-- tree-search-by-several-threads | Search a game tree with alpha-beta and a table of results on several threads.
-- trees-that-hold-few-keys | Keep a great many ordered maps of which most hold only a few keys.
-- triangles-smaller-than-a-pixel | Draw many small triangles, most of which cover no pixel centre or cannot be seen.
-- triangles-with-a-depth-test | Draw triangles into a picture with a depth for each pixel, where the colour of a pixel takes work (about 15 ns here).
-- two-channels-or-their-sum-and-difference | Code each block of two channels in the smallest of four forms: left and right, or one or two of them replaced by the middle and the side.
-- two-copies-that-differ-a-little | Bring two copies of a table to the same state: find the rows that are missing on one side and send them.
-- two-jobs-with-many-running-values | Run two jobs over the same range of items, each of which keeps several running values in vector registers.
-- two-results-from-one-input | Compute two arrays of bytes from one array of 32-bit numbers and put both, one behind the other, into one buffer.
-- two-sets-with-a-common-member | Do two hash sets have a member in common?
-- two-updates-of-a-sum-in-a-row | Apply two updates to a long vector of 16-bit sums, one after the other; only the last sum is read.
-- undo-point-before-each-unit | A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit.
-- unescape-into-a-new-text | Take the backslashes out of an escaped text and give the result as a new text.
-- unused-items-in-chains | Remove the unused variables of a program, where one that goes may leave others unused.
-- unused-low-bits-of-a-block | How many low bits are zero in every sample of a block.
-- upright-box-around-a-turned-box | Find the upright box around a box that was turned, scaled and shifted by a matrix.
-- upright-edges-of-a-clip | Fill a mask from upright edges: in each row, every pixel is set for which the directions of the edges to its left do not add up to zero.
-- uses-moved-to-another-value | Replace one value after the other in a program: every place that uses the old value shall use the new one, and after each step the number of uses of the new value is asked.
-- value-at-an-exact-position | Find the value of the entry at exactly this position, if there is one.
-- value-at-sorted-position | Find the median or another quantile of one unsorted list of floats.
-- value-for-each-constant | Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...).
-- value-for-scope-and-name | Store and find values that belong to a pair of a scope and a name.
-- value-for-two-adjacent-ids | For every two neighbours of a sequence, find the value that belongs to this pair of ids; most ids have a list of second ids with values, and most pairs have none.
-- value-held-until-the-next-event | Hold a random value for a random number of samples, then draw the next one; write it, or multiply an input by it, in blocks of 64 samples.
-- value-of-a-graph-with-shared-parts | Compute a value for one node of a graph without cycles from the values of the nodes below it, where several nodes can share a part.
-- values-counted-in-equal-bins | Count how many values fall into each of many bins of equal width.
-- values-needed-behind-a-block | Find out which values are still needed at the start and at the end of each block, by going through the blocks until nothing changes.
-- values-of-one-byte-counted | Count how often each of the 256 values of a byte occurs in a list of keys.
-- values-on-few-pages-filtered | Keep those addresses of a list that lie on a marked page.
-- values-passed-down-a-tree | Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed.
-- values-stored-until-the-rest-fits | Too many values are alive at once: choose values to be stored in memory, the one with the largest gain for its cost first, until the rest fits into the registers.
-- values-that-live-with-their-keys | Mark what is alive when the value of a pair lives only if its key lives, as in a table with weak keys.
-- variables-stored-on-every-path | Find the reads of a variable that are certain to come after a store, on every path that leads to them.
-- version-numbers-in-order | Compare or sort versions that are lists of one to five numbers; a missing number counts as zero.
-- versions-ahead-and-behind | Count for each of many branches the versions that only the branch has and those that only the main line has.
-- versions-behind-one-start | Find out which of up to 64 marked versions lie behind a branch.
-- versions-inside-rejected-ranges | Mark those of the sorted versions of a package that lie in a sorted list of separate ranges.
-- versions-stored-as-differences | Store hundreds of versions of a file, most of them as differences to another version, and rebuild any of them.
-- versions-that-changed-a-path | Find the versions of a folder tree in which a given path changed.
-- vertices-named-by-a-scattered-index-list | Copy to a device the vertices that a list of 3,000 numbers names in a large array.
-- very-wide-blur | Smooth a row of 4,096 bytes with a bell curve of a given width (sigma), however wide.
-- volume-filled-by-many-small-jobs | Run a small job for each place of a volume with width, height and depth.
-- waiters-for-many-keys | Keep the threads that wait for many locks, and find the next waiter of one certain lock.
-- waiting-versions-by-date | Take the newest of many waiting versions again and again, and put its parent in at the place of its date.
-- wanted-members-of-a-set | Go through those members of a set of bits that an operation is interested in.
-- watched-objects-mostly-not-due | In each pass open those of many objects whose time for the next check has come.
-- way-to-handle-a-type | At a place in the program, find out how to handle an object of a type that is known only at run time.
-- weak-lights-tested-by-chance | Add up the light of many lamps at a point; for each lamp a costly test tells whether it can be seen.
-- weight-as-a-product-with-many-ones | Work out the weight of one region: a product with one factor for each setting, of which most are one and some are zero.
-- weight-that-is-only-0-or-1 | Hold the last input for which a gate was open; the gate is 0 or 1 for each sample.
-- weighted-quantile-of-a-list | Find the value at which the running sum of the weights, in the order of the values, reaches a target.
-- what-came-and-what-left | Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round.
-- whole-power-with-a-varying-exponent | A whole number raised to a small power that differs from value to value.
-- wide-text-into-a-given-buffer | Convert 16-bit text to UTF-8 into a buffer of given size, or say that it does not fit.
-- widest-signed-number-of-a-block | Find how many bits the widest of a block of signed 32-bit numbers needs, sign included.
-- width-of-search-nodes | Find the first key that is not below x in a sorted array that rarely changes.
-- width-that-fits-most-values | Find the width in bits for packing a block of numbers when the few that do not fit are stored apart.
-- window-edges-over-sorted-times | Find both edges of a sliding time window in a sorted list of times, for many output points.
-- window-over-the-whole-partition | Give every row the sum and the largest value of the partition it belongs to.
-- window-with-the-lowest-sum | The smallest sum of W neighbours in a long series of whole numbers.
-- word-in-16-bit-text-any-case | Count the places where a word stands in a text of 16-bit units, in any mix of large and small ASCII letters.
-- words-in-front-of-a-sign | Find all places in a text where a fixed text, such as "@" or "-Jan-", stands behind letters or digits.
-- words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
-- work-list-of-limited-size | Mark all objects of a heap that can be reached, with a list of objects whose children are still to be visited.
-- write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it.
+- many-keys-searched-in-one-sorted-list | Find the places of many keys in one sorted list. | interleave, galloping
+- many-passes-over-one-input | Run a hundred passes over one sequence of ids; each pass looks for its own small set of ids and replaces or counts them. | bitmask
+- many-ranges-into-a-paged-set | Add many ranges of ids, which may overlap, to a set that is stored as pages of 512 bits. | range fill, union, interval
+- many-small-batches-to-sort | Sort rows that arrive in many small batches. | lsm, merge sort, incremental sort, run, k-way merge
+- many-strings-in-a-text | Report every place in a text where one of a set of strings ends. | aho-corasick, multi-pattern, teddy, automaton
+- many-texts-with-repeats-to-write | Copy a column of texts, many of which repeat, into a write buffer, and note the place of the text of each row. | dictionary, string view, intern
+- map-from-small-codes | A map from small whole numbers to values. | dense array, direct address, sparse
+- map-of-sequential-ids | Map ids that are handed out in rising order to their data: insert, look up, remove. | sliding window, sequence, open addressing, modulo
+- marks-on-overlapping-ranges | Set a flag on every item of many ranges that overlap. | difference array, sweep, interval, coverage
+- marks-on-rows-with-equal-keys | Mark all stored rows whose key occurs in a probe, then list the rows without a mark. | anti-join, outer join, hash join
+- match-wildcard-pattern | Match many keys against a pattern with * and ?. | glob, backtracking, like
+- matches-that-save-more | Find matches for a fast compressor with tables of 32 KB in all. | lz4, hash table, match finder, lz77
+- matrices-with-structure | Solve equations whose matrix is a diagonal plus a product of two thin matrices. | woodbury, low rank, cholesky
+- mean-and-deviation-over-image-windows | For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it. | integral image, variance, running sum, box filter
+- median-of-the-last-samples | Give the median of the last n samples after each new sample. | running median, sliding window, insertion
+- members-between-two-names | Count the members of an ordered set (a skip list with counts at its links) between two names. | rank, order statistics
+- merge-blocks-that-rarely-overlap | Merge sorted lists whose rows lie in blocks; long stretches may come from one list. | k-way merge, zone map
+- merge-rows-of-many-columns | Merge sorted inputs whose rows have many columns. | k-way merge, columnar, loser tree
+- merge-runs-of-plain-numbers | Merge sorted runs of plain whole numbers into one sorted run. | k-way merge, loser tree, tournament
+- merge-sorted-inputs | Merge sorted inputs into one list of places (input, row); equal keys come in the order of the inputs. | k-way merge, loser tree, cached key
+- merge-two-search-graphs | Merge parts that each have a neighbour graph over their vectors into one graph. | hnsw, vector search
+- methods-found-by-name-in-a-type | Look up a few wanted names among the methods of a type; only public methods count. | reflection, name lookup, metadata
+- missing-key-in-short-list | Ask a request for a few names, most of which are not among its fields; the list is new for each request. | linear search, bloom, negative lookup
+- mode-for-each-block | Find the cheapest of 13 ways to predict a block, where the exact cost of each way takes long. | satd, mode decision, intra prediction, pruning
+- most-common-value-of-a-column | Find the most frequent value of a column of whole numbers, the smallest one among equals. | mode, group by, hash table
+- most-frequent-keys | Find the most frequent keys of a long stream. | heavy hitters, space saving, count-min sketch, frequency
+- motion-of-blocks-between-pictures | For each block of a picture find the place in another picture that looks most alike. | motion estimation, hierarchical, search window, sad, pyramid
+- move-a-few-overlapping-bytes | Move a short piece of memory whose source and target may overlap. | memmove, memcpy
+- moved-lines-in-a-difference | Find blocks of inserted lines that also occur, in the same order, among the deleted lines. | move detection
+- moves-that-happen-at-once | Carry out a set of moves between places as if all happened at the same time. | cycle, permutation, parallel copy, phi
+- multiply-small-matrices | Multiply small matrices of 32-bit floats whose size is known only at run time. | gemm, small matrix, micro-kernel
+- named-arguments-of-a-call | Bind the arguments of a call, some of them given by name, to the parameters of a function. | keyword arguments, kwargs, intern, pointer comparison
+- names-gathered-in-a-chained-table | Fill a hash table with chains, whose final size is not known at the start. | rehash, capacity
+- names-in-stacked-tables-with-deletions | List all living names from several sorted tables, where newer tables hide or delete names of older ones. | lsm, k-way merge, tombstone, iterator
+- names-left-over-after-crossing-out | Take a list of existing names and a list of wanted ones; return the existing names that nobody wants, sorted. | anti-join, set difference
+- names-looked-up-by-shared-objects | Look up texts in a hash table, where the text asked for is often the object that is the key. | pointer comparison, intern, hash code, cached hash
+- names-of-items-removed-one-at-a-time | Items are removed one at a time; after each one all names that belong to it must be gone from a long list. | linked list, bulk delete
+- names-of-many-records-in-order | Make the sorted list of the different names that occur in many records. | distinct
+- names-of-removed-items | Items are removed; remove also all names that belong to them from one long list of names. All removed items are known at once. | bulk remove, compact, retain
+- names-outside-excluded-prefixes | List the names of a sorted table that begin with none of some excluded prefixes. | range scan, seek
+- names-same-as-last-time | A source sends a list of names with values again and again; count which names came and which vanished since the last time. | staleness, mark, diff, scrape
+- names-that-begin-with-wanted-prefixes | List the names of a sorted table that begin with one of some wanted prefixes. | range scan, b-tree, seek
+- names-that-stand-for-other-names | In a program where each value has a number, find the joins whose inputs are all the same value; such a join gets the number of that value. | union-find, phi, ssa
+- names-through-a-chain-of-scopes | Find a name in a chain of nested scopes, from the innermost one outwards. | symbol table, bloom filter
+- names-under-any-number-of-folders | Find the entries of a folder tree that fit a pattern such as **/lib/**/*.js. | glob, wildcard, directory walk, pruning, backtracking
+- nearest-common-node-of-two-in-a-tree | Find the deepest node that is above both of two nodes of a tree. | ancestor, sparse table, lca
+- nearest-item-in-box-tree | Find the first item that a ray hits in a tree of boxes. | bvh, ray tracing, traversal, closest hit
+- nearest-item-of-a-kind | For items of a row, find the last one before them that is of a certain kind. | bit scan, leading zeros, predecessor
+- nearest-pattern-of-a-grouping | Find the table entry whose grouping of items disagrees least with a given one. | hamming, xor, popcount, bc7
+- nearest-stored-line | Find the stored line (a point and a direction) that fits a small group of points best. | codebook, least squares, endpoint
+- neighbouring-runs-merged-in-place | Merge two sorted runs that lie next to each other in one array, so that the whole array is sorted and equal items keep their order. | inplace merge, merge sort, galloping, rotate
+- neighbours-by-shared-edge | Find for each edge of each triangle the edge of another triangle that joins the same two points, in a mesh in which no edge belongs to more than two triangles. | half-edge, adjacency, hash table
+- nested-unions-made-into-one | Turn unions that stand inside unions into one node with all inputs in order. | flatten, associative, n-ary, tree, quadratic
+- new-name-among-nested-names | Say whether a new path may be added to a set of paths, when no path may be a folder of another one ("a/b" and "a/b/c" exclude each other). | trie, sorted set, conflict, git index
+- new-names-checked-in-a-batch | Check thousands of new paths against a set of paths in which no path may be a folder of another one, and add those that fit. | trie, git index
+- new-tree-from-an-ordered-tree | Make a new balanced tree from an existing one, with the elements in reverse order or with every value changed so that the order stays. | map, persistent
+- newest-earlier-row-of-a-key | For each row of one table find the newest row of a second table that has the same key and is not later. | asof join, time series, merge join, galloping
+- newest-symbol-to-the-front | A move-to-front list of up to 256 symbols. | permutation, bzip2, mtf
+- newest-version-inside-a-range | Find the newest usable version of a package inside a range of versions, in the sorted list of all its versions. | semver, package manager, resolver
+- next-entry-that-is-still-open | Give the first entry of a long list that is not done yet, again and again, while the entries are marked as done mostly in their order. | cursor, find next, bit scan, watermark
+- next-event-of-a-register | Find the next place behind a given place where a register is used, in code in which a call uses a fixed set of registers at once. | register allocation, live range, interval, use position
+- next-id-in-a-list-of-blocks | Move forward in a long sorted list of numbers, stored in blocks, to the first number that is not below a target. | galloping, skip list, block max, posting list, advance
+- next-id-in-any-list-after-jumps | Find, for rising targets, the next id at or after each target that stands in at least one of many sorted lists. | union, disjunction, posting list, advance
+- next-item-that-counts | For each item of a row that counts, find the next one that counts. | trailing zeros, find next, sparse
+- next-page-of-a-result | Give a client the next page of a sorted result that is merged from several files. | pagination, cursor, seek
+- next-size-class-with-a-free-block | Take a free block from the lists of an allocator: from the list of the wanted size class or, if it is empty, from the next larger class that has one. | tlsf, segregated fit, bit scan
+- next-use-of-each-key | Find for each event of a trace the place where the same key comes again. | hash table, last access, reuse distance
+- nodes-behind-shared-inputs | Collect all nodes of a graph that one node depends on, directly or through others. | transitive closure, reachability, depth-first, visited set
+- nodes-kept-once-in-a-table | Keep equal nodes of expression trees only once: look each new node up in a hash table with chains, and add it if it is not there. | hash function, load factor, hash consing, intern
+- nodes-ordered-after-their-inputs | Put all nodes of a graph without cycles into an order in which every node comes after all of its inputs. | topological sort, in-degree
+- nodes-that-matter-to-each-output | Evaluate a shared graph of nodes for each of many outputs, when each output has only some of the sources. | routing
+- nodes-visited-until-stable | Visit the nodes of a graph until nothing changes any more; a node whose value has changed makes its users wait for another visit. | worklist, fixpoint, dataflow
+- noise-added-to-rows | Add random noise to rows of floats. | dither, rng, xorshift, random number
+- noise-from-rows-at-halving-rates | Make pink noise: the sum of several rows of random numbers, in which each row changes half as often as the one before. | voss, trailing zeros, 1/f
+- norms-of-shrinking-columns | Keep the length (norm) of every remaining column of a matrix up to date, while each step removes the first item of all columns. | qr, pivoting, householder, downdate
+- notes-of-each-member | Go through the members of a large type and give each one the notes that belong to it, from one unordered list of notes. | counting sort, csr, group by, metadata
+- nth-and-count-over-blocks | Find the n-th item when the items lie in many blocks that each have their own length. | fenwick, chunked, rank
+- nth-item-visible-at-a-node | Pick the n-th of all items that are visible at a node of a tree: its own ones and those of all nodes above it. | ancestor, prefix count, git
+- nth-present-entry-before-a-row | Find for each row the entry that lies a fixed number of present entries back. | lag, select, rank, window function
+- number-of-each-text | Give each different text in a column a number, in the order of first appearance. | intern, dictionary encoding, symbol
+- number-of-items-in-many-blocks | Count the items that lie in many blocks that each have their own length. | metadata, chunked, row group
+- numbers-for-large-sets | Give each different set of bits a number, in the order of first appearance. | intern, lexer
+- numbers-for-names | Give each name in a long list a number, so that equal names get equal numbers. | intern, symbol, join
+- numbers-for-similar-records | Choose the numbers of records so that the lists of record numbers for each term become small and few blocks must be read. | bisection, reorder, inverted index
+- numbers-that-occur-in-a-second-list | Say for each number of a long list whether it occurs in a second list. | semi-join, in list, membership
+- numbers-whose-equals-look-the-same | Sort a list of plain numbers, where nobody can tell two equal ones apart. | unstable sort, quicksort, pattern-defeating, duplicates
+- objects-behind-some-but-not-others | List the objects that a receiver lacks: everything that can be reached from one version but not from another one. | reachability, set difference, commit graph, git
+- objects-by-digest-in-a-probed-table | Find an object by its 160-bit digest in a hash table with open addressing. | linear probing, content hash, git, cache line
+- objects-by-digest-in-chains | Find an object by its 160-bit digest in a hash table with a chain for each bucket. | hash chain, git, content hash, tag
+- objects-found-by-a-counted-number | Find objects by numbers that a counter gave out. | slot map, ring buffer, sliding window, modulo
+- objects-held-by-clients | Keep track of which clients hold which objects, and give back everything that a client holds when it leaves. | lease, reverse index, linked list, invalidation
+- objects-of-a-list-each-once | From a list of pointers with repeats, make the list of the different objects, in the order in which they first appear. | visited set, mark
+- objects-of-one-kind-in-a-set | List all objects of one kind out of a set of objects that is stored as bits. | set bits, type index, git
+- objects-that-form-circles | Find objects that only hold each other (a cycle collector). | cycle detection, trial deletion, reference count
+- objects-that-reach-into-the-next-page | A table names the first object of each page; visit every object that touches one of the changed pages. | card table, remembered set, dirty card
+- offsets-refreshed-after-each-change | Blocks stand one behind the other; the offset of a block is the sum of the sizes before it. Sizes change, and offsets are read. | fenwick, dirty, invalidation
+- one-block-against-simple-guesses | Compare one 8 x 8 block with simple guesses that are flat, or equal in each column or in each row, by the sum of the transformed differences. | dc, sad, satd, hadamard, encoder
+- one-key-against-many-filters | Many files have a Bloom filter each; ask for one key which files may hold it. | lsm, sst, one hash, fingerprint
+- one-known-path-against-patterns | Tell whether one known file belongs to the files of a few patterns. | regex, glob, set membership
+- one-machine-from-many-strings | Build one state machine that finds many plain strings in one pass over a text. | aho-corasick, automaton, trie, failure link, multi-pattern
+- one-of-many-allowed-combinations | A file name carries a few values for each of three parts; is any combination of them in a list of allowed ones? | posting list, tuple, intersection, tag
+- one-of-many-lights-by-importance | For a point, choose one of many lights by chance, so that lights that matter more are chosen more often, and return the chance with it. | light sampling, alias table, cdf, reservoir
+- one-of-many-words-at-this-place | Which word of a fixed list stands at this place of the text? | trie, longest match, keyword, tokenizer, dictionary
+- one-of-two-signals-by-a-gate | Write one of two signals for each sample; a gate of 0 or 1 chooses. | blend, select
+- one-pass-of-a-byte-sort | One stable pass of a radix sort: count the values of one byte of each key, then move all keys to their places. | counting sort, scatter, write combining
+- one-range-over-many-rows | Rows are sent in order of their keys together with ranges that delete older rows; the reader finds out which rows are left. | range tombstone, sweep, delete range, lsm, interval
+- one-record-for-each-set-bit | Write one record for each set bit of a word. | set bits, bit scan, trailing zeros, bitboard
+- one-reordering-of-many-blocks | Bring the items of many blocks into the same fixed new order. | permute, transpose, channel order
+- one-set-inside-another | Is every member of one hash set also in another one? | set containment, subset, intersection
+- one-value-put-in-place-of-another | In a program with many uses of values, replace some values by others, pair after pair. | replace all uses, union-find, forwarding, ssa
+- openings-without-a-closing-mark | Go through a text with comments and similar parts: for each opening mark find the next closing mark of its kind, or see that there is none. | parser, quadratic, backtracking, json
+- order-by-score-then-name | Sort members by a floating-point score and, where scores are equal, by name. | composite key, memcmp, sorted set, comparator
+- order-of-a-sparse-elimination | Factor a symmetric sparse matrix and solve with it. | cholesky, supernode, linear algebra
+- order-of-float-keys | Give the numbers of the items of a list in the order of a 32-bit float key. | radix sort, argsort, depth sort
+- order-of-small-counts | Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used. | counting sort, bucket sort, hamming
+- order-of-time-identifiers | Sort time-based identifiers of 16 bytes, whose order looks at the bytes of the time in another sequence than they are stored in. | uuid, sort key, byte shuffle, radix sort, bswap
+- order-of-two-long-lists | Find which of two lists of numbers comes first: the first unequal pair decides, or the length. | lexicographic, mismatch, memcmp
+- order-questions-in-a-changing-list | Answer whether item A comes before item B in a linked list that gets new items in between. | renumber, skip list, order maintenance
+- ordered-tree-insert-delete | Keep a changing set of numbers in order in a balanced tree: insert, delete, find. | red-black, avl, b-tree, rebalance, ordered set
+- outputs-that-are-signed-sums | Each of n outputs is a sum of the same n inputs, each with a plus or a minus sign. | hadamard, butterfly, transform
+- overlaps-in-a-list-of-slots | Test that no two slots of a list overlap. | interval, validation, sweep
+- own-file-read-back | A program reads a text file that it wrote itself in a fixed layout, but that people may have changed. | parser, regex, fallback, lockfile
+- packages-chosen-with-going-back | Choose one version of each needed package so that all wishes hold, newest first, and go back at a dead end. | dependency resolution, sat, backtracking, conflict, semver
+- packed-pixels-split-into-planes | Split packed pixels of three channels, bytes or floats, into planes. | deinterleave, rgb, planar, soa
+- packed-records-for-a-receiver-with-the-old-ones | Send a choice of packed records, some stored as a difference to another record, to a receiver that already has the others. | packfile, git, zero-copy
+- packed-times-compared-field-by-field | Say which of two packed values, such as a version with a major number, a minor number and a build, comes first. | semver, composite key, integer compare, comparator
+- page-out-of-a-sorted-list | Give one page of a list in sorted order, such as rows 20 to 40, the last 20 rows or only the first one; equal rows keep their order. | top-k, partial sort, quickselect
+- paged-set-inside-another | Two sets of ids are kept as sorted pages of 512 bits; tell whether all ids of one are in the other. | subset, roaring, containment
+- pairs-between-two-trees | Find all overlapping pairs between the items of two trees of boxes. | collision, bvh, broadphase
+- pairs-checked-after-an-insertion | A node keeps a short sorted list of neighbours in which no two may be too close to each other; after each insertion find the one that has to go. | distance, pruning, hnsw, vector search
+- pairs-held-by-several-rows | Find the pairs of numbers that occur in two or more rows, unless the work would be above a limit. | hash table, inverted index, common subexpression
+- pairs-of-points-that-lie-close | Find all pairs of points that differ by no more than a small tolerance on each axis. | spatial hash, grid, weld, sweep, epsilon
+- pairs-with-a-larger-left-value | For each row of a list "right", in the order of its values, find the first larger row of a sorted list "left"; rows without one are left out. | merge join, inequality join, galloping, asof
+- parameter-by-name | Read a parameter by its name from a request whose address matched a pattern such as /users/:id/posts/:post. | router, path parameters, linear search, small vector
+- parentheses-or-parameters | A parser meets an open parenthesis and must find out whether the parameters of a function or an expression in parentheses follows. | backtracking, lookahead, arrow function
+- parents-in-a-sparse-elimination | Find for each column of a symmetric sparse matrix the first later column that its elimination changes (its parent). | elimination tree, cholesky, path compression, symbolic
+- parents-made-from-children | Make each parent after all its children. | topological sort, bottom-up, refit
+- parents-with-a-matching-child | Child rows are stored directly before their parent; give the parents of a list of child rows, each once and in order. | block join, nested
+- partners-for-differences-in-a-window | Store many versions of many files as differences: find for each object another one from which its difference is short. | delta compression, similarity, git, name hash
+- parts-of-a-message-in-any-order | Put the parts of a message together that arrive in any order and sometimes twice, and notice when it is complete. | reassembly, fragment, udp, packet
+- parts-with-few-items | Search in many parts that hold a few items each, with a tree over all parts. | forest, brute force
+- passes-repeated-until-nothing-changes | Run a list of passes over a program again and again until none of them finds anything to change. | fixpoint, dirty, worklist, optimizer, pass manager
+- pattern-in-many-short-texts | Find the first place in a text where one of a few alternatives begins; an alternative is a list of sets of characters. | multi-pattern, prefilter, first byte, regex
+- pattern-with-the-best-fit | Choose, for a block of colours, the one of 256 ways to split it into two groups whose full trial gives the smallest error. | bc7, texture compression, covariance
+- picture-cut-into-tiles-of-limited-area | Choose the size of the tiles for a picture so that one tile fits into a small memory. | tile size, transpose, cache blocking
+- pins-of-a-package | Keep known versions by name and version number: add one if it is not there, and look one up. | composite key, interning, entity
+- pivots-chosen-on-a-sketch | Choose some columns of a matrix one after another, each time the one with the largest rest after the chosen ones are taken off. | qr, norm, rank revealing, householder
+- pixels-inside-a-small-triangle | Give every pixel inside a triangle a number; the edges are whole numbers, and the box around the triangle is known. | barycentric, edge function, texture filtering, bounding box
+- place-in-a-text-made-of-pieces | Input lies in many pieces; after a token the reader wants its place as piece and offset. | rope, input buffer, cursor
+- place-in-the-list-of-recent-values | Write each value as its place in the list of recently used values, then move it to the front. | move to front, mtf, entropy coding, rank
+- place-of-a-digest-in-a-sorted-list | Find the place of an id of 20 bytes in a sorted list, or learn that it is not there. | interpolation search, fanout table, git, sha
+- place-of-a-present-row | Only the values of present rows are stored, close together; find the place of a row's value. | rank, popcount, sparse
+- place-reached-by-any-attacker | On a board of 8 x 8 as a 64-bit set, tell whether any attacker reaches a given place along a free line. | between, intersection, bitboard, chess
+- places-from-a-sorted-order | The numbers of the items in sorted order are known; find for each item its place in this order. | inverse permutation, rank, scatter, argsort
+- plain-factors-that-change-seldom | Each sample is multiplied by one to seven plain factors that change only between blocks. | uniform, hoist, constant folding, gain
+- points-at-the-same-place | Give each point the number of the first point at exactly the same place. | weld, vertex dedup, hash table, mesh
+- points-inside-a-polygon | Count which of many points lie inside a polygon. | bounding box, point in polygon, geofence
+- pool-for-each-request | Memory is divided into equal pools, one for each processor; choose the pool for each request. | numa, arena, round-robin, sharding, home
+- pools-in-order-of-their-free-blocks | Blocks are always taken from the pool that has the fewest free ones, so the pools must stay in this order while blocks come and go. | arena, bucket, pymalloc, linked list
+- positions-counted-to-a-depth | Count all sequences of moves of a game down to a given depth. | recursion, perft, chess
+- positions-of-matching-slots | List the positions of the used slots, or of the rows that pass a test. | selection vector, set bits, movemask, compress store
+- power-of-numbers-near-one | Raise a float between a half and two to a fixed power. | powf, gamma, exponent, srgb
+- power-with-a-public-exponent | A power modulo a large prime with an exponent that is no secret. | modular exponentiation, verify, window, square and multiply
+- precisions-tried-for-a-known-structure | Try every precision for one structure and keep the one with the smallest error, or with the smallest sum of error and bits. | exhaustive search, quantization
+- prefilter-rows-by-join-keys | Drop the rows whose key has no partner in a join, when the join table is an array indexed by the key. | semi-join, pushdown, bloom filter
+- prefix-sums-in-single-precision | Running sums of a row of 32-bit floats, stored as 32-bit floats. | scan, cumulative
+- prefixes-of-a-key | Find all stored prefixes with which a key begins, the shortest first. | trie, longest prefix, router, nested
+- presence-runs-of-a-column | Write which rows of a column have a value, as runs of present or missing rows. | rle, parquet, definition level, run-length, null bitmap
+- prime-among-random-numbers | Say whether a random odd number of 256 to 1,024 bits is prime, with small divisors first and 8 rounds of the Miller-Rabin test behind them. | trial division, montgomery, rsa, sieve
+- private-buffers-added-together | Several threads add numbers into the same array, at places in no order. | scatter, per-thread, coloring, false sharing
+- probe-multi-column-keys | Look up the rows of a batch in a hash table whose keys have one or several columns; each key is there at most once. | hash join, fingerprint
+- product-of-many-numbers | Multiply a list of small whole numbers into one long number, such as a factorial. | bignum, balanced tree, product tree
+- product-of-sparse-matrices | Multiply two sparse matrices that are stored row by row; the items of each row of the result must be in order. | csr, spgemm
+- product-of-two-long-numbers | Multiply two whole numbers of many machine words. | karatsuba, bignum, schoolbook, toom
+- product-with-its-own-transpose | Add the product of a matrix and its own transpose to a result, of which only the lower half is needed. | syrk, triangle, symmetric, gemm, covariance
+- product-with-many-slow-factors | Each sample is multiplied by factors that change only between blocks, and some of them are results of functions such as exp. | smoothing, uniform, hoist
+- products-of-two-clamped-halves | Clamp two halves of 16-bit numbers to 0 to 255, multiply them in pairs, shift by 9 and store bytes, which a dot product with signed weights reads next. | saturating, min/max, nnue
+- products-with-a-common-factor | Compute g*x1 + g*x2 + ... for 2, 4 or 8 terms, with another g for each item. | fma, dot product, matrix vector, rounding
+- proof-looked-for-up-a-tree | For each node of a tree look among its ancestors for one that is about the same variable and proves the claim of the node; at most four such ancestors are tried. | depth-first, cycle check
+- property-of-a-character | Look up a small property (a value of 4 bits) of a 21-bit character code; the characters that have one lie in 12 to 150 blocks. | unicode, two-stage table, trie
+- quantiles-of-a-stream | Find the 50%, 99% and 99.9% quantile of a stream of numbers. | percentile, t-digest, sketch
+- queries-for-some-kinds-of-items | Find the items of a tree of boxes that touch a query box and are of a wanted kind. | broadphase, filter mask, bvh, collision, bitmask
+- queries-of-mixed-directions | Follow many rays through a tree of boxes, in batches of eight. | bvh, ray stream, packet, coherence
+- question-that-splits-samples-best | Among all thresholds of six small properties, find the one that splits a set of samples so that the symbols of both sides cost the fewest bits. | decision tree, entropy
+- questions-that-overlap-in-a-shared-graph | Answer many questions about nodes of one graph, where the answer of a node follows from its inputs and the inputs are shared. | demanded bits, visited set, dag
+- queue-of-paths-that-shrinks | Many paths take one step in each round, and some end in each round; go on until all have ended. | compact, swap-remove, active list, wavefront
+- queue-that-gives-the-smallest-first | Take the smallest item out of a queue and put a later one in, again and again, such as the next event and the one that follows from it. | calendar queue, event simulation, scheduler
+- quicksort-with-the-first-item-as-pivot | Sort a list of 32-bit numbers in place. | radix sort, insertion sort, introsort
+- quotient-between-limits | Divide pairs of floats and keep the quotients that lie between two limits. | mask, ray
+- radix-sort-row-numbers | Sort row numbers by a 32-bit key. | argsort, radix sort, counting sort, indirect, permutation
+- raise-a-block-to-a-common-exponent | Multiply every number of a block by the same power of ten. | unit conversion, reciprocal, decimal
+- random-entry-of-a-table | Pick a random bucket of a table and a random entry in it. | rng, xorshift, multiply-shift, eviction, sampling
+- random-identifiers-for-each-row | Write a new random identifier, 16 bytes as 32 hexadecimal digits, for each row of a column. | uuid, csprng, nibble
+- random-item-of-a-hash-table | Pick one random item from a hash table whose buckets hold up to 7 items; many buckets may be empty. | rejection sampling, uniform, srandmember, bias
+- random-words-from-a-block-generator | Hand out single random numbers of 32 bits from a generator that makes blocks of 64 bytes (a cipher). | csprng, chacha, refill
+- range-of-keys-in-one-mask | Set the bits of a whole range of keys in a 64-bit mask that is indexed by the key modulo 64. | bloom, small set, wrap
+- range-query-over-blocks | Count and add up the values of a column that lie between two bounds. | zone map, range predicate, min/max, sorted
+- range-that-holds-an-address | Find which of many ranges, sorted and one behind the other, holds an address. | memory map, interval, page table
+- ranges-added-first-then-asked | Add separate ranges in any order, then ask which range holds a number, then throw everything away. | arena, interval, bump allocator
+- ranges-and-rising-ids-into-a-paged-set | Add ids that come in rising order to a set that is stored as pages of 512 bits. | roaring, cached cursor
+- ranges-of-one-set-without-another | Take one set of numbers away from another; both are sorted lists of separate ranges. | set difference, interval, sweep
+- ranges-put-into-shared-slots | Give items that are in use during ranges of time as few shared places as possible: two items share a place only if their ranges do not overlap. | register allocation, linear scan, interval
+- ranges-that-cover-all-once | Say whether a list of ranges in any order covers every position exactly once. | interval, validation, xor
+- rank-in-an-ordered-set | Keep a set of keys in order and answer how many keys are smaller than a given one, and which key has a given rank. | order statistics, skip list, b-tree
+- rank-of-an-item-you-hold | Find the rank of a member of an ordered set when its node is already in hand, for example from a hash table. | order statistics, parent pointer, skip list, climb
+- rank-of-each-window | Give the median, or another rank, of the window around each pixel of a picture with 8-bit values. | median filter, sliding window, sorting network, denoise
+- rare-16-bit-characters-of-any-script | Find the characters of a small set, which may come from any script, in 16-bit text where they are rare. | strpbrk, bloom, unicode, utf-16
+- rate-raised-by-a-broken-factor | Raise the sample rate by a factor that is not a whole number, such as 44,100 to 192,000. | resampler, polyphase, sinc, interpolation, upsample
+- readers-open-while-a-list-changes | Several readers walk through a sorted list of blocks while entries are added and removed. | iterator invalidation, copy-on-write, cursor, snapshot
+- ready-trees-joined-into-one | Join ready trees of boxes under one upper tree, so that queries over all of them are fast. | bvh, broadphase
+- reasons-that-repeat-close-together | Collect the reasons for a result while it is computed; the same reason comes again and again, and each one costs work later. | explanation
+- records-copied-into-a-new-file | Write a new file with a choice of the packed records of an old file; some records refer to an earlier one by its distance. | packfile, git, verbatim copy
+- records-in-repetition-levels | A level of 0 marks the start of a record; find the place where the next so many records end. | repetition level, parquet, nested, popcount, record boundary
+- reference-fields-of-objects | A pass over many objects must find which fields of each object are references. | pointer bitmap, gc, tracing
+- refine-many-divisions | Refine 8 ways to divide the points of a small block, in at most 4 rounds that gain little each, and keep the best. | k-means, bc7, refinement, texture compression
+- refine-many-starts | Refine several starts of a clustering (assign points, move centres, again) and keep the best result. | k-means, lloyd, prune
+- region-from-sorted-pieces | Add many pieces [start, end) to a region that is kept as a sorted list without overlaps. | interval, dirty rectangle
+- registers-needed-by-straight-code | Find how many values are needed at the same time at most in a list of instructions without branches. | register pressure, liveness, max live
+- rejected-versions-of-a-package | A search for package versions rejects one version after another; keep the rejected ones and find the newest that is left. | semver, package manager, resolver
+- remainder-of-a-huge-power-of-ten | Work out the remainder of a decimal number, digits times a power of ten, by 2^61 - 1. | modular reduction, mersenne, modular exponentiation
+- remove-many-from-an-ordered-list | Take a given set of items out of a list. | bulk remove, compact, retain
+- renamed-files-in-a-merge | In a merge find out which new file of one version is a file that is missing there, by comparing contents. | rename detection, content hash, git, basename
+- renamed-files-paired | After a change of a folder tree some files are missing and others are new; find for each new file the missing one that it came from. | rename detection, content hash, git, diff
+- reorder-axes-of-an-array | Copy an array with several axes into another order of its axes. | transpose, permute, tensor, tile, numpy
+- repeat-short-pattern | Fill a stretch of memory by repeating the 1 to 16 bytes just before it, as a decompressor does when source and target overlap. | lz77, overlapping copy, memset, pattern fill
+- repeated-letters-in-a-pattern | Find a pattern that starts with "one or more letters of a class", such as [a-z]+ing. | regex, backtracking, prefilter, literal, quadratic
+- repeated-name-in-a-list | Tell whether a name stands twice in a list of names, such as parameters or the keys of an object. | quadratic, linear search
+- repeated-operations-in-straight-code | Find operations in a list of straight code that were worked out before with the same inputs, and turn them into copies. | value numbering, common subexpression, cse, hash table
+- repeats-counted-in-one-scan | Many counters wait for the same byte that ends a run, each with its own start and its own bounds; report every place where a count lies within them. | regex, bounded repeat, memchr
+- repeats-in-a-generated-sequence | Find all values that a generator gives more than once. | duplicates, collections
+- repeats-of-the-last-value-decoded | Decode a stream in which a token means "the last value again, n times"; store the values or add them to the last output. | rle, run-length, parquet, memset
+- replies-built-whole-or-in-pieces | Write a nested reply as JSON and send it; most replies are small, and some may be a megabyte. | http, buffer pool, chunked, serialize
+- resize-without-reading-keys | Double or halve a hash table whose slots point to text keys. | rehash, stored hash, open addressing
+- results-in-the-order-they-finish | Take the results of many tasks of an event loop in the order in which they finish. | futures, as completed, wakeup, async
+- results-of-branches-to-rows | Each row took one of several branches, and each branch gave a dense array of results; put the results back in the order of the rows. | zip, coalesce, scatter, selection vector, case when
+- rewrite-a-list-until-nothing-changes | Apply simplifications to a list of instructions until none of them applies any more. | worklist, peephole, fixpoint, combiner
+- rising-keys-in-a-sorted-list | Look up many rising keys in one sorted list. | galloping, monotonic, cursor
+- rising-labels-in-the-ranges-of-a-state | One state has a sorted list of ranges of letters: find the range for each letter of a rising list. | regex, dfa, cursor
+- rising-positions-in-a-list-of-intervals | Say for many positions, which mostly rise, whether an interval of a sorted list covers them. | cursor, galloping
+- room-behind-the-slowest-reader | The sender of a ring waits until every reader has passed the place it wants to write. | disruptor, sequence, cache line, cached minimum, ring buffer
+- root-of-a-quotient-modulo-a-prime | The square root of a quotient modulo a large prime: the even one of the two roots, or none. | modular square root, point decompression
+- rotate-by-a-secret-amount | Rotate a short buffer of bytes by an amount that must not show in time or memory accesses. | cache timing, tls, barrel shifter, side channel
+- route-request-path | Find the handler for a path in a list of patterns with fixed parts and named parts such as /user/:id. | trie, radix tree, regex, path parameters
+- row-numbers-in-key-order | Return the numbers of the rows in the order of their keys, with a radix sort of 8 bits for each pass. | argsort, counting sort, permutation
+- row-repeated-over-a-grid | Fill a grid with copies of one row whose numbers have to be converted first. | broadcast, tile, memcpy, conversion, numpy
+- rows-gathered-from-parts | Fetch the values of many rows from a column that lies in parts of uneven size. | chunked array, take, bisect
+- rows-in-range-through-a-value-tree | Return the rows whose value lies in a range, as a bitmap, from an index that is sorted by value and has the smallest and largest value of each block. | bitmap index, selectivity, zone map, sorted index, summary
+- rows-inside-time-window | For each row of a sorted time column, find the first row inside a time span. | two pointers, sliding window, asof join, galloping
+- rows-left-between-excluded-runs | Hand on the ranges of rows that are not excluded; the excluded rows are a bitmap or a sorted list. | delete vector, tombstone
+- rows-of-a-filled-outline | Fill an outline of straight edges row by row: find for every row the spans that lie inside. | scanline, polygon fill, edge list, rasterizer, active edge
+- rows-of-one-year | Mark the rows of a column of day numbers that lie in a certain year. | date, extract, range predicate, sargable
+- rows-out-of-run-length-data | Take a range of rows out of a column that is stored as runs of equal values, and hand it on in the same form. | run-end, rle, zero-copy
+- rows-picked-from-many-batches | Build a column from a list of (batch, row) pairs, where each batch knows how its values are stored. | interleave, concatenate, take
+- rows-slightly-out-of-order | Keep rows sorted by time while they arrive in batches in which some rows are late; rows of the same time stay in the order in which they came. | insertion, time series, late data
+- rows-split-over-many-targets | Take a batch of rows apart by a target number for each row, such as the partition of a hash, and keep the order inside a target. | counting sort, scatter, exchange
+- rows-with-a-larger-partner | Of a sorted list "left", find the rows that are larger than no row of a second list (a join on left > right that keeps rows without a partner). | anti-join, outer join
+- rules-for-a-tree-node | For each node of a tree find the first rule of a list that fits its operation, size, children and constant. | pattern matching, peephole, optimizer
+- rules-for-trees-of-several-levels | For each node of an expression find the first rule whose pattern of two or three levels fits; a condition on the constants is tested last. | pattern matching, decision tree, e-graph, optimizer
+- rules-that-ask-for-sets-of-ids | Try rules in order, where the first id that a rule wants is given as a set of ranges, so that each test is a search. | opentype, ligature, coverage, first key, shaping
+- rules-that-exclude-each-other | Pairs of items must not be used together; split the work into cases in which one item of each pair is switched off. | graph coloring, branching, resolver, conflict
+- rules-that-need-one-name | Tell whether a record with several fields fits any of a list of rules; nearly every rule asks for one exact name, and then for other fields. | router, matcher
+- rules-tried-in-order | At each place of a list of ids try the rules for this id in order; a rule wants one to three certain ids to follow, and the first rule that fits wins. | opentype, ligature, font, first glyph
+- run-of-free-units-in-a-map | Find the lowest place with n free units in a row in a bitmap, take it, and give runs back, again and again. | page allocator, allocator, bit trick, free pages
+- run-of-pages-in-a-free-list | Find n free pages in a row in the free lists of a file, or let the file grow. | freelist, page allocator, span, best fit
+- running-sum-on-threads | For each place of a list of 32-bit whole numbers, the sum of all numbers before it, such as the start places of parts from their sizes. | exclusive scan, cumulative, offsets
+- runs-counted-with-a-byte-each | Each of several counters is ended by a byte of its own and reports when its run has reached a length; the reports must come in the order of their places. | regex, event queue, countdown, sorted
+- runs-in-a-changing-set | Keep a set of numbers as bits, and say after each batch of changes how many runs of neighbouring numbers it has. | popcount, run count, roaring
+- runs-of-one-byte-in-a-scan | Go through a text and report at each place which of some strings of up to 16 bytes end there; the text can have long runs of one byte. | multi-pattern, teddy, rolling hash, regex, flood
+- runs-of-uneven-length-merged | Sort a list that consists of sorted stretches of different lengths. | timsort, merge sort, powersort, natural merge sort
+- same-name-as-before | Tell whether two names are equal, when both are mostly the very same piece of memory. | intern, pointer comparison, memcmp, string compare
+- same-name-in-a-short-list | Find a name in a list of a few to 200 names; the texts lie somewhere else in memory. | linear search, perfect hash, hash table, first byte
+- samples-split-again-and-again | The same set of samples is priced again and again for splits, so work done once before can be left out of the count. | decision tree, rate-distortion
+- saves-around-each-item | Drawing commands save a state before each item and restore it behind it; only some items change something in the state. | canvas, state stack, copy-on-write, dirty
+- scale-of-decimal-floats | Choose for each block of floats that were decimal numbers the two powers of ten that turn most of them into small whole numbers. | alp, sampling, lossless, exponent, compression
+- scaled-by-the-largest-of-all | Each row of a picture has a strength; all values are scaled by a factor that depends on the strength of their row and on the largest strength of all rows. | decoder, encoder
+- scaled-output-plus-terms | Work out c = beta * c + alpha * (sum of several lists), item by item. | gemm, blas, axpy, output factor, accumulate
+- scan-a-table-in-small-steps | Hand out all keys of a hash table in small steps, while the table may change and grow between the steps. | reverse binary, cursor, rehash, redis
+- scan-of-a-table-in-small-calls | Visit a hash table one bucket for each call; the caller keeps a cursor and works between two calls. | incremental
+- scattered-cases | Find the target for a number among some or thousands of known numbers that lie far apart, often in short runs of neighbours. | jump table, interval, opcode
+- score-of-a-count-and-a-length | Score each entry of a list from how often a word occurs in a document and from the length of the document. | bm25, term frequency, inverted index
+- scored-lists-joined-in-order | Join lists of members with scores: add up the scores of each member and give the members in order of their score. | sorted set, union, redis
+- search-by-score-then-name | Find the place of a member in a list that is sorted by a floating-point score and then by name. | sorted set, comparator, skip list, composite key
+- search-for-a-victim-queue | A thread without work looks through the queues of the other threads for a task to take. | work stealing, victim selection, random, idle, scheduler
+- search-in-sorted-time-identifiers | Find the place of a time-based identifier of 16 bytes in a sorted list, when the order looks at the bytes in another sequence than they are stored in. | uuid, byte shuffle, bswap, composite key
+- search-that-may-need-preparation | Find the first place of a pattern in a text; the same pattern may come once or many times. | substring search, memmem, setup cost, strstr
+- search-windows-that-overlap | Find the cheapest match for a block of pixels in several search windows that may overlap. | motion estimation, block matching, sad, visited
+- seen-paths-with-own-keys | Give each different path in a stream a number; the map must own its keys, and the paths are only borrowed. | intern, get or insert, double lookup
+- segment-of-a-curve-made-of-lines | Find the piece of a curve made of straight lines that a number falls into, and compute the value there. | interpolation, piecewise, tone curve
+- segments-that-cross | Find all pairs of line segments that cross or touch. | sweep line, bounding box, grid, computational geometry
+- segments-with-equal-settings | Filter the samples along an edge in segments of four, where each segment has its own limit and zero means no filter. | deblocking, loop filter, video
+- sequences-joined-one-after-another | Join sequences one after another, then go through the items of the result once. | concat, chain, iterator
+- server-for-the-next-request | Choose the server that gets the next request. | load balancing, least connections, two choices, ewma
+- set-bits-in-part | Count the set bits in a part of a bitmap. | rank, popcount, bit range
+- set-cleared-for-each-scan | Collect numbers in a set, without duplicates, visit all members, and start again with an empty set. | sparse set, visited set
+- sets-checked-for-overlap | Check that no id occurs in two of many small sets, and name the first set that shares an id with an earlier one. | disjoint
+- sets-passed-along-edges | Pass sets of small whole numbers along the edges of a graph; each node joins the sets of the nodes before it and adds its own. | dataflow, worklist, small set, union
+- sets-that-follow-branches | Follow a set for each variable through a program with branches: each arm adds values to some sets, and the sets are joined where the arms meet. | definite assignment, dataflow, copy-on-write, undo
+- settings-tried-for-each-structure | For each block, try every structure with every precision and keep the pair with the smallest error. | bc7, texture compression, rate-distortion, pruning
+- settings-tried-on-a-picture | Find the best of 24 ways to change the three colours of a picture before it is coded, then change the picture that way. | image compression, entropy, sampling, lossless
+- several-digests-of-one-message | Make several blocks of output from one message with a hash function; only the last step differs from block to block. | hash state, midstate, xof, finalization, blake3
+- several-filters-one-after-another | Send a list of items through several filters; each filter drops some of them. | in-place, loop fusion
+- several-groups-of-a-token-kind | Ask for each token of a source text whether its kind belongs to each of three fixed groups. | bitmask, flags, classify, bit test
+- several-items-of-a-hash-table | Pick several different random items from a hash table. | sampling, reservoir, distinct, without replacement
+- several-quantiles-of-one-list | Compute several quantiles of a list that is complete in memory. | quickselect, percentile, nth_element, selection
+- several-updates-of-one-triangle | Subtract several products of the same two vectors from one triangle of a symmetric matrix. | syrk, rank update, cache blocking, triangular, fusion
+- several-yes-no-stages | Ask for each of a group of queries whether any of several lists holds a hit for it. | shadow ray, any hit, bvh
+- shadow-of-a-box | Draw the soft shadow of a box: a filled box of one colour, blurred by the mean over a window of 2r + 1 pixels each way. | box blur, rounded rectangle, nine-patch, separable
+- shape-for-each-block | Find the cheapest way to cut a square block into parts, when the cost of every part of every shape has to be worked out from its samples. | variance, integral image, superblock, av1
+- shared-records-in-a-stream | A stream names records by number and holds each record itself behind its first use; the reader has to find the records it already knows. | object table, serialize, back-reference
+- short-and-long-jumps | Write machine code in which a jump has a short form with a small reach and a long form, and every jump must reach its target. | branch relaxation, assembler, jump encoding, fixpoint
+- short-codes-as-integers | Give each text of a column of short codes its number from a table that holds all codes. | perfect hash, dictionary, airport
+- short-label-of-a-shared-graph | Give each node of a graph of expressions a name: its text with all parts written out, cut after a fixed number of bytes. | fingerprint, dag, exponential
+- short-text-keys-in-a-table | Give each different short text a number with a hash table. | intern, tokenizer, string pool, inline key
+- simple-predictors-for-a-block | Add up the sizes of the errors of five simple predictors (orders 0 to 4) over a block of sound samples, to choose the best one. | fixed predictor, flac, rice, absolute value
+- sine-and-cosine-of-every-angle | The sine and the cosine of every angle of a list of 64-bit floats. | sincos, range reduction, trigonometry
+- size-of-a-filter-from-an-estimate | Build a filter with 10 bits for each key while a file is written, though the number of its keys is only estimated beforehand. | bloom filter, bits per key, fold, buffer hashes, sst
+- sketch-for-each-group | Estimate how many different values each of many groups has, with a sketch of 4,096 registers for each group. | hyperloglog, cardinality, sparse, distinct
+- sliding-window-minimum | Give the smallest value of every window over an array of 32-bit integers. | monotonic deque, van herk, sliding window, rolling
+- slots-of-a-page-handed-out | Hand out the free slots of a page one after the other; a bitmap from the last clean-up says which slots are in use. | ctz, slab, span, allocator
+- small-map-with-one-value-changed | Make a new version of a map that is never changed, in which one key that it already has gets another value; older versions stay readable. | hamt, persistent, copy-on-write, trie, structural sharing
+- small-messages-through-a-ring | One thread, or one part of a thread, sends small messages to another one through a ring of slots. | spsc, ring buffer, false sharing, cached index
+- small-moves-from-the-neighbours | Find where a block came from when it moved little or like the blocks beside it. | motion estimation, block matching, diamond search, predictor
+- small-part-of-a-large-mesh | Count how many triangles of one part of a mesh use each vertex, with the vertices in the order of their numbers. | dense
+- small-pictures-into-a-shared-one | New small pictures, such as letters, are placed in a large shared picture in the memory of the graphics card in each frame. | texture atlas, glyph, upload, staging
+- smallest-k-with-row | Find the rows with the k smallest values, in order, and read a wide part of those rows. | top-k, late materialization, order by
+- smallest-of-numbers-that-change | Keep the place of the smallest number of an array of 64-bit numbers while single entries change. | tournament tree, segment tree
+- soft-spots-around-random-points | Add up soft spots of limited radius around random points, one point in each of the 27 cells around a place. | worley noise, metaballs, cellular noise
+- solve-inside-a-chain-of-products | Compute s * inverse(r) * w, where s and r are small square matrices, r is a triangle and w may be wide. | triangular, matrix multiply, associativity, blocking
+- solve-small-symmetric-system | Solve 3 or 4 linear equations with a symmetric matrix. | cholesky, cramer, gaussian, ldl, closed form
+- solve-triangular-system | Solve a lower triangular system of equations for one right side; the matrix is stored by rows in 64-bit floats. | forward substitution, trsv, dot product, blocking
+- solve-triangular-system-for-many-right-sides | Solve one lower triangular system of equations for 64 right sides, which are stored by rows (all values of one unknown side by side). | trsm, forward substitution, cholesky
+- sort-a-column-in-parts | Give the row numbers of a column of 64-bit whole numbers in sorted order; the column lies in several parts of uneven length. Equal values keep the order of their rows. | argsort, k-way merge, chunked array, radix sort
+- sort-a-list-with-two-values | Sort a list of whole numbers that often holds only two different values. | three-way partition, quicksort, low cardinality
+- sort-by-a-costly-comparison | Sort row numbers by three fields of their records (two names, then a row of bytes); the records lie behind pointers, in no order. | argsort, sort key, multikey quicksort, cached key
+- sort-by-many-number-columns | Give the order of rows by several columns of whole numbers. | argsort, lexicographic, composite key, radix sort, sort key
+- sort-by-several-columns | Sort the rows of a table by a small whole number, then a 32-bit float, then a text of at most 8 bytes without zero bytes; missing floats (NaN) come last. The result is a list of row numbers. | normalized key, memcmp, argsort, row format
+- sort-few-small-items | Sort groups of 2 to 8 items by a 32-bit float; each item also holds a 32-bit number. | sorting network, insertion sort, bvh, small sort
+- sort-keys-in-a-small-range | Sort 64-bit time stamps that often lie close together. | radix sort, merge sort, timestamp, skip digits
+- sort-keys-that-begin-alike | Sort a block of texts that may all begin with the same bytes. | common prefix, cached prefix, multikey quicksort, sst
+- sort-long-byte-keys | Sort entries of a key of 16 or 32 bytes and a row number; keys compare byte by byte, equal keys by row number. | radix sort, memcmp, msd
+- sort-partly-ordered | Give the row numbers that sort a column of 32-bit keys which may already be partly in order. Equal keys keep the order of their rows. | radix sort, argsort, merge sort, timsort, presorted
+- sort-records-by-two-numbers | Sort records of 16 bytes by a 4-byte group and then an 8-byte number, both stored low byte first. Equal records keep their order. | radix sort, composite key, byte swap, msd
+- sort-values-of-any-type | Sort a list of references to values whose type is only known at run time: whole numbers, floats, texts or pairs. Equal values keep their order. | specialization, comparator, timsort, type check
+- sort-wide-records | Put records of 32 to 512 bytes with a 32-bit key into a second array in sorted order. | argsort, radix sort, permutation
+- sort-wide-records-in-place | Sort an array of records of 32 to 512 bytes by a 32-bit key; the result must stand in the same array. | argsort, cycle, permutation, radix sort, indirect
+- sorted-id-lists-joined-into-one | Join many sorted lists of ids of very different length into one sorted list. | k-way merge, posting list, union
+- sorted-index-from-entries-in-any-order | Make an index in the order of the positions from entries that come in any order. | b-tree, packfile
+- sorted-items-above-a-limit | Give all items at or above a limit, from large to small. | quickselect, lazy sort
+- spare-room-of-several-heaps | Several garbage-collected heaps, or caches with clean-ups, share the memory of one machine. | memory limit, heap size, balancer
+- spectrum-after-each-new-sample | Know the spectrum of the last 64 to 1,024 samples while new samples arrive one by one. | sliding dft, fft, recursive filter, goertzel
+- split-search-for-a-tree | Find the place where each node of a tree of boxes is split, while the tree is built. | bvh, sah, binning, kd-tree, median split
+- square-of-a-long-number | Work out the exact square of a number of 2 to 1,000 words of 64 bits. | bignum, karatsuba, limb, schoolbook
+- squares-attacked-by-a-set-of-pieces | All pieces of a set on a board of 8 x 8 move by the same steps; find the enemies that stand on their target squares. | bitboard, chess, knight, set-wise
+- stack-of-halving-search | Halve an interval again and again, drop the halves that fail a test, and give the smallest pieces that are left, in order. | iterative, recursion, bisect, bit stack, explicit stack
+- start-of-a-pattern-of-classes | Find all places where a pattern of fixed length begins, if each place of the pattern allows a class of bytes, such as letter, letter, digit, comma. | regex, shift-or, bit-parallel, character class
+- starts-of-words-in-a-text | Write down where every word and every sign of a text begins; a word is a run of letters, digits, _, $ and bytes outside ASCII, and any other byte that is not blank is a sign of its own. | tokenizer, bit scan, trailing zeros, set bits, movemask
+- starts-that-reach-a-version | Which of 64 starting points, such as the heads of branches, reach a given version through the links to the parents? | reachability, bitmask, visited set, set bits
+- state-changed-and-put-back | A search changes a state on the way down and must have the old state again on the way back. | undo, backtracking, make/unmake, chess
+- state-machines-over-a-text | Run many small state machines one after the other over a list of glyph numbers; most machines do nothing for most numbers. | opentype, bloom, shaping, digest, automaton
+- state-of-a-search-that-branches | Try several branches one after the other, each of which adds some entries to a long list of linked entries, and start each branch from the same state. | undo, trail, linked list, backtracking, truncate
+- state-saved-and-restored | Save a state of 64 fields before a helper that may change some of them, and put it back afterwards. | callee-saved, spill, fork, snapshot, dirty
+- states-found-by-many-settings | Look up a state in a hash map by a key of about ten small settings. | composite key, hash function, blend state, pipeline cache
+- states-of-each-group-in-small-batches | Rows arrive in batches, each with a group number: bring the state of every group up to date after each batch. | aggregation, group by, scatter
+- statistics-of-a-block-and-its-parts | For a block of samples: sums of products for the whole, for each part, and for the whole without each part. | correlation, autocorrelation, leave-one-out, covariance
+- step-repeated-between-two-buffers | Repeat a step that combines block x with a second block and mixes the result into another place, so that each step reads what the last one wrote. | cbc, element-wise, double buffering, fused, pointer swap
+- step-that-joins-two-states | Can one move lead from the present state to one of the earlier states, if each state has a hash that is an exclusive or of its parts? | zobrist, cuckoo, repetition, chess, reversible
+- steps-that-must-not-expose-the-king | List all moves of a chess position that do not leave the own king open to capture. | pinned, legal moves, bitboard, check, move generation
+- steps-through-a-volume-with-empty-space | Find how much light passes a box of densities along a ray; a large part of the box is empty. | delta tracking, ray march, majorant, dda, transmittance
+- stored-files-without-a-reader | Find the stored entries to which no link refers; the links are texts, and each names its target. | garbage collection, content-addressed, mark and sweep
+- stored-queries-for-each-document | Many queries are stored; tell for each new document which of them match. A query is a list of groups, some with a word that must not occur; a document matches if it holds a word of every group and not that word. | percolator, inverted index, reverse search, alerts
+- stored-signal-read-between-its-samples | Read a signal at a delay between its samples, with an interpolating polynomial of order 1 to 7. | lagrange, fractional delay, interpolation, polyphase, horner
+- stream-with-few-changed-places | Write a text again in which some calls get a new value and everything else stays the same. | splice, substitution, source map
+- string-that-begins-with-a-run | Find every place of a string in a text, where the string holds a run of equal bytes, such as four blanks and a word. | memmem, substring search, memchr, rare byte, false positive
+- strings-of-a-column-equal-to-a-text | Find the strings of a column that are equal to a given text. | string equality, dictionary, memcmp, string view
+- strings-shared-out-among-buckets | A filter for many strings has eight buckets and looks at the last four bytes; share the strings out so that few places pass the filter by chance. | teddy, cost model, balance, greedy, bin packing
+- strings-that-end-alike | A filter gives places in a text and the strings that may end there; test them when some strings are the ends of others. | multi-pattern, suffix, verify, literal, bucket
+- structure-of-json-text | Visit the brackets, commas, colons and starts of values in a JSON text in order. | simdjson, structural index, tokenizer, set bits
+- sum-for-each-tree-node | Build a tree over a range that is cut in halves, with the bounds of its range in each node. | segment tree, implicit, augmented, interval
+- sum-of-4-to-200-terms | Add 4 to 200 terms, each worked out by itself (a product, or a root). | pairwise, accumulator, reduction
+- sum-of-many-sine-components | Make a sound out of many sine waves with their own frequency and strength, block by block. | additive synthesis, oscillator, inverse fft, voice, phase
+- sum-of-multiples-of-points | Add up multiples of several points on a curve, with factors that everybody may know. | multi-scalar multiplication, straus, shamir
+- sum-of-terms-with-products-as-weights | Work out many values, each a base plus some terms; a term belongs to one of 200 regions, and its weight is the product of one factor for each setting, as in fonts with variations. | variable font, opentype, variation store
+- sum-over-a-tree-that-may-be-deep | Add up all numbers in a tree of nested lists; an input can be nested so deeply that plain recursion runs out of stack. | explicit stack, iterator, traversal, flatten
+- sum-per-small-code | Add up a value for each group, where the group is a small whole number (a code below a known limit). | group by, direct array, aggregate, low cardinality
+- sum-that-is-compared-with-a-limit | Tell whether a sum of many terms is above a limit, where some terms are cheap and the others expensive. | pruning, bounding
+- sums-after-the-table-changed | Keep the sum of one row of weights for each present item; every step changes the table of weights that is in force and some of the items. | nnue, incremental update, content hash, refresh, evaluation
+- sums-of-parts-split-by-halving | Split a block into 1, 2, 4 and more equal parts and give the sum of every part at each level. | pyramid, flac, rice, residual
+- sums-over-image-windows | For every position in a picture of 8-bit pixels, add up the pixels of the window around it. | box filter, integral image, sliding window, box blur
+- sums-with-weights-and-their-complements | Fit two end colours to a list of items with weights w: this takes the sums of w*w, w*(1-w), (1-w)*(1-w), and of the colours times w and times 1-w. | least squares, endpoint, bc1, accumulate, covariance
+- table-of-a-prefix-code-made-for-each-block | Make the look-up table of a prefix code from the lengths of its codes; the next bits of the input, lowest first, are the index. | huffman, canonical, bit reversal, deflate
+- table-of-multiples-for-one-use | Multiply a point of a curve by a public number, with a small table of odd multiples of this point made first. | wnaf, scalar multiplication, field multiplication
+- table-of-one-base-with-scale-one | Build a table of sums of one point whose entries all have scale one. | batch inversion, affine, elliptic curve, inversion, comb
+- table-ordered-by-level | Bring the entries of a table into the order of their level (a few levels), so that each phase finds its part at the start. | counting sort, bucket
+- take-excluded-ids-out | Copy a sorted list of ids without those of a second sorted list. | set difference, galloping, anti-join
+- take-expired-fields | Each item has a time at which it ends. In every millisecond some items get a new time, and all that end now are taken. | timer wheel, bucket, ttl
+- take-nearly-the-largest | From a small list of 4 to 64 entries take one with a large weight, let its weight grow, and put it back. | move to front, bubble, priority, frequency, sorted
+- take-one-of-the-largest | The free space of many blocks changes all the time; now and then take a block with a lot of free space. | bucket, free list, segregated, priority queue
+- take-rows-by-a-list-of-numbers | Copy the rows that a list of row numbers names out of one or several columns. | selection vector, columnar, bounds check
+- take-the-smallest-items | Take the smallest members out of a set that is ordered by a score, one or 100 for each request, and write their names into an answer. | sorted set, skip list, b-tree
+- tangent-of-angles | The tangent of every angle of a list of 64-bit floats. | sincos, range reduction, trigonometry
+- text-behind-the-last-possible-end | A state machine reads a text and reports matches; every match ends with one of a few known bytes. | dfa, memrchr, automaton, last occurrence, prefilter
+- text-that-refers-to-its-parts-twice | Write out a text that is stored as a tree of joined parts, in which the same part can be used several times. | rope, flatten, dag, concatenation
+- texts-for-known-numbers | Give the text for one of about a thousand numbers, such as error numbers, that are all known when the program is built. | perfect hash, string table, sparse
+- texts-with-one-of-several-related-parts | Tell whether a path must be cleaned: it contains "/./" or "/../", or ends in "/." or "/..". | path normalization, swar, memchr, dot segments
+- texture-lookups-for-pixels-nobody-sees | Shade the pixels of triangles in blocks of 2 x 2, where some pixels of a block lie outside of the triangle and each lookup in a texture costs time. | quad, helper, derivative, coverage mask, software rasterizer
+- thin-slanted-items-in-a-tree | Find the first of many thin slanted items (hair, cables) that a ray hits, with a tree of boxes. | oriented bounding box, bvh, obb, ray tracing
+- threads-filter-into-one-array | Threads test the items of an input and write the converted valid ones into one array without gaps. | compaction, atomic counter, per-thread
+- threads-partition-an-array | Bring the items of a large array that pass a test to the left side and the others to the right. | parallel partition, quicksort, scatter
+- ticks-asked-for-now-and-then | The ticks of a device clock follow from the time of a main clock, and somebody asks for them only now and then. | emulation, catch-up, scheduler
+- ticks-of-one-clock-in-another | After each step of a main clock, find how many ticks a device clock has made. | remainder, clock divider, fixed point, bresenham
+- tiles-or-direct-drawing | Choose for every pass of a frame between a mode with a fixed cost and cheap pixels (tiles) and one without the fixed cost and with dear pixels (direct), before the number of pixels is known. | heuristic, previous frame, render pass, least-loaded
+- time-identifiers-compared | Say which of two time-based identifiers of 16 bytes comes first, when the order looks at their bytes in another sequence than they are stored in. | uuid, uuidv7, memcmp, byte swap
+- time-of-a-log-line | Write a point in time as text with date and time of day. | rfc 3339, strftime, iso 8601, civil date, format
+- timeouts-by-coarse-ticks | Keep one timeout for each connection, set it again whenever the connection is active, and find in each coarse tick of a timer those that have expired. | timer wheel, linked list, lru
+- tokens-and-comments-in-order | Join two lists that are already sorted by position, such as the tokens and the comments of a file, into one sorted list. | two pointers, lexer
+- tone-of-many-equal-harmonics | Compute a tone that is the sum of n cosines of equal strength at 1, 2, 3 .. n times the base frequency, sample by sample. | blit, dirichlet, closed form, band-limited, oscillator
+- total-over-a-long-moving-window | The total of the last W values is asked for again and again while the window moves over a long list. | rolling sum, ring buffer, sliding window, moving average
+- transform-split-into-steps | Choose how a transform of 2^n items is cut into steps of 1 to 6 levels, by timing on the machine where it will run. | planner, radix, codelet, fftw, benchmark
+- transform-whose-length-has-an-odd-factor | Fourier transform of complex numbers whose count is 3 or 5 times a power of two. | radix-3, radix-5, twiddle, butterfly, mixed radix
+- transpose-in-place | Swap the rows and columns of a square matrix of 32-bit numbers in its own memory. | cache blocking, recursive, tile
+- tree-after-items-moved | Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again. | refit, bvh, bottom-up, dirty, bounding volume
+- tree-into-a-flat-list-in-threads | Write a tree into a flat list, parents before children, with the size of each subtree. | preorder, dfs, flatten, recursion, serialize
+- tree-of-links-from-untrusted-data | Walk a tree of links from untrusted data, add up the sizes, and stop if the links do not form a tree. | cycle, depth limit, visited set, iterative, cycle detection
+- tree-read-in-one-order | Keep many trees in which each node has four children or none, build them once and walk them from front to back. | quadtree, breadth-first, implicit, rank, depth-first
+- tree-search-by-several-threads | Search a game tree with alpha-beta and a table of results on several threads. | shared cache, parallel search, lazy smp
+- trees-that-hold-few-keys | Keep a great many ordered maps of which most hold only a few keys. | small map, b-tree, sorted array, linear search
+- triangles-smaller-than-a-pixel | Draw many small triangles, most of which cover no pixel centre or cannot be seen. | software rasterizer, backface, culling, meshlet
+- triangles-with-a-depth-test | Draw triangles into a picture with a depth for each pixel, where the colour of a pixel takes work (about 15 ns here). | depth test, early z, overdraw, tile, software rasterizer
+- two-channels-or-their-sum-and-difference | Code each block of two channels in the smallest of four forms: left and right, or one or two of them replaced by the middle and the side. | mid/side, stereo, flac, decorrelation, encoder
+- two-copies-that-differ-a-little | Bring two copies of a table to the same state: find the rows that are missing on one side and send them. | set reconciliation, merkle tree, checksum, sync, replication
+- two-jobs-with-many-running-values | Run two jobs over the same range of items, each of which keeps several running values in vector registers. | loop fusion, loop fission, register pressure, spill
+- two-results-from-one-input | Compute two arrays of bytes from one array of 32-bit numbers and put both, one behind the other, into one buffer. | single pass, narrow, varint, stream vbyte
+- two-sets-with-a-common-member | Do two hash sets have a member in common? | disjoint, intersection, probe
+- two-updates-of-a-sum-in-a-row | Apply two updates to a long vector of 16-bit sums, one after the other; only the last sum is read. | loop fusion, nnue, accumulator
+- undo-point-before-each-unit | A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit. | bookmark, bit reader, resume, rollback, checkpoint
+- unescape-into-a-new-text | Take the backslashes out of an escaped text and give the result as a new text. | json, memchr, in-place
+- unused-items-in-chains | Remove the unused variables of a program, where one that goes may leave others unused. | dead code, worklist, use count, fixpoint, cascade
+- unused-low-bits-of-a-block | How many low bits are zero in every sample of a block. | wasted bits, trailing zeros, flac, ctz
+- upright-box-around-a-turned-box | Find the upright box around a box that was turned, scaled and shifted by a matrix. | aabb, transform, absolute value, arvo, corner
+- upright-edges-of-a-clip | Fill a mask from upright edges: in each row, every pixel is set for which the directions of the edges to its left do not add up to zero. | winding, nonzero, scanline, polygon fill, rasterizer
+- uses-moved-to-another-value | Replace one value after the other in a program: every place that uses the old value shall use the new one, and after each step the number of uses of the new value is asked. | rauw, replace all uses, union-find, forwarding, ssa
+- value-at-an-exact-position | Find the value of the entry at exactly this position, if there is one. | point lookup, sorted
+- value-at-sorted-position | Find the median or another quantile of one unsorted list of floats. | quickselect, percentile, nth_element, selection
+- value-for-each-constant | Map a column to values by a list of constants (CASE x WHEN a THEN 1 ...). | case when, sql, dictionary
+- value-for-scope-and-name | Store and find values that belong to a pair of a scope and a name. | composite key, nested map, intern, symbol table
+- value-for-two-adjacent-ids | For every two neighbours of a sequence, find the value that belongs to this pair of ids; most ids have a list of second ids with values, and most pairs have none. | kerning, font, opentype, bloom filter, digest
+- value-held-until-the-next-event | Hold a random value for a random number of samples, then draw the next one; write it, or multiply an input by it, in blocks of 64 samples. | sample and hold, noise, lfo, audio, countdown
+- value-of-a-graph-with-shared-parts | Compute a value for one node of a graph without cycles from the values of the nodes below it, where several nodes can share a part. | dag, common subexpression, recursion, topological sort
+- values-counted-in-equal-bins | Count how many values fall into each of many bins of equal width. | multiplication, reciprocal, bucket, clamp
+- values-needed-behind-a-block | Find out which values are still needed at the start and at the end of each block, by going through the blocks until nothing changes. | liveness, dataflow, worklist, postorder
+- values-of-one-byte-counted | Count how often each of the 256 values of a byte occurs in a list of keys. | radix sort, store forwarding, counting sort
+- values-on-few-pages-filtered | Keep those addresses of a list that lie on a marked page. | page fault, write tracking, watch
+- values-passed-down-a-tree | Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed. | transform propagation, dirty flag, scene graph, hierarchy
+- values-stored-until-the-rest-fits | Too many values are alive at once: choose values to be stored in memory, the one with the largest gain for its cost first, until the rest fits into the registers. | spill, register pressure, linear scan, register allocation
+- values-that-live-with-their-keys | Mark what is alive when the value of a pair lives only if its key lives, as in a table with weak keys. | ephemeron, weak map, garbage collector, fixpoint, worklist
+- variables-stored-on-every-path | Find the reads of a variable that are certain to come after a store, on every path that leads to them. | definite assignment, dataflow, dominator, ssa
+- version-numbers-in-order | Compare or sort versions that are lists of one to five numbers; a missing number counts as zero. | semver, sort key, normalized key, package manager, tuple
+- versions-ahead-and-behind | Count for each of many branches the versions that only the branch has and those that only the main line has. | ahead/behind, commit graph, git, reachability
+- versions-behind-one-start | Find out which of up to 64 marked versions lie behind a branch. | reachability, commit graph, generation number, git, ancestor
+- versions-inside-rejected-ranges | Mark those of the sorted versions of a package that lie in a sorted list of separate ranges. | semver, two pointers, package manager
+- versions-stored-as-differences | Store hundreds of versions of a file, most of them as differences to another version, and rebuild any of them. | delta chain, packfile, git, compression, depth
+- versions-that-changed-a-path | Find the versions of a folder tree in which a given path changed. | git log, bloom filter, commit graph, tree diff, blame
+- vertices-named-by-a-scattered-index-list | Copy to a device the vertices that a list of 3,000 numbers names in a large array. | index buffer, deindex, upload
+- very-wide-blur | Smooth a row of 4,096 bytes with a bell curve of a given width (sigma), however wide. | gaussian blur, recursive filter, box blur, separable, iir
+- volume-filled-by-many-small-jobs | Run a small job for each place of a volume with width, height and depth. | loop collapse, tile, wavefront, grid, parallel for
+- waiters-for-many-keys | Keep the threads that wait for many locks, and find the next waiter of one certain lock. | parking lot, futex, hash table, bucket, intrusive
+- waiting-versions-by-date | Take the newest of many waiting versions again and again, and put its parent in at the place of its date. | git, priority queue, revision walk, linked list, commit
+- wanted-members-of-a-set | Go through those members of a set of bits that an operation is interested in. | ctz, clear lowest bit, bitmask, bit scan, blsr
+- watched-objects-mostly-not-due | In each pass open those of many objects whose time for the next check has come. | polling, time slicing, stagger, backoff, bucket
+- way-to-handle-a-type | At a place in the program, find out how to handle an object of a type that is known only at run time. | inline cache, polymorphic, type id, virtual call, vtable
+- weak-lights-tested-by-chance | Add up the light of many lamps at a point; for each lamp a costly test tells whether it can be seen. | light sampling, shadow ray, reservoir, many lights
+- weight-as-a-product-with-many-ones | Work out the weight of one region: a product with one factor for each setting, of which most are one and some are zero. | variable font, opentype, sparse, scalar
+- weight-that-is-only-0-or-1 | Hold the last input for which a gate was open; the gate is 0 or 1 for each sample. | sample and hold, latch, audio, blend
+- weighted-quantile-of-a-list | Find the value at which the running sum of the weights, in the order of the values, reaches a target. | weighted median, quickselect, weighted percentile
+- what-came-and-what-left | Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round. | set difference, diff, sparse set, enter/leave
+- whole-power-with-a-varying-exponent | A whole number raised to a small power that differs from value to value. | exponentiation, square and multiply, addition chain
+- wide-text-into-a-given-buffer | Convert 16-bit text to UTF-8 into a buffer of given size, or say that it does not fit. | transcode, unicode, ascii, bounds check, encode
+- widest-signed-number-of-a-block | Find how many bits the widest of a block of signed 32-bit numbers needs, sign included. | bit width, leading zeros, reduction, block floating point
+- width-of-search-nodes | Find the first key that is not below x in a sorted array that rarely changes. | lower_bound, eytzinger, b-tree
+- width-that-fits-most-values | Find the width in bits for packing a block of numbers when the few that do not fit are stored apart. | patched, pfor, exception, bit packing, bit width
+- window-edges-over-sorted-times | Find both edges of a sliding time window in a sorted list of times, for many output points. | two pointers, sliding window, promql, range query, cursor
+- window-over-the-whole-partition | Give every row the sum and the largest value of the partition it belongs to. | window function, partition by, hash aggregation, self join
+- window-with-the-lowest-sum | The smallest sum of W neighbours in a long series of whole numbers. | running sum, moving average, lower bound, pruning
+- word-in-16-bit-text-any-case | Count the places where a word stands in a text of 16-bit units, in any mix of large and small ASCII letters. | case-insensitive, substring search, utf-16, rare byte
+- words-in-front-of-a-sign | Find all places in a text where a fixed text, such as "@" or "-Jan-", stands behind letters or digits. | regex, inner literal, prefilter, memmem, backtracking
+- words-within-a-small-distance | Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters. | levenshtein, edit distance, spell check, automaton, symspell
+- work-list-of-limited-size | Mark all objects of a heap that can be reached, with a list of objects whose children are still to be visited. | mark stack, depth-first, tracing, worklist
+- write-that-reaches-a-read | In a program whose blocks form a tree, find for a read the last write of its variable before it. | reaching definitions, ssa, dominator, dominator tree
 
-Pages in other lists that use a technique of this lens: 16-bit-text-to-utf-8-in-a-new-buffer, allocate-from-fixed-region, answers-in-a-small-shared-cache, attribute-asked-for-a-few-nodes, bit-for-each-comparison, block-in-a-search-window, both-ends-of-a-range, cache-eviction-policy, changes-since-the-last-look, characters-of-a-set-in-16-bit-text, class-of-an-item-asked-again, code-parameter-from-a-known-sum, codes-in-counting-order-turned-around, codes-of-zeros-and-low-bits-read, columns-by-a-merge-plan, conditions-combined-again-and-again, control-value-read-by-its-name, correlation-at-many-lags, cosine-of-every-angle, count-dense-keys-in-threads, count-keys-in-threads, counts-of-hits-per-category, curves-for-named-nodes, date-of-a-day-number, day-number-of-a-date, delay-of-a-few-or-many-samples, deleted-rows-out-of-matches, dictionaries-merged-into-one, division-by-one-or-two, drawing-commands-shared-by-threads, draws-that-change-a-few-settings, entity-moved-to-another-table, entries-of-a-saved-table, entries-of-different-length, entries-ordered-by-a-hash, entries-with-own-lifetimes, error-function-of-array, errors-against-one-block, features-that-are-mostly-off, few-addresses-that-have-a-handler, field-read-where-shapes-vary, files-shared-out-among-workers, filter-in-front-of-a-table, filter-on-one-side-of-a-join, filter-whose-setting-glides, find-record-key-in-short-list, first-byte-of-a-class, first-word-of-a-request, free-entry-claimed-by-several-workers, function-found-for-argument-types, glide-along-a-parabola, group-by-two-dictionary-columns, group-of-a-token-kind, hash-table-churn-deletions, ids-of-unknown-number, ids-that-carry-a-marker, index-of-blocks-of-keys, insert-groups-in-batches, items-of-a-source-into-one-array, kind-and-its-parents, last-change-of-every-file, layer-over-a-picture, length-of-transform-blocks, level-for-the-result-of-a-merge, limits-passed-down-a-tree, literals-and-copies-decoded, log-line-from-its-parts, long-number-below-a-fixed-limit, long-number-in-decimal-text, long-response-under-a-deadline, longest-pause-of-a-collector, merge-two-hash-tables, mostly-zero-bytes-times-a-small-matrix, names-in-nested-blocks, names-most-like-a-given-one, nearest-of-a-few-centres, nearest-surface-for-each-pixel, nested-blocks-without-hidden-names, new-keys-in-a-full-cache, newest-entry-in-a-chain-of-blocks, next-ready-instruction, nodes-seen-in-one-search, nudge-values-of-a-small-grid, objects-held-while-work-runs, objects-that-depend-on-a-changed-one, one-choice-from-a-long-index-reply, one-frequent-case-among-many, one-large-tree-on-threads, output-of-unknown-length, output-with-a-known-bound, output-with-gaps, pace-a-sender, pages-to-fill-after-a-clean-up, part-that-depends-on-little, path-from-links-to-the-parent, phases-joined-into-a-continuous-line, plain-text-with-few-marks, polynomial-fitted-to-each-window, prediction-weighted-by-nearby-errors, premultiply-by-alpha, product-brought-below-a-long-modulus, product-of-complex-matrices, product-with-symmetric-matrix, programs-that-take-turns-in-one-place, quotient-compared-with-listed-values, random-numbers-for-several-threads, random-waiting-times, rate-lowered-by-a-large-factor, reads-for-a-server-with-an-empty-cache, record-starts-in-quoted-text, records-with-mostly-empty-fields, rectangle-turned-in-place, register-machine-that-checks-memory, repeated-key-lookup, requests-allowed-by-several-copies, requests-allowed-per-key, result-of-a-device-that-must-be-asked-for, rewrite-a-sequence-with-few-changes, rewrite-a-tree-of-expressions, rotate-image-by-90-degrees, rows-added-to-and-taken-from-a-sum, rows-rewritten-by-late-rows, rows-with-any-partner, rules-over-all-nodes, search-that-finds-few-matches, separators-of-a-tree-node, set-of-texts-behind-pointers, short-codes-turned-around, short-hash-in-a-tagged-table, short-lists-by-falling-score, short-lists-of-short-values, short-tags-to-values, short-texts-in-a-prefix-code, size-of-each-object-in-a-heap, size-table-before-fill, skip-that-may-not-pay, slot-for-a-word-in-a-match-table, slot-in-a-table-whose-size-is-a-prime, slots-of-a-pool-for-all-threads, slots-of-a-small-pool-for-all-threads, small-records-appended-and-read-once, smooth-filter-inside-an-average, sorted-ids-in-few-bytes, speed-from-measurements, split-of-a-cache-for-changing-use, state-handed-down-a-tree, state-of-a-paused-stream, states-saved-before-each-block, strong-image-reduction, sum-of-floats, sums-along-a-walk-through-a-tree, table-of-ids-or-hashes, table-of-recent-positions, taps-of-a-signal-delayed-twice, tiles-of-a-picture-that-hardly-changes, time-cut-to-a-unit, totals-by-a-short-key, totals-per-time-bucket, tree-of-boxes-built-once, unreachable-objects-of-a-compiler, use-counts-in-little-memory, validate-mostly-plain-text, value-in-constant-list, values-alive-at-each-block, values-of-a-query-with-percent-signs, values-under-one-of-two-rules, version-texts-read, visit-hit-children, voices-that-fade-after-their-release, wave-read-at-a-moving-phase, weights-for-any-fraction, width-of-packed-numbers
+Pages in other lists that use a technique of this lens: 172. The lines of ../../index/algorithms.md name them.

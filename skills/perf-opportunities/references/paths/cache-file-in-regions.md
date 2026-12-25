@@ -2,6 +2,8 @@
 
 Problem: A cache file of some GB on a disk holds pieces of 64 KB to 8 MB; choose what leaves when a new piece comes.
 
+Search words: eviction, lru
+
 ## Versions
 
 - **A**: an exact order of use and a list of holes; the oldest pieces leave until a hole is large enough
@@ -20,6 +22,7 @@ Problem: A cache file of some GB on a disk holds pieces of 64 KB to 8 MB; choose
 
 ## Notes
 
+- See the path `results-stored-in-a-full-cache` if each entry is a file of its own.
 - These are counted shares, not times.
 - B to E keep one record for each region instead of one for each piece and hole.
 - With counts that start at 0 a new region is cleared at once when popular pieces change.

@@ -2,6 +2,8 @@
 
 Problem: Take the first n characters of every UTF-8 text of a column.
 
+Search words: substring, code point, truncate
+
 ## Versions
 
 - **A**: the text is decoded to a list of characters, n are taken and encoded again
@@ -20,7 +22,7 @@ Problem: Take the first n characters of every UTF-8 text of a column.
   - If the result must be a column with bytes of its own: **E** (`duckdb-105` + `datafusion-044`). Gain over A 31-353x, B 1.87-196x, C 1.08-1.26x, D 1.61-5.6x, F 0.94-1.61x.
 - shape: a few other characters; use: about the first 50: **F** (`polars-072`). Gain over A 27-169x, B 5.1-88x, C 2.4-3.1x, D 3.8-5.6x, E 1.37-2.5x, G 1.20-2.3x.
 - shape: nearly only characters outside of ASCII: **F** (`polars-072`). Gain over A 9.5-609x, B 0.83-163x, C 1.09-5.2x, D 1.75-6.1x, E 1.20-5.2x, G 0.92-5.1x. Slower than B in "first 5 of about 12 bytes, only other characters" (compiled with AVX-512).
-- Anything else: **F** (`polars-072`), the best over all measured cases without special needs.
+- Anything else: **F** (`polars-072`), the best over all measured cases without special needs. Gain over A 9.5-609x.
 
 ## Notes
 

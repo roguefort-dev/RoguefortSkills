@@ -2,6 +2,8 @@
 
 Problem: Read a run of whole numbers that all have the same width of 1 to 31 bits and lie in memory without gaps.
 
+Search words: bit unpacking, bit-packed, frame of reference, unaligned
+
 ## Versions
 
 - **A**: a loop over the bytes of each number, with a test for the end each time
@@ -19,7 +21,7 @@ Problem: Read a run of whole numbers that all have the same width of 1 to 31 bit
   - On a processor without AVX2: **E** (`duckdb-070`). Gain over A 5.2-18x, B 2.1-2.9x, C 2.0-2.8x, D 1.40-3.1x, F 0.77-1.76x. Slower than F in "8 bits, 1000 numbers, from a byte" (compiled for plain x86-64).
 - size: a thousand numbers or more; shape: 8 or 24 bits, but the run starts inside a byte, so it never reaches the border of one: **E** (`duckdb-070`). Gain over A 4.9-12x, B 1.44-1.50x, C 1.35-1.41x, D 1.02-1.60x, F 0.95-1.07x, G 0.91-0.98x.
 - size: a thousand numbers or more; shape: more than 25 bits: **E** (`duckdb-070`). Gain over A 14-29x, B 1.62-2.8x, C 1.53-2.7x, D 1.74-3.6x, F 1.76-2.2x.
-- Anything else: **E** (`duckdb-070`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckdb-070`), the best over all measured cases without special needs. Gain over A 1.64-29x.
 
 ## Notes
 

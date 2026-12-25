@@ -2,6 +2,8 @@
 
 Problem: Walk through a heap from object to object: the size of each one is needed to find the next.
 
+Search words: heap walk, garbage collector, class pointer, sweep
+
 ## Versions
 
 - **A**: the object points to the table of its type, that to a description, and for an array that to the description of the element

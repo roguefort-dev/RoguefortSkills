@@ -2,6 +2,8 @@
 
 Problem: Filter a block of samples, then multiply it by the gain of its channel.
 
+Search words: resample, single pass, fir, mixer
+
 ## Versions
 
 - **A**: filter, then multiply

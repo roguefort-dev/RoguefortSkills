@@ -2,6 +2,8 @@
 
 Problem: Note at each use of a shared entry when it was used last.
 
+Search words: lru, clock, timestamp, coarse clock, contention
+
 ## Versions
 
 - **A**: the clock is asked and the time stored at each use
@@ -22,7 +24,7 @@ Problem: Note at each use of a shared entry when it was used last.
   - If no thread can keep a shared clock up to date: **B** (`aeron-084`). Gain over A 6.9-7.1x, F 6.7-6.9x.
 - threads: 8 on two groups of cores, each with a cache of its own; size: many entries: **D** (`aeron-038` + `redis-106`). Gain over A 7.3-7.9x, B 2.1-2.2x, C 1.71-1.82x, E 0.98-1.03x, F 5.7-5.9x, G 1.08-1.15x.
   - If no thread can keep a shared clock up to date: **B** (`aeron-084`). Gain over A 3.5x, F 2.6-2.7x.
-- Anything else: **B** (`aeron-084`), the best over all measured cases without special needs.
+- Anything else: **B** (`aeron-084`), the best over all measured cases without special needs. Gain over A 1.18-10x.
 
 ## Notes
 

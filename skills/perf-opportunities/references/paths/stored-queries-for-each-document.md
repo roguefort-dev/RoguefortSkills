@@ -2,6 +2,8 @@
 
 Problem: Many queries are stored; tell for each new document which of them match. A query is a list of groups, some with a word that must not occur; a document matches if it holds a word of every group and not that word.
 
+Search words: percolator, inverted index, reverse search, alerts
+
 ## Versions
 
 - **A**: every query is run on the document
@@ -16,7 +18,7 @@ Problem: Many queries are stored; tell for each new document which of them match
   - If it is not known how often each word occurs: **E** (`re2-026`). Gain over A 6.1-15x, B 5.0-13x, C 1.27-3.3x.
 - size: documents of about 300 words: **E** (`re2-026`). Gain over A 2.9-7.2x, B 3.2-7.5x, C 1.59-2.8x, D 0.90-1.08x. Slower than D in "200 queries, documents of 300 words, ns per query" (compiled for plain x86-64).
 - use: running one query costs far more than a look-up (fewest per document): **E** (`re2-026`). Gain over A 11-34x, B 4.2-13x, C 2.4-3.5x, D 1.02-1.12x.
-- Anything else: **E** (`re2-026`), the best over all measured cases without special needs.
+- Anything else: **E** (`re2-026`), the best over all measured cases without special needs. Gain over A 2.9-15x.
 
 ## Notes
 

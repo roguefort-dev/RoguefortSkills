@@ -2,6 +2,8 @@
 
 Problem: Keep a long list of references to small objects; walk through the objects in the order of the list, or write new references.
 
+Search words: pointer compression, 32-bit, base plus offset, cache miss
+
 ## Versions
 
 - **A**: pointers of 8 bytes

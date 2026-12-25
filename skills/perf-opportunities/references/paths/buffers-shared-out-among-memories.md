@@ -2,6 +2,8 @@
 
 Problem: Place the buffers of a program into a small fast memory, a middle one and a large slow one.
 
+Search words: delay line, sram, dma, scratchpad
+
 ## Versions
 
 - **A**: all buffers in the large slow memory

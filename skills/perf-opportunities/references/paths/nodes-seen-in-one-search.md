@@ -2,6 +2,8 @@
 
 Problem: Remember during one search in a graph which nodes have been visited, and start the next search with none.
 
+Search words: visited set, epoch
+
 ## Versions
 
 - **A**: a new set of bits over all nodes for each search
@@ -24,7 +26,7 @@ Problem: Remember during one search in a graph which nodes have been visited, an
 - size: a million nodes; hits: 5,000 visits or more, anywhere: **A**. Gain over B 0.96-1.00x, C 3.6-4.2x, D 1.00-1.36x, E 6.5-11x, F 1.00-7.1x, G 14-22x, H 7.7-15x.
 - size: 30 million nodes; hits: about 50,000 visits, anywhere: **B**. Gain over A 9.2-9.9x, C 2.2-2.3x, D 1.25-1.36x, E 2.6-2.9x, F 2.6-2.9x, G 8.0-8.6x, H 7.7-7.9x.
   - If several searches run at the same time and cannot have a set each: **F** (`faiss-021`). Gain over A 3.4-3.5x, E 1.01x, G 2.9-3.1x, H 2.7-2.9x.
-- Anything else: **F** (`faiss-021`), the best over all measured cases without special needs.
+- Anything else: **F** (`faiss-021`), the best over all measured cases without special needs. Gain over A 0.14-69x. Slower than A in "1000000 nodes, 5000 visits, near each other" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: List the names of a sorted table that begin with none of some excluded prefixes.
 
+Search words: range scan, seek
+
 ## Versions
 
 - **A**: each name is compared with each prefix

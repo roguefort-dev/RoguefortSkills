@@ -1,5 +1,6 @@
 == smallest-k-with-row
 P Find the rows with the k smallest values, in order, and read a wide part of those rows.
+K top-k, late materialization, order by
 S same
 A minima | if the smallest value of each block is not stored
 0 all rows sorted together with their wide part, the first k taken
@@ -23,6 +24,7 @@ X best-hits-by-score-and-number | if only numbers are wanted and the best are th
 X smallest-k-of-matches-with-an-index | if only rows that match a filter count
 == smooth-filter-inside-an-average
 P Average many samples of a picture for each pixel, each read through a smooth filter of 4 x 4 texels.
+K bicubic, stochastic, monte carlo, texture fetch
 S within the noise of the average: A, B and C differ by rounding only, D and E read one part of the filter at random, so single samples differ and the mean over many is right
 0 all 16 texels, each times the product of its two weights
 1 `skia-072` each row of 4 mixed first, then the 4 rows
@@ -38,6 +40,7 @@ N D and E are wrong for ever, not only noisy, if a sample goes through a curve (
 X weights-of-four-corners | if a pixel is taken from the 2 x 2 around it
 == solve-small-symmetric-system
 P Solve 3 or 4 linear equations with a symmetric matrix.
+K cholesky, cramer, gaussian, ldl, closed form
 S within rounding: about 1e-9 for 64-bit floats and well-conditioned matrices, more for badly conditioned ones
 A definite | if the matrix may be other than positive or negative definite
 0 one determinant for the matrix and one for each unknown (Cramer), each worked out from scratch
@@ -54,6 +57,7 @@ N Test the determinant (or each pivot) against a small limit before the division
 N Badly conditioned systems: the elimination with row exchange (C) loses the fewest digits.
 == sort-by-many-number-columns
 P Give the order of rows by several columns of whole numbers.
+K argsort, lexicographic, composite key, radix sort, sort key
 S same
 0 one stable sort; each comparison goes through the columns until they differ
 1 `arrow-017` rows sorted by the first column, then each range of equal values by the next
@@ -68,8 +72,10 @@ N Equal rows keep their order only if the sort is stable, or if the row number i
 X sort-by-several-columns | if one of the columns is a float or a short text
 X sort-long-byte-keys | if the key is already one long row of bytes
 X version-numbers-in-order | if the parts are version numbers of one to five parts
+X sort-a-column-in-parts | one column decides, and it lies in several parts
 == sorted-items-above-a-limit
 P Give all items at or above a limit, from large to small.
+K quickselect, lazy sort
 S same
 0 all items sorted, taken from the front until one is below the limit
 5 all items made a heap, the largest taken out until one is below the limit
@@ -85,6 +91,7 @@ X smallest-k-with-row | if a number of items is given, not a limit
 X page-out-of-a-sorted-list | if a number of rows and not a limit of the value ends the list
 == spread-values-over-present-rows
 P Spread packed values over the rows of a column, by a bitmap of the rows that have one; the others get a mark.
+K null bitmap, expand, scatter, pdep, parquet
 S same
 0 the bit of each row tested; next packed value or mark
 1 length of the next run of ones or zeros counted inside a 64-bit word; ones copied, zeros filled as a block
@@ -102,6 +109,7 @@ X present-values-appended-to-an-output | if the packed values are to be taken ou
 X numbers-with-a-mark-added-up | if a column with a special value for "missing" is added up
 == square-of-a-long-number
 P Work out the exact square of a number of 2 to 1,000 words of 64 bits.
+K bignum, karatsuba, limb, schoolbook
 S same
 0 words of 32 bits, every word times every word
 1 `postgresql-132` words of 64 bits, every word times every word
@@ -118,9 +126,11 @@ S same
 > size: 256 words or more; shape: no zero words at the low end | ^(256|1000) words, random
 > size: up to about 100 words; shape: a third or more of the words zero at the low end | ^(5|16|64) words, .*zero
 > size: 256 words or more; shape: a third or more of the words zero at the low end | ^(256|1000) words, .*zero
+X product-of-two-long-numbers | the factors are different numbers
 N The versions that split the number stop a carry early, and the last two count zero words: their time tells something about the number.
 == steps-through-a-volume-with-empty-space
 P Find how much light passes a box of densities along a ray; a large part of the box is empty.
+K delta tracking, ray march, majorant, dda, transmittance
 S within the noise of random steps: A to D add the same steps and differ by rounding; E and F also call a ray dark below 1/10,000 of the light; G has a fixed error of its own; H, I and J are random, their mean over many rays is right or nearly so
 0 every step of the ray reads the density
 1 `mesen2-048` a byte for each block of 8 x 8 x 8 cells says if it is empty; asked at each step
@@ -137,12 +147,15 @@ S within the noise of random steps: A to D add the same steps and differ by roun
 > use: number of rays is fixed, density is cheap to read; shape: about 15% of the blocks filled | , 15% filled, \d+ boxes: ns per ray
 > use: number of rays is fixed, density is cheap to read; shape: more than half of the blocks filled | , 60% filled, \d+ boxes: ns per ray
 > use: number of rays is fixed, a density costs about 100 ns or more | dear density: ns per ray
+X light-made-and-lost-along-a-ray | the medium fills the way of the ray, and the exponentials are what costs
+X light-made-along-a-ray | the medium itself makes light that is added up
 N One ray of J or I is a rough guess: with a fixed number of rays the picture gets far noisier. H has much less scatter for each ray.
 N A block counts as occupied if a cell next to it is: the mixing of 8 corners reads one cell further.
 N Boxes and largest densities must be made again when the volume changes.
 N C, D and J divide by the direction of the ray: put a tiny value in the place of a 0 along an axis, else 0 times infinity gives NaN.
 == stored-reply-that-is-checked-again
 P A stored reply is a large body and a small record; when the server says "not changed", only the record gets new values.
+K http, revalidation, 304, etag, metadata
 S same
 A whole | if a reader or a crash must never meet a half-written file
 0 {whole} body and record written again into the same file
@@ -159,6 +172,7 @@ N Reading a reply back takes longer if the record has a file of its own (C), abo
 N Measured without a flush to the disk. To be safe in a crash, B must flush the new file before it is renamed.
 == stored-signal-read-between-its-samples
 P Read a signal at a delay between its samples, with an interpolating polynomial of order 1 to 7.
+K lagrange, fractional delay, interpolation, polyphase, horner
 S within rounding (about 1e-6 of full scale); E and F read stored weights and err by up to about 5e-3
 1 each weight as a product of fractions, with the divisions, for every sample
 2 the same with 1 / (k - j) worked out before
@@ -177,6 +191,7 @@ N The chain of differences needs every sample in turn: after a jump in the signa
 N H is right only if the delay is the same for the whole block.
 == sum-for-each-tree-node
 P Build a tree over a range that is cut in halves, with the bounds of its range in each node.
+K segment tree, implicit, augmented, interval
 S same
 0 each node loops over its whole range for the bounds, on every level
 1 `embree-016` the recursive call returns the bounds of its part, the parent joins two
@@ -188,6 +203,7 @@ N For smallest and largest values the result is the same; sums of real numbers d
 X parents-made-from-children | if the tree exists already and only its parents have to be worked out
 == sum-of-4-to-200-terms
 P Add 4 to 200 terms, each worked out by itself (a product, or a root).
+K pairwise, accumulator, reduction
 S within rounding: the order of the additions differs; the error of B to E is about the same or smaller
 0 one after the other
 1 `rayon-027` all terms first, then neighbours added in pairs, then pairs of pairs
@@ -203,6 +219,7 @@ S within rounding: the order of the additions differs; the error of B to E is ab
 X sum-of-floats | if the terms are a list in memory, or many more
 == sum-of-floats
 P Add up a list of floats.
+K accumulator, reduction, pairwise
 S within rounding: the order of the additions differs
 0 one sum, from the first to the last
 10 `redis-116` two sums, for even and odd places
@@ -232,6 +249,7 @@ X stamps-for-a-whole-column | if every element of a column is changed and noted
 == sum-of-whole-numbers-in-floats
 M sum-of-floats
 P Add up floats that hold whole numbers; the largest possible sum of sizes stays below 2 to the power 24.
+K float to int, exact, order-independent, rounding
 S same
 0 one sum, from the first to the last
 11 `astcenc-104` four sums, four numbers loaded at a time
@@ -247,6 +265,7 @@ X sum-of-floats | if the numbers are not whole
 == add-the-lanes-of-one-vector
 M sum-of-floats
 P Add the eight 32-bit floats of one vector to one number.
+K horizontal sum, reduction, hadd
 S within rounding: the order of the additions differs
 15 stored to an array, one lane after the other
 17 three times the instruction that adds neighbours in pairs (hadd, needs SSE3)
@@ -255,6 +274,7 @@ S within rounding: the order of the additions differs
 X sum-of-floats | if a whole list is added
 == sum-of-number-objects
 P Add up a list of number objects, whole numbers of any size and floats.
+K bignum, type check, boxing, exact sum
 S same
 A inline | if the list must hold references to objects
 0 the general addition for each element; it makes a new object for each partial sum
@@ -270,6 +290,7 @@ N Elements of any other kind must still go to the general addition, and whole nu
 N D is exact only while the sum fits 128 bits.
 == sum-that-may-overflow
 P Add up signed whole numbers and report an overflow.
+K overflow check, builtin, saturating, widen, wrap
 S within the meaning of overflow: A to C report one as soon as a partial sum does not fit, the others only if the final sum does not fit
 A total | if an overflow of a partial sum must be reported as well
 0 a comparison and a branch after each addition
@@ -289,6 +310,7 @@ N E and F hold for up to 2 to the power 31 numbers, I for blocks of up to 2 to t
 N Versions that test at the end read the whole list also if the overflow comes early.
 == sums-over-image-windows
 P For every position in a picture of 8-bit pixels, add up the pixels of the window around it.
+K box filter, integral image, sliding window, box blur
 S same
 0 for each position a loop over all pixels of its window
 3 {memory} `brotli-017` a table of 32 bits with the sum of all pixels above and to the left; each window from four entries
@@ -303,6 +325,7 @@ N With real numbers the errors of a sliding sum pile up: start it again from tim
 == mean-and-deviation-over-image-windows
 M sums-over-image-windows
 P For every position in a picture of 8-bit pixels, find the mean and the standard deviation of the window around it.
+K integral image, variance, running sum, box filter
 S same
 0 for each position a loop over all pixels of its window, values and squares added
 4 `dav1d-005` both sums slide along the line: the column that leaves is subtracted, the one that enters added
@@ -315,6 +338,7 @@ N The sums are whole numbers, so all versions give the same floats; with real nu
 N 32 bits hold the squares of up to 66,000 pixels in a window.
 == table-of-ids-or-hashes
 P Look up and insert whole-number keys (ids, or hashes) in a hash table that takes the place from the low bits and a short tag from the top bits.
+K swiss table, metadata, probing, fingerprint
 S within the order in which a loop meets the entries
 A trusted | if keys come from outside and can be chosen to collide
 0 the general keyed hash of the library (SipHash)
@@ -332,6 +356,7 @@ N B and C are bad for every kind of key that differs only in high bits.
 X absent-keys-and-table-fill | if the table itself can be changed
 == table-of-multiples-for-one-use
 P Multiply a point of a curve by a public number, with a small table of odd multiples of this point made first.
+K wnaf, scalar multiplication, field multiplication
 S same
 0 `boringssl-037` entries with scale factor 1, one modular inverse for each entry
 1 `boringssl-037` `boringssl-009` entries with scale factor 1, one inverse for all entries together
@@ -346,6 +371,7 @@ N In B one scale factor of 0 (the point at infinity on some curves) spoils all e
 X table-of-one-base-with-scale-one | if the table is for a fixed point and many products, or the numbers are secret
 == tables-with-rows-of-unequal-length
 P Keep many small tables whose rows have unequal lengths, and read all rows of a table.
+K jagged array, csr, flat, slotted page
 S same
 0 {memory} every row has the room of the longest row of the worst table
 1 `astcenc-077` every row has the room of the longest row of its own table
@@ -357,6 +383,7 @@ N One long row makes all rows of its table long in B, but not in C.
 X rows-of-uneven-length-in-threads | if threads share out such rows
 == take-rows-by-a-list-of-numbers
 P Copy the rows that a list of row numbers names out of one or several columns.
+K selection vector, columnar, bounds check
 S same
 A view | if the result must not keep the input columns alive
 A rising | if the numbers may be in any order or stand twice
@@ -373,6 +400,7 @@ N A view keeps the whole column in memory as long as the result lives.
 X rows-picked-from-many-batches | if the rows come from several batches
 == tangent-of-angles
 P The tangent of every angle of a list of 64-bit floats.
+K sincos, range reduction, trigonometry
 S within about three units in the last place; the library (A) is off by about one
 A last | if an error of three units in the last place is too large
 0 the function of the library
@@ -393,8 +421,10 @@ A last | if an error of three units in the last place is too large
 N The reductions were checked for angles up to about 1,000 turns; the error grows for far larger ones, where the library is right.
 X sine-and-cosine-of-every-angle | if sine and cosine are needed
 X cosine-of-every-angle | if only the cosine is needed
+X sine-and-cosine-of-angles | the sine and the cosine are wanted, each for itself
 == taps-of-a-signal-delayed-twice
 P A signal goes through a fixed delay and then a second delay line, and several outputs (taps) read that second line, half of them with the opposite sign.
+K reverb, ring buffer, modulo
 S same
 0 three rings: the signal, the delayed copy, and the opposite of it worked out by its own expression
 1 `faust-064` no ring for the delayed copy: the first ring is read further back
@@ -408,8 +438,10 @@ N The sign of a zero may differ.
 N E and F need the whole block of input before the first output: not if the output is fed back within a block.
 N The ring must hold the longest delay and one block more. The second copy in F must be at least as long as a block.
 X many-delay-lines-with-feedback | if the lines feed back into each other
+X fixed-delay-with-feedback | the output goes back into the delay
 == tasks-that-wait-for-others
 P Run tasks of which each needs the results of one or two others, on several threads.
+K task graph, dag, atomic counter, continuation
 S within the order in which ready tasks run; each one starts after all its inputs
 0 one thread, in an order that respects the inputs
 1 {threads} tasks sorted into levels; all threads wait until a level is done
@@ -428,6 +460,7 @@ X stages-that-wait-for-the-one-before | if the tasks are the stages of a few flo
 X task-graph-run-for-every-block | if the same graph runs again for every block of data
 == tasks-with-many-inputs
 P Run tasks of which most need the results of dozens of others, on several threads.
+K task graph, dag, atomic counter, topological sort
 S within the order in which ready tasks run; each one starts after all its inputs
 0 one thread, in an order that respects the inputs
 2 {threads} `ffmpeg-227` a counter of missing inputs for each task, which each finished input lowers; one queue
@@ -441,6 +474,7 @@ X tasks-that-wait-for-others | if each task needs one or two others
 X task-graph-run-for-every-block | if the same graph runs again for every block of data and most tasks have one to three inputs
 == tests-on-half-floats
 P Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
+K half precision, population count, bit trick
 S same
 A f16c | on a processor without F16C
 0 each number widened to 32 bits by whole-number steps with cases for zero, infinity and NaN
@@ -457,6 +491,7 @@ X special-floats-counted | if NaN or infinities are counted
 == comparisons-of-half-floats
 M tests-on-half-floats
 P Count the pairs of 16-bit floats of which the first is less than the second.
+K half float, nan
 S same
 A f16c | on a processor without F16C
 0 both widened to 32 bits by whole-number steps with cases for zero, infinity and NaN
@@ -470,6 +505,7 @@ X tests-on-half-floats | if each number is only compared with zero
 N Turn the bits into sign and size: -0 and 0 must become the same number, and a pair with NaN is never less.
 == tests-over-machines
 P Give the tests of many files to several machines so that all are done soon.
+K bin packing, longest processing time, shard, dynamic, ci
 S within which machine runs a test; each test runs once
 A times | if the times of an earlier run are not known
 A server | if the machines cannot ask one place for work
@@ -485,6 +521,7 @@ N Counted with assumed test times, nothing was run.
 N The hash of the test name (C) is the one that spreads single tests and moves none; with files in turn (A) a new file moves the files behind it.
 == text-joined-piece-by-piece-then-read
 P A text grows piece by piece and is then read in one part.
+K string builder, concatenation, rope, quadratic
 S same
 A own | if an older state of the text must stay readable
 0 each step makes a new text with all characters so far
@@ -503,6 +540,7 @@ X nested-text-assembly | if functions return texts that others put into larger o
 X log-line-from-its-parts | if the text is one short line with a known number of parts
 == threads-filter-into-one-array
 P Threads test the items of an input and write the converted valid ones into one array without gaps.
+K compaction, atomic counter, per-thread
 S within the order of the output: A and B mix the parts of the threads, the others keep the order of the input
 A order | if the order of the input must be kept
 0 {order} each valid item takes the next place from a shared counter
@@ -521,6 +559,7 @@ X threads-partition-an-array | if the other items are kept as well
 X restore-block-order | if the input is cut into blocks that threads take one after another
 == threads-partition-an-array
 P Bring the items of a large array that pass a test to the left side and the others to the right.
+K parallel partition, quicksort, scatter
 S within the order inside the two sides: A and F keep it, the others do not
 A order | if the order inside the sides must be kept
 0 {memory} one thread copies into two lists, which are then joined
@@ -536,6 +575,7 @@ A order | if the order inside the sides must be kept
 X threads-filter-into-one-array | if only the items that pass are needed
 == three-valued-and-of-conditions
 P Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in bitmaps.
+K kleene, three-valued logic, bitwise, validity bitmap, sql
 S same
 0 row by row with a branch; only the rows that are still undecided are asked for the next condition
 1 `duckdb-095` row by row without a branch
@@ -550,6 +590,7 @@ N Do not let large arrays that are written together all start at the same place 
 == three-valued-and-of-flag-bytes
 M three-valued-and-of-conditions
 P Several conditions, each true, false or missing for a row, are joined by "and"; their values lie in one byte for each row.
+K kleene, three-valued logic, bitwise, sql
 S within the form of the answer: A, B and C give bytes, D and E a bitmap
 A bits | if the answer has to be bytes
 0 row by row with a branch; only the rows that are still undecided are asked for the next condition
@@ -562,6 +603,7 @@ N The bytes must hold only 0 or 1.
 X three-valued-and-of-conditions | if the values lie in bitmaps
 == tiles-missing-in-a-batch
 P Many items need a few blocks (tiles) of data each from a slow store, and only some of the tiles are in memory.
+K coalesce, async, streaming
 S same
 A again | if an item cannot be started again from its beginning
 A state | if the state of an item cannot be kept while others go on
@@ -580,6 +622,7 @@ N The waiting was counted with assumed times of the store. An item of C can star
 N The memory must hold all tiles that one item needs, and the tiles just loaded must stay until the items ran again: else C never ends.
 == total-over-a-long-moving-window
 P The total of the last W values is asked for again and again while the window moves over a long list.
+K rolling sum, ring buffer, sliding window, moving average
 S within rounding if the values are floats; the same for whole numbers
 A whole | if the values are floats
 A table | if no table can be kept beside the list
@@ -609,6 +652,7 @@ X spectrum-after-each-new-sample | if the frequencies of the window are wanted
 X levels-over-several-window-lengths | if several window lengths are asked for and the windows move by whole steps
 == transform-modulo-a-small-prime
 P A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences.
+K ntt, barrett, butterfly, kyber, modular
 S same
 0 loops of any length; each product is reduced fully, each sum and difference is brought back below the prime by choosing one of two results with a mask
 1 as A, the mask hidden from the compiler
@@ -632,6 +676,7 @@ X sum-of-products-modulo-a-prime | if products of two lists are added up
 X sum-of-products-of-polynomials | if products of polynomials are added up
 == tree-after-items-moved
 P Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again.
+K refit, bvh, bottom-up, dirty, bounding volume
 S within the shape of the tree: A makes a new one, the others keep the old one; all boxes are right, and a query finds the same items, perhaps in another order
 0 the tree is built again
 1 `embree-023` the structure stays; the boxes are worked out from the leaves up by recursion
@@ -645,13 +690,14 @@ S within the shape of the tree: A makes a new one, the others keep the old one; 
 > size: 50,000 items or more; hits: a tenth or all items moved | ^(50000|1000000) items, 100?% moved
 N Queries give the same items, but a tree that is kept gets worse: after many small moves queries take a little longer, after moves of several item widths several times as long. Build again (A) from time to time.
 N D and E need a link from each item to its leaf and from each node to its parent.
-X parents-made-from-children | if you look for an order in which every parent comes after its children
+X parents-made-from-children | if the parents are made for the first time, or from other data than boxes, so that every node has to be made
 X sum-for-each-tree-node | if each node needs a total of the nodes below it
 X heights-of-a-tree-measured-again | if the nodes hold heights of a layout and not boxes
 X one-large-tree-on-threads | if the work for a node uses the node and its parent, not its children
 X tree-with-a-few-changed-parts | if whole parts of the scene got other contents
 == two-columns-that-step-alike
 P Two rising columns of a table are stored in few bytes and are read in order or searched.
+K bit packing, frame of reference, line table, debug info
 S same
 1 `nats-046` for each row the step of both columns as a number of variable length; every 64 rows the full values
 2 `nats-046` the step of one column, and the difference of the two steps
@@ -667,6 +713,7 @@ N Neither column may fall from one row to the next.
 X starts-of-packed-blocks | if there is one rising column of places in a file, and single entries are read
 == two-columns-with-missing-values
 P Two columns, each with a bitmap of the rows that have a value, are joined by an operation; a row without both values gets none.
+K validity bitmap, bitwise, columnar, null propagation
 S same
 A harmless | if the operation may fail or do harm on a row without a value
 0 both bits are tested for each row
@@ -693,6 +740,7 @@ X rows-put-at-places-with-their-bits | if the items of one column go to other pl
 
 == two-small-sums-from-tables
 P For each of many steps, two small table values are added up over a list of numbers.
+K loop interchange, fold
 S same
 A bounded | if one of the sums may leave 16 bits
 0 two tables, two sums
@@ -708,6 +756,7 @@ N The tables must be made in the packed form. The values may be negative: in the
 N C takes four numbers at a time: add the rest of the list one by one.
 == two-to-the-power-of-x
 P 2 to the power of x for every 64-bit float of a list.
+K exp2, range reduction, exponent
 S within about one unit in the last place; B, C and D far more for large x
 A last | if an error of one and a quarter units in the last place is too large
 A rough | if an error of hundreds of units in the last place is too large
@@ -732,6 +781,7 @@ N The own versions add the whole part of x to the exponent bits: test for large,
 X exponential-of-array | if the base is e and a relative error of 0.0000001 is enough
 == undo-point-before-each-unit
 P A decoder gets its input in pieces, and a unit may be cut off at the end of a piece; it must be able to go back to the start of that unit.
+K bookmark, bit reader, resume, rollback, checkpoint
 S same
 A largest | if the largest size of a unit is not known
 0 the whole state is copied before each unit
@@ -744,6 +794,7 @@ A largest | if the largest size of a unit is not known
 N If a unit can fail for another reason than missing input, C and D must handle that without going back.
 == unescape-into-a-new-text
 P Take the backslashes out of an escaped text and give the result as a new text.
+K json, memchr, in-place
 S same
 0 the new text grows byte by byte
 1 room for the length of the source is reserved, then the bytes are appended one by one
@@ -761,6 +812,7 @@ X plain-text-with-few-marks | if the backslashes are only dropped and line ends 
 X quote-a-name | for the other way, from the plain text to the quoted one
 == uneven-rectangle-into-tiles
 P A rectangle of a picture in rows is copied into a tiled picture, and its edges need not lie on whole tiles; the colours are changed on the way.
+K swizzle, morton, texture, detile, blit
 S same
 0 the fast routine for whole tiles only if all edges are even, else the place of each pixel is worked out
 5 {memory} `blake3-034` `pffft-026` all colours are changed into a second buffer as large as the picture; the whole tiles inside go to a fast routine that fills one cache line after the other, the strips at the edges pixel by pixel
@@ -773,6 +825,7 @@ S same
 > size: any; shape: whole tiles | whole tiles
 == uneven-shares-of-threads
 P Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
+K dynamic scheduling, guided, atomic counter, chunk size
 S same
 A costs | if the cost of the items cannot be told before
 0 `eigen-122` each thread gets one fixed share, the rest spread evenly
@@ -795,8 +848,10 @@ A costs | if the cost of the items cannot be told before
 N Items of about 15 ns; the start of the threads is not in the time. Results that are added up must not depend on the order.
 X pieces-for-a-pool-of-workers | if one picture must be cut and each cut costs work
 X parts-of-very-different-size-as-tasks | if the cost of a part follows from its number of rows and each task costs a fixed amount
+X pieces-of-work-on-several-threads | it is open whether threads are used at all, and how many
 == unpack-short-blocks-of-values
 P Unpack a short run of values of 1 to 8 bits that lies in a block of 16 bytes.
+K bit unpack, multiply, bit packing, pext
 S same
 A shuffle | if the processor has no byte shuffle (SSSE3)
 0 bit by bit
@@ -817,6 +872,7 @@ X numbers-of-ten-or-twelve-bits | if the values form one long run or have more t
 X packed-numbers-of-one-width | if the numbers have more than 8 bits or the run is longer than 16 bytes
 == unused-low-bits-of-a-block
 P How many low bits are zero in every sample of a block.
+K wasted bits, trailing zeros, flac, ctz
 S same
 0 a full pass over the block for each bit
 1 `croaring-022` a pass for each bit that ends at the first sample with that bit
@@ -831,6 +887,7 @@ S same
 N If all samples are zero, the result has to be set by hand. F also tells which bits are one in every sample.
 == uploads-of-changed-blocks
 P In each frame some blocks of a large buffer have changed and must reach the device.
+K staging, dirty, compute shader, coalesce, gpu
 S same
 A place | if the blocks must lie at fixed places in one buffer
 A pass | if the device cannot run a small program over the buffer
@@ -852,6 +909,7 @@ X uploads-that-come-in-bursts | if many large pictures arrive in one frame
 == uploads-that-come-in-bursts
 M uploads-of-changed-blocks
 P Large pictures arrive in bursts, must be uploaded, and make single frames far too long.
+K texture upload, budget, staging, frame time, spread
 S within the frame in which a picture arrives: B and C let some of them wait
 A late | if a picture must be there in the frame in which it arrives
 7 all waiting pictures are uploaded in the same frame
@@ -863,6 +921,7 @@ N Counted with assumed costs. The smaller the budget, the longer the pictures wa
 X uploads-of-changed-blocks | if many small blocks of one buffer change
 == use-counts-in-little-memory
 P How often was each key asked for lately, answered roughly from little memory; four counters for each key, the smallest counts, and all are halved from time to time.
+K count-min sketch, tinylfu, aging, decay, doorkeeper
 S within the errors of the estimates, which differ; all versions but F have the same memory
 A apart | if a key that was never seen must seldom look used
 A fade | if old counts must be halved at a fixed time
@@ -882,6 +941,7 @@ N A to F stop at each halving until all words are done. With G and I no addition
 X counters-that-decay | if each key has a counter of its own
 == values-joined-to-an-index-list
 P Many tables hold a list of positions; for each table the values at its positions times the weights at the same positions are added up.
+K pext, neural network, chess
 S within rounding for floats, because the gather versions add in another order; the same for whole numbers
 A shared | if a set of values is used for one or two tables only
 0 {memory} each table also keeps a copy of the weights in the order of its list
@@ -897,6 +957,7 @@ N C and D read without a test of the positions: test the lists when they are mad
 X scales-that-are-often-all-equal | if the values belong to a block and its weights are often one number
 == values-passed-down-a-tree
 P Values flow from parents to children (placement in the world, inherited settings), and a few nodes have changed.
+K transform propagation, dirty flag, scene graph, hierarchy
 S same
 A apart | if many changed nodes may lie below each other
 0 all nodes are worked out again, parents first
@@ -915,6 +976,7 @@ X heights-of-a-tree-measured-again | if a parent needs the heights of its childr
 X sums-along-a-walk-through-a-tree | if a search walks through the tree and each node differs from its parent by a few items
 == vector-with-gaps-read-many-times
 P The rows of a matrix are multiplied by a vector whose items lie far apart in memory.
+K gemv, pack, blas
 S within rounding: the versions add in another order
 0 for each row the vector is read with its gaps
 1 `faiss-040` the same with four sums side by side
@@ -927,6 +989,7 @@ S within rounding: the versions add in another order
 > size: 64 rows | ^64 rows
 == voices-that-fade-after-their-release
 P Voices that were released fade out, and all places of the pool are worked out and added for every block.
+K polyphony, silence, active list, swap remove, envelope
 S within what a voice adds below the limit (0.00003 of its full level) and rounding: E and F add in another order
 A envelope | if the level of a voice can only be measured
 0 all places are worked out and added
@@ -941,6 +1004,7 @@ N The limit must lie well below what can be heard, also when many voices fade to
 X sum-of-many-sine-components | if a sound is made of many sine waves
 == weighted-sums-over-a-window-that-is-often-silent
 P Some weighted sums over the last W samples follow each new sample by its difference to the oldest one, also while the whole window is silent.
+K silence, running sum, sliding window, drift, audio
 S within rounding: A, B and G keep a small rest in the sums after a silence, the others set them to zero
 A block | if the sums are needed after every single sample
 0 every sample changes all sums
@@ -958,6 +1022,7 @@ N G takes the differences of a block at once: the window must be a whole number 
 X voices-that-fade-after-their-release | if whole sources fall silent after their release
 == what-came-and-what-left
 P Each round gives the numbers of the items that are visible now, each once; which ones came and which ones left since the last round.
+K set difference, diff, sparse set, enter/leave
 S same
 A numbered | if the numbers of the items are not small
 0 two hash sets, each asked for the items of the other
@@ -976,6 +1041,7 @@ N No number may come twice in a round: B, C and G would then report wrong items.
 N Both answers are sorted here. A and G need a sort for it, which falls away if the order does not matter.
 == width-of-search-nodes
 P Find the first key that is not below x in a sorted array that rarely changes.
+K lower_bound, eytzinger, b-tree
 S same
 0 the array is halved again and again
 7 the same, written with two ends and a test
@@ -997,6 +1063,7 @@ X search-in-append-only-index | if the array grows at its end, or lookups come n
 X small-sorted-node-search | if the width is given and only the search inside a node is open
 == window-over-ring-buffer
 P A weighted sum over the latest samples in a ring buffer.
+K fir, delay line, double buffer, wrap
 S within rounding for floats, because F adds two parts and a straight loop may be turned into vectors; the same for whole numbers
 A round | if the size of the ring is fixed and not a power of two
 0 the index modulo the size at every step
@@ -1011,6 +1078,7 @@ A round | if the size of the ring is fixed and not a power of two
 N The window must not be longer than the ring.
 == window-with-the-lowest-sum
 P The smallest sum of W neighbours in a long series of whole numbers.
+K running sum, moving average, lower bound, pruning
 S same
 A minima | if the smallest value of each block is not stored
 0 each window is added up anew
@@ -1030,6 +1098,7 @@ X sums-over-image-windows | if the sums over a window of an image are all needed
 X mean-and-deviation-over-image-windows | if mean and deviation over a square are needed
 == words-within-a-small-distance
 P Which words of a list can be turned into a given word by at most 1 or 2 changed, added or missing letters.
+K levenshtein, edit distance, spell check, automaton, symspell
 S same
 A sorted | if the words are not sorted
 A short | if the given word may have more than 64 letters
@@ -1050,6 +1119,7 @@ N I and J need the length of the beginning that each word shares with the one be
 N An empty given word needs a test of its own in C to G. The kept rows or states of I and J need room for the longest word.
 == write-that-reaches-a-read
 P In a program whose blocks form a tree, find for a read the last write of its variable before it.
+K reaching definitions, ssa, dominator, dominator tree
 S same
 A ahead | if the questions are not all known before one walk through the program
 0 each block gets a map with the last write of every variable
@@ -1074,6 +1144,7 @@ N The reads of a block stand before its writes here. A read behind a write of it
 X equal-values-in-nested-scopes | if an equal item in the same or an outer scope is wanted
 == 16-bit-text-to-utf-8-in-a-new-buffer
 P Turn 16-bit text into UTF-8 in a new buffer of the right size.
+K utf-16, transcode, ascii, surrogate
 S same
 A arena | if the result must have a buffer of its own
 0 the bytes are appended to a growing buffer, which is cut to size at the end
@@ -1089,10 +1160,12 @@ A arena | if the result must have a buffer of its own
 > size: about 5 to 25 characters | about (5|25) units
 > size: 200 characters or more; hits: all or nearly all ASCII | ^(ASCII|one accent near the end), about (200|100000) units
 > size: 200 characters or more; hits: accents, other scripts or emoji all over the text | ^(French|Russian|Chinese|with emoji), about (200|100000) units
+X utf-8-to-utf-16-on-windows | the way is from UTF-8 to 16-bit text
 N The text must be valid: a first half of a pair at the very end would be read past the end. Test it before, or put in the replacement character.
 N The parts of I must not cut a pair in two. J needs free room for 3 bytes a unit in the arena before it writes.
 == add-a-batch-to-a-sorted-list
 P A batch of new entries, some of them known already, comes to a sorted list without duplicates.
+K insert
 S same
 0 the batch is appended and all is sorted again with a stable sort that finds sorted runs
 1 the same with an unstable sort

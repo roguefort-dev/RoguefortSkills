@@ -2,6 +2,8 @@
 
 Problem: Hand on the ranges of rows that are not excluded; the excluded rows are a bitmap or a sorted list.
 
+Search words: delete vector, tombstone
+
 ## Versions
 
 - **A**: one step for each excluded row
@@ -16,7 +18,7 @@ Problem: Hand on the ranges of rows that are not excluded; the excluded rows are
 - shape: a bitmap; hits: runs of 1,000 excluded rows or more: **B** (`lucene-036`). Gain over A 4.7-790x, C 1.28-3.4x.
 - shape: a sorted list; hits: excluded at random or in runs of about 20: **A**. Gain over B 1.19-4.2x.
 - shape: a sorted list; hits: runs of 1,000 excluded rows or more: **B** (`lucene-036`). Gain over A 5.4-1140x.
-- Anything else: **B** (`lucene-036`), the best over all measured cases without special needs.
+- Anything else: **B** (`lucene-036`), the best over all measured cases without special needs. Gain over A 0.24-1140x. Slower than A in "1% excluded, each row at random, sorted list" (compiled with AVX-512).
 
 ## Notes
 

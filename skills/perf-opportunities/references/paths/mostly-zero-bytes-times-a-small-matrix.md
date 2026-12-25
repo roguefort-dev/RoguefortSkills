@@ -2,6 +2,8 @@
 
 Problem: Multiply a vector of whole numbers from 0 to 127, most of them zero, with a small matrix of signed bytes.
 
+Search words: sparse, nonzero, nnue, neural network, matrix vector
+
 ## Versions
 
 - **A**: output after output over all inputs
@@ -34,6 +36,7 @@ Problem: Multiply a vector of whole numbers from 0 to 127, most of them zero, wi
 
 ## Notes
 
+- See the path `bytes-times-a-full-matrix` if few inputs are zero, so that there is nothing to skip.
 - See the path `positions-of-matching-slots` if only the list of the places that are not zero is wanted.
 - See the path `places-of-the-few-nonzero-values` if only the list of the places is wanted, for values of 16 bits.
 - Putting inputs that are zero together side by side (`stockfish-099`) helps every version that skips blocks.

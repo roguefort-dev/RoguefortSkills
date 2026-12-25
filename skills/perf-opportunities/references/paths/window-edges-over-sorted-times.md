@@ -2,6 +2,8 @@
 
 Problem: Find both edges of a sliding time window in a sorted list of times, for many output points.
 
+Search words: two pointers, sliding window, promql, range query, cursor
+
 ## Versions
 
 - **A**: a binary search in everything behind the last edge
@@ -17,7 +19,7 @@ Problem: Find both edges of a sliding time window in a sorted list of times, for
 - size: about 40 samples for each step; shape: samples in bursts: **E** (`croaring-003`). Gain over A 2.0-3.4x, B 1.74-3.1x, C 1.79-3.1x, D 1.09-2.2x, F 1.38-1.76x.
 - size: about 40 samples or more for each step; shape: samples spread evenly: **F** (`victoriametrics-005` + `croaring-003`). Gain over A 1.18-6.1x, B 3.6-17x, C 1.17-1.84x, D 1.19-6.1x, E 1.15-3.5x.
 - size: about 1,000 samples for each step; shape: samples in bursts: **F** (`victoriametrics-005` + `croaring-003`). Gain over A 1.10-2.2x, B 4.1-16x, C 1.24-1.61x, D 1.03-1.89x, E 0.99-1.29x.
-- Anything else: **E** (`croaring-003`), the best over all measured cases without special needs.
+- Anything else: **E** (`croaring-003`), the best over all measured cases without special needs. Gain over A 0.88-17x. Slower than A in "bursts, 1000 samples per step, 1 series" (compiled with AVX-512).
 
 ## Notes
 

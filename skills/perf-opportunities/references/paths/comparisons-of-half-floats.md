@@ -2,6 +2,8 @@
 
 Problem: Count the pairs of 16-bit floats of which the first is less than the second.
 
+Search words: half float, nan
+
 ## Versions
 
 - **A**: both widened to 32 bits by whole-number steps with cases for zero, infinity and NaN

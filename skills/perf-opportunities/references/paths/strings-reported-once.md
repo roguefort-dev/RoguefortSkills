@@ -2,6 +2,8 @@
 
 Problem: A filter gives candidates (place, string); report the first real place of each string.
 
+Search words: prefilter, literal
+
 ## Versions
 
 - **A**: the string is compared with the text, then a flag tells whether it was reported before
@@ -14,7 +16,7 @@ Problem: A filter gives candidates (place, string); report the first real place 
 - size: about 20 strings; hits: most candidates are real: **D** (`vectorscan-051`). Gain over A 23-42x, B 1.33-2.0x, C 22-39x.
 - size: about 20 strings; hits: few candidates are real: **B**. Gain over A 4.2-5.8x, C 4.3-5.2x, D 1.15-1.87x.
 - size: hundreds of strings or more: **B**. Gain over A 1.39-10x, C 1.06-7.9x, D 1.41-10x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.39-25x.
 
 ## Notes
 

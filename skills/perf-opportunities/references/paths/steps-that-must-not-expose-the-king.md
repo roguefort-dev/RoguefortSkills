@@ -2,6 +2,8 @@
 
 Problem: List all moves of a chess position that do not leave the own king open to capture.
 
+Search words: pinned, legal moves, bitboard, check, move generation
+
 ## Versions
 
 - **A**: every move is played on a copy, and the king is tested afterwards

@@ -2,6 +2,8 @@
 
 Problem: Many files have a Bloom filter each; ask for one key which files may hold it.
 
+Search words: lsm, sst, one hash, fingerprint
+
 ## Versions
 
 - **A**: the key is hashed again for each probe, with another seed

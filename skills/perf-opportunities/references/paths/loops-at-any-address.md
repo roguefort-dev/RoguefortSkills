@@ -2,6 +2,8 @@
 
 Problem: Place the code of a small hot loop in memory.
 
+Search words: alignment, uop cache, fetch
+
 ## Versions
 
 - **A**: the loop begins wherever the code before it ends

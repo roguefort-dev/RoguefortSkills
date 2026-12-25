@@ -2,6 +2,8 @@
 
 Problem: Call a function of four arguments whose types are described at run time.
 
+Search words: ffi, calling convention
+
 ## Versions
 
 - **A**: every argument is put into a value with a type tag, the values into a new list; the result comes back in another new list

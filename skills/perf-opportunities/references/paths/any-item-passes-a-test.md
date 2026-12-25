@@ -2,6 +2,8 @@
 
 Problem: Does any item of a list pass a test (here: is any number zero)?
 
+Search words: exists, predicate
+
 ## Versions
 
 - **A**: a test and a branch for each item, with an exit at the first hit
@@ -15,7 +17,7 @@ Problem: Does any item of a list pass a test (here: is any number zero)?
 
 - size: about 16 items: **B** (`memchr-021`). Gain over A 1.30-2.3x, C 1.00-2.4x, D 1.00-2.8x, E 1.02-1.12x, F 0.99-1.03x.
 - size: about 100 items or more: **C** (`memchr-021`). Gain over A 1.27-10x, B 0.98-1.51x, D 0.96-11x, E 1.32-6.9x, F 0.93-66x.
-- Anything else: **C** (`memchr-021`), the best over all measured cases without special needs.
+- Anything else: **C** (`memchr-021`), the best over all measured cases without special needs. Gain over A 0.90-10x.
 
 ## Notes
 

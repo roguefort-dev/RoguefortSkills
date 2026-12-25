@@ -2,6 +2,8 @@
 
 Problem: Refuse packets whose number was seen before or is older than a window.
 
+Search words: replay protection, sliding window, sequence number, ipsec
+
 ## Versions
 
 - **A**: a hash set of all numbers
@@ -16,7 +18,7 @@ Problem: Refuse packets whose number was seen before or is older than a window.
 - size: a window of thousands of numbers; use: speed counts: **D** (`boringssl-090`). Gain over A 5.1-19x, B 7.3-52x, C 1.17-1.75x.
   - If memory is tight: **C** (`boringssl-090`). Gain over A 4.2-11x, B 6.0-30x.
 - use: the memory for each session counts (fewest bytes): **B** (`boringssl-128`). Gain over C 1.50-1.98x, D 33-63x.
-- Anything else: **C** (`boringssl-090`), the best over all measured cases without special needs.
+- Anything else: **C** (`boringssl-090`), the best over all measured cases without special needs. Gain over A 2.5-12x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: A mask chooses between two pictures that must be computed first; the output takes each pixel from one of them.
 
+Search words: blend, compositing, layer, bounding box, tile
+
 ## Versions
 
 - **A**: both pictures are computed for a whole tile, then a loop picks for each pixel

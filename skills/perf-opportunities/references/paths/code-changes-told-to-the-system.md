@@ -2,6 +2,8 @@
 
 Problem: Generated code was changed in several places; the system must be told so that no processor runs old instructions.
 
+Search words: patch, barrier, icache flush
+
 ## Versions
 
 - **A**: a call of the system after each change, for its bytes

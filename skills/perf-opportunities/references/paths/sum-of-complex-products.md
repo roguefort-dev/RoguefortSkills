@@ -2,6 +2,8 @@
 
 Problem: Add up the products of two lists of complex numbers that are stored as pairs (real, imaginary) of 32-bit floats.
 
+Search words: complex multiply, dot product, fma, interleave
+
 ## Versions
 
 - **A**: one by one: each product is formed and added to the sum
@@ -22,7 +24,7 @@ Problem: Add up the products of two lists of complex numbers that are stored as 
 - size: 128 numbers or more:
   - Compiled for plain x86-64: **F** (`liquiddsp-062`). Gain over A 3.1-3.8x, B 1.18-1.33x, C 1.20-1.32x, G 1.29-1.44x, H 1.04-1.23x, I 1.02-1.24x.
   - Compiled with AVX-512 allowed: **G** (`liquiddsp-062`). Gain over A 4.8-9.0x, B 1.21-2.3x, C 0.96-1.80x, D 1.21-2.3x, E 0.96-1.60x, F 1.47-3.0x, H 1.01-2.3x, I 1.04-2.3x.
-- Anything else: **G** (`liquiddsp-062`), the best over all measured cases without special needs.
+- Anything else: **G** (`liquiddsp-062`), the best over all measured cases without special needs. Gain over A 1.38-9.0x.
 
 ## Notes
 

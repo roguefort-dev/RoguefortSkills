@@ -1,5 +1,6 @@
 == leave-or-chain-blocks
 P Run a program that is cut into prepared blocks, where the next block is known only at the end of each one.
+K interpreter, block linking, jump cache
 S same
 0 each block returns to an outer loop, which looks up the next block and calls it
 1 `ppsspp-283` the function that runs a block looks up the next one itself and goes on
@@ -10,6 +11,7 @@ N B and C must still stop when the time for this turn is over. The links of C mu
 == returns-from-called-code
 M leave-or-chain-blocks
 P Come back from a called function in generated machine code.
+K return address, return stack, branch prediction
 S same
 3 the return address is popped into a register and jumped to
 4 `dolphin-145` a RET that belongs to the CALL
@@ -19,6 +21,7 @@ N Every RET needs its CALL; a guest that changes its return address needs a chec
 == handlers-that-test-for-rare-cases
 M leave-or-chain-blocks
 P Call a handler for each memory read, which must also treat rare cases such as a watched address.
+K slow path, watchpoint, emulation
 S same
 A mode-stays | if a rare case can be switched on inside a run
 5 each handler tests for all rare cases itself
@@ -28,6 +31,7 @@ A mode-stays | if a rare case can be switched on inside a run
 N The handlers without tests must give the same result for every address that can reach them.
 == leaves-emptied-by-deletes
 P Delete most keys from a tree with sorted leaves, and go on using it.
+K b-tree, underflow, rebalance, tombstone
 S same
 0 a leaf is freed only when its last key goes
 1 a leaf is joined with a neighbour as soon as both fit in one
@@ -44,6 +48,7 @@ N D to F need the number of keys under each parent.
 
 == length-of-a-match
 P Find how many bytes two places of a buffer have in common.
+K match length, common prefix, xor, trailing zeros, lz77
 S same
 0 byte after byte
 1 `zstd-084` words of 8 bytes; the trailing zeros of the first XOR that is not zero give the place
@@ -53,11 +58,13 @@ S same
 5 `zstd-084` `lz4-028` after the first word, 16 bytes at a time with a vector compare
 > size: most matches shorter than 16 bytes | , (0 to 7 equal|0 to 15|mostly short.*), ns
 > size: matches of about 40 bytes or more | , (40 to 300|1000 to 4000), ns
+X word-behind-a-match | the length is found already with one word at a time, and only the load of the next four bytes is left
 N The last bytes before the end of the buffer need a loop of their own.
 N On a big-endian processor the leading zeros of the XOR give the place, not the trailing ones.
 
 == length-of-gradient-vectors
 P Give the length of many small vectors with x and y in 8 bits as a rounded number.
+K square root, magnitude, norm, squared
 S same
 0 the square root of the sum of squares, x and y in arrays of their own
 2 {layout} the same with x and y side by side in one array
@@ -71,6 +78,7 @@ N The sum of absolute values lies between the length and 1.42 times the length, 
 == gradients-longer-than-a-limit
 M length-of-gradient-vectors
 P Count the small vectors that are longer than a limit.
+K square root, squared, norm, magnitude
 S same
 0 the square root of the sum of squares is compared with the limit
 5 `liquiddsp-047` the sum of squares is compared with the square of the limit
@@ -81,6 +89,7 @@ N The limit must not be negative, and the squares must fit in the number type. C
 
 == length-of-transform-blocks
 P Run a long symmetric filter over two channels of sound.
+K fir, fft, convolution, overlap-save
 S within rounding errors of the largest input in either channel
 A may-wait | if a result may not come several filter lengths late
 0 every weight for every output
@@ -99,6 +108,7 @@ N An infinite value or one that is not a number spoils its whole block and both 
 
 == level-for-the-result-of-a-merge
 P A store with levels of growing size has merged all its files; choose the level for the result.
+K lsm, compaction, placement
 S same
 0 the highest level of the inputs; later merges rewrite the files one by one
 1 `rocksdb-018` the highest level of the inputs; a file moves down without a rewrite if nothing lies below it
@@ -108,9 +118,11 @@ S same
 5 `rocksdb-018` `scylladb-012` `rocksdb-022` the level that fits the size, and limits that follow from the last one
 > use: the files written later count | added$ | @files written
 > use: the levels that a read must visit count | \(levels per read\)$ | @levels per read
+X small-files-that-live-briefly | the first small files are the problem, before any level
 N The numbers are counted in a model of the levels with keys at random, not timed.
 == levels-of-nested-ranges
 P Check that each range has a higher level than the ranges around it, when ranges either nest or lie apart.
+K sweep, interval, validation
 S same
 0 every pair of ranges is compared
 1 `wasmtime-004` the ranges are sorted by start; a stack holds the open ones, and each range is compared only with the nearest around it
@@ -125,6 +137,7 @@ N E takes a range that starts exactly where another one ends for a range inside 
 
 == lexer-for-a-small-language
 P Cut the source text of a small language into tokens.
+K tokenizer, scanner
 S same
 0 a character is decoded, then asked for each class in turn; names are read byte by byte
 1 `sqlite-100` a table gives the class of the first byte, and a switch goes to its code
@@ -145,6 +158,7 @@ N Every byte from 128 on counts as a part of a name; A also needs valid UTF-8.
 
 == library-and-user-state
 P A library keeps a part of its own for each connection, and the user of the library a second part.
+K intrusive, colocation, embedded
 S same
 A small-numbers | if the connections have no small numbers that are used again
 0 two blocks of memory; the part of the library holds a pointer to the part of the user
@@ -156,6 +170,7 @@ A small-numbers | if the connections have no small numbers that are used again
 N B and C must know the size of the user's part when the connection opens. In D the array moves when it grows, so nobody may keep a pointer into it.
 == library-behind-each-small-program
 P A compiler needs a few functions of a large standard library for each small program.
+K snapshot, startup, builtins, tree shaking
 S same
 0 the text of the whole library is parsed for each program
 1 `luajit-028` the parsed library is stored in a compact form and loaded as a whole
@@ -164,6 +179,7 @@ S same
 N The stored form must be made again when the library or the compiler changes. The files were in memory, so the time to read them is not included.
 == light-made-and-lost-along-a-ray
 P Compute how much light passes along a ray through a medium that is sampled in steps.
+K ray march, transmittance, optical depth, exp, delta tracking
 S within the rounding of 32-bit numbers
 0 the light is multiplied by an exponential at each step; the loop ends when almost nothing is left
 1 `astcenc-050` the exponents are added; one exponential at every 8th step for the early end, and one at the end
@@ -174,19 +190,23 @@ S within the rounding of 32-bit numbers
 > shape: the medium changes along half of the rays or more | ^light that passes, .*, (0|50)% constant$
 > shape: the medium is the same along every ray | ^light that passes, .*, 100% constant$
 X light-made-along-a-ray | if the medium also glows
+X steps-through-a-volume-with-empty-space | a large part of the box is empty and could be left out
 N F needs a mark that says whether the medium is the same everywhere; the program that describes the medium can tell. Without the early end, D samples the whole ray, also behind a point where no light is left.
 == light-made-along-a-ray
 M light-made-and-lost-along-a-ray
 P Add up the light that a medium makes along a ray, weakened by the medium in front of it.
+K transmittance, ray march
 S within the error of the steps; B and C are nearer to the true value than A
 6 for each step one exponential for its middle and one for its end
 7 `arrow-077` a mark says that the medium is the same everywhere: one formula for the whole ray; else as A
 8 the exact formula inside each step, with one exponential
 > shape: the medium changes along every ray | ^light made on the way, .*, 0% constant$
 > shape: the medium is the same along half of the rays or more | ^light made on the way, .*, (50|100)% constant$
+X steps-through-a-volume-with-empty-space | only the light that gets through is wanted
 N For a thin medium the formula needs a short series, or it divides by almost zero.
 == light-through-many-thin-layers
 P Find how much light passes along a line through a tree of thin layers that each let a part of it through.
+K transparent, shadow, transmittance, any hit, bvh
 S within rounding errors
 1 the nearest layer is searched, its part is multiplied, and the search starts again from the root behind it
 2 `cycles-002` one search collects all layers on the line, which are then sorted by distance and multiplied
@@ -198,6 +218,7 @@ N The list of B and C has a fixed length; a line with more layers must count as 
 N C is only correct if the order of the layers does not matter, so not for layers that also add light.
 == light-to-display-bytes
 P Turn linear light, as 32-bit numbers from 0 to 1, into bytes with the curve of a display (sRGB).
+K gamma, power
 S within one step of a byte; only A gives the nearest byte almost always
 0 the power function for each value
 1 `libvips-034` exponent and top bits of the number choose a straight piece from a table
@@ -215,6 +236,7 @@ X steep-function-from-a-small-table | if the result is a real number from a cost
 == display-bytes-to-light
 M light-to-display-bytes
 P Turn bytes with the curve of a display (sRGB) into linear light as 32-bit numbers.
+K gamma
 S within a thousandth of the value; each byte comes back from its number
 8 a table of 256 numbers
 9 `ispc-056` a polynomial, one value at a time
@@ -224,6 +246,7 @@ S within a thousandth of the value; each byte comes back from its number
 
 == limit-distinct-keys
 P Let at most a given number of different keys pass in a period.
+K rate limit, cardinality, bloom
 S same
 A hash-is-key | if two keys with the same 64-bit hash may not count as one
 0 a set with a copy of each key that has passed
@@ -239,6 +262,7 @@ N With hashes instead of keys, a stranger who knows the seed can make keys that 
 
 == limit-for-inlined-functions
 P Compile code that is made of many small functions in layers, so that few calls are left in the hot loops.
+K abstraction, monomorphization, code size, force inline
 S same
 1 the highest level of the compiler (opt-level 3) with its own limit
 0 opt-level 2
@@ -253,6 +277,7 @@ S same
 N A larger limit applies to the whole program, a mark only to its function. Measure again after a change of the compiler.
 == limits-passed-down-a-tree
 P Walk down a tree where each node needs the range that is still possible for each key.
+K undo, kd-tree, bounds
 S same
 0 both children get a new copy of all ranges
 1 one child gets a copy, the other one the ranges of the parent
@@ -265,6 +290,7 @@ N A to D use the call stack for each level, so a damaged, very deep tree can ove
 X state-changed-and-put-back | if one state is changed in place on the way down and must be restored on the way back
 == line-ends-before-a-changing-cut
 P Tell again and again how many lines end before a cut in a text, while the cut moves.
+K line index, newline, memchr
 S same
 0 the places of all line ends before the cut are collected anew for each new cut
 1 the line ends before the cut are counted anew for each new cut
@@ -285,6 +311,7 @@ N What is kept must be thrown away or repaired when the text changes. The time t
 
 == lines-of-a-request-head
 P Take the head of a web request apart into names and values, and answer the few questions of the handler about it.
+K http, lazy parsing, perfect hash
 S same
 0 a pass each for line end, colon, name and value; name and value are copied into a hash table
 1 `sqlite-014` one pass finds and checks all of it with a table of byte classes; then the hash table
@@ -305,6 +332,7 @@ N Of several lines with the same name all versions give the first one.
 
 == lines-to-be-changed
 P Read and change records that lie scattered in memory, in an order that is known in advance.
+K cache miss, non-temporal
 S same
 0 no prefetch
 1 `ffmpeg-094` the record 8 steps ahead is prefetched for reading
@@ -316,6 +344,7 @@ S same
 X table-slot-known-before-the-work | if one slot is read after some work and its number is known before
 == linked-list-in-order
 P Sort a linked list of records by a number, a time or a name, and leave the records where they are; records with equal keys keep their order.
+K merge sort, pointer chasing, radix sort
 S same
 0 rounds of a merge sort; each walks over the whole list to cut off runs of twice the length
 1 `git-050` one record after the other is merged into a small stack of runs, like a carry in a binary counter
@@ -345,6 +374,7 @@ X sort-partly-ordered | if the keys stand in an array
 X rows-slightly-out-of-order | if new rows arrive in batches and an array must stay sorted
 == linked-list-insert-remove
 P Insert and take out nodes of a doubly linked list.
+K sentinel, intrusive, circular
 S same
 0 null links at both ends, and a branch for each end in every insert and removal
 1 `capnp-022` a permanent dummy node at each end, so every node has two neighbours and no branch is needed
@@ -353,6 +383,7 @@ S same
 N B needs room for two more nodes in each list.
 == links-between-blocks-after-each-pass
 P Passes over the blocks of a function sometimes change a branch; keep the lists of predecessors right for those who read them.
+K invalidation, cfg
 S same
 0 the lists are made again after every pass
 1 `mgba-083` a pass that changes a branch sets a mark; the lists are made again after it
@@ -364,6 +395,7 @@ N C misses a change if two hashes are equal, which is very rare with 64 bits.
 
 == list-in-an-arena-of-unknown-length
 P Read a list whose length is not known before into an arena, where memory is never given back one by one.
+K realloc, chunked, scratch
 S same
 A read-twice | if the input can be read only once
 0 the list grows in the arena by doubling; if something else was taken from the arena in between, the old copy stays behind
@@ -379,6 +411,7 @@ N If the items can hold lists themselves, the list of E must be used like a stac
 == list-filled-by-appending
 M list-that-keeps-its-addresses
 P Fill a list by appending elements one at a time.
+K vector growth, realloc, capacity, dynamic array
 S same
 A may-move | if the elements must keep their addresses
 A length-known | if the number of elements is not known before
@@ -391,6 +424,7 @@ A length-known | if the number of elements is not known before
 > size: 10,000 elements or more; shape: elements of about 8 bytes; use: memory that was used before | ^(10000|1000000) elements of 8 bytes: filled$
 U read (in order|at random)$ | another job: list-read-in-pieces
 X list-read-in-pieces | if the time to read the list counts more
+X room-behind-a-growing-array | the capacity doubles already, and memory is lost because the allocator rounds sizes up
 N C keeps the addresses only up to the length that was asked for. The constant step of B copies the whole list again and again when it gets long.
 N The longest single append of A moves half of all elements; D and E never move one.
 > size: 10,000 elements or more; shape: elements of about 64 bytes; use: memory that was used before | ^(10000|1000000) elements of 64 bytes: filled$
@@ -399,6 +433,7 @@ N The longest single append of A moves half of all elements; D and E never move 
 == list-read-in-pieces
 M list-that-keeps-its-addresses
 P Read the elements of a long list that may lie in one block or in several.
+K chunked, deque, contiguous
 S same
 6 one block
 7 `onetbb-026` blocks that double in size, read block after block with an inner loop
@@ -416,6 +451,7 @@ N Where only one word of each 64-byte element is read, a compiler can make an AV
 
 == lists-that-share-their-objects
 P Compare two lists of texts place by place, where equal texts are often the same object.
+K intern, pointer comparison, memcmp
 S same
 A one-object | if equal texts can exist as two objects
 0 the contents are compared
@@ -429,11 +465,13 @@ A one-object | if equal texts can exist as two objects
 > hits: half the same object, the others different at the beginning | half different$
 > hits: half the same object, the others different only at the end | half different in the last letter$
 X names-looked-up-by-shared-objects | if a text is looked up in a table
+X same-name-as-before | two single names are compared, not two lists, and the same piece of memory is the usual case
 N A text that changes must clear its kept hash; if several threads compare the same texts, the kept hash must be an atomic field. The times of C are for texts that were hashed before.
 
 == names-looked-up-by-shared-objects
 M lists-that-share-their-objects
 P Look up texts in a hash table, where the text asked for is often the object that is the key.
+K pointer comparison, intern, hash code, cached hash
 S same
 6 the text is hashed, then compared with the content of each key on the way
 7 `seastar-005` the hash also stands in the slot and is compared before the content
@@ -447,6 +485,7 @@ N Names that are not in the table were not measured.
 
 == literals-and-copies-decoded
 P Decode a compressed block that consists of literals and of copies from the output (Snappy), safe against damaged input.
+K decompress, bounds check, lz77, overlapping copy
 S same
 0 every check for each item; input and output position are fields of an object
 1 `dolphin-163` the positions are kept in local variables
@@ -462,11 +501,14 @@ S same
 > size: blocks of about 64 KB; shape: text, records or a mixture | ^(text|records|all kinds in turn), blocks of 64 KB
 > size: blocks of about 1 KB; shape: text, records or a mixture | ^(text|records|all kinds in turn), blocks of 1000 bytes
 > shape: data that hardly compresses, long runs or short periods | ^(random|long runs|short periods),
+X is-compressed-data-valid | the output is not wanted, only whether the data are sound
+X short-appends-with-several-tests | only the order of the tests before one short copy is open
 N The fast loop writes more than an item needs, but only inside the output buffer; the last items must go through the careful code.
 N All versions refuse the same damaged blocks, but what they have written until then can differ.
 
 == live-bytes-of-pages-from-threads
 P Threads that find live objects add the size of each one to a counter of its page.
+K garbage collector, per-thread, mark, live bytes
 S same
 0 an atomic addition for each object
 1 `duckdb-094` page and sum of the last objects are kept; an atomic addition only when the page changes
@@ -484,6 +526,7 @@ N The counters of two threads must not share a cache line.
 
 == live-objects-in-sparse-pages
 P Move the living objects of a heap out of nearly empty pages, so that pages become free.
+K compaction, defragmentation, fragmentation, evacuation, slab
 S same
 0 all living objects are copied into new pages
 1 `redis-101` objects move out of pages that are less than half full
@@ -498,6 +541,7 @@ X pages-to-fill-after-a-clean-up | if objects cannot be moved
 == page-for-a-new-object
 M live-objects-in-sparse-pages
 P Choose the page for a new object while objects come and go and their number stays the same.
+K slab, fragmentation, allocator, best fit, fullest
 S same
 5 the page that was full until a place in it was freed last (a stack of the pages with room)
 6 `jemalloc-146` the lowest page that has room, found through a word of bits for 64 pages
@@ -505,8 +549,10 @@ S same
 > use: the pages that stay count | come and go, pages that stay$ | @pages
 N The number of living objects stayed the same in the measurement; when it falls, the lowest page lets the last pages become empty.
 X pages-to-fill-after-a-clean-up | if the free places come from a clean-up of all pages at once
+X pools-in-order-of-their-free-blocks | the rule is settled that the fullest page is taken, and the order of the pages must be kept while blocks come and go
 == load-seen-by-all-cores
 P Each core stores its load after every reply and needs the largest load of all cores.
+K load balancing, false sharing, per-core, scheduler
 S within how old the largest load may be
 A may-be-old | if the largest load must be the one of this moment
 0 the slots of all cores side by side; all are read each time

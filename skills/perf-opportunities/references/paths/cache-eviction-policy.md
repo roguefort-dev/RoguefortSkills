@@ -2,6 +2,8 @@
 
 Problem: A cache of limited size on one thread: which entry leaves when a new one comes?
 
+Search words: lru, clock, lfu, hit ratio
+
 ## Versions
 
 - **A**: exact order of last use: a linked list, relinked on every hit
@@ -22,7 +24,7 @@ Problem: A cache of limited size on one thread: which entry leaves when a new on
 - order: some keys stay popular, with or without scans in between: **I** (`caffeine-030`). Gain over A 1.19-1.56x, B 1.08-2.1x, C 1.10-1.32x, D 1.13-1.81x, E 1.17-1.65x, F 1.00-1.39x, G 1.13-1.55x, H 1.05-1.69x, J 1.19-1.69x, K 1.35-6.8x, L 1.24-2.1x.
 - order: the popular keys change all the time; size: a few hundred entries: **C** (`rocksdb-093`). Gain over A 1.33-1.35x, B 2.3-2.4x, D 1.68-1.70x, E 1.93-2.0x, F 1.77-1.80x, G 2.3-2.4x, H 5.5x, I 1.95-2.0x, J 1.25-1.29x, K 3.5-3.6x, L 2.9-3.0x.
 - order: the popular keys change all the time; size: thousands of entries or more: **I** (`caffeine-030`). Gain over A 1.32-2.4x, B 1.38-4.8x, C 1.36-1.65x, D 1.71-3.0x, E 1.33-2.8x, F 1.40-3.3x, G 1.30-2.9x, H 0.95-2.6x, J 1.27-1.83x, K 1.36-5.2x, L 2.2-5.5x.
-- Anything else: **I** (`caffeine-030`), the best over all measured cases without special needs.
+- Anything else: **I** (`caffeine-030`), the best over all measured cases without special needs. Gain over A 0.67-2.4x. Slower than A in "256 entries, drifting set, miss cheap" (compiled with AVX-512).
 
 ## Notes
 

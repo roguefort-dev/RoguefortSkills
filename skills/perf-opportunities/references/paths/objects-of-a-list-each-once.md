@@ -2,6 +2,8 @@
 
 Problem: From a list of pointers with repeats, make the list of the different objects, in the order in which they first appear.
 
+Search words: visited set, mark
+
 ## Versions
 
 - **A**: each pointer is compared with all that were found before
@@ -20,7 +22,7 @@ Problem: From a list of pointers with repeats, make the list of the different ob
 - size: a hundred thousand pointers; hits: three in four pointers or more are new: **E** (`faiss-021`). Gain over B 3.5-3.7x, C 1.64-1.74x, D 1.47-1.57x, F 1.72-2.4x.
 - size: a hundred thousand pointers; hits: each object stands in the list several times: **D** (`meshopt-013` + `sqlite-052`). Gain over B 2.2-2.3x, C 1.15-1.17x, E 1.27-1.65x, F 1.32-1.57x.
   - If the objects have no free field, or several threads do this at the same time: **E** (`faiss-021`). Gain over F 0.95-1.04x.
-- Anything else: **E** (`faiss-021`), the best over all measured cases without special needs.
+- Anything else: **E** (`faiss-021`), the best over all measured cases without special needs. Gain over A 0.67-120x. Slower than A in "8 pointers, nearly all different" (compiled for plain x86-64).
 
 ## Notes
 

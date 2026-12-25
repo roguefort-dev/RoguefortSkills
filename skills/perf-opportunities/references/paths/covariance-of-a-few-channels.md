@@ -2,6 +2,8 @@
 
 Problem: Add up the products of all pairs of channels (after the mean is taken off) for the covariance matrix of colours with 4 channels.
 
+Search words: symmetric, pca, statistics
+
 ## Versions
 
 - **A**: all sixteen products are added up
@@ -19,7 +21,7 @@ Problem: Add up the products of all pairs of channels (after the mean is taken o
   - Compiled with AVX-512 allowed: **C** (`meshopt-060` + `faiss-069`). Gain over A 1.13x, B 1.31x, D 1.62x, E 1.52x, F 1.56x, G 1.41x.
 - size: about 144 colours or more: **F** (`meshopt-060`). Gain over A 2.2-8.5x, B 2.2-5.6x, C 2.3-5.4x, D 2.2-4.4x, E 1.62-3.2x, G 2.1-2.3x.
   - On a processor without AVX2: **E** (`meshopt-060`). Gain over A 2.4-2.8x, B 1.66-1.87x, C 1.66-1.82x, D 1.35-1.41x, G 1.30x.
-- Anything else: **E** (`meshopt-060`), the best over all measured cases without special needs.
+- Anything else: **E** (`meshopt-060`), the best over all measured cases without special needs. Gain over A 0.74-2.8x. Slower than A in "16 colours, matrix: ns per colour" (compiled with AVX-512).
 
 ## Notes
 

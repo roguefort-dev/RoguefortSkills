@@ -2,6 +2,8 @@
 
 Problem: Find the cuts of a sorted list into eight parts with the smallest total cost; the cost of a part holds powers of its size and of a length.
 
+Search words: dynamic programming, cost model, sah
+
 ## Versions
 
 - **A**: the powers are worked out for each part that is tried
@@ -13,7 +15,7 @@ Problem: Find the cuts of a sorted list into eight parts with the smallest total
 - size: about 40 items: **B** (`filament-022`). Gain over A 15-17x, C 0.98-1.06x.
 - size: about 300 items: **C** (`x264-032`). Gain over A 16-19x, B 4.5-7.2x.
   - If memory is tight: **B** (`filament-022`). Gain over A 2.7-3.5x.
-- Anything else: **B** (`filament-022`), the best over all measured cases without special needs.
+- Anything else: **B** (`filament-022`), the best over all measured cases without special needs. Gain over A 2.7-17x.
 
 ## Notes
 

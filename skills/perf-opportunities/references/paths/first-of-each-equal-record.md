@@ -2,6 +2,8 @@
 
 Problem: Keep the first of each group of equal records, in the old order.
 
+Search words: unique, stable, distinct
+
 ## Versions
 
 - **A**: a hash table with a copy of every kept record as its key
@@ -23,7 +25,7 @@ Problem: Keep the first of each group of equal records, in the old order.
 - order: any; size: 100,000 records of some 200 bytes; hits: about half of them repeated: **E** (`mold-003`). Gain over A 2.1-2.3x, B 1.07-1.17x, C 1.26-1.37x, D 1.16-1.27x, F 1.86-2.1x, G 1.16-1.33x, H 1.17-1.30x.
   - If the input is not known to be harmless: **B**. Gain over A 1.91-1.94x, C 1.17-1.18x, D 1.08-1.09x, F 1.74-1.76x, G 1.08-1.14x, H 1.09-1.12x.
 - order: any; size: 1,000 records or more; hits: only some 30 different ones: **A**. Gain over B 0.95-1.19x, C 1.08-1.67x, D 0.99-1.27x, E 0.82-1.43x, F 2.6-17x, G 1.88-15x, H 1.02-1.29x. Slower than E in "1000 records of 16 bytes, 30 different, ns per record" (compiled with AVX-512).
-- Anything else: **H** (`ffmpeg-024` + `folly-080` + `highway-018`), the best over all measured cases without special needs.
+- Anything else: **H** (`ffmpeg-024` + `folly-080` + `highway-018`), the best over all measured cases without special needs. Gain over A 0.77-74x. Slower than A in "100000 records of 200 bytes, 30 different, ns per record" (compiled with AVX-512).
 
 ## Notes
 

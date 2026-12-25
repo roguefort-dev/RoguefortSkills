@@ -2,6 +2,8 @@
 
 Problem: Copy an interlaced picture; the rows of both fields (even rows and odd rows) already lie in turn, without a gap, in one block of memory.
 
+Search words: memcpy, contiguous, video
+
 ## Versions
 
 - **A**: the rows of the first field are copied one by one, then those of the second

@@ -2,6 +2,8 @@
 
 Problem: Turn packed samples of 24 bits, highest byte first, channels one after another, into one array of 32-bit numbers for each channel.
 
+Search words: deinterleave, pcm, big endian, pshufb, int24
+
 ## Versions
 
 - **A**: a first pass turns the bytes of the input round, a second one puts them together, with a loop over the channels inside
@@ -21,7 +23,7 @@ Problem: Turn packed samples of 24 bits, highest byte first, channels one after 
     - Without SSE4.1: **F** (`dolphin-091` + `ffmpeg-142` + `soundtouch-004`). Gain over A 2.3x, B 1.83x, C 1.56x, D 1.18x, E 1.03x.
   - Compiled with AVX-512 allowed: **F** (`dolphin-091` + `ffmpeg-142` + `soundtouch-004`). Gain over A 13x, B 10x, C 9.3x, D 5.7x, E 5.3x, G 1.53x.
 - shape: 6 channels: **F** (`dolphin-091` + `ffmpeg-142` + `soundtouch-004`). Gain over A 2.2-2.7x, B 1.81-2.1x, C 1.45-1.72x, D 1.10-1.19x, E 1.00x, G 1.51-1.79x.
-- Anything else: **F** (`dolphin-091` + `ffmpeg-142` + `soundtouch-004`), the best over all measured cases without special needs.
+- Anything else: **F** (`dolphin-091` + `ffmpeg-142` + `soundtouch-004`), the best over all measured cases without special needs. Gain over A 2.2-13x.
 
 ## Notes
 

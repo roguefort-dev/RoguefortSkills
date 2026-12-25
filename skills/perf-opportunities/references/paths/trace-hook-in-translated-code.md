@@ -2,6 +2,8 @@
 
 Problem: Keep a hook for tracing in translated code, although tracing is switched off nearly all the time.
 
+Search words: patchpoint, nop, invalidation, instrumentation
+
 ## Versions
 
 - **A**: every block tests a flag in memory

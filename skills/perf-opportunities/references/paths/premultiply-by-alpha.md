@@ -2,6 +2,8 @@
 
 Problem: Multiply the three colours of 8-bit pixels by their alpha and divide by 255, rounded.
 
+Search words: premultiplied, fixed point, blending, rgba
+
 ## Versions
 
 - **A**: through 32-bit floats and back

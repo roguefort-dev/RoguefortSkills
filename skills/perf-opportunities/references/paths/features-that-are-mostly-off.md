@@ -18,7 +18,7 @@ Problem: Look up or store a number in a table that can also keep statistics, tel
   - If the operations come one at a time: **C** (`rocksdb-003`). Gain over A 14-66x, B 1.49-2.2x, D 0.82-1.20x, E 1.81-3.0x, F 0.99-1.21x. Slower than D in "lookup of 1024 entries, nothing on" (compiled with AVX-512).
 - use: one feature is on (statistics, a listener or noted uses): **G** (`aeron-080`). Gain over A 1.03-122x, B 1.00-4.5x, C 1.03-122x, D 1.00-5.0x, E 1.02-6.5x, F 1.00-3.9x.
   - If the operations come one at a time: **F** (`sqlite-114`). Gain over A 1.00-41x, B 0.98-1.71x, C 1.00-41x, D 0.99-1.77x, E 0.99-2.2x.
-- Anything else: **F** (`sqlite-114`), the best over all measured cases without special needs.
+- Anything else: **F** (`sqlite-114`), the best over all measured cases without special needs. Gain over A 1.00-55x.
 
 ## Notes
 

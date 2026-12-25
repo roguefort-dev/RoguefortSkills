@@ -2,6 +2,8 @@
 
 Problem: Make a new version of a map that is never changed, in which one key that it already has gets another value; older versions stay readable.
 
+Search words: hamt, persistent, copy-on-write, trie, structural sharing
+
 ## Versions
 
 - **A**: a new table is filled with all entries, each hashed again
@@ -20,7 +22,7 @@ Problem: Make a new version of a map that is never changed, in which one key tha
 - size: about 50,000 entries; use: 100 look-ups or more between two changes: **D** (`dotnet-176` + `pebble-003`). Gain over A 71-127x, B 55-152x, C 0.86-44x, E 1.58-3.3x. Slower than C in "50000 entries, values of 8 bytes, 100 look-ups" (compiled with AVX-512).
 - size: about 1,000 entries or more; use: the memory made new for each change counts (fewest bytes): **E** (`pebble-003`). Gain over A 130-6863x, B 130-6863x, C 16-1905x, D 1.02-15x.
   - If the keys have no order, or readers can only use a hash map: **D** (`dotnet-176` + `pebble-003`). Gain over A 78-792x, B 78-792x, C 16-220x.
-- Anything else: **D** (`dotnet-176` + `pebble-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`dotnet-176` + `pebble-003`), the best over all measured cases without special needs. Gain over A 0.81-224x. Slower than A in "6 entries, values of 64 bytes, 0 look-ups" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Run a state machine with hundreds of states that spends nearly all its time in a dozen of them.
 
+Search words: dfa, automaton
+
 ## Versions
 
 - **A**: a lookup in the table of all states for each byte
@@ -20,4 +22,5 @@ Problem: Run a state machine with hundreds of states that spends nearly all its 
 
 ## Notes
 
+- See the path `machine-with-few-states` if the machine has at most 16 states, or it uses all of its states alike.
 - The shuffles take at most 15 busy states, so that one number is free for all others.

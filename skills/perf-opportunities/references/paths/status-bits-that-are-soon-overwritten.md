@@ -2,6 +2,8 @@
 
 Problem: An interpreter that calls one function for each operation of a simulated processor keeps four status bits, which are mostly overwritten before they are read.
 
+Search words: lazy flags, emulation, condition codes, flags, liveness
+
 ## Versions
 
 - **A**: each operation works out all of its status bits and stores them

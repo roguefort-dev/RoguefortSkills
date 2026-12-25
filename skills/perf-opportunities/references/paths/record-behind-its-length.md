@@ -2,6 +2,8 @@
 
 Problem: Write records behind their length in four bytes; a record can hold records that stand behind their lengths, too.
 
+Search words: backpatch, length prefix, serialize, nested
+
 ## Versions
 
 - **A** `jolt-056`: a first walk over the fields adds up the size, the length is written, and a second walk writes the fields; each level does this again

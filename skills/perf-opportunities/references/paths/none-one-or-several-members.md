@@ -2,6 +2,8 @@
 
 Problem: Tell whether a 64-bit set has no member, one, or several.
 
+Search words: popcount, bit trick, set bits, power of two
+
 ## Versions
 
 - **A**: the members are counted with shifts, masks and a multiplication

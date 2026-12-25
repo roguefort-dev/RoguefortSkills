@@ -2,6 +2,8 @@
 
 Problem: The dot product of two lists of 32-bit floats with a smaller error than sums in 32 bits have.
 
+Search words: compensated, kahan, fused multiply-add, pairwise, widen
+
 ## Versions
 
 - **A**: each item is converted, and all sums are done in 64 bits one by one
@@ -17,9 +19,10 @@ Problem: The dot product of two lists of 32-bit floats with a smaller error than
   - If the error must stay that of sums in 64 bits: **B**. Gain over A 1.97-11x.
 - size: 65,536 items or more: **E** (`openblas-039`). Gain over A 5.5-12x, B 0.98-2.6x, C 0.96-1.44x, D 0.99-1.09x, F 0.96-1.05x.
   - If the error must stay that of sums in 64 bits: **B**. Gain over A 3.8-12x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.97-12x.
 
 ## Notes
 
+- See the path `dot-product-with-twice-the-digits` if the items are 64-bit floats.
 - In C to F a product or a sum of a run that is too large for a 32-bit float becomes infinite, and a product that is too small becomes zero.
 - Not exactly the same result: within the rounding of the sums, measured against the sum of the sizes of all products: A and B are nearly exact, C to F keep about as many digits as one 32-bit float has.

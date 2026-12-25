@@ -2,6 +2,8 @@
 
 Problem: Keep a small state for each open level of a tree; the state of the innermost level is read once or many times in each step.
 
+Search words: sentinel, null object, cached top, always valid, depth
+
 ## Versions
 
 - **A**: each read asks whether the stack is empty and takes a default value then
@@ -12,7 +14,7 @@ Problem: Keep a small state for each open level of a tree; the state of the inne
 
 - use: the state is read once in each step: **A**. Gain over B 0.93-1.02x, C 0.92-1.05x.
 - use: the state is read 8 times in each step: **C**. Gain over A 1.31-1.44x, B 1.24-1.45x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.95-1.44x.
 
 ## Notes
 

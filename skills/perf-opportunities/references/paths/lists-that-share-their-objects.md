@@ -2,6 +2,8 @@
 
 Problem: Compare two lists of texts place by place, where equal texts are often the same object.
 
+Search words: intern, pointer comparison, memcmp
+
 ## Versions
 
 - **A**: the contents are compared
@@ -19,9 +21,10 @@ Problem: Compare two lists of texts place by place, where equal texts are often 
   - If equal texts can exist as two objects: **E** (`sqlite-099`). Gain over A 2.7-5.5x, B 1.42-1.73x, C 1.30-1.72x, D 2.4-4.7x.
 - hits: half the same object, the others different only at the end: **F** (`postgresql-111`). Gain over A 4.5-8.5x, B 2.2-4.1x, C 1.93-2.2x, D 4.0-8.9x, E 1.47-4.2x.
   - If equal texts can exist as two objects: **C** (`sqlite-099` + `seastar-005`). Gain over A 2.2-4.2x, B 1.04-2.0x, D 1.86-4.5x, E 0.72-2.1x. Slower than E in "8 letters, lists, half the same object, half different in the last letter" (compiled with AVX-512).
-- Anything else: **E** (`sqlite-099`), the best over all measured cases without special needs.
+- Anything else: **E** (`sqlite-099`), the best over all measured cases without special needs. Gain over A 0.88-5.5x. Slower than A in "8 letters, lists, all equal copies" (compiled with AVX-512).
 
 ## Notes
 
 - See the path `names-looked-up-by-shared-objects` if a text is looked up in a table.
+- See the path `same-name-as-before` if two single names are compared, not two lists, and the same piece of memory is the usual case.
 - A text that changes must clear its kept hash; if several threads compare the same texts, the kept hash must be an atomic field. The times of C are for texts that were hashed before.

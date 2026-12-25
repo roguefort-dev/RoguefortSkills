@@ -2,6 +2,8 @@
 
 Problem: Write numbers in as many bytes as each needs, 1 to 4, behind a tag that tells the count.
 
+Search words: leb128, bit scan, bit width, vint
+
 ## Versions
 
 - **A**: a loop writes the low byte and shifts until nothing is left

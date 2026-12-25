@@ -2,6 +2,8 @@
 
 Problem: Say for each token of a source text whether its kind belongs to a fixed group of kinds, such as the assignment operators.
 
+Search words: bitmask, enum, range check, lexer, set membership
+
 ## Versions
 
 - **A**: the kind is compared with each member of the group, one comparison after the other
@@ -17,7 +19,7 @@ Problem: Say for each token of a source text whether its kind belongs to a fixed
   - Compiled for plain x86-64: **B**. Gain over A 3.3-21x, C 1.17-1.31x, D 1.75-1.89x, E 2.3x.
   - Compiled with AVX-512 allowed: **E** (`sqlite-102`). Gain over A 2.7-76x, B 3.6x, C 3.2-3.3x, D 7.7-7.8x.
     - If the numbers of the kinds are given and cannot be chosen: **C** (`haproxy-097`). Gain over A 0.84-23x, B 1.08-1.11x, D 2.3-2.4x. Slower than A in "kinds as in source, one of 5 kinds, added up" (compiled with AVX-512).
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.76-21x. Slower than A in "operators only, one of 5 kinds, added up" (compiled with AVX-512).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Keep sorted files of keys and values on disk while values are written again and again.
 
+Search words: lsm, compaction, leveled, tiered, write amplification
+
 ## Versions
 
 - **A**: levels, each ten times as large as the one before; a file is merged into the next level

@@ -2,6 +2,8 @@
 
 Problem: One state has a sorted list of ranges of letters: find the range for each letter of a rising list.
 
+Search words: regex, dfa, cursor
+
 ## Versions
 
 - **A**: the ranges are compared from the first one on for each letter
@@ -17,7 +19,7 @@ Problem: One state has a sorted list of ranges of letters: find the range for ea
 - size: hundreds of ranges; rate: a handful of letters: **B**. Gain over A 6.6-6.7x, C 1.49-1.59x, D 2.1x, E 1.36-1.40x.
 - size: hundreds of ranges; rate: dozens of letters or more: **D**. Gain over A 13-67x, B 1.41-6.0x, C 1.92-9.8x, E 1.22-1.32x.
   - If the letters do not come in rising order: **B**. Gain over A 8.9-14x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.90-14x. Slower than A in "2 ranges, 20 rising labels, ns per label" (compiled with AVX-512).
 
 ## Notes
 

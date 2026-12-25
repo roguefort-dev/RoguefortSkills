@@ -2,6 +2,8 @@
 
 Problem: Walk through records that follow each other, each behind its own length, which is stored in as few bytes as it needs.
 
+Search words: length prefix, varint, protobuf
+
 ## Versions
 
 - **A**: groups of seven bits with a "more follows" bit, read byte by byte in a loop
@@ -25,11 +27,12 @@ Problem: Walk through records that follow each other, each behind its own length
       - Compiled with AVX-512 allowed: **A**. Gain over C 0.94x, D 1.52x.
 - size: small records with a few of thousands of bytes: **J** (`scylladb-107`). Gain over A 1.56-2.8x, B 1.55-2.6x, C 1.26-2.3x, D 2.1-4.6x, E 1.57-3.0x, F 1.51-2.4x, G 1.81-3.2x, H 1.30-2.5x, I 1.77-2.9x.
   - If the format of the lengths is given as groups of seven bits: **C** (`sqlite-112` + `kafka-085`). Gain over A 1.22-1.24x, D 1.65-2.0x, E 1.25-1.32x.
-- Anything else: **C** (`sqlite-112` + `kafka-085`), the best over all measured cases without special needs.
+- Anything else: **C** (`sqlite-112` + `kafka-085`), the best over all measured cases without special needs. Gain over A 1.06-1.69x.
 
 ## Notes
 
 - See the path `numbers-written-in-variable-width` if the lengths are written.
 - See the path `numbers-of-variable-width` if the numbers follow each other without records between them.
+- See the path `record-behind-a-length-in-seven-bit-groups` if the records are written.
 - Test each length against the end of the buffer if the records come from strangers. No version does it here.
 - The lengths have at most 32 bits here. D, E, G and J read up to 8 bytes at once, so there must be readable bytes behind the last length.

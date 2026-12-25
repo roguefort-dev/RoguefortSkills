@@ -2,6 +2,8 @@
 
 Problem: Compute y = max(m * x + b, 0) for a matrix and two lists.
 
+Search words: gemv, relu, neural network, matrix vector, fusion
+
 ## Versions
 
 - **A**: the product goes into a new list, the sum into a second one, then the maximum into y

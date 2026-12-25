@@ -2,6 +2,8 @@
 
 Problem: Walk a tree and visit the children of each node in the order of a key that changes from time to time.
 
+Search words: tree traversal, ordered iteration, visible
+
 ## Versions
 
 - **A**: a new list for each node, sorted, then the recursion
@@ -14,7 +16,7 @@ Problem: Walk a tree and visit the children of each node in the order of a key t
 
 - order: keys all equal or nearly in order: **D** (`bevy-110`). Gain over A 1.37-10x, B 1.07-1.87x, C 1.22-2.2x, E 0.90-1.46x. Slower than E in "200000 nodes, chains, equal keys" (compiled with AVX-512).
 - order: random keys: **E**. Gain over A 1.23-9.1x, B 1.03-1.52x, C 1.14-1.55x, D 0.85-1.20x. Slower than D in "1000 nodes, chains, random keys" (compiled for plain x86-64).
-- Anything else: **D** (`bevy-110`), the best over all measured cases without special needs.
+- Anything else: **D** (`bevy-110`), the best over all measured cases without special needs. Gain over A 1.23-10x.
 
 ## Notes
 

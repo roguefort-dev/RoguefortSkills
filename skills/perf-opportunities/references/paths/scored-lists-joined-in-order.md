@@ -2,6 +2,8 @@
 
 Problem: Join lists of members with scores: add up the scores of each member and give the members in order of their score.
 
+Search words: sorted set, union, redis
+
 ## Versions
 
 - **A**: each member stands in an ordered tree and is moved there when its score grows

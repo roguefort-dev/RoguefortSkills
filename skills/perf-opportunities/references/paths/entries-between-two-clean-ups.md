@@ -2,6 +2,8 @@
 
 Problem: Keep entries in order between periodic passes that visit all of them and drop some.
 
+Search words: sweep, insert, append
+
 ## Versions
 
 - **A**: one ordered tree, built anew at each pass
@@ -19,7 +21,7 @@ Problem: Keep entries in order between periodic passes that visit all of them an
 - use: many look-ups for each entry; rate: few new entries:
   - Compiled for plain x86-64: **D** (`v8-147` + `croaring-029`). Gain over A 11-15x, B 2.1-2.2x, C 1.60-1.98x, E 1.08-1.20x, F 4.6-5.1x.
   - Compiled with AVX-512 allowed: **E** (`croaring-009`). Gain over A 9.6-15x, B 1.68-2.1x, C 1.20-1.32x, D 0.88-1.01x, F 3.8-5.0x. Slower than D in "100000 entries, 1 new for 100, 10 look-ups for each" (compiled with AVX-512).
-- Anything else: **E** (`croaring-009`), the best over all measured cases without special needs.
+- Anything else: **E** (`croaring-009`), the best over all measured cases without special needs. Gain over A 1.27-22x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Solve 3 or 4 linear equations with a symmetric matrix.
 
+Search words: cholesky, cramer, gaussian, ldl, closed form
+
 ## Versions
 
 - **A**: one determinant for the matrix and one for each unknown (Cramer), each worked out from scratch

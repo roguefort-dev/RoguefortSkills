@@ -2,6 +2,8 @@
 
 Problem: Read codes of 1 to 12 bits, whose widths are known, from a stream with the lowest bit first.
 
+Search words: bit reader, unpack, unaligned, refill, bit stream
+
 ## Versions
 
 - **A**: for each code as many bytes as it reaches into, with a test for each

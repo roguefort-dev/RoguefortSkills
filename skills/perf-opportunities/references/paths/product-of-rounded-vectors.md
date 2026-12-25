@@ -2,6 +2,8 @@
 
 Problem: Multiply one vector with many stored vectors, to find those with the largest product.
 
+Search words: inner product, dot product, vector search, brute force
+
 ## Versions
 
 - **A**: the vectors are stored as 32-bit floats

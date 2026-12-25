@@ -2,6 +2,8 @@
 
 Problem: Count the rows of each 64-bit key with one hash table on one thread.
 
+Search words: aggregation, group by
+
 ## Versions
 
 - **A**: a slot holds the address of a counter that lies elsewhere
@@ -15,7 +17,7 @@ Problem: Count the rows of each 64-bit key with one hash table on one thread.
 
 - order: equal keys seldom follow each other: **C** (`clickhouse-064`). Gain over A 1.17-1.56x, B 1.05-1.44x, D 1.01-1.09x, E 0.94-1.04x, F 1.00-1.09x.
 - order: runs of equal keys (2 or more): **F** (`clickhouse-064` + `clickhouse-057`). Gain over A 1.41-7.5x, B 1.21-6.1x, C 1.18-6.1x, D 1.03-1.77x, E 0.65-1.75x. Slower than E in "100000 keys, runs of 100" (compiled for plain x86-64).
-- Anything else: **F** (`clickhouse-064` + `clickhouse-057`), the best over all measured cases without special needs.
+- Anything else: **F** (`clickhouse-064` + `clickhouse-057`), the best over all measured cases without special needs. Gain over A 1.11-7.5x.
 
 ## Notes
 

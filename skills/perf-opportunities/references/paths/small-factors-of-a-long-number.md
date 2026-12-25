@@ -2,6 +2,8 @@
 
 Problem: Find the first small odd prime that divides a long random number, or tell that none does.
 
+Search words: trial division, gcd, modulo, remainder, multiply-high
+
 ## Versions
 
 - **A**: for each prime a long division over all words, with the instruction that divides two words by one
@@ -16,7 +18,7 @@ Problem: Find the first small odd prime that divides a long random number, or te
 
 - size: a number of two words: **E** (`golang-109` + `fmt-054`). Gain over A 3.3-4.1x, B 4.7-5.6x, C 1.89-2.2x, D 1.62-1.74x, F 1.67-2.0x, G 1.38-1.61x.
 - size: a number of 16 words or more: **G** (`golang-109` + `ffmpeg-111` + `fmt-054`). Gain over A 14-20x, B 25-47x, C 6.0-9.4x, D 2.7-4.4x, E 2.5-4.3x, F 2.9-4.9x.
-- Anything else: **G** (`golang-109` + `ffmpeg-111` + `fmt-054`), the best over all measured cases without special needs.
+- Anything else: **G** (`golang-109` + `ffmpeg-111` + `fmt-054`), the best over all measured cases without special needs. Gain over A 2.4-20x.
 
 ## Notes
 

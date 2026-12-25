@@ -2,6 +2,8 @@
 
 Problem: Each record may name another one by its number, or none; follow the numbers, and fill in and drop such records.
 
+Search words: sentinel, foreign key
+
 ## Versions
 
 - **A**: the number lies in a block of its own, behind a pointer that may be null
@@ -15,7 +17,7 @@ Problem: Each record may name another one by its number, or none; follow the num
 - use: all records are gone through and their numbers followed: **E** (`duckdb-061`). Gain over A 1.42-9.6x, B 1.14-8.6x, C 1.07-9.0x, D 1.01-8.4x.
 - use: records are made empty, filled and freed: **C** (`esbuild-038`). Gain over A 3.7-60x, B 0.99-2.7x, D 0.92-1.44x, E 1.01-1.70x.
   - If every 32-bit number may occur: **E** (`duckdb-061`). Gain over A 3.1-42x, B 0.79-1.89x. Slower than B in "1000 records, none missing: make them empty, fill, free" (compiled for plain x86-64).
-- Anything else: **E** (`duckdb-061`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckdb-061`), the best over all measured cases without special needs. Gain over A 1.42-42x.
 
 ## Notes
 

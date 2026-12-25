@@ -2,6 +2,8 @@
 
 Problem: Given the cosine of an angle, test whether the angle is below a limit.
 
+Search words: acos, dot product, cone
+
 ## Versions
 
 - **A**: the arc cosine of the library, then a comparison with the limit

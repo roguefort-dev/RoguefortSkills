@@ -2,6 +2,8 @@
 
 Problem: Take a batch of rows apart by a target number for each row, such as the partition of a hash, and keep the order inside a target.
 
+Search words: counting sort, scatter, exchange
+
 ## Versions
 
 - **A**: a list of row numbers for each target, and for each target and column a loop that picks the values of these rows

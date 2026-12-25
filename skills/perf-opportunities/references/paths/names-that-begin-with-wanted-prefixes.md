@@ -2,6 +2,8 @@
 
 Problem: List the names of a sorted table that begin with one of some wanted prefixes.
 
+Search words: range scan, b-tree, seek
+
 ## Versions
 
 - **A**: each name is compared with each pattern

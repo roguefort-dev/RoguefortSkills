@@ -2,6 +2,8 @@
 
 Problem: Running sums of a row of 32-bit floats, stored as 32-bit floats.
 
+Search words: scan, cumulative
+
 ## Versions
 
 - **A**: a running sum in 64 bits, rounded when stored

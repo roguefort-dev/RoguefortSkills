@@ -2,6 +2,8 @@
 
 Problem: Several threads raise three shared counters at each short event of about 10 ns.
 
+Search words: false sharing, sharded, per-cpu, statistics, cache line
+
 ## Versions
 
 - **A**: three atomic additions to shared counters for each event
@@ -12,7 +14,7 @@ Problem: Several threads raise three shared counters at each short event of abou
 
 - threads: one: **A**. Gain over B 1.00x, C 1.00-1.03x.
 - threads: 8: **B** (`netty-176`). Gain over A 29-34x, C 1.06-1.07x.
-- Anything else: **B** (`netty-176`), the best over all measured cases without special needs.
+- Anything else: **B** (`netty-176`), the best over all measured cases without special needs. Gain over A 1.00-34x.
 
 ## Notes
 

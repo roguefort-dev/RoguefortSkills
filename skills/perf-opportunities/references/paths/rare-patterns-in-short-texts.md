@@ -2,6 +2,8 @@
 
 Problem: Before the usual work on a short text, find out whether one of 40 rare patterns of 5 to 12 letters, each with a hyphen at its front, stands in it.
 
+Search words: prefilter, bitmask, substring search
+
 ## Versions
 
 - **A**: every pattern is searched in every text

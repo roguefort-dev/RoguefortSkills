@@ -2,6 +2,8 @@
 
 Problem: The remainder of a signed whole number and a positive size that is known only at run time; the result has the sign of the number.
 
+Search words: modulo, floor, multiply-high
+
 ## Versions
 
 - **A**: the remainder operator of the language
@@ -21,6 +23,7 @@ Problem: The remainder of a signed whole number and a positive size that is know
 - See the path `slot-in-a-table-whose-size-is-a-prime` if the remainder chooses the bucket of a hash table.
 - See the path `code-parameter-from-a-known-sum` if the quotient is wanted and only the place of its highest bit counts.
 - See the path `code-parameter-for-residuals` if that quotient is the mean of the values of a block.
+- See the path `time-cut-to-a-unit` if the divisor is one of a few units of time, for a whole column.
 - Measured on a processor with a fast division. Where a division takes dozens of cycles, B and D gain more; that was not measured.
 - In 32 bits the smallest number has no absolute value: take it as an unsigned number.
 - For the size 1 the multiplier of D is 2^64 and must be allowed to wrap to 0; the remainder is then right.

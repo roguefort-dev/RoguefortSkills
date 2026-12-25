@@ -2,6 +2,8 @@
 
 Problem: Find the candidate with the smallest sum of squared errors against one block.
 
+Search words: ssd, motion search, distance
+
 ## Versions
 
 - **A**: every sum is added up to its end
@@ -23,7 +25,7 @@ Problem: Find the candidate with the smallest sum of squared errors against one 
 - size: about 1,000 items; order: candidates from near to far: **F** (`astcenc-032`). Gain over A 2.8-3.3x, B 1.42-1.79x, C 1.29-1.67x, D 0.97-1.09x, E 1.39-1.40x, G 1.39-1.44x, H 1.36-1.93x.
 - size: about 1,000 items; order: all far off, all about equal, or the error at the end: **H** (`x264-067` + `x264-065`). Gain over A 1.68-2.1x, B 2.1-6.0x, C 2.1-6.0x, D 1.25-3.7x, E 1.26-2.1x, F 0.98-2.2x, G 1.12-2.1x.
   - On a processor without AVX2: **F** (`astcenc-032`). Gain over A 0.96-1.52x, B 1.71-2.8x, C 1.71-2.8x, D 1.15-1.73x, E 0.98-1.16x, G 0.99-1.08x.
-- Anything else: **F** (`astcenc-032`), the best over all measured cases without special needs.
+- Anything else: **F** (`astcenc-032`), the best over all measured cases without special needs. Gain over A 0.58-3.3x. Slower than A in "36 items, all about equal: ns per candidate" (compiled with AVX-512).
 
 ## Notes
 

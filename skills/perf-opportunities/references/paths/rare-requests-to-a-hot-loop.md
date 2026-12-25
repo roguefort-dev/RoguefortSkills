@@ -2,6 +2,8 @@
 
 Problem: Let a hot loop notice rare requests of other threads (stop, collect, a new version of its code).
 
+Search words: safepoint, interrupt, polling, page protection
+
 ## Versions
 
 - **A**: a flag for each kind of request and a version number, all in one cache line, each with its own load and branch in every round

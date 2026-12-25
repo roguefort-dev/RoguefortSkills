@@ -2,6 +2,8 @@
 
 Problem: A block of numbers goes through a chain of steps, and each step writes its result into a buffer.
 
+Search words: in-place, ping-pong
+
 ## Versions
 
 - **A**: a new buffer for each step and call

@@ -2,6 +2,8 @@
 
 Problem: Threads push numbers of free places onto one shared stack and pop them again.
 
+Search words: treiber, aba, tagged pointer, lock-free, compare-and-swap
+
 ## Versions
 
 - **A**: a list under one lock
@@ -14,7 +16,7 @@ Problem: Threads push numbers of free places onto one shared stack and pop them 
 - threads: 1: **B** (`haproxy-127`). Gain over A 0.97-1.47x, C 0.97-1.03x, D 0.97-1.03x.
 - threads: 4 to 8; use: the threads do nothing else: **C** (`haproxy-127` + `haproxy-124`). Gain over A 22-36x, B 9.4-21x, D 2.2-20x.
 - threads: 4 to 8; use: about 80 ns of work between two steps: **B** (`haproxy-127`). Gain over A 1.50-2.7x, C 0.71-1.22x, D 0.95-1.16x. Slower than C in "1 pushed then popped, work between, 4 threads" (compiled for plain x86-64).
-- Anything else: **C** (`haproxy-127` + `haproxy-124`), the best over all measured cases without special needs.
+- Anything else: **C** (`haproxy-127` + `haproxy-124`), the best over all measured cases without special needs. Gain over A 0.98-36x.
 
 ## Notes
 

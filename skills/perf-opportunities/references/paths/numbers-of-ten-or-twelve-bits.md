@@ -2,6 +2,8 @@
 
 Problem: Unpack numbers of 4 to 12 bits that lie in memory without gaps.
 
+Search words: bit unpacking, bit-packed, frame of reference
+
 ## Versions
 
 - **A**: one routine for every width that collects the bits byte by byte
@@ -17,7 +19,7 @@ Problem: Unpack numbers of 4 to 12 bits that lie in memory without gaps.
   - If the processor has no byte shuffle (SSSE3): **D** (`highway-063`). Gain over A 2.8-23x, B 1.48-20x, C 1.25-9.6x, E 0.80-3.2x. Slower than E in "unpack, 10 bits, 8 M numbers" (compiled for plain x86-64).
 - shape: a width of 11 bits, so that a number can touch three bytes: **D** (`highway-063`). Gain over A 3.6-8.6x, B 1.79-4.2x, C 1.53-2.6x, E 0.95-1.10x.
 - shape: blocks of 256 numbers with a width of their own: **D** (`highway-063`). Gain over A 3.7-12x, B 2.1-6.5x, C 1.66-4.1x, E 1.14-1.41x.
-- Anything else: **D** (`highway-063`), the best over all measured cases without special needs.
+- Anything else: **D** (`highway-063`), the best over all measured cases without special needs. Gain over A 2.8-23x.
 
 ## Notes
 

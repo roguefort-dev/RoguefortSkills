@@ -2,6 +2,8 @@
 
 Problem: Improve a factor x step by step until a * x fits b best over a long list; each step needs the summed error at three places near x.
 
+Search words: newton, parabola, squared error, one pass, quantized
+
 ## Versions
 
 - **A**: a loop over all items for each of the three places, one item at a time

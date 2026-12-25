@@ -2,6 +2,8 @@
 
 Problem: Go through a text of bytes from one byte of a class (a comma, some signs, digits, letters) to the next.
 
+Search words: memchr, lexer, character class, tokenizer
+
 ## Versions
 
 - **A**: a chain of comparisons for each byte
@@ -44,7 +46,7 @@ Problem: Go through a text of bytes from one byte of a class (a comma, some sign
   - If only the next hit is wanted, or the reader skips ahead after a hit, or the text changes meanwhile: **J** (`vectorscan-065`). Gain over B 1.37-16x, I 1.04-2.0x, K 0.95-1.00x.
     - On a processor without AVX2: **I** (`vectorscan-065`). Gain over B 1.76-7.9x.
       - If the processor has no instruction for small tables in a register (SSSE3): **B** (`sqlite-100`).
-- Anything else: **B** (`sqlite-100`), the best over all measured cases without special needs.
+- Anything else: **B** (`sqlite-100`), the best over all measured cases without special needs. Gain over A 0.51-13x. Slower than A in "one value, every 3000" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Filter batches of rows by several conditions that must all hold, some of them slow.
 
+Search words: predicate ordering, selectivity, short circuit, conjunction
+
 ## Versions
 
 - **A**: the conditions run in the order in which they were written, slow ones first
@@ -23,5 +25,7 @@ Problem: Filter batches of rows by several conditions that must all hold, some o
 ## Notes
 
 - See the path `ids-that-match-several-filters` if an index gives the matching rows of each condition.
+- See the path `rows-that-match-any-condition` if one condition that holds is enough.
+- See the path `filter-several-conditions` if it is known before which condition drops most, and all of them are cheap.
 - The sample for D must come from the whole table; one from the first batches is wrong if the data change.
 - Read the clock once for each condition and batch, not for each row.

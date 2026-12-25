@@ -2,6 +2,8 @@
 
 Problem: Merge sorted inputs from producers with bounded buffers, and choose an input when several show the same key.
 
+Search words: streaming, distinct, k-way merge
+
 ## Versions
 
 - **A**: the input with the lowest number is taken

@@ -2,6 +2,8 @@
 
 Problem: Subtract several products of the same two vectors from one triangle of a symmetric matrix.
 
+Search words: syrk, rank update, cache blocking, triangular, fusion
+
 ## Versions
 
 - **A**: one pass over the triangle for each update

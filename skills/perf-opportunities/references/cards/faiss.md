@@ -505,7 +505,7 @@ Lens: io · Source: Faiss
 Principle: If the data exceeds memory, keep a compact code per record in RAM that yields a lower bound. Read only the pages of records that may still be among the best. Visit pages in the order of their best bound, and stop when no remaining bound can win.
 Why it is faster: The filter removes most reads, and grouping candidates by page lets one read serve several records. The best-first order tightens the threshold early. A limited number of parallel requests keeps the device busy without reading pages that would soon be pruned.
 Applies elsewhere: Web / backend: Hold key fingerprints in RAM and values on SSD. • Native / systems: Use zone maps or filters to skip pages in storage engines. • Audio / DSP / graphics: Stream detail levels only for regions that pass a coarse test. • Embedded: Keep an index in RAM and the log in external flash.
-Watch out: If the bound is statistical, the result is approximate. Many queries with weak bounds turn into random reads of nearly the whole file.
+Watch out: If the bound is statistical, the result is approximate. Many queries with weak bounds turn into random reads of nearly the whole file. Measured for this catalogue on a Ryzen 9 7900X: exact search in 64,000 vectors gained 3.0-6.1x with every read from the drive, 11-15x with 16 reads at once on data without groups, with codes of 8 bits per number. Codes of 2 bits ran at 0.02-0.48x with one read at a time, so spend enough memory on the code.
 Seen in Faiss: c8f2838672 2026-11-16 Split binary codes with extra bits: the sign bits of the first dimensions stay in RAM, the rest goes to SSD. Pages are read by ascending bound with 16 requests in flight per thread by default.
 
 ### faiss-097 — Wait for a completion instead of polling
@@ -580,7 +580,7 @@ Lens: compression · Source: Faiss
 Principle: Accessor functions for interleaved layouts often derive block, lane and byte from the record number on every field. When reading an entire record, compute these once and step through the fields with a fixed stride.
 Why it is faster: The divisions, remainders and bounds logic repeat for every field although only the field number changes. A stride loop needs one addition per field. Tables or shifts can replace the remaining nibble logic.
 Applies elsewhere: Web / backend: Resolve the row group and offset once when reading a row from columns. • Native / systems: Use cursors, not indexed getters, for compressed arrays. • Audio / DSP / graphics: Step by the pitch within a tiled image. • Embedded: Advance a bit pointer instead of recomputing it.
-Watch out: Real layouts permute lanes within a block. Keep the simple getter as a reference and compare both in tests.
+Watch out: Real layouts permute lanes within a block. Keep the simple getter as a reference and compare both in tests. Measured for this catalogue on a Ryzen 9 7900X: 2.39-6.11x faster than a call for each field with the data in cache, 1.79-3.26x far beyond it. Where the compiler can inline the getter into the loop over the fields, that alone brought 1.80-4.32x and this change 0.93-1.47x over it; with a constant block size the inlined getter was about as fast or faster for 64 and 256 fields.
 Seen in Faiss: ec5e70c655 2026-04-14 Unpacked whole codes from the interleaved fast-scan layout with one address computation per code; the message reports 3.8 to 5.1 times faster unpacking.
 
 ### faiss-109 — Replace a dense random matrix with sign flips and butterflies

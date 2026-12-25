@@ -2,6 +2,8 @@
 
 Problem: Plan a conversion between two colour spaces: the list of steps without those that cancel each other.
 
+Search words: peephole, matrix, color management, icc
+
 ## Versions
 
 - **A**: all steps are put into a list on the heap; then neighbours that cancel each other are taken out
@@ -16,7 +18,7 @@ Problem: Plan a conversion between two colour spaces: the list of steps without 
 - rate: the spaces always differ; use: always the same pair: **E** (`sqlite-084`). Gain over A 4.5-5.4x, B 3.3-4.0x, C 3.5-3.8x, D 3.3-4.0x.
 - rate: only the curves differ; use: many pairs: **C** (`skia-030`). Gain over A 1.50-1.57x, B 1.10-1.13x, D 1.12-1.17x, E 1.52-1.60x.
 - rate: the matrices differ; use: many pairs: **B**. Gain over A 1.37-1.46x, C 1.10-1.12x, D 1.01-1.08x, E 1.43-1.49x.
-- Anything else: **D** (`ppsspp-086`), the best over all measured cases without special needs.
+- Anything else: **D** (`ppsspp-086`), the best over all measured cases without special needs. Gain over A 1.31-9.9x.
 
 ## Notes
 

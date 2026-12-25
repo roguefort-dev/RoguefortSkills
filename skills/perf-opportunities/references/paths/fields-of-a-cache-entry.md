@@ -2,6 +2,8 @@
 
 Problem: Look up entries of a cache by number: test the state, compare the key, read the value, sometimes change the weight.
 
+Search words: struct layout, cache line, packed
+
 ## Versions
 
 - **A**: each entry has a field for every feature (links, two times, an end of life), used or not, and a field for its state

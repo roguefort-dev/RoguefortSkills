@@ -2,6 +2,8 @@
 
 Problem: Replace the long response of a convolution in blocks while sound runs through it, without a block that takes too long.
 
+Search words: crossfade, partitioned convolution, reverb, real-time
+
 ## Versions
 
 - **A**: all parts of the new response are transformed in one block
@@ -18,6 +20,7 @@ Problem: Replace the long response of a convolution in blocks while sound runs t
 
 ## Notes
 
+- See the path `long-response-under-a-deadline` if the response stays the same and the convolution itself is slow.
 - D needs memory for a second response. The thread that plays the sound must not free the old one: give it back to the other thread.
 - The other thread kept a core of its own busy here. If it shares the core with the sound, it can delay a block.
 - A sudden switch can be heard as a click: fade between the old and the new output.

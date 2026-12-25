@@ -2,6 +2,8 @@
 
 Problem: Read the mean of a cell and its four neighbours in a large grid of floats, for each cell of a list of rows and columns.
 
+Search words: stencil, sampling, cache miss
+
 ## Versions
 
 - **A**: one cell at a time, five single loads

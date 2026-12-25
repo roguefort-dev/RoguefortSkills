@@ -2,6 +2,8 @@
 
 Problem: Several copies of the data each decide alone whether a request over the limit is accepted; work is wasted if only some of them accept it.
 
+Search words: rate limit, quorum, load shedding, replica
+
 ## Versions
 
 - **A** `kafka-169`: each copy keeps credits for the key

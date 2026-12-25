@@ -2,6 +2,8 @@
 
 Problem: Find the n smallest of many whole numbers that lie between 0 and 64, with their places; of equal ones the first.
 
+Search words: top-k, quickselect, counting sort
+
 ## Versions
 
 - **A**: a heap of pairs of value and place in which the new one replaces the worst

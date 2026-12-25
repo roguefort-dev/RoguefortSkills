@@ -2,6 +2,8 @@
 
 Problem: Refine several starts of a clustering (assign points, move centres, again) and keep the best result.
 
+Search words: k-means, lloyd, prune
+
 ## Versions
 
 - **A**: all 16 rounds for all starts

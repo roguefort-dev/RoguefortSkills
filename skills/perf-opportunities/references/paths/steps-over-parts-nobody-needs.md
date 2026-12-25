@@ -2,6 +2,8 @@
 
 Problem: Send the functions of a program through several costly steps; only those that can be reached from the start are wanted in the end.
 
+Search words: dead code, reachability, linker, liveness
+
 ## Versions
 
 - **A** `curl-108`: all functions go through all steps, and unreached ones are removed at the end
@@ -12,7 +14,7 @@ Problem: Send the functions of a program through several costly steps; only thos
 
 - rate: at most half of the functions are reached: **C** (`ispc-033`). Gain over A 1.64-57x, B 1.53-37x.
 - rate: all functions are reached: **A** (`curl-108`). Gain over B 1.01-1.04x, C 1.00x.
-- Anything else: **C** (`ispc-033`), the best over all measured cases without special needs.
+- Anything else: **C** (`ispc-033`), the best over all measured cases without special needs. Gain over A 1.00-57x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Generated code reads a table at a fixed address many times in each block.
 
+Search words: rip-relative, constant pool, addressing mode, base register
+
 ## Versions
 
 - **A**: the 64-bit address is loaded into a register before each read

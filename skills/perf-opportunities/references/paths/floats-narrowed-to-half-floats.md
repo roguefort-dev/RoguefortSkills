@@ -2,6 +2,8 @@
 
 Problem: Convert floats of 32 bits into floats of 16 bits.
 
+Search words: half precision, f16c, half float, rounding
+
 ## Versions
 
 - **A**: a branch for each kind (NaN, too large, normal, subnormal, too small), rounded to the nearest

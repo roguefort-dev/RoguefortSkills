@@ -2,6 +2,8 @@
 
 Problem: Say which of two time-based identifiers of 16 bytes comes first, when the order looks at their bytes in another sequence than they are stored in.
 
+Search words: uuid, uuidv7, memcmp, byte swap
+
 ## Versions
 
 - **A**: byte after byte, in the sequence of the order

@@ -2,6 +2,8 @@
 
 Problem: A function needs some entries of a table of numbers that lies in a buffer.
 
+Search words: uniform buffer, shader, ssbo, constant buffer
+
 ## Versions
 
 - **A**: the whole table is copied into local memory first, then read
@@ -12,7 +14,7 @@ Problem: A function needs some entries of a table of numbers that lies in a buff
 
 - hits: far fewer reads than the table has entries: **B** (`faiss-070`). Gain over A 1.13-43x, C 0.98-1.60x.
 - hits: as many reads as the table has entries, or more: **A**. Gain over B 0.93-1.04x, C 0.93-0.95x.
-- Anything else: **B** (`faiss-070`), the best over all measured cases without special needs.
+- Anything else: **B** (`faiss-070`), the best over all measured cases without special needs. Gain over A 0.96-43x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Test whether two texts are equal that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 
+Search words: german string, inline prefix, short string, umbra
+
 ## Versions
 
 - **A**: the lengths are compared, then the bytes

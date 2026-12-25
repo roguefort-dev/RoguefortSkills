@@ -2,6 +2,8 @@
 
 Problem: Each of n outputs is a sum of the same n inputs, each with a plus or a minus sign.
 
+Search words: hadamard, butterfly, transform
+
 ## Versions
 
 - **A**: each sum by itself, plus and minus written out
@@ -17,7 +19,7 @@ Problem: Each of n outputs is a sum of the same n inputs, each with a plus or a 
   - Compiled for plain x86-64: **D** (`faust-003`). Gain over A 37x, B 8.7x, C 2.5x.
   - Compiled with AVX-512 allowed: **B**. Gain over A 2.1x, C 1.18x, D 2.3x.
 - size: 32 outputs: **D** (`faust-003`). Gain over A 17-49x, B 1.30-11x, C 1.22-3.3x.
-- Anything else: **D** (`faust-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`faust-003`), the best over all measured cases without special needs. Gain over A 0.92-49x.
 
 ## Notes
 

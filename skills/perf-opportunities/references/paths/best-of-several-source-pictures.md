@@ -2,6 +2,8 @@
 
 Problem: Find the best match of a block in one of four pictures.
 
+Search words: motion estimation, sad, reference frame
+
 ## Versions
 
 - **A**: each of the four pictures is searched by itself: a coarse search, then small windows around its three best places

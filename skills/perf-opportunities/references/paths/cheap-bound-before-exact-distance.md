@@ -2,6 +2,8 @@
 
 Problem: Find the distance from a point to the nearest of many shapes.
 
+Search words: culling, sphere, signed distance, sdf
+
 ## Versions
 
 - **A**: the exact distance to every shape
@@ -15,7 +17,7 @@ Problem: Find the distance from a point to the nearest of many shapes.
 - size: about 50 shapes; shape: large shapes that overlap, or of few parts: **C** (`embree-007`). Gain over A 1.56-4.9x, B 1.00-1.07x, D 0.95-1.14x, E 1.01-1.14x.
 - size: about 50 shapes; shape: small ones with about 30 parts each: **E** (`embree-007` + `jolt-004`). Gain over A 19x, B 2.3x, C 2.3x, D 2.3x.
 - size: 1,000 shapes or more: **D** (`embree-007` + `faiss-059`). Gain over A 9.3-303x, B 1.15-6.5x, C 1.08-4.5x, E 1.28-9.1x.
-- Anything else: **D** (`embree-007` + `faiss-059`), the best over all measured cases without special needs.
+- Anything else: **D** (`embree-007` + `faiss-059`), the best over all measured cases without special needs. Gain over A 1.37-303x.
 
 ## Notes
 

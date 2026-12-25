@@ -2,6 +2,8 @@
 
 Problem: Call a handler for each memory read, which must also treat rare cases such as a watched address.
 
+Search words: slow path, watchpoint, emulation
+
 ## Versions
 
 - **A**: each handler tests for all rare cases itself

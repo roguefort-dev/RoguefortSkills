@@ -2,6 +2,8 @@
 
 Problem: Refine 8 ways to divide the points of a small block, in at most 4 rounds that gain little each, and keep the best.
 
+Search words: k-means, bc7, refinement, texture compression
+
 ## Versions
 
 - **A**: all rounds for all divisions
@@ -24,5 +26,6 @@ Problem: Refine 8 ways to divide the points of a small block, in at most 4 round
 ## Notes
 
 - See the path `refine-many-starts` if there are many rounds.
+- See the path `pattern-with-the-best-fit` if there are hundreds of ways, and most of them should not be tried at all.
 - Measure the largest gain that a round brings on your own data and use that as the limit: it decides how much is lost.
 - Not exactly the same result: within the error of the best result: A and B give the same, the others may miss it, D and E by the most.

@@ -2,6 +2,8 @@
 
 Problem: Sort entries of a key of 16 or 32 bytes and a row number; keys compare byte by byte, equal keys by row number.
 
+Search words: radix sort, memcmp, msd
+
 ## Versions
 
 - **A** `tigerbeetle-005`: a radix sort from the last byte to the first with a second array; a byte that is the same in all entries gets no pass

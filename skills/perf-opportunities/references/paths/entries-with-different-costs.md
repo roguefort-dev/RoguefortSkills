@@ -2,6 +2,8 @@
 
 Problem: A full cache drops the entry with the least worth: its cost to make plus a clock that rises with each eviction.
 
+Search words: greedy dual, priority, sampling
+
 ## Versions
 
 - **A**: all entries are looked at to find the least worth
@@ -18,7 +20,7 @@ Problem: A full cache drops the entry with the least worth: its cost to make plu
   - If the cost of making entries again counts: **D** (`caffeine-009` + `varnish-005`). Gain over A 1.61-29x, B 0.95-1.38x, C 1.46-1.89x.
 - use: the time of the cache itself counts; shape: a few different costs, or all equal: **E** (`redis-004`). Gain over A 3.3-85x, B 2.1-3.7x, C 1.42-3.4x, D 1.58-2.9x, F 1.34-1.70x.
   - If the cost of making entries again counts: **C** (`caffeine-009`). Gain over A 2.3-47x, B 1.07-1.87x, D 0.85-1.27x. Slower than D in "100000 entries, three costs" (compiled with AVX-512).
-- Anything else: **D** (`caffeine-009` + `varnish-005`), the best over all measured cases without special needs.
+- Anything else: **D** (`caffeine-009` + `varnish-005`), the best over all measured cases without special needs. Gain over A 1.61-42x.
 
 ## Notes
 

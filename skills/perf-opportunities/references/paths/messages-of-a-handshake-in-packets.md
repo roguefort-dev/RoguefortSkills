@@ -2,6 +2,8 @@
 
 Problem: Send the messages of one flight of a conversation in sealed packets (the times here are worked out in a model, not measured).
 
+Search words: quic, datagram, coalesce, tls
+
 ## Versions
 
 - **A**: a packet and a call to the system for each message
@@ -20,7 +22,7 @@ Problem: Send the messages of one flight of a conversation in sealed packets (th
 - shape: one message larger than a packet; use: the time until the last needed byte counts (fewest us of the model): **A**. Gain over B 1.00x, C 1.00x, D 1.00x, E 1.00x, F 1.00x, G 1.00x, H 1.00x.
 - shape: several small messages; use: the work of the processor counts: **F** (`aeron-028`). Gain over A 1.03-1.49x, B 1.01-1.17x, C 1.00-1.01x, D 0.96-0.99x, E 0.96-0.99x, G 1.03-1.49x, H 1.00-1.01x.
 - shape: one message larger than a packet; use: the work of the processor counts: **A**. Gain over B 1.00x, C 2.2x, D 1.00x, E 1.00x, F 1.02x, G 1.00x, H 1.00x.
-- Anything else: **H** (`h2o-022`), the best over all measured cases without special needs.
+- Anything else: **H** (`h2o-022`), the best over all measured cases without special needs. Gain over A 1.00-1.48x.
 
 ## Notes
 

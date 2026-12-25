@@ -2,6 +2,8 @@
 
 Problem: Tell for given pairs of nodes whether their subtrees are equal.
 
+Search words: structural hash, merkle, hash consing, common subexpression
+
 ## Versions
 
 - **A**: both trees are walked together until a difference is found

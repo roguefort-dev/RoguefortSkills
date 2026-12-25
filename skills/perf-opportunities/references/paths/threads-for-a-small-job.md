@@ -2,6 +2,8 @@
 
 Problem: Jobs of any size, from 64 to 8 million items, come to a pool of 8 waiting threads; decide how many of them share a job.
 
+Search words: thread pool, granularity, wakeup, parallel for, grain size
+
 ## Versions
 
 - **A**: always all 8 threads
@@ -20,7 +22,7 @@ Problem: Jobs of any size, from 64 to 8 million items, come to a pool of 8 waiti
   - Compiled for plain x86-64: **A**. Gain over B 2.0x, C 2.0x, D 2.2x, E 2.0x, F 1.52x, G 1.52x.
   - Compiled with AVX-512 allowed: **B**. Gain over A 1.54x, C 1.00x, D 1.75x, E 1.00x, F 1.35x, G 1.35x.
 - size: 10,000 items and more with about 40 operations each: **A**. Gain over B 3.2-7.8x, C 1.21-6.2x, D 0.99-2.7x, E 0.99-2.7x, F 1.00x, G 1.00-1.05x.
-- Anything else: **G** (`duckdb-140`), the best over all measured cases without special needs.
+- Anything else: **G** (`duckdb-140`), the best over all measured cases without special needs. Gain over A 0.66-155x. Slower than A in "40 operations per item, 1000 items" (compiled for plain x86-64).
 
 ## Notes
 

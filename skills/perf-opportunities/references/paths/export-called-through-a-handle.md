@@ -2,6 +2,8 @@
 
 Problem: Call an exported function, again and again, through a handle that a host program keeps for it.
 
+Search words: wrapper, invalidation, persistent handle
+
 ## Versions
 
 - **A**: the handle holds the numbers of the instance, the type and the export; each call looks up all three
@@ -14,7 +16,7 @@ Problem: Call an exported function, again and again, through a handle that a hos
 - size: a few handles, all in the caches: **C** (`mgba-084`). Gain over A 1.40-1.55x, B 1.00-1.01x, D 1.12-1.13x.
 - size: hundreds of thousands of handles, called in any order: **C** (`mgba-084`). Gain over A 1.60-1.65x, B 0.99-1.04x, D 1.26-1.31x.
 - use: the size of a handle counts (fewest bytes): **D** (`curl-015`). Gain over A 2.0x, B 2.0x, C 5.0x.
-- Anything else: **C** (`mgba-084`), the best over all measured cases without special needs.
+- Anything else: **C** (`mgba-084`), the best over all measured cases without special needs. Gain over A 1.40-1.65x.
 
 ## Notes
 

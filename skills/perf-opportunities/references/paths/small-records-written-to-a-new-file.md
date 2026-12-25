@@ -2,6 +2,8 @@
 
 Problem: Write many small records to a new file.
 
+Search words: buffered write, mmap, preallocate
+
 ## Versions
 
 - **A**: a call of the system for each record
@@ -13,7 +15,7 @@ Problem: Write many small records to a new file.
 
 - size: 20 records of 10 to 50 bytes: **B** (`redis-153`). Gain over A 1.21x, C 1.01-1.08x, D 0.99-1.03x.
 - size: 2,000 records of 10 to 50 bytes: **C** (`redis-153`). Gain over A 16-17x, B 1.24-1.34x, D 1.00-1.02x.
-- Anything else: **D** (`nats-038`), the best over all measured cases without special needs.
+- Anything else: **D** (`nats-038`), the best over all measured cases without special needs. Gain over A 1.18-17x.
 
 ## Notes
 

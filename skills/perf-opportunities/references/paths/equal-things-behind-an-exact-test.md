@@ -2,6 +2,8 @@
 
 Problem: Find the equal ones among many lists of numbers with a hash table and an exact comparison.
 
+Search words: cheap test, fingerprint, bloom, memcmp, checksum
+
 ## Versions
 
 - **A**: the hash is made from the whole content

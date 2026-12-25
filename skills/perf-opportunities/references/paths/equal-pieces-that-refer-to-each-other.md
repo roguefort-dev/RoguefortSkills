@@ -2,6 +2,8 @@
 
 Problem: Join pieces of code that are equal together with everything they call.
 
+Search words: identical code folding, partition refinement, digest, linker
+
 ## Versions
 
 - **A**: all pieces go through a hash table again and again until nothing changes; only the code is in the hash
@@ -17,7 +19,7 @@ Problem: Join pieces of code that are equal together with everything they call.
 - shape: most pieces differ in their code; use: some calls form cycles: **E** (`mold-003`). Gain over A 4.8-11x, B 4.3-18x, C 1.32-1.73x, D 2.8-13x.
   - If two different pieces must never be joined by mistake: **C** (`stockfish-023`). Gain over A 3.5-8.1x, B 3.1-12x, D 2.0-8.2x.
 - shape: most pieces have one of a few codes and differ in what they call: **C** (`stockfish-023`). Gain over A 4.8-101x, B 2.2-8.1x, D 1.72-6.1x, E 1.59-2.1x.
-- Anything else: **C** (`stockfish-023`), the best over all measured cases without special needs.
+- Anything else: **C** (`stockfish-023`), the best over all measured cases without special needs. Gain over A 2.2-101x.
 
 ## Notes
 

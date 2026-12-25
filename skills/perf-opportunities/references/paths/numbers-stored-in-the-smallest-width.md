@@ -2,6 +2,8 @@
 
 Problem: Collect whole numbers in a column with 1, 2, 4 or 8 bytes for each, as many as the largest one needs.
 
+Search words: adaptive width, widen, narrow, builder
+
 ## Versions
 
 - **A**: the width is tested for each number; if it is too small, all stored ones are widened
@@ -15,7 +17,7 @@ Problem: Collect whole numbers in a column with 1, 2, 4 or 8 bytes for each, as 
 - shape: a large number comes late; size: about 100 numbers: **C** (`arrow-053`). Gain over A 3.1-3.3x, B 2.2-2.3x, D 2.3-2.5x.
 - shape: a large number comes late; size: 10,000 numbers or more: **D**. Gain over A 1.91-7.0x, B 1.65-6.3x, C 1.81-6.0x.
   - If memory is tight: **B** (`arrow-053`). Gain over A 1.08-1.18x, C 0.95-1.19x.
-- Anything else: **B** (`arrow-053`), the best over all measured cases without special needs.
+- Anything else: **B** (`arrow-053`), the best over all measured cases without special needs. Gain over A 1.08-7.5x.
 
 ## Notes
 

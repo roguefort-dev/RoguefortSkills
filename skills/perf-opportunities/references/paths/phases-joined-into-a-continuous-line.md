@@ -2,6 +2,8 @@
 
 Problem: Phases between -pi and pi are joined into a continuous line: whole turns are added until each lies within half a turn of the one before.
 
+Search words: phase unwrap, unwrap, running sum, rounding, floor
+
 ## Versions
 
 - **A**: loops add or take off one turn until the distance to the result before fits
@@ -21,7 +23,7 @@ Problem: Phases between -pi and pi are joined into a continuous line: whole turn
   - If a phase can lie outside of the range from -pi to pi:
     - Compiled for plain x86-64: **A**. Gain over B 1.01x.
     - Compiled with AVX-512 allowed: **B** (`ffmpeg-116`). Gain over A 1.11x.
-- Anything else: **B** (`ffmpeg-116`), the best over all measured cases without special needs.
+- Anything else: **B** (`ffmpeg-116`), the best over all measured cases without special needs. Gain over A 0.20-60x. Slower than A in "rows of 64, slow" (compiled for plain x86-64).
 
 ## Notes
 

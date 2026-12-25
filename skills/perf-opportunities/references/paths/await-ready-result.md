@@ -2,6 +2,8 @@
 
 Problem: Tasks on a single-threaded event loop await operations that have already finished.
 
+Search words: async, coroutine, task queue, continuation
+
 ## Versions
 
 - **A**: the task is suspended, its resume event goes to the end of the queue, the loop takes it up again

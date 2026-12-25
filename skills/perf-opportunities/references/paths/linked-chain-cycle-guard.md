@@ -2,6 +2,8 @@
 
 Problem: Follow a chain of links from untrusted data, add up the sizes, and refuse a chain that runs in a circle.
 
+Search words: visited set, tortoise, denial of service
+
 ## Versions
 
 - **A**: a hash set of the nodes that were visited

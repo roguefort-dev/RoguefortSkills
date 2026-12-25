@@ -2,6 +2,8 @@
 
 Problem: Filter an image along the rows; at the borders the kernel is cut off and divided by the sum of the weights in use.
 
+Search words: convolution, clamp, interior
+
 ## Versions
 
 - **A**: a border test for each tap of each pixel
@@ -17,7 +19,7 @@ Problem: Filter an image along the rows; at the borders the kernel is cut off an
   - On a processor without AVX2: **B**. Gain over A 1.03-1.97x.
 - size: rows at least 20 times as long as the kernel: **D** (`highway-029`). Gain over A 10-20x, B 10-20x, C 1.03-1.65x, E 1.10-1.86x.
   - On a processor without AVX2: **B**. Gain over A 1.00-1.78x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.97-2.5x.
 
 ## Notes
 

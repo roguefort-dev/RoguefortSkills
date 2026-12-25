@@ -2,6 +2,8 @@
 
 Problem: Give each hash of a whole column one of n targets, n is the same for the column.
 
+Search words: modulo, bucket, multiply-high, fastrange
+
 ## Versions
 
 - **A**: hash % n, a division for each row

@@ -2,6 +2,8 @@
 
 Problem: Give out any free block number, and take numbers back in any order.
 
+Search words: free list, allocator
+
 ## Versions
 
 - **A** `rocksdb-002`: a bitmap; the search goes on from the word of the last number that was given out, round and round

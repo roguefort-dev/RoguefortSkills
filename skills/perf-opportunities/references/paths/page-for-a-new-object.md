@@ -2,6 +2,8 @@
 
 Problem: Choose the page for a new object while objects come and go and their number stays the same.
 
+Search words: slab, fragmentation, allocator, best fit, fullest
+
 ## Versions
 
 - **A**: the page that was full until a place in it was freed last (a stack of the pages with room)
@@ -15,4 +17,5 @@ Problem: Choose the page for a new object while objects come and go and their nu
 ## Notes
 
 - See the path `pages-to-fill-after-a-clean-up` if the free places come from a clean-up of all pages at once.
+- See the path `pools-in-order-of-their-free-blocks` if the rule is settled that the fullest page is taken, and the order of the pages must be kept while blocks come and go.
 - The number of living objects stayed the same in the measurement; when it falls, the lowest page lets the last pages become empty.

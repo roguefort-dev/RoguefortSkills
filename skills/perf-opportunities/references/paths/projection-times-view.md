@@ -2,6 +2,8 @@
 
 Problem: Multiply one projection matrix with many view matrices.
 
+Search words: matrix multiply, broadcast, camera, transform
+
 ## Versions
 
 - **A**: the full product of two 4 x 4 matrices, each row computed as one vector of 4 numbers

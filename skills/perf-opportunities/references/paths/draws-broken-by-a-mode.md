@@ -2,6 +2,8 @@
 
 Problem: Draw rectangles in a fixed order, some with a picture and some without, in as few draw calls as possible.
 
+Search words: texture, shader variant, quad
+
 ## Versions
 
 - **A**: rectangles without a picture bind a white one, so each change ends the batch

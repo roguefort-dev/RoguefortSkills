@@ -2,6 +2,8 @@
 
 Problem: Compute the arc sine of many floats between -1 and 1.
 
+Search words: asin, square root, trigonometry
+
 ## Versions
 
 - **A**: a call of the library for each number

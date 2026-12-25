@@ -2,6 +2,8 @@
 
 Problem: Read or write the field that a small number names, some of them through a mask; some numbers name nothing.
 
+Search words: register file, mmio, emulation
+
 ## Versions
 
 - **A**: a function with a switch over the number

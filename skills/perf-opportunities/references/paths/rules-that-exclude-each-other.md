@@ -2,6 +2,8 @@
 
 Problem: Pairs of items must not be used together; split the work into cases in which one item of each pair is switched off.
 
+Search words: graph coloring, branching, resolver, conflict
+
 ## Versions
 
 - **A**: each pair doubles the list: one copy of a case switches off the first item, the other copy the second one

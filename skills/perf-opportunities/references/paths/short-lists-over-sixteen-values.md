@@ -2,6 +2,8 @@
 
 Problem: For many short lists of indexes into the same 16 values, add up the squares of the values that each list names.
 
+Search words: permute, sum of squares, bc7
+
 ## Versions
 
 - **A**: one list after the other, one value at a time

@@ -2,6 +2,8 @@
 
 Problem: A table that is filled once and then only read.
 
+Search words: perfect hash, linear probing, robin hood, load factor
+
 ## Versions
 
 - **A**: linear probing, an entry takes the first free slot
@@ -16,7 +18,7 @@ Problem: A table that is filled once and then only read.
 - size: table larger than the caches; hits: half or more of the keys present: **C** (`abseil-081`). Gain over A 0.66-1.40x, B 0.75-1.87x. Slower than A in "8192 KB, 50% full, 0% absent" (compiled for plain x86-64), B in "8192 KB, 50% full, 0% absent" (compiled for plain x86-64).
 - size: table larger than the caches; hits: nearly all keys absent: **C** (`abseil-081`). Gain over A 1.84-3.9x, B 0.69-3.1x. Slower than B in "8192 KB, 93% full, 100% absent" (compiled with AVX-512).
 - use: the filling itself counts: **A**. Gain over B 1.10-2.1x, C 1.00-2.4x.
-- Anything else: **C** (`abseil-081`), the best over all measured cases without special needs.
+- Anything else: **C** (`abseil-081`), the best over all measured cases without special needs. Gain over A 0.42-3.9x. Slower than A in "filling, 64 KB, 50% full" (compiled for plain x86-64).
 
 ## Notes
 

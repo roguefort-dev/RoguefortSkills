@@ -2,6 +2,8 @@
 
 Problem: Put lists of up to 64 records (a 32-bit score and a 32-bit move) in falling order of the score; records with equal scores keep their order.
 
+Search words: insertion sort, sorting network, move ordering, chess
+
 ## Versions
 
 - **A**: the stable sort of the library

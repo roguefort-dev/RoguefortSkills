@@ -2,6 +2,8 @@
 
 Problem: Fetch the reports for 200 ids from a service far away, when only a few ids have one.
 
+Search words: parallel requests, concurrency, bloom filter
+
 ## Versions
 
 - **A**: one question for each id, one after the other

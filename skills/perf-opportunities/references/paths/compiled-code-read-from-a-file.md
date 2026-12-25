@@ -2,6 +2,8 @@
 
 Problem: Load compiled code with its list of functions and its references to addresses from a file, then use it.
 
+Search words: snapshot, code cache, aot, relocation, precompiled
+
 ## Versions
 
 - **A**: the whole file read into a buffer, the packed lists decoded into memory of their own, the code copied, each reference written
@@ -14,7 +16,7 @@ Problem: Load compiled code with its list of functions and its references to add
 - use: about 10 functions of the file are used: **D** (`tigerbeetle-038`). Gain over A 1.64-59x, B 1.31-36x, C 1.19-20x.
   - If the file can change while it is in use, or if the code cannot be made to run at any address: **C** (`nginx-084`). Gain over A 1.38-3.0x, B 1.10-2.2x.
 - use: all functions of the file are used: **C** (`nginx-084`). Gain over A 1.29-2.6x, B 1.15-1.94x, D 0.80-1.56x. Slower than D in "60 functions, 39 KB of code, 60 used, one load" (compiled with AVX-512).
-- Anything else: **C** (`nginx-084`), the best over all measured cases without special needs.
+- Anything else: **C** (`nginx-084`), the best over all measured cases without special needs. Gain over A 1.29-3.0x.
 
 ## Notes
 

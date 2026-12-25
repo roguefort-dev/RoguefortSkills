@@ -2,6 +2,8 @@
 
 Problem: Several work buffers are read and written together in one loop, and all start at the same place of a memory page.
 
+Search words: 4k aliasing, cache associativity
+
 ## Versions
 
 - **A**: every buffer starts at a page
@@ -14,7 +16,7 @@ Problem: Several work buffers are read and written together in one loop, and all
 
 - size: 2 to 4 buffers: **A**. Gain over B 0.99-1.02x, C 0.98-1.07x, D 0.99-1.19x, E 0.99-1.09x.
 - size: 8 or more buffers: **C** (`highway-091`). Gain over A 1.00-3.7x, B 1.01-1.28x, D 0.95-1.09x, E 0.98-1.03x.
-- Anything else: **C** (`highway-091`), the best over all measured cases without special needs.
+- Anything else: **C** (`highway-091`), the best over all measured cases without special needs. Gain over A 0.93-3.7x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Many threads read data that is replaced seldom.
 
+Search words: rcu, snapshot, read-write lock, epoch, copy-on-write
+
 ## Versions
 
 - **A**: one shared count of readers
@@ -15,10 +17,10 @@ Problem: Many threads read data that is replaced seldom.
 
 ## Go straight to
 
-- rate: replaced seldom (after 20,000 reads or more) or never: **G** (`nats-071` + `varnish-109`). Gain over A 1.40-56x, B 1.27-2.1x, C 1.74-290x, D 2.0-132x, E 1.92-3.0x, F 3.6-404x, H 1.04-1.25x.
-- threads: one reader; rate: replaced after a few hundred reads: **G** (`nats-071` + `varnish-109`). Gain over A 1.54-1.74x, B 1.50-1.60x, C 1.69-1.82x, D 1.95-2.1x, E 2.1-2.4x, F 3.5-3.9x, H 1.10-1.20x.
-- threads: several readers; rate: replaced after a few hundred reads: **H** (`lmdb-044`). Gain over A 16-44x, B 1.33-2.0x, C 75-220x, D 35-97x, E 1.97-3.9x, F 78-258x, G 0.98-2.0x.
-- Anything else: **H** (`lmdb-044`), the best over all measured cases without special needs.
+- rate: replaced seldom (after 20,000 reads or more) or never: **G** (`nats-071` + `varnish-109`). Gain over A 1.40-56x, B 1.27-2.1x, C 1.74-290x, D 2.0-132x, E 1.92-3.0x, F 3.6-404x, H 1.04-1.25x. With a garbage collector (Go, Java, C#): one atomic pointer to data that is never changed in place, `nginx-111`; not measured, see the note.
+- threads: one reader; rate: replaced after a few hundred reads: **G** (`nats-071` + `varnish-109`). Gain over A 1.54-1.74x, B 1.50-1.60x, C 1.69-1.82x, D 1.95-2.1x, E 2.1-2.4x, F 3.5-3.9x, H 1.10-1.20x. With a garbage collector: as in the first case.
+- threads: several readers; rate: replaced after a few hundred reads: **H** (`lmdb-044`). Gain over A 16-44x, B 1.33-2.0x, C 75-220x, D 35-97x, E 1.97-3.9x, F 78-258x, G 0.98-2.0x. With a garbage collector: as in the first case.
+- Anything else: **H** (`lmdb-044`), the best over all measured cases without special needs. Gain over A 1.22-51x.
 
 ## Notes
 

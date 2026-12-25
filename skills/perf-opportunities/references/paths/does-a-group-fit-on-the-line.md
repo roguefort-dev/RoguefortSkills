@@ -2,6 +2,8 @@
 
 Problem: Print a document of nested groups; each group stays on one line if its whole width fits in the rest of the line.
 
+Search words: pretty printer, wadler
+
 ## Versions
 
 - **A**: at each question the widths of the parts of the group are added up, until they are too much
@@ -13,7 +15,7 @@ Problem: Print a document of nested groups; each group stays on one line if its 
 
 - shape: groups nested hundreds deep, and lines so long that nothing is broken: **B** (`embree-016`). Gain over A 1.08-14x, C 1.04-1.16x, D 1.03-1.16x.
 - shape: other documents: **B** (`embree-016`). Gain over A 0.94-1.36x, C 1.03-1.30x, D 1.03-1.25x.
-- Anything else: **B** (`embree-016`), the best over all measured cases without special needs.
+- Anything else: **B** (`embree-016`), the best over all measured cases without special needs. Gain over A 0.94-14x.
 
 ## Notes
 

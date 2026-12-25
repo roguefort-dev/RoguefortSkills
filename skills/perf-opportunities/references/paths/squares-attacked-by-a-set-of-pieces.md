@@ -2,6 +2,8 @@
 
 Problem: All pieces of a set on a board of 8 x 8 move by the same steps; find the enemies that stand on their target squares.
 
+Search words: bitboard, chess, knight, set-wise
+
 ## Versions
 
 - **A**: piece by piece: test the edge of the board, then the target square
@@ -15,4 +17,5 @@ Problem: All pieces of a set on a board of 8 x 8 move by the same steps; find th
 ## Notes
 
 - See the path `many-active-states` if the bits are states of a machine.
+- See the path `lone-items-between-two-points` if pieces that move along lines are concerned, and what stands between two squares.
 - Without the mask for the edge a piece comes out on the other side of the board, one row further.

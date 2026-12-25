@@ -2,6 +2,8 @@
 
 Problem: The CRC-16 with the polynomial x^16 + x^12 + x^5 + 1 of a block of bytes.
 
+Search words: checksum, ccitt, slicing, carry-less
+
 ## Versions
 
 - **A**: a table of 256 entries, one byte for each step
@@ -21,7 +23,7 @@ Problem: The CRC-16 with the polynomial x^16 + x^12 + x^5 + 1 of a block of byte
   - Without carry-less multiplication (PCLMULQDQ): **C** (`ffmpeg-111`). Gain over A 2.1-3.8x, B 1.01-1.24x, D 1.28-2.3x, E 1.34-1.91x, F 1.01-1.22x, G 1.01-1.22x.
 - size: blocks of 1 KB or more: **I** (`ffmpeg-179`). Gain over A 31-35x, B 11-12x, C 7.0-7.7x, D 27-30x, E 14-15x, F 8.5-9.0x, G 8.9-9.5x, H 8.6-9.5x.
   - Without carry-less multiplication (PCLMULQDQ): **C** (`ffmpeg-111`). Gain over A 4.3-4.6x, B 1.48-1.52x, D 3.8-3.9x, E 1.89-2.0x, F 1.17-1.20x, G 1.24-1.27x.
-- Anything else: **C** (`ffmpeg-111`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffmpeg-111`), the best over all measured cases without special needs. Gain over A 1.06-4.6x.
 
 ## Notes
 

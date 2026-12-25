@@ -2,6 +2,8 @@
 
 Problem: Generated code: each block begins with three checks that nearly never fail.
 
+Search words: code cache, cold path, guard
+
 ## Versions
 
 - **A**: the checks stand in every block, with a jump to one place for all failures

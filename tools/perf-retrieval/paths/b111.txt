@@ -1,5 +1,6 @@
 == equal-pieces-that-refer-to-each-other
 P Join pieces of code that are equal together with everything they call.
+K identical code folding, partition refinement, digest, linker
 S within cycles of calls: without them all find the same groups; with them C can leave equal pieces apart, and E also joins cycles that are equal as a whole
 A digest | if two different pieces must never be joined by mistake
 4 all pieces go through a hash table again and again until nothing changes; only the code is in the hash
@@ -14,6 +15,7 @@ N One pass in any order is not enough: pieces that call different copies of an e
 N E compares digests of 64 bits only. Compare the pieces of a group, or take a longer digest, before you join them.
 == equal-records-of-several-fields
 P Give each record of several fields and a list the number of the first record that is equal to it.
+K composite key, first occurrence
 S same
 0 each record is compared with all different ones so far
 1 a list of the different records for each value of one field; a record is compared with all of its list
@@ -31,6 +33,7 @@ N A field that is missing in the hash gives a right result, but all records that
 X methods-found-by-name-in-a-type | if a few names are looked up in a list, and equal records are not joined
 == equal-texts-in-an-arena
 P Compare two texts of the same length that lie somewhere in large blocks of memory.
+K memcmp, unaligned
 S same
 A slack | if no byte behind the end of a text may be read
 0 byte by byte
@@ -50,6 +53,7 @@ X equality-of-short-texts | if the texts are kept as a length with their first b
 N C and D need 16 and 8 readable bytes behind the last text. F needs none, but tools that check memory accesses report it.
 == equal-things-behind-an-exact-test
 P Find the equal ones among many lists of numbers with a hash table and an exact comparison.
+K cheap test, fingerprint, bloom, memcmp, checksum
 S same
 A alike | if many lists of one length may differ in a few places only, or an attacker can choose the lists
 0 the hash is made from the whole content
@@ -62,6 +66,7 @@ N The lists must not be empty for D, or the length must be tested first.
 N Lists that differ only between the four places all meet in one chain of D; in C all lists of one length do.
 == equal-values-in-nested-scopes
 P Find for each item an equal one that stands earlier in the same scope or in a scope around it.
+K scoped hash table, dominator, value numbering
 S same
 0 each scope gets a copy of the table of its parent, filled entry by entry
 1 `hashbrown-006` the arrays of the parent's table are copied as blocks
@@ -76,6 +81,7 @@ X names-in-nested-blocks | if an inner entry hides an outer one of the same name
 X nested-blocks-without-hidden-names | if names are declared in blocks and looked up later
 == equality-of-secret-bytes
 P Test whether two byte strings are equal, such as a token and the expected one.
+K constant time, timing attack, memcmp, mac
 S same
 0 the differences are collected byte by byte, with a barrier for the compiler after each byte
 1 `boringssl-065` the same loop with one barrier behind it
@@ -97,6 +103,7 @@ X value-in-a-short-list-of-long-strings | if the value is compared with several
 X two-buffers-swapped-by-a-secret-bit | if two buffers are swapped or left as a secret bit says
 == error-function-of-array
 P The error function of every number of a list, for numbers from 0 on.
+K erf, exponent, blend
 S within an absolute error of 0.0000004, for each version
 0 a short formula times the exponential of the library
 1 the same with a short exponential of its own
@@ -125,6 +132,7 @@ N Without AVX the compiler can turn the selects of K into branches; write them w
 
 == error-landing-set-up-for-each-block
 P Small blocks of work can meet a rare fatal error that ends them from deep inside.
+K exception, longjmp, trap, unwind
 S same
 A outer | if the caller has no place where such errors land, or the block must handle the error itself
 0 setjmp of the library before each block
@@ -139,6 +147,7 @@ N In E the block must tell the caller what to clean up.
 N In C the control words of the floating-point unit are not saved. A block that changes them must put them back.
 == error-text-made-before-the-check
 P Look up a name and report an error with a helpful text if it is missing.
+K error message, exception, cold path, stack trace
 S within the error: C makes the text only when it is printed, and D only says that nothing was found
 A borrowed | if the error must live longer than the name and the list that its text is made from
 A quiet | if the caller needs the reason of the failure
@@ -152,6 +161,7 @@ X failures-in-a-column-of-texts | if a whole column of texts is turned into numb
 N In C the list must not change before the text is made.
 == errors-against-one-block
 P Compare one block of 16 x 16 pixels with many candidates by the variance of the differences.
+K motion estimation
 S same
 0 two sums in a loop over single pixels
 1 {avx2} 16 lanes: differences, their sum and one running sum of squares
@@ -169,6 +179,7 @@ N G and H also need the instructions for byte products (AVX-512 VNNI).
 == guesses-at-whole-offsets
 M errors-against-one-block
 P Take a block from a reference picture at an offset that is often a whole number of pixels, and measure its error.
+K motion compensation, sad, interpolation, subpixel
 S same
 8 the filter for fractions runs for every offset, with 16 lanes
 9 `x264-044` at a whole offset the block is copied without a filter
@@ -176,10 +187,12 @@ S same
 > hits: 60% or more of the offsets are whole | ^(100|60) percent
 > hits: 10% of the offsets are whole | ^10 percent
 X errors-against-one-block | if many ready candidates are compared with one block
+X filter-with-few-taps | the offsets are fractions and the filter has to run
 N In C the reader must take the line length together with the pointer, and nobody may write into the block.
 
 == errors-through-several-layers
 P An expected error, such as a timeout, goes up through several layers that each look at it.
+K result type, stack trace, exception, sentinel
 S within what the error can tell: F cannot name the request that failed
 A nameless | if the error must say which request failed
 A passive | if a layer in between must react to the error
@@ -197,6 +210,7 @@ N B stores only the addresses of the calls; turning them into text costs about 1
 X results-that-are-mostly-ok | if the question is what a returned result looks like
 == escape-time-picture
 P For every point of a picture count the rounds of a small loop until the point leaves a circle.
+K mandelbrot, escape time
 S same
 4 one point after the other
 5 {avx2} rows of 8 lanes; masks for the lanes that leave are kept and merged at the end
@@ -215,6 +229,7 @@ N Fused multiply-add changes the rounding, and with it the count of points near 
 N Rows and tiles need a picture whose sides are multiples of them, or a loop for the rest.
 == evenly-spread-points-scrambled
 P Make evenly spread points for each pixel, scrambled with a seed so that neighbouring pixels do not use the same ones.
+K sobol, low discrepancy, sampling, blue noise
 S within the error of an average over the points: the points of each version are others. The error of A to E is the same, that of F and G is larger
 A repeats | if no two pixels of a large picture may use the same points
 A rougher | if the average must be as exact as with A
@@ -232,6 +247,7 @@ N G is ahead of E only with AVX-512 DQ, which has the multiplication of 64-bit n
 X random-picks-from-a-long-list | if the random numbers pick records of a long list
 == event-list-that-came-back-full
 P An event loop asks for ready events with a list of limited length and has to decide when to ask again.
+K epoll, event batch, starvation, poll, io_uring
 S within the moment at which an event is handled; each event is handled once
 0 one call for each turn, list of 1,024 places
 1 `libuv-084` another call at once if the list came back full, at most 48 rounds
@@ -252,6 +268,7 @@ S within the moment at which an event is handled; each event is handled once
 N The values come from a counted model with assumed costs for a call, an event and the end of a turn.
 == events-due-soon
 P Keep events that are due within the next few places of a clock, and fire them when the clock moves on.
+K timer wheel, bucket, event queue, ring
 S within the order of events that fire at the same move of the clock
 A many | if there are thousands of different events, or they have no small numbers
 0 a list sorted by the due place
@@ -271,6 +288,7 @@ N In C to F no event may be due at the present place: it would wait for a whole 
 N An event that is added twice for one place fires once in every version here. Sets of bits cannot do it in another way.
 == events-in-order-for-each-key
 P Several threads handle events; those of the same key must be handled one after the other and in order.
+K actor, ordering, serial queue, affinity
 S within the order of events of different keys
 0 one queue for all keys, and one event at a time
 1 `netty-021` a chain for each key: an event waits only for the one before it with the same key, and any thread takes it
@@ -280,6 +298,7 @@ S within the order of events of different keys
 N The values come from a counted model without threads. Handing an event over costs nothing there.
 == events-of-many-sources-in-order
 P Many state machines each report matches in rising order; give out all matches in order of place.
+K k-way merge, regex, priority queue, automaton
 S within the order of matches at the same place
 0 a heap: the earliest is taken out, its machine is loaded, moved on by one match, stored, and put back
 1 `rocksdb-006` the root of the heap is overwritten and sinks once
@@ -296,6 +315,7 @@ X merge-runs-of-plain-numbers | if plain numbers in memory are merged
 X names-in-stacked-tables-with-deletions | if newer tables hide or delete entries of older ones
 == events-wanted-by-a-filter
 P Describe only those events that a filter of names, prefixes and patterns wants.
+K tracing, logging, lazy formatting, predicate, disabled
 S same
 A open | if new kinds of events can appear while the program runs
 0 the full text of each event is made, then its name is matched
@@ -311,6 +331,7 @@ N Work out the bits of E again when the filter changes.
 N The remembered answers of D must go when the filter changes.
 == events-with-a-few-values-copied-into-a-queue
 P Copy events that hold a few values each into a queue, and free them when they leave it.
+K small buffer, inline storage, free list
 S same
 A unlimited | if an event may have more values than a block of fixed size holds
 A frozen | if the source changes its values after the copy, or its memory must not be kept
@@ -332,6 +353,7 @@ N If several threads copy and free, the counter of F must be atomic. Here it is 
 X mostly-tiny-sets | if the few values are a set that stays with its object
 == everything-reached-from-a-few-nodes
 P Collect all nodes of a graph that can be reached from a few given ones.
+K mark, reachability, worklist, visited set, traversal
 S within the order of the nodes
 0 a hash set of reached nodes, and an ordered set of open ones from which the smallest is taken
 1 `ffmpeg-022` the same hash set, and the open nodes on a stack
@@ -350,8 +372,10 @@ X functions-that-call-a-marked-function | if a mark goes backwards along the cal
 N Measured with start nodes that come again, so the touched nodes were in the cache.
 X objects-of-a-list-each-once | if the list is given and nothing has to be followed
 X unused-items-in-chains | if what is not reached is to be removed and the uses are counted
+X inputs-named-many-times | a mark depends on the path, or nodes name the same input several times
 == exact-enough-dot-product
 P The dot product of two lists of 32-bit floats with a smaller error than sums in 32 bits have.
+K compensated, kahan, fused multiply-add, pairwise, widen
 S within the rounding of the sums, measured against the sum of the sizes of all products: A and B are nearly exact, C to F keep about as many digits as one 32-bit float has
 A digits | if the error must stay that of sums in 64 bits
 0 each item is converted, and all sums are done in 64 bits one by one
@@ -362,9 +386,11 @@ A digits | if the error must stay that of sums in 64 bits
 5 {digits} `eigen-005` the list is halved until a part is short; parts and halves are summed in 32 bits
 > size: up to 2,048 items | , (32|2048)$
 > size: 65,536 items or more | , (65536|4000000)$
+X dot-product-with-twice-the-digits | the items are 64-bit floats
 N In C to F a product or a sum of a run that is too large for a 32-bit float becomes infinite, and a product that is too small becomes zero.
 == exact-key-in-sorted-texts
 P Look up a text in a sorted list of texts, and tell its place or that it is missing.
+K strcmp
 S within which of several equal texts is found; the same if no text stands in the list twice
 A single | if the first one of several equal texts is wanted
 0 a search for the first text that is not less, then a test for equality
@@ -380,6 +406,7 @@ N E and F need texts that are sorted by the values of their bytes, not by the ru
 X keys-that-begin-alike | if the first key that is not below the wanted one is needed, or all texts of a block begin alike
 == exclude-a-rare-operation
 P A frequent operation runs in many threads, and a rare one must not run at the same time as any of them.
+K read-write lock, sharded lock, asymmetric, exclusive
 S same
 A shared | if the frequent operations change data that they share with each other
 0 one plain lock for both
@@ -392,6 +419,7 @@ N C is right only if a thread raises its flag before it looks at the common one,
 N Each thread of C needs a flag in a cache line of its own.
 == expired-hot-key
 P Many threads ask for one cached value; it expires, and getting it again takes long.
+K single flight, thundering herd, refresh, stale, coalesce
 S within the age of the value and of a failure: C hands out a value past its time, E a failure of a moment ago
 A old | if a value past its time must never be handed out
 A failed | if each request must ask an origin that has just failed
@@ -415,6 +443,7 @@ N In F the marker must end after a while, because a later answer may be one that
 X requests-for-a-flush-from-many-callers | if the shared work is a flush that must cover each request
 == expired-rows-in-a-cache
 P A cache holds rows read from a disk; some of the rows have expired but are still on the disk.
+K ttl, stale, invalidation, eviction
 S same
 0 every row that is read goes into the cache
 1 `scylladb-036` expired rows are left out of the cache
@@ -432,6 +461,7 @@ N All versions have the memory of 5,000 rows; the bound of a gap or a key withou
 
 == exponential-line-between-two-levels
 P An envelope goes from one level to another by equal ratios; work out each of its samples.
+K recurrence, audio, gain
 S within the rounding of the products: the versions in single precision drift in long segments
 A tiny | if a level can be below about 1e-38
 A drift | if long segments must stay exact
@@ -451,6 +481,7 @@ N Both levels must be above zero.
 N Below about 1e-38 32-bit floats lose their digits, and the exponent bits that I writes leave their range.
 == exponential-of-array
 P e to the power of x for every item of a list.
+K range reduction
 S within a relative error of 0.0000001 for 64-bit floats and 0.000003 for 32-bit floats, for x between -80 and 80
 A normal | if x can be very large or very small, infinite or not a number, and is not tested before
 0 the function of the library

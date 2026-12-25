@@ -2,6 +2,8 @@
 
 Problem: Many requests ask for the same clean-up in the background; it must run again after the last request, but not once for each.
 
+Search words: coalesce, single flight, debounce, pending flag
+
 ## Versions
 
 - **A**: each request submits a job; the jobs wait for each other at a lock

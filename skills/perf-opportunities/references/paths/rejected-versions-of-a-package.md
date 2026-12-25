@@ -2,6 +2,8 @@
 
 Problem: A search for package versions rejects one version after another; keep the rejected ones and find the newest that is left.
 
+Search words: semver, package manager, resolver
+
 ## Versions
 
 - **A**: each rejection is a tiny range of its own in a sorted list of ranges; the search for the newest version steps over one version at a time
@@ -27,6 +29,7 @@ Problem: A search for package versions rejects one version after another; keep t
 - See the path `objects-behind-some-but-not-others` if you list what can be reached from one version and not from another.
 - See the path `versions-ahead-and-behind` if the versions are those of a history with branches.
 - See the path `versions-inside-rejected-ranges` if the rejected versions are given as ranges.
+- See the path `newest-version-inside-a-range` if no versions are rejected one by one; a single range is given.
 - In C and D a version that is published later inside a gap counts as rejected, although nobody looked at it. In E and F it moves the positions.
 - Measured with 60 and 800 known versions. F reads all its words for a question in the worst case, so its cost grows with the list.
 - The time also holds one joining of the set with a second one at the end.

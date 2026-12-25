@@ -2,6 +2,8 @@
 
 Problem: Decide whether size * count stays within a limit, without being fooled by an overflow.
 
+Search words: overflow check, multiplication, leading zeros, builtin
+
 ## Versions
 
 - **A**: the limit is divided by the size, and the count is compared with the result

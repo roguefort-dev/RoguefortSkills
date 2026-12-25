@@ -2,6 +2,8 @@
 
 Problem: Has the present state occurred before since the last change that cannot be undone? The question can come several times for one state.
 
+Search words: repetition, zobrist, chess, bloom
+
 ## Versions
 
 - **A**: the earlier states are searched at each question
@@ -12,7 +14,7 @@ Problem: Has the present state occurred before since the last change that cannot
 
 - rate: one question for each state: **A**. Gain over B 0.99-1.21x, C 1.00-1.14x.
 - rate: about six questions for each state: **C** (`rocksdb-088`). Gain over A 2.3-4.3x, B 1.00-1.13x.
-- Anything else: **C** (`rocksdb-088`), the best over all measured cases without special needs.
+- Anything else: **C** (`rocksdb-088`), the best over all measured cases without special needs. Gain over A 0.88-4.3x. Slower than A in "seen before, asked 1 times, window around 6" (compiled for plain x86-64).
 
 ## Notes
 

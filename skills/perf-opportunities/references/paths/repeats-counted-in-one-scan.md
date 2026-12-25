@@ -2,6 +2,8 @@
 
 Problem: Many counters wait for the same byte that ends a run, each with its own start and its own bounds; report every place where a count lies within them.
 
+Search words: regex, bounded repeat, memchr
+
 ## Versions
 
 - **A**: each counter tests every byte for itself

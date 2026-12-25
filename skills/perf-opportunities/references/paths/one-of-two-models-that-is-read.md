@@ -2,6 +2,8 @@
 
 Problem: A function fits two models to the same items (a scale, and two end points), and its caller reads only one of them.
 
+Search words: dead code, specialization
+
 ## Versions
 
 - **A**: both models are always worked out

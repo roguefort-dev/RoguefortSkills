@@ -2,6 +2,8 @@
 
 Problem: Take any entry out of a table, again and again, until it is empty.
 
+Search words: drain, iterate, hash table, bit scan
+
 ## Versions
 
 - **A**: looks for the first filled slot from the front every time

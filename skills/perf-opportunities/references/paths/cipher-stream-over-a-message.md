@@ -2,6 +2,8 @@
 
 Problem: Encrypt or decrypt a message with a cipher that makes numbered blocks of 64 bytes and mixes them into it (ChaCha20).
 
+Search words: structure of arrays, stream cipher, keystream
+
 ## Versions
 
 - **A**: one block after the other in ordinary registers
@@ -20,7 +22,7 @@ Problem: Encrypt or decrypt a message with a cipher that makes numbered blocks o
   - On a processor without AVX2: **D** (`envoy-103` + `ppsspp-240`). Gain over A 2.1-2.2x, B 1.86-1.90x, C 1.72-1.78x, H 0.98x.
 - size: 16 KB or more: **G** (`envoy-103` + `ppsspp-240` + `blake3-028`). Gain over A 5.3-8.7x, B 3.3-4.7x, C 4.2-5.4x, D 1.93-2.0x, E 1.00x, F 1.00-1.03x, H 1.93-1.96x.
   - On a processor without AVX2: **D** (`envoy-103` + `ppsspp-240`). Gain over A 2.6-2.7x, B 2.3x, C 2.1x, H 0.96x.
-- Anything else: **D** (`envoy-103` + `ppsspp-240`), the best over all measured cases without special needs.
+- Anything else: **D** (`envoy-103` + `ppsspp-240`), the best over all measured cases without special needs. Gain over A 1.16-4.5x.
 
 ## Notes
 

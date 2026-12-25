@@ -2,6 +2,8 @@
 
 Problem: Replace one value after the other in a program: every place that uses the old value shall use the new one, and after each step the number of uses of the new value is asked.
 
+Search words: rauw, replace all uses, union-find, forwarding, ssa
+
 ## Versions
 
 - **A**: before each replacement a table with the places of every value is made anew
@@ -19,10 +21,11 @@ Problem: Replace one value after the other in a program: every place that uses t
 - size: 1,000 operands; rate: a fifth of all values are replaced: **D** (`haproxy-014`). Gain over A 56-59x, B 2.3-5.3x, C 4.3-5.0x, E 1.06-1.25x.
 - size: 200,000 operands; rate: a fifth of all values are replaced: **E** (`box2d-011` + `rocksdb-053`). Gain over C 2.8-5.0x, D 1.74-2.1x.
   - If somebody needs the places that use a value between two replacements: **D** (`haproxy-014`). Gain over C 1.48-2.7x.
-- Anything else: **D** (`haproxy-014`), the best over all measured cases without special needs.
+- Anything else: **D** (`haproxy-014`), the best over all measured cases without special needs. Gain over A 5.1-59x.
 
 ## Notes
 
+- See the path `one-value-put-in-place-of-another` if nobody asks for the number of uses between two replacements.
 - The time of C and D includes making the table or the chains once, that of E the pass at the end.
 - In E the notes must not form a ring: a value that was replaced is never used as a new one.
 - A and B were not timed with 13,333 replacements in 200,000 operands: their time grows with both numbers.

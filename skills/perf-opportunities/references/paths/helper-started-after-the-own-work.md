@@ -2,6 +2,8 @@
 
 Problem: A program has its own files to work on and also a helper program to run; the two do not need each other's results.
 
+Search words: async, subprocess
+
 ## Versions
 
 - **A**: the helper starts when the own work is done

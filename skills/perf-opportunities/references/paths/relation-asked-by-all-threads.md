@@ -2,6 +2,8 @@
 
 Problem: Many threads ask again and again whether one type is derived from another; types change seldom or never.
 
+Search words: subtype, isinstance, class hierarchy, rcu, lock-free
+
 ## Versions
 
 - **A**: one read-write lock around the table of types, then a walk up the parents
@@ -17,7 +19,7 @@ Problem: Many threads ask again and again whether one type is derived from anoth
 - threads: 2 or 8; rate: types never change: **C** (`nats-071`). Gain over A 15-176x, B 1.86-5.8x, D 0.90-1.07x.
   - If memory is tight: **B** (`crossbeam-066`). Gain over A 3.2-54x.
 - threads: 2 or 8; rate: each thread changes a type after every 5,000 questions: **B** (`crossbeam-066`). Gain over A 2.9-25x, C 1.76-15x.
-- Anything else: **B** (`crossbeam-066`), the best over all measured cases without special needs.
+- Anything else: **B** (`crossbeam-066`), the best over all measured cases without special needs. Gain over A 0.99-54x.
 
 ## Notes
 

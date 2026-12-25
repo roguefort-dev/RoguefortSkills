@@ -2,6 +2,8 @@
 
 Problem: Find how strong each of a few known frequencies is in a block of real samples.
 
+Search words: goertzel, dft, frequency, sine, tone detection
+
 ## Versions
 
 - **A**: the whole block goes through a complex transform, and the wanted places are read
@@ -19,7 +21,7 @@ Problem: Find how strong each of a few known frequencies is in a block of real s
 - size: 8 frequencies in a block of 1,024 samples or more: **C**. Gain over A 2.4-3.1x, B 1.19-1.54x, D 13-21x, E 13-21x, F 1.64-2.8x, G 1.77-2.8x.
 - size: 64 frequencies: **B** (`kfr-053`). Gain over A 1.37-2.1x, C 3.4-6.2x, D 61-91x, E 61-90x, F 1.64-4.2x, G 3.5-8.6x.
 - use: a small error counts more than the time (fewest billionths of the sum): **E** (`kfr-057`). Gain over A 5.6-15x, B 4.5-14x, C 5.0-46x, D 122-29982031x, F 122-29982031x, G 1.00x.
-- Anything else: **C**, the best over all measured cases without special needs.
+- Anything else: **C**, the best over all measured cases without special needs. Gain over A 0.23-27x. Slower than A in "256 samples, 64 frequencies" (compiled for plain x86-64).
 
 ## Notes
 

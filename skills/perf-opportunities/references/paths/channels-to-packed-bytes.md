@@ -2,6 +2,8 @@
 
 Problem: Write samples of several channels, one array each, as one stream of 1 to 4 bytes for each sample, lowest byte first.
 
+Search words: interleave, pcm, planar, byte order
+
 ## Versions
 
 - **A**: loops over channels and bytes inside the loop over the samples
@@ -16,7 +18,7 @@ Problem: Write samples of several channels, one array each, as one stream of 1 t
 - shape: one channel: **C** (`soundtouch-004`). Gain over A 15-34x, B 9.2-22x, D 4.6-9.5x, E 0.99-1.06x, F 0.97-0.98x.
 - shape: two channels: **F** (`soundtouch-004` + `ffmpeg-170`). Gain over A 13-23x, B 7.6-13x, C 1.11-3.8x, D 4.9-7.6x, E 1.70-4.3x.
 - shape: six channels: **D** (`ffmpeg-088`). Gain over A 2.8-3.0x, B 1.42-1.51x, C 1.42-1.51x, E 1.42-1.51x, F 1.41-1.51x.
-- Anything else: **F** (`soundtouch-004` + `ffmpeg-170`), the best over all measured cases without special needs.
+- Anything else: **F** (`soundtouch-004` + `ffmpeg-170`), the best over all measured cases without special needs. Gain over A 1.99-35x.
 
 ## Notes
 

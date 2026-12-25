@@ -1,5 +1,6 @@
 == ids-of-a-few-lists-without-repeats
 P Join a few short lists of numbers into one list without repeats, in the order in which the numbers come.
+K union, linear search
 S same
 A unique-lists | if one of the lists can hold a number twice
 A small-ids | if the numbers have no small upper bound
@@ -17,6 +18,7 @@ N E and F were measured with numbers below 4,096, so the bits take 512 bytes. A 
 
 == ids-of-unknown-number
 P Gather the ids of several sorted lists into one sorted list without repeats, when nobody knows how many there will be.
+K union, roaring
 S same
 0 one bit for every possible id; all words are read at the end
 1 all ids appended to one list, which is sorted by comparisons and freed from repeats
@@ -37,6 +39,7 @@ N G needs each list sorted; the others also take lists in any order.
 
 == ids-seen-for-the-first-time
 P List the different ids of a sequence in the order in which they first appear.
+K unique, distinct
 S same
 0 a hash table with a quick hash (one multiplication), grown from 16 slots
 1 the hash set of the standard library with its slow, seeded hash
@@ -54,6 +57,7 @@ N The quick hash has no seed: if strangers choose the ids, they can make A slow,
 
 == ids-that-match-several-filters
 P Find the rows that match all filters of a query, with an index from each value of a column to its sorted row numbers.
+K inverted index, posting list, intersection, composite index
 S same
 A measured-before | if the filters of this query were not measured in an earlier run
 2 the row list of every filter is made in the order in which the query names them, and intersected step by step
@@ -73,6 +77,7 @@ N The limit of G and H and the switch of E and F depend on how much slower a tes
 X order-of-conditions-learned | if there is no index and every condition is tested on the rows
 == implicit-heap-layout
 P Take the smallest number from a heap in an array and put a larger one in, again and again.
+K sift down, priority queue, k-way merge
 S same
 0 a binary heap: remove the smallest, then insert the new one, two walks through the tree
 1 the heap of the standard library, remove and then insert
@@ -92,6 +97,7 @@ X queue-that-gives-the-smallest-first | for short queues, for items of 32 bytes,
 X waiting-versions-by-date | if records are taken out and others put in by a key such as a date
 == imports-of-every-new-instance
 P Find the functions that a module imports by their two names and compare their types, each time an instance of the module starts.
+K linking, wasm, intern, signature
 S same
 A fixed-definitions | if a definition can change between two starts
 0 every start looks each import up by its names and compares the whole type, list by list
@@ -107,6 +113,7 @@ N The list of B and D belongs to one set of definitions. If a module can start a
 
 == indent-of-each-line
 P Write the indent, a run of equal bytes of varying length, in front of each line of generated text.
+K memset, padding
 S same
 0 the bytes are appended one after the other, each with a test for room
 1 `pcsx2-042` one call that extends the text by a run of equal bytes
@@ -121,6 +128,7 @@ N C fails for a run that is longer than its constant text; send such a run to B.
 
 == index-from-keys-in-regular-steps
 P Find the slot of a whole number in a hash table with open addressing, when the keys may follow a pattern.
+K hash function, linear probing, fibonacci, mixer, multiply
 S same
 A sse42 | on a processor without the checksum instruction (SSE4.2)
 0 the low bits of the key
@@ -143,6 +151,7 @@ X short-hash-in-a-tagged-table | if a 32-bit hash exists already and the table a
 
 == index-of-a-folder-of-stored-files
 P Tell which stored files belong to a key, when the names on the disk hold the key.
+K directory, manifest
 S same
 A single-writer | if several programs add files without a lock
 0 the listing of one flat folder with the files of all keys is read into a map at the start
@@ -161,6 +170,7 @@ N The files of one key can come in another order in each version. Sort them if t
 
 == index-of-blocks-of-keys
 P Find a key in a sorted dictionary that stays in memory, or walk over all of its keys.
+K trie, front coding, b-tree
 S same
 0 every key is a text of its own; a search by halves over all of them
 1 all keys behind each other in one buffer, with a list of their places
@@ -179,6 +189,7 @@ N E answers only whether an exact key is there. It cannot name the next larger k
 N The lengths take one byte here, so keys above 255 bytes need a wider field.
 == index-or-scan-for-a-small-part
 P Find the nearest vectors to a query in a part of a collection, when the parts have very different sizes.
+K brute force, ivf, knn
 S within the misses of the search graph: a scan finds all true neighbours, the graph misses a few
 0 {approximate} a search graph is built for every part
 1 no graph; every query scans all vectors of the part
@@ -188,10 +199,12 @@ S within the misses of the search graph: a scan finds all true neighbours, the g
 > size: 1,000 to 3,000 vectors; use: many queries | part of (1000|3000), time per query
 > size: 10,000 vectors; use: many queries | part of 10000, time per query
 > use: the part is filled and rarely asked | time to fill
+X graph-search-with-a-filter | there is one graph of all vectors, and the filter comes with the query
 N Measured with 16 numbers for each vector and 10 results wanted. Longer vectors, more results and slower memory move the limit, so measure it for your own data.
 N The limit of C counts visited vectors. A step of a scan is much cheaper than a visit in the graph, so the scan still wins somewhat above it.
 == inner-loop-with-modes
 P Draw spans of pixels when half a dozen mode flags decide what is done for each pixel, and the flags are the same for a whole span.
+K scanline, specialization, rasterizer
 S same
 0 the flags are read from the state and tested for each pixel
 1 the flags are copied into a local variable before the loop, so the compiler may split the loop
@@ -208,6 +221,7 @@ N In a build with wide vectors, B is faster than D only while the texture index 
 X units-called-for-small-blocks | if many small units with a mode each are called one after the other
 == inner-program-that-gets-parameters
 P Run a small program again and again on blocks of samples, when a caller gives it inputs and takes its result.
+K vm, shader, vectorized, interpreter
 S same
 A read-only-inputs | if the inner program writes to an input
 0 all inputs are copied into variables of the inner program before each run, the result is copied back
@@ -221,6 +235,7 @@ N D is right only if each write to an input raises its version number.
 
 == input-that-comes-in-pieces
 P Read records with a head and a short body from a source that delivers its bytes in pieces, whose borders can lie inside a record.
+K streaming, reassembly, parser
 S same
 0 two small reads for each record, head and body, copied by the source
 1 reads of 4 KB into a buffer; the unfinished rest is moved to its front
@@ -237,6 +252,7 @@ N E suits work that takes one byte after the other. If the work needs the whole 
 
 == insert-groups-in-batches
 P Give each key its group number from a hash table and insert the keys that are not there yet.
+K group by, aggregation
 S same
 0 one key after the other: hash, look up, insert if absent
 1 `duckdb-116` for 64 keys at a time all hashes are computed and their slots requested ahead, then the ordinary loop runs
@@ -253,6 +269,7 @@ X probe-multi-column-keys | if keys are only looked up
 X table-rows-found-then-added | if whole rows with known numbers are added up
 == insert-while-the-table-grows
 P Insert new keys into a hash table that has to grow while it is in use, and look keys up afterwards.
+K incremental rehash
 S same
 0 chains of nodes; when the table is full, a table of twice the size is filled with all entries at once
 1 `redis-027` the old and the new table stay side by side; each insert moves one more bucket
@@ -270,6 +287,7 @@ N E never ends when more entries than a segment can hold have the same hash, for
 
 == instances-that-start-from-an-image
 P Give each new instance a memory that begins with the same start data, run it, and throw its changes away.
+K copy-on-write, snapshot, mmap, fork, wasm
 S same
 A page-log | if the system cannot list the pages that were written
 0 new memory from the system for each instance, all start data copied into it
@@ -285,6 +303,7 @@ N The start data must not change while B has them mapped.
 
 == instant-with-rare-corrections
 P Add to each instant of a raw clock a correction that changes only a few times a year, such as leap seconds and summer time.
+K time zone, transition
 S same
 A known-changes | if the instant of the next change cannot be asked for
 A far-changes | if two changes can lie within 19 days of each other
@@ -308,6 +327,7 @@ N If the rules themselves change, for instance by a new leap second, throw away 
 
 == instructions-that-name-their-type
 P Run code whose instructions name a type by a number, when the size of the type stands in a hash table behind a lock.
+K generics, inline cache, type size
 S same
 0 each execution takes the lock and looks the type up in the hash table
 1 `postgresql-103` all instructions of a function are looked up when the function is translated, before its first run
@@ -326,6 +346,7 @@ N The empty entries of D must hold a number that no type has.
 
 == integer-square-root
 P Compute the rounded-down square root of whole numbers of up to 32 bits.
+K isqrt, newton, floating point, clz
 S same
 0 one bit of the result for each step, started at the highest bit that can be set
 1 steps of Newton with a division in each
@@ -342,8 +363,10 @@ N D is exact only because a float of 64 bits holds every input of 32 bits. For i
 N The table of G takes 64 KB of the cache.
 > size: inputs of 16 bits; use: each input depends on the last result | 16-bit inputs, each needs the last result$
 X square-root-of-64-bit-numbers | if the numbers have 64 bits
+X rough-root-of-whole-numbers | an estimate is enough
 == interleave-many-columns
 P Interleave 16 or more columns of a matrix into one buffer, row after row.
+K packing, gemm, tile, blocking
 S same
 0 for each row, one item from every column
 1 one column after the other, each written with a step into the output
@@ -355,11 +378,14 @@ S same
 > shape: columns a large power of two of bytes apart (4 KB or more); size: up to about 1,000 rows | , (64|1024) rows, a power of two apart$
 > shape: columns a large power of two of bytes apart (4 KB or more); size: tens of thousands of rows | , 65536 rows, a power of two apart$
 > shape: columns close together, or with any other distance | , (close together|dav1d-058 a line more)$
+X lower-triangle-times-matrix | one factor is a triangle, and the product itself is slow
+X multiply-large-matrices | the whole product is to be made faster, not only the packing
 N If you choose the distance of the columns, add one cache line to a power of two (`dav1d-058`); that saves more than most steps on this page.
 N F and G need code of their own for the last rows. C to G need it for a number of columns that is no multiple of four (eight in E).
 
 == interpreted-fold-of-a-list
 P Reduce each list of a column to one value with a function of two values that a user wrote and an interpreter evaluates.
+K lambda, bytecode, udf
 S same
 A regroupable | if the function gives another result when its calls are grouped in another way
 0 the interpreter for columns is called for each value, with columns of length one
@@ -375,6 +401,7 @@ N Sums and products of real numbers are not regroupable to the last bit.
 N An empty list has no first value; give it an answer of its own before any of the versions.
 == interpreted-sound-code-with-moves
 P Run a small sound program with an interpreter once for each sample, when much of its code shifts short delay lines by one cell.
+K circular buffer, optimizer, memmove, bytecode
 S same
 0 one central switch; each move of a cell is an instruction
 1 `sqlite-129` `dolphin-263` neighbouring moves joined into one instruction that moves a block
@@ -391,6 +418,7 @@ N Source and target of a joined move overlap: it must give the same as moves tha
 X small-machine-with-calls-and-fields | for general code with loops, calls and objects with fields
 == inverse-and-product-of-simple-matrices
 P Multiply pairs of 3 x 3 matrices and invert the products, when most of them only move and scale.
+K affine transform, identity, determinant
 S within the last bits, for finite numbers: scales that are no powers of two round differently
 0 the general formulas for all matrices
 1 `filament-025` formulas without the bottom row, if it is 0 0 1 in both
@@ -405,6 +433,7 @@ N Matrices that cannot be inverted (a scale of zero), infinite entries and zeros
 
 == inverse-of-a-falloff
 P Turn random numbers into distances by inverting a falloff that is the sum of two exponentials, where r is wanted for a given u = 1 - exp(-r) / 4 - 3 * exp(-r / 3) / 4.
+K inverse cdf, importance sampling, subsurface, closed form
 S within about 0.00005 for A to C, 0.00014 for D, 0.0002 for G and 0.02 for E and F, on distances from 0 to 16 in single precision
 0 steps of Newton until the change is tiny, with an exponential in each
 1 forty halvings of an interval, with an exponential in each
@@ -421,6 +450,7 @@ N D loses digits at large distances, because it subtracts two nearly equal numbe
 X colour-of-a-temperature | if smooth curves of one input are worked out, and none has to be inverted
 == inverse-of-a-rotation-with-a-shift
 P Invert 4 x 4 matrices that only turn and shift, such as those of a camera.
+K rigid, transpose, orthonormal, view matrix, affine transform
 S within rounding, as long as the matrices keep the conditions
 A last-row | if the last row can be something else than 0 0 0 1
 A pure-rotation | if the matrix can also scale or shear, or if its rotation has drifted through many products
@@ -438,6 +468,7 @@ N These are plain loops over many matrices. A build for AVX-512 joined many matr
 == projection-times-view
 M inverse-of-a-rotation-with-a-shift
 P Multiply one projection matrix with many view matrices.
+K matrix multiply, broadcast, camera, transform
 S within the sign of a zero, for numbers that are finite
 A fixed-zeros | if the projection can have other terms, such as a shifted centre
 3 the full product of two 4 x 4 matrices, each row computed as one vector of 4 numbers
@@ -452,6 +483,7 @@ A last-row | if the last row of a view matrix can be something else than 0 0 0 1
 == points-through-many-matrices
 M inverse-of-a-rotation-with-a-shift
 P Send one point through each of many stored matrices that only turn and shift.
+K rigid, affine transform, soa, transpose, quaternion
 S within rounding
 A similarity | if the matrices also shear or scale differently along the axes
 6 sixteen numbers for each matrix, the full product, then a division by the fourth coordinate
@@ -466,6 +498,7 @@ A last-row | if the last row of a matrix can be something else than 0 0 0 1
 X points-through-a-matrix | if many points go through one matrix
 == inverse-transform-of-few-numbers
 P Run the inverse cosine transform of blocks when the place of the last number that is not zero is known, and most blocks hold only a few.
+K idct, dc only, end of block, sparse, dav1d
 S same
 0 both passes over the whole block
 1 `ffmpeg-277` a block with only the corner number is filled with one value, all others get the whole transform
@@ -487,6 +520,7 @@ X map-of-a-sparse-block | if the block becomes a map of absolute values, a sum o
 == factor-for-each-coefficient
 M inverse-transform-of-few-numbers
 P Multiply each coefficient of a block with a factor from a table by its position, when many coefficients are zero.
+K nonzero, dequantize, quantization, sparse
 S same
 7 the factor is read first, then a test for zero skips the product
 8 `sqlite-046` the test for zero comes first, the factor is read only for the others
@@ -497,6 +531,7 @@ X inverse-transform-of-few-numbers | for the transform that follows
 N Do not add a test for zero where the work behind it is one table read and one product.
 == is-a-name-a-keyword
 P Tell for each name of a source text whether it is one of a few dozen fixed keywords, and which.
+K perfect hash, lexer
 S same
 A readable-tail | if up to 15 bytes behind the name may not be read
 0 compared with each keyword in turn, byte by byte when the lengths agree
@@ -516,6 +551,7 @@ N G does not compare the length by itself. A name that can hold bytes of zero ne
 
 == is-compressed-data-valid
 P Tell whether a block of compressed data (literals and copies) can be decoded without an error, when the output is not wanted.
+K lz4, validate, bounds check, decompress, checksum
 S same
 0 decoded into a new buffer that is cleared first
 1 decoded into a new buffer that is not cleared
@@ -525,11 +561,13 @@ S same
 5 `snappy-011` `jemalloc-065` the counting output on a loop with a table entry for each tag
 > shape: text or records, with many short items | ^(text|records),
 > shape: long runs, short periods or data that cannot be compressed | ^(long runs|short periods|random),
+X literals-and-copies-decoded | the output is wanted
 N This tests only the form of the data. A checksum of the content still needs the output.
 N The parser of all versions here reads up to 4 bytes behind the input before it tests for the end. Give it that room, or test before each read.
 
 == is-each-id-in-a-small-set
 P Tell for each id of a sequence whether it is in the small sorted set of the current rule.
+K bloom
 S same
 A small-ids | if the ids have no small upper bound, or there are too many sets for one bit for each possible id
 0 a search by halves in the sorted list
@@ -556,6 +594,7 @@ X numbers-that-occur-in-a-second-list | if the set is new for each long list, so
 X ranges-and-rising-ids-into-a-paged-set | if the question is how to fill such a set
 == is-the-text-plain-ascii
 P Tell whether a text holds only bytes below 128.
+K validate, swar, high bit, utf-8
 S same
 0 a test and a branch for each byte
 1 all bytes joined with OR in a simple loop, one test at the end
@@ -576,6 +615,7 @@ X utf-8-bytes-to-the-narrowest-text | if the text is decoded from UTF-8 as well
 X validate-mostly-plain-text | if other characters are allowed, but must be valid UTF-8
 == is-this-message-wanted
 P Decide whether a message of some level is wanted, when each logger takes its level from the nearest parent that has one.
+K log level, hierarchy, invalidation
 S same
 0 the loggers are walked up to the first one with a level of its own
 1 `abseil-029` each logger keeps its answers in a small hash table by level; all are cleared at a change

@@ -1,6 +1,8 @@
 # Text column in one piece
 
-Problem: Change the letters of every text of a column that lies in one block of bytes with a list of borders; the length of the texts stays.
+Problem: Change every text of a column to upper case or lower case; the column is one block of bytes with a list of borders, and the length of the texts stays.
+
+Search words: uppercase, lowercase, ascii
 
 ## Versions
 

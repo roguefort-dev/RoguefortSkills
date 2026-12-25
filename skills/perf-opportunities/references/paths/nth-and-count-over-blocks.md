@@ -2,6 +2,8 @@
 
 Problem: Find the n-th item when the items lie in many blocks that each have their own length.
 
+Search words: fenwick, chunked, rank
+
 ## Versions
 
 - **A**: the items are stepped through one by one until the n-th is reached
@@ -13,7 +15,7 @@ Problem: Find the n-th item when the items lie in many blocks that each have the
 
 - size: about 8 blocks: **B** (`abseil-014`). Gain over A 3837-3901x, C 1.65x, D 1.06-1.07x.
 - size: 400 blocks or more: **C** (`box2d-067`). Gain over A 280-1311x, B 9.4-191x, D 1.10-7.6x.
-- Anything else: **C** (`box2d-067`), the best over all measured cases without special needs.
+- Anything else: **C** (`box2d-067`), the best over all measured cases without special needs. Gain over A 280-2363x.
 
 ## Notes
 

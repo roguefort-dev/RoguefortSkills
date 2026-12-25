@@ -2,6 +2,8 @@
 
 Problem: Draw triangles into a picture with a depth for each pixel, where the colour of a pixel takes work (about 15 ns here).
 
+Search words: depth test, early z, overdraw, tile, software rasterizer
+
 ## Versions
 
 - **A**: each pixel of the box is tested against the three edges and coloured, and only then its depth is compared
@@ -18,7 +20,7 @@ Problem: Draw triangles into a picture with a depth for each pixel, where the co
 - size: triangles of about 200 pixels; order: front to back: **G** (`mesa-156` + `flycast-032` + `flycast-027` + `mesa-157`). Gain over A 4.2-4.3x, B 1.86-1.94x, C 1.66-1.68x, D 1.29-1.31x, E 1.11-1.13x, F 1.13-1.15x, H 1.06-1.11x.
 - size: triangles of about 30 pixels, or of about 200 pixels that do not come from front to back: **E** (`mesa-156` + `flycast-032` + `bevy-017`). Gain over A 1.29-2.4x, B 1.18-1.47x, C 1.20-1.33x, D 1.01-1.29x, F 0.98-1.24x, G 1.03-1.28x, H 1.04-1.37x.
 - size: triangles of about 4 pixels: **C** (`mesa-156` + `flycast-032`). Gain over A 1.10-1.14x, B 1.11-1.14x, D 1.21-1.29x, E 1.16-1.18x, F 1.41-1.55x, G 1.55-1.69x, H 1.67-1.79x.
-- Anything else: **E** (`mesa-156` + `flycast-032` + `bevy-017`), the best over all measured cases without special needs.
+- Anything else: **E** (`mesa-156` + `flycast-032` + `bevy-017`), the best over all measured cases without special needs. Gain over A 0.94-3.8x.
 
 ## Notes
 

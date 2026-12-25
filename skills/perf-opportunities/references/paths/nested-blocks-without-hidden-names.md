@@ -2,6 +2,8 @@
 
 Problem: Keep the names of nested blocks, where an inner block never repeats a name of an outer one.
 
+Search words: scope, symbol table, arena, undo
+
 ## Versions
 
 - **A**: a new hash table for each block; a search goes from the inner table outwards

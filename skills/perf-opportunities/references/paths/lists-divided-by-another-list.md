@@ -2,6 +2,8 @@
 
 Problem: Divide three lists of floats, item by item, by a fourth list.
 
+Search words: reciprocal, perspective divide
+
 ## Versions
 
 - **A**: three divisions for each place

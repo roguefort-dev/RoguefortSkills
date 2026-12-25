@@ -2,6 +2,8 @@
 
 Problem: Write the head of an HTTP reply: status, server, date, content type, length and a few more lines.
 
+Search words: template, precompute, format
+
 ## Versions
 
 - **A**: a new text for each line, then all lines are joined and copied into the output

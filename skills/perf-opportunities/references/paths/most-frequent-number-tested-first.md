@@ -2,6 +2,8 @@
 
 Problem: Read a table of small whole numbers: one marker means "not known yet", every other number is scaled to a float, and zero is by far the most frequent one.
 
+Search words: frequency, sentinel, branch prediction
+
 ## Versions
 
 - **A**: each entry is read and compared with the marker, then read again and scaled

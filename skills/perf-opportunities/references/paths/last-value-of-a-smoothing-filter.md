@@ -2,6 +2,8 @@
 
 Problem: Run a filter that keeps a part of its old value over a block of samples, when only the value at the end is needed.
 
+Search words: one-pole, iir, closed form, recursive filter
+
 ## Versions
 
 - **A** `opus-058`: one sample after the other in 32-bit numbers
@@ -23,7 +25,7 @@ Problem: Run a filter that keeps a part of its old value over a block of samples
   - Compiled for plain x86-64: **F** (`csound-053`). Gain over A 15x, B 15x, C 2.1x, D 1.26x, E 1.10x, G 0.99-1.05x, H 3.7-3.8x, I 1.94-1.95x.
     - If the factor changes all the time: **E** (`csound-053`). Gain over A 13-14x, B 13-14x, C 1.87x, D 1.14x, H 3.4x, I 1.76-1.77x.
   - Compiled with AVX-512 allowed: **E** (`csound-053`). Gain over A 19-20x, B 19-20x, C 2.7x, D 1.39x, F 1.16-1.20x, G 0.94-0.98x, H 4.9-5.0x, I 2.7x.
-- Anything else: **D** (`csound-053`), the best over all measured cases without special needs.
+- Anything else: **D** (`csound-053`), the best over all measured cases without special needs. Gain over A 1.49-14x.
 
 ## Notes
 

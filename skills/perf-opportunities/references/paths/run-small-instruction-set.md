@@ -2,6 +2,8 @@
 
 Problem: Run programs of a small processor with 32-bit instructions and 16 registers, without making machine code.
 
+Search words: threaded code, interpreter, decoded cache, computed goto
+
 ## Versions
 
 - **A**: read an instruction, take it apart, and run it in a switch; the program counter stays in the structure of the machine

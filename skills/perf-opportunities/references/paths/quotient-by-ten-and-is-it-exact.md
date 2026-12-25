@@ -2,6 +2,8 @@
 
 Problem: Divide a small number (below 640) by 10 and tell whether a remainder is left.
 
+Search words: modular inverse, divisibility, multiply-shift, itoa
+
 ## Versions
 
 - **A**: n / 10 and n % 10 == 0

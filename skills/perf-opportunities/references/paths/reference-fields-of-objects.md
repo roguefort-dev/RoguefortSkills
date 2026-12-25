@@ -2,6 +2,8 @@
 
 Problem: A pass over many objects must find which fields of each object are references.
 
+Search words: pointer bitmap, gc, tracing
+
 ## Versions
 
 - **A**: the description of the type is looked up in a hash table for each object

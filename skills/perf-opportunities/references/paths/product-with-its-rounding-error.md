@@ -2,6 +2,8 @@
 
 Problem: Find the exact rounding error of each product of two 64-bit floats, so that product and error together are exact.
 
+Search words: fma, fused multiply-add, dot product, two product
+
 ## Versions
 
 - **A**: both factors are cut in halves by a product with 2^27 + 1; the error is put together from four products of halves

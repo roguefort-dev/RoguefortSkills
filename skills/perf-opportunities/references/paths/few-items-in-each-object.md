@@ -2,6 +2,8 @@
 
 Problem: Give each object a list of its own that mostly holds one to a few items.
 
+Search words: small vector, inline storage, small buffer, linked list
+
 ## Versions
 
 - **A**: a list for each object: pointer, length and room, with the items in a block of their own
@@ -19,7 +21,7 @@ Problem: Give each object a list of its own that mostly holds one to a few items
 - size: mostly one to three items, up to about twelve: **D** (`rocksdb-073`). Gain over A 0.86-15x, B 1.05-5.9x, C 0.85-1.45x, E 0.96-10x, F 1.08-2.9x, G 0.90-2.1x. Slower than A in "read 500 objects, mostly 1 to 3 items" (compiled for plain x86-64), C in "build 1000000 objects, mostly 1 to 3 items" (compiled for plain x86-64).
 - size: 0 to 40 items: **G** (`duckdb-063`). Gain over A 0.99-2.6x, B 1.00-2.3x, C 1.03-2.0x, D 1.04-1.75x, E 1.16-3.2x, F 1.29-5.2x.
   - If items are added after the first look: **D** (`rocksdb-073`). Gain over A 0.90-1.81x, B 0.91-1.58x, C 0.96-1.40x, E 1.11-2.2x, F 1.24-3.6x.
-- Anything else: **C** (`rocksdb-073`), the best over all measured cases without special needs.
+- Anything else: **C** (`rocksdb-073`), the best over all measured cases without special needs. Gain over A 0.79-24x. Slower than A in "read 500 objects, one item" (compiled for plain x86-64).
 
 ## Notes
 

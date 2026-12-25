@@ -2,6 +2,8 @@
 
 Problem: Work out a check sum of two running sums (a += byte, b += a, both modulo 65,521), as in Adler-32.
 
+Search words: checksum, deferred reduction
+
 ## Versions
 
 - **A**: both remainders are taken after each byte
@@ -17,7 +19,7 @@ Problem: Work out a check sum of two running sums (a += byte, b += a, both modul
   - Compiled with AVX-512 allowed: **C** (`zlibng-047`). Gain over A 5.8x, B 1.24x, D 1.67x, E 1.74x.
 - size: 256 bytes or more: **E** (`libdeflate-065`). Gain over A 55-151x, B 5.9-15x, C 3.6-15x, D 0.94-1.74x.
   - On a processor without AVX2: **B**. Gain over A 9.5-10x, C 1.01-1.07x.
-- Anything else: **C** (`zlibng-047`), the best over all measured cases without special needs.
+- Anything else: **C** (`zlibng-047`), the best over all measured cases without special needs. Gain over A 3.4-16x.
 
 ## Notes
 

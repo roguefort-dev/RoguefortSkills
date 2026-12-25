@@ -2,6 +2,8 @@
 
 Problem: Threads wait until a shared state fulfils a condition of their own; another thread changes the state.
 
+Search words: condition variable, thundering herd, notify, targeted
+
 ## Versions
 
 - **A**: one condition variable; each change wakes all waiters, and each tests its condition again

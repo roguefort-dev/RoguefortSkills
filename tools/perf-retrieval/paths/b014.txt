@@ -1,5 +1,6 @@
 == grid-visited-along-any-axis
 P Add two grids of whole numbers with three axes, item by item, when the size and the step of each axis are known only at run time.
+K ndarray, loop order, numpy
 S same
 0 three nested loops in the order in which the caller names the axes
 1 `ffmpeg-193` the axes are sorted at run time by the sum of their steps, so that the smallest step is in the innermost loop
@@ -19,6 +20,7 @@ N F is poor in small grids whose steps are multiples of 4,096 bytes: the rows th
 
 == group-by-a-column-and-its-derivatives
 P Count the rows of each group, when the group key is a column x and other values that are worked out from x alone.
+K aggregation, functional dependency
 S same
 0 all three values are hashed and compared as the key
 1 the three values are joined into one text, which is the key
@@ -28,6 +30,7 @@ S same
 N C and D are right only if the other values depend on x and on nothing else (no random number, no clock, no second column). Real numbers need care: 0 and -0 are equal as keys, but 1 / x tells them apart.
 == group-ends-in-sorted-rows
 P Find where each group of equal rows ends in a table that is sorted by several columns of numbers and texts.
+K run boundary, group by
 S same
 0 for each group, every column is searched anew for the end of its run, with doubling steps and then a search by halves
 1 `clickhouse-011` the end of the current run is kept for each column; a column is searched again only when that end is passed
@@ -45,6 +48,7 @@ N Test for an empty table first: as written here, C, D and E report one end for 
 X neighbouring-rows-differ | if a mark for each row is needed, or the rows have several key columns
 == group-of-a-token-kind
 P Say for each token of a source text whether its kind belongs to a fixed group of kinds, such as the assignment operators.
+K bitmask, enum, range check, lexer, set membership
 S same
 A numbers | if the numbers of the kinds are given and cannot be chosen
 4 the kind is compared with each member of the group, one comparison after the other
@@ -64,6 +68,7 @@ X kind-and-its-parents | if the kinds inherit from each other and the question i
 == several-groups-of-a-token-kind
 M group-of-a-token-kind
 P Ask for each token of a source text whether its kind belongs to each of three fixed groups.
+K bitmask, flags, classify, bit test
 S same
 4 the kind is compared with each member of each group, one after the other
 9 three tables with a yes or no for each of the 256 kinds
@@ -76,6 +81,7 @@ N C has room for eight groups in a byte.
 == binding-strength-of-a-token
 M group-of-a-token-kind
 P Say in the loop of an expression parser whether the next token is an operator that binds more tightly than a given strength.
+K precedence, pratt
 S same
 A numbers | if the numbers of the kinds are given and cannot be chosen
 0 the kind is compared with one operator after the other, and each hit returns its strength
@@ -87,6 +93,7 @@ X group-of-a-token-kind | if only yes or no is wanted for a group of kinds
 N In C the weakest operator must have a strength above 0.
 == group-of-threads-told-to-stop
 P Give an order such as "stop" to a group of waiting threads and go on when all of them have carried it out.
+K fork-join, barrier, safepoint
 S same
 A together | if the threads must stop one after the other
 0 a loop over the threads: tell one, wait until it is done, then the next; the signal is sent while the lock is held
@@ -98,8 +105,10 @@ A together | if the threads must stop one after the other
 N One word of bits is enough for 64 threads. The word must be cleared before the next order is given.
 N If a thread can fail to finish, the wait needs a time limit; in E the bits that are missing say which thread it was.
 X stop-a-running-job | if a job that is at work has to notice a request to stop
+X short-job-for-a-waiting-team | any thread may take any share of the job
 == groups-refined-by-a-key
 P Split a group of items into classes of items with an equal key.
+K bucket, equivalence
 S within the order of the classes, and the order of the items in a class
 0 the first item left over is compared with all others; equal ones form a class; again for the rest
 1 the items are sorted, and the comparison reads the keys through the items
@@ -115,6 +124,7 @@ N B and C need keys with an order, D and E keys that can be hashed. D and E also
 N Test for an empty group first: C and E do not expect it.
 == groups-split-again-and-again
 P Find the smallest state machine: split groups of states until all states of a group behave alike.
+K dfa, hopcroft, partition refinement, minimization
 S within the numbers of the groups
 0 a list of members for each group; at a split both parts are built anew and the marked part gets the new number
 1 `vectorscan-032` the same lists, but the smaller part gets the new number
@@ -131,6 +141,7 @@ N States that the start can never reach must be removed before, or the machine i
 
 == guard-zones-between-regions
 P Place many separate memory regions so that an access that runs past the end of one can never reach another one.
+K guard page, mmap, sandbox, bounds check, wasm
 S same
 A keys | if the processor and the system give a program no access keys for pages
 A tested | if a test before every access costs too much
@@ -143,12 +154,14 @@ A tested | if a test before every access costs too much
 > size: regions of 64 KB to 256 MB with a reach of 4 GB; use: as many regions as possible | ^regions of (10 MB|256 MB|64 KB).*regions that fit$ | @regions
 > size: regions of 4 GB; use: one user opens as many regions as possible | ^regions of 4 GB.*open to one user$ | @regions
 > size: regions of 64 KB to 256 MB with a reach of 4 GB; use: one user opens as many regions as possible | ^regions of (10 MB|256 MB|64 KB).*open to one user$ | @regions
+X register-machine-that-checks-memory | the tests stay, and the interpreter spends its time on the steps around them
 N These numbers are counted for addresses of 47 bits; no time was measured.
 N In B, C and D the regions of one user must have the same key, so they cannot be neighbours. The key must be set at every change from one user to another.
 N The farthest access is the largest index plus the largest fixed offset plus the size of the access.
 N The zones are behind the regions. If an offset can be negative, a zone in front is needed too.
 == guest-memory-access
 P Read memory of an emulated machine at an address that the emulated program worked out.
+K address translation, mmu, page table, fastmem, tlb
 S same
 A physical | if the address may still have to be translated by a page table of the emulated machine
 A mapped | if the program cannot reserve a large range of addresses, map memory into it and catch faults
@@ -164,6 +177,7 @@ N If the emulated machine has a page table of its own that rarely changes, C is 
 N Only A sends addresses that are not a multiple of the access size to the general function. Test for them in the others if the machine treats them in a special way.
 == half-floats-to-and-from-wide-ones
 P Convert floats of 16 bits into floats of 32 bits.
+K half precision, f16c, half float
 S within the bits of a NaN: F turns a signalling NaN into a quiet one, the others keep it
 A f16c | on a processor without F16C
 7 sign, exponent and digits are taken apart; a loop shifts the digits of subnormal numbers
@@ -182,6 +196,7 @@ N The table has 256 KB and pushes other data out of the caches.
 == floats-narrowed-to-half-floats
 M half-floats-to-and-from-wide-ones
 P Convert floats of 32 bits into floats of 16 bits.
+K half precision, f16c, half float, rounding
 S within one unit in the last place, and the bits of a NaN; A and G give the nearest number
 A f16c | on a processor without F16C
 0 a branch for each kind (NaN, too large, normal, subnormal, too small), rounded to the nearest
@@ -201,6 +216,7 @@ N E, F and G take whole groups of 8 numbers; a shorter rest needs one of the oth
 N The instruction takes the way of rounding as a constant; pass "to nearest" to get the results of A.
 == half-of-a-symmetric-product
 P Multiply a matrix by its own transpose; the result is symmetric.
+K syrk, covariance, triangle, micro-kernel, gemm
 S same
 A half | if the entries above the diagonal are read too and cannot be mirrored afterwards
 0 every pair of rows is multiplied, also the pairs that were done the other way round
@@ -212,6 +228,8 @@ A half | if the entries above the diagonal are read too and cannot be mirrored a
 > size: about 8 rows, 8 numbers each | ^8 rows of 8$
 > size: 8 to 50 rows, 50 numbers or more each | ^(8 rows of 256|50 rows of (50|512))$
 > size: 200 rows and more | ^(200|400|1024) rows of
+X multiply-large-matrices | the two factors are different matrices
+X product-with-its-own-transpose | strips of the rows are copied to a buffer before the product, and only the lower half is needed
 N B, D, E, F and G leave what was above the diagonal as it is. Copying the lower half there afterwards is cheap for long rows.
 N Here all versions add the products of one pair of rows in the same order. With real numbers, a loop that adds them in another order rounds differently.
 6 {half} `eigen-004` `cmsisdsp-005` only the tiles that touch the lower half; a tile across the diagonal goes through a buffer of its own size, and the edges get smaller tiles
@@ -219,6 +237,7 @@ N The sums of a tile need registers, and so do the rows just loaded. Without AVX
 
 == half-sample-errors-around-a-block
 P Compare a block of a picture with the four places half a sample to the left, right, above and below in another picture; each half sample is the rounded mean of two neighbours.
+K half-pel, motion estimation, sad, subpixel
 S same
 1 four passes over the block, one for each place
 2 `x264-065` one pass; each row of the block is loaded once and used for all four sums
@@ -234,6 +253,7 @@ N All versions read one sample past each side of the place, so the picture needs
 
 == halving-point-of-a-history
 P Find the version in a history with merges that splits the open versions best into two halves: those it contains and the rest.
+K bisect, ancestor, commit graph, popcount, git
 S within which version is taken if several split equally well; E, F and G take the first one that is close to a half
 A near | if the very best split is needed
 2 for each version, a search through all its ancestors counts them
@@ -246,10 +266,12 @@ A near | if the very best split is needed
 > shape: many merges | , many merges$
 > size: hundreds of versions; shape: nearly one line | ^400 versions, nearly one line$
 > size: thousands of versions; shape: nearly one line | ^(4000|20000) versions, nearly one line$
+X versions-behind-one-start | it is asked which of some known versions lie behind a branch
 N The rows of bits need one bit for each version, in a row for each version that still has children to come. At worst the memory grows with the square of the number of versions.
 N Versions with rows of bits, and those that add one to the parent, need a list in which parents come before their children.
 == hand-items-to-other-thread
 P Pass items from one or several threads to one receiving thread that sleeps when there is nothing to do.
+K mpsc, wakeup, futex, eventfd, batching
 S within the order between items of different senders; the items of one sender keep their order
 A held | if an item must be visible to the receiver at once
 0 a queue under a lock; the receiver takes one item, and the sender sends a signal for each one
@@ -263,8 +285,10 @@ N B, C and E are written for a single receiver.
 N In C a sender that blocks or ends must hand over what it keeps first, or the items stay behind.
 N None of the versions has a limit for the number of waiting items.
 X job-handed-to-another-thread | if the question is whether to hand a job over, and when to wait for it
+X signal-for-a-waiting-reader | the ring needs no lock and only the signal for the sleeping reader is slow
 == handler-for-address
 P Find for each address of an emulated machine the memory or the device that belongs to it, and read there.
+K memory map, page table, mmio, emulation
 S same
 A fixed | if the ranges are known only at run time
 0 a list of ranges is searched from the front, and the handler of the hit is called
@@ -281,8 +305,11 @@ N Addresses above the end of the table must be cut off or tested first in C to F
 N If the machine moves its ranges at run time, the entries of the table have to be written again.
 N In B each test before the hit costs time even if the branch is always foreseen. Put the tests for ranges that are seldom used into a function of their own.
 X few-addresses-that-have-a-handler | if only a few single addresses have a handler and all others are plain memory
+X read-through-page-table | a table of pages exists, and only the steps of one look-up are to be fewer
+X transfer-to-memory-or-a-register | a whole block goes to one address
 == handlers-for-rare-errors
 P Know at an error which handler belongs to the region of code that is running, where regions lie inside each other.
+K exception, unwind, zero-cost, exception table
 S same
 0 the handler is pushed on a stack at the start of each region and taken off at its end
 1 `cpython-034` a table of regions beside the code, inner ones first; it is read from the front only if an error happens
@@ -295,6 +322,7 @@ S same
 N In B to E the position in the code alone must say in which regions the program is.
 == handles-made-since-the-last-round
 P After each batch of new entries, visit the new ones, release those whose object is already dead, and leave the old entries alone.
+K weak reference, garbage collector, young
 S within the order in which the entries are visited
 A moves | if others keep the place of an entry, so that it must not move
 0 {moves} one list for all entries with a mark for the new ones; each round reads the whole list
@@ -308,6 +336,7 @@ N Now and then a round over all entries is still needed, to release old ones tha
 N If an entry can also be released between two rounds, its place can be used again and stand in the list of C twice.
 == hardware-cipher-rounds-over-many-blocks
 P Encrypt blocks of 16 bytes that do not depend on each other with the AES instructions of the processor.
+K ctr, pipeline, latency
 S same
 0 one block after the other; the round instruction gets zero as its key and an XOR adds the key
 1 `libsodium-025` one block after the other; the round key is given to the instruction, which adds it itself
@@ -323,6 +352,7 @@ N The instruction of x86 adds the key at the end of a round. Others add it at th
 N All versions take the same steps for all data and keys of a length.
 == hash-a-record-of-short-texts
 P Work out one hash for a record of several short texts, such as the names and values of labels.
+K composite key, metrics, fingerprint
 S within the number itself: A and B give the same one, the others do not
 A other | if the hash must stay the one of the joined bytes, because it is stored or exchanged
 0 a hash object that is fed with one piece after the other
@@ -339,6 +369,7 @@ N The numbers here have no secret in them. Add one if strangers choose the texts
 
 == hash-of-a-nested-value
 P Work out the hash of a value that is made of nested parts, some of which refer back to a value that contains them.
+K hash function, recursion, cycle, structural
 S within the number itself: F and G give another one than A to E
 A kept | if a part can be changed without the values around it being told
 A other | if the hash must stay the one that the walk over all parts gives
@@ -358,8 +389,10 @@ N E writes its marks during the walk, so two threads must not use the same marks
 N A reference back adds nothing to the hash in A to F, and only its kind in G. Values with an equal hash still have to be compared.
 N In B, C, D and F the list of open values is searched to its end for each new value, so the time grows with the square of the depth: with 500 levels they take 2.6-2.8x as long as the hash set of A. E has no such cost.
 X results-remembered-for-several-arguments | if the hash is only used to find the result of a call again
+X loops-in-nested-references | the walk only has to notice a loop, or does other work than hashing
 == hash-of-fixed-size-key
 P Work out SHA-1 of a key of fixed length with a constant text behind it, as in the answer to a WebSocket request.
+K precompute, padding, message schedule
 S same
 0 key and text are joined in a new buffer, padded, and hashed block by block
 1 a hash object: one call for the key, one for the text, one to finish
@@ -371,6 +404,7 @@ S same
 N C and D are right only for one length of the key. Test the length first and send other keys to the general code.
 == hash-short-strings
 P Hash a column of texts, most of them short, for a table in memory.
+K hash function, small string, short string, crc
 S within the numbers of the hash: each version gives other ones
 A record | if a short text does not stand inside a record of fixed size with zeros behind it
 0 a loop that mixes in one byte after the other
@@ -386,6 +420,7 @@ N The branch on the length in C costs little if the lengths are all alike or sor
 
 == head-of-a-reply
 P Write the head of an HTTP reply: status, server, date, content type, length and a few more lines.
+K template, precompute, format
 S same
 0 a new text for each line, then all lines are joined and copied into the output
 1 `aeron-047` one format call that writes straight into the output
@@ -404,6 +439,7 @@ N In H the output needs room for up to 3 bytes more than the text.
 
 == heads-of-text-columns-in-a-merge
 P Merge several sorted columns of texts into one order; equal texts keep the order of the inputs.
+K k-way merge, loser tree, merge sort
 S same
 0 a binary heap of the inputs; each comparison loads both texts and asks first "equal", then "less"
 1 `tigerbeetle-003` a tree of losers, with the same two questions
@@ -415,11 +451,14 @@ S same
 > shape: the texts share their first 30 bytes | same first 30 bytes$
 > shape: a few different texts, repeated often; size: about 4 inputs | ^4 inputs, 50 different texts$
 > shape: a few different texts, repeated often; size: about 64 inputs | ^64 inputs, 50 different texts$
+X merge-rows-of-many-columns | the copying of the columns takes the time
+X merge-sorted-inputs | the keys are numbers
 N The eight bytes must be read as a number with the first byte on top, with zeros behind a shorter text. If the numbers are equal, the whole texts are still compared, and an input at its end still has to lose.
 N Texts are compared by their bytes. For the order of a language, the bytes must be those of a sort key.
 N D, E and F keep the address of a text, so its block must stay in memory until the input moves on.
 == heap-cleaned-or-grown
 P Decide in a heap with a copying collector whether to clean or to grow when it is full.
+K garbage collector, heap size, occupancy, semispace
 S same
 A expected | if nothing is known about the size that earlier runs needed
 0 {memory} the heap grows up to its limit before anything is cleaned
@@ -437,6 +476,7 @@ N All versions need a second area for the copy of what lives.
 N When the heap has reached its limit, D and E must clean in any case. The plain rule would only try to grow, for ever.
 == heap-from-an-unsorted-array
 P Turn an unsorted array into a binary heap.
+K bottom-up, heapify, priority queue
 S within the places inside the heap; A, B and C give the same array
 0 every parent sinks into its place, from the last parent to the first, level after level
 1 `cpython-088` the same work in another order: a parent follows as soon as both of its children are done
@@ -452,6 +492,7 @@ N The time of all versions holds a copy of the array.
 X items-taken-smallest-first-after-filling | if you want to know how to take the items out again
 == heap-where-most-objects-die
 P Hand out memory for objects of different sizes and take back what is no longer reachable, in a heap of fixed size.
+K compaction, mark-sweep, fragmentation, allocator
 S same
 A moves | if the address of an object must not change
 0 dead objects go to a list of free pieces, which is searched from the front for each new object
@@ -468,6 +509,7 @@ N A, B and C can be out of room although enough is free, if it is free in small 
 X unreachable-objects-of-a-compiler | if the objects belong to one compilation and may all go at its end
 == helpers-that-lock-what-the-caller-holds
 P Run an operation that locks a list and calls helpers which lock the same list again.
+K recursive mutex, reentrant, uncontended
 S within what other threads see in between: A gives the lock back around each helper, the others hold it for the whole operation
 A ordered | if helpers also lock other objects, in no fixed order
 A known | if a helper cannot know whether its caller holds the lock
@@ -477,12 +519,14 @@ A known | if a helper cannot know whether its caller holds the lock
 3 {known ordered} `curl-105` each helper has a second form without a lock, for callers that hold it
 > threads: one, or several with a list each | ^(1 thread|4 threads, own lists),
 > threads: several on one list | ^4 threads, one list,
+X lock-asks-who-holds-it | the lock must know its owner and only the test for the owner is slow
 N C and D keep the outer lock while they take one of another object: two threads that do this in a different order wait for each other for ever. A and B give the outer one back first.
 N In B the lock on another object still opens the first one for a moment, so the operation is not whole there.
 N In A and B the record of each thread must have lines of the cache for itself. If the records stand side by side in one array, threads slow each other down although they share no list.
 
 == hexadecimal-text-to-bytes
 P Turn text of hexadecimal digits into bytes, and say no if a character is no digit.
+K hex decode, swar, nibble
 S same
 0 each character goes through a chain of range tests
 1 a table by the character, with a test for each digit

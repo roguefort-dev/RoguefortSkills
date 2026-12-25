@@ -2,6 +2,8 @@
 
 Problem: Follow many rays through a tree of boxes, in batches of eight.
 
+Search words: bvh, ray stream, packet, coherence
+
 ## Versions
 
 - **A**: batches in the order in which the rays arrive
@@ -19,5 +21,6 @@ Problem: Follow many rays through a tree of boxes, in batches of eight.
 ## Notes
 
 - See the path `batches-of-mixed-kinds` if the kinds need different code and not only different directions.
+- See the path `batch-that-falls-apart` if groups of eight are given, and they come apart on the way through the tree.
 - Here the box test takes a minimum and a maximum, so rays of one sign save nothing in it. A bucket holds a ray back until it is full.
 - Not exactly the same result: within rounding: a ray that just touches a box may be judged otherwise when it goes alone (B).

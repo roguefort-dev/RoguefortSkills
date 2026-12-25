@@ -2,6 +2,8 @@
 
 Problem: Draw many objects of different size with as few changes of the bound buffer as possible.
 
+Search words: suballocation, vertex buffer, slab, alignment
+
 ## Versions
 
 - **A**: a buffer for each object

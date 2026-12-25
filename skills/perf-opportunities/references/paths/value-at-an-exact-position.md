@@ -2,6 +2,8 @@
 
 Problem: Find the value of the entry at exactly this position, if there is one.
 
+Search words: point lookup, sorted
+
 ## Versions
 
 - **A**: a hash table

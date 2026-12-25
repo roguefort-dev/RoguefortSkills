@@ -2,6 +2,8 @@
 
 Problem: Do two hash sets have a member in common?
 
+Search words: disjoint, intersection, probe
+
 ## Versions
 
 - **A**: the set of the common members is made, and its size is looked at

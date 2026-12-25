@@ -2,6 +2,8 @@
 
 Problem: Build a pyramid with the lowest value of each area on a graphics device, where each pass ends with a barrier.
 
+Search words: single pass downsampler, bilinear, mipmap, compute shader
+
 ## Versions
 
 - **A**: a pass for each level; three cells instead of two are read where a size is odd

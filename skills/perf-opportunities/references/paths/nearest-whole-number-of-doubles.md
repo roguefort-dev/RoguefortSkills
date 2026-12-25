@@ -2,6 +2,8 @@
 
 Problem: Round 64-bit floats to the nearest whole number; halves go to the even one.
 
+Search words: rint, absolute value, rounding mode
+
 ## Versions
 
 - **A**: round down, then tests of the rest and of the lowest bit
@@ -27,7 +29,7 @@ Problem: Round 64-bit floats to the nearest whole number; halves go to the even 
     - On a processor without AVX2: **C** (`highway-049`). Gain over A 16x, B 6.0x, D 0.98x, E 3.9x.
   - Compiled with AVX-512 allowed: **C** (`highway-049`). Gain over A 2.1x, B 1.02x, D 0.95x, E 5.4x, G 1.27x, H 1.53x, I 1.09x.
 - use: each value waits for the one before: **B**. Gain over A 1.88-4.7x, C 1.68-1.78x, D 1.61-1.67x, E 2.1-2.2x.
-- Anything else: **C** (`highway-049`), the best over all measured cases without special needs.
+- Anything else: **C** (`highway-049`), the best over all measured cases without special needs. Gain over A 1.02-25x.
 
 ## Notes
 

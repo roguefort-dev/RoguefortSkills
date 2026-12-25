@@ -2,6 +2,8 @@
 
 Problem: Work out SHA-1 of a key of fixed length with a constant text behind it, as in the answer to a WebSocket request.
 
+Search words: precompute, padding, message schedule
+
 ## Versions
 
 - **A**: key and text are joined in a new buffer, padded, and hashed block by block
@@ -14,7 +16,7 @@ Problem: Work out SHA-1 of a key of fixed length with a constant text behind it,
 - shape: key and text need two blocks, the second one is constant; use: rounds in plain code: **D** (`uws-013`). Gain over A 2.5-3.0x, B 1.42-1.59x, C 1.31-1.50x.
 - shape: key and text need two blocks, the second one is constant; use: rounds with the SHA instructions of the processor: **D** (`uws-013`). Gain over A 6.8-8.3x, B 2.6-2.7x, C 1.83-1.91x.
 - shape: key and text fit into one block: **C** (`uws-013`). Gain over A 2.4-8.9x, B 1.16-1.81x.
-- Anything else: **C** (`uws-013`), the best over all measured cases without special needs.
+- Anything else: **C** (`uws-013`), the best over all measured cases without special needs. Gain over A 1.92-8.9x.
 
 ## Notes
 

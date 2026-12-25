@@ -2,6 +2,8 @@
 
 Problem: Divide a whole number without a sign by 1 or 2, chosen at run time.
 
+Search words: conditional move
+
 ## Versions
 
 - **A**: a division by the variable

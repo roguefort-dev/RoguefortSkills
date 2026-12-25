@@ -2,6 +2,8 @@
 
 Problem: Work out the check sum h = (h + block) * r modulo 2^130 - 5 (Poly1305) of one message with a key of its own.
 
+Search words: mac, limb, reduction
+
 ## Versions
 
 - **A**: one block after the other; the numbers fill two words of 64 bits, with a carry
@@ -25,5 +27,6 @@ Problem: Work out the check sum h = (h + block) * r modulo 2^130 - 5 (Poly1305) 
 
 - See the path `check-sum-with-powers-made-when-needed` if a key serves several messages.
 - See the path `check-sum-over-binary-polynomials` if the sum is GHASH or POLYVAL.
+- See the path `products-and-sums-for-curve25519` if the modulus is 2^255 - 19.
 - Each message has a new key, so the powers of r are part of the time. All versions take the same steps for every key and every content, but for the last subtraction of the modulus: the program writes it as a test, and a real one must choose there with a mask, not with a branch.
 - For messages of mixed length take the version with the limit, and find the limit on your own processor. With AVX-512 allowed the lanes already won at 512 bytes.

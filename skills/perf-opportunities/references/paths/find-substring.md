@@ -2,6 +2,8 @@
 
 Problem: Find the first place of a short text in a longer one.
 
+Search words: memmem, strstr, boyer-moore, two-way
+
 ## Versions
 
 - **A**: the needle is compared at every position. Not if somebody could choose texts that match nearly everywhere.
@@ -42,7 +44,7 @@ Problem: Find the first place of a short text in a longer one.
 - shape: a text of only four letters, and the needle has a byte that is rare in it: **O** (`memchr-001` + `memchr-002` + `memchr-005`). Gain over A 55-111x, B 23-39x, C 13-18x, D 14-17x, E 1.13-1.29x, F 54-109x, G 34-123x, H 32-73x, I 17-31x, J 14-25x, K 38-112x, L 17-39x, M 50-149x, N 1.12-1.29x, P 1.11-1.71x.
 - shape: a text of only four letters, and the needle has only these too: **P** (`memchr-001` + `memchr-002` + `memchr-004` + `memchr-005`). Gain over A 4.1-6.4x, B 1.69-2.2x, C 0.91-0.93x, D 0.95-0.97x, E 0.93-0.97x, F 4.3-6.3x, G 4.6-7.2x, H 1.96-3.7x, I 1.17-1.80x, J 0.93-1.43x, K 4.1-6.4x, L 1.09-2.1x, M 5.5-10x, N 0.99-1.14x, O 1.00-1.16x.
 - shape: the text is nearly one byte only: **O** (`memchr-001` + `memchr-002` + `memchr-005`). Gain over A 33-104x, B 0.67-114x, C 0.63-111x, D 0.76-111x, E 0.83-6.7x, F 9.2-32x, G 37-110x, H 29-142x, I 11-102x, J 0.68-114x, K 8.9-32x, L 0.68-114x, M 15-198x, N 0.74-1.44x, P 0.82-6.7x. Slower than B in "all a, needle b and 199 a, 64K" (compiled with AVX-512), C in "all a, needle b and 199 a, 64K" (compiled with AVX-512), D in "all a, needle b and 199 a, 64K" (compiled with AVX-512), E in "all a, needle of 200 with a b inside, 64K" (compiled with AVX-512), J in "all a, needle b and 199 a, 64K" (compiled with AVX-512), L in "all a, needle b and 199 a, 64K" (compiled with AVX-512), N in "a b every 11 bytes, needle of 8 with two, 64K" (compiled with AVX-512), P in "all a, needle of 200 with a b inside, 64K" (compiled with AVX-512).
-- Anything else: **N** (`memchr-001` + `memchr-002` + `memchr-005`), the best over all measured cases without special needs.
+- Anything else: **N** (`memchr-001` + `memchr-002` + `memchr-005`), the best over all measured cases without special needs. Gain over A 0.64-98x. Slower than A in "letters as in English, 24 bytes, needle of 8" (compiled with AVX-512).
 
 ## Notes
 

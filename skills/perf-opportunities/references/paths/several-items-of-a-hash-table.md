@@ -2,6 +2,8 @@
 
 Problem: Pick several different random items from a hash table.
 
+Search words: sampling, reservoir, distinct, without replacement
+
 ## Versions
 
 - **A** `valkey-004`: one item after the other, each from new random buckets; items that were drawn before are thrown away with the help of a set
@@ -15,5 +17,6 @@ Problem: Pick several different random items from a hash table.
 ## Notes
 
 - See the path `random-item-of-a-hash-table` if one item is wanted.
+- See the path `few-items-chosen-from-many` if the items have numbers from 0 to n - 1, as in an array.
 - Single draws give up after a number of tries and may return fewer items; if nearly all items are wanted, copy them all and shuffle. They run for ever in an empty table: test the number of items first.
 - Not exactly the same result: within the choice of the items; neither version gives every item exactly the same chance.

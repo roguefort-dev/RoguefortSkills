@@ -2,6 +2,8 @@
 
 Problem: Make many small inserts durable, each of which also changes a running total.
 
+Search words: transaction, group commit, trigger, fsync
+
 ## Versions
 
 - **A**: a commit with a sync for each insert, the total written each time

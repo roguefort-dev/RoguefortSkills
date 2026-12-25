@@ -2,6 +2,8 @@
 
 Problem: Find the ids that are in both of two large sets, kept as bitmaps of 65,536 bits behind sorted bucket numbers.
 
+Search words: roaring, intersection, galloping
+
 ## Versions
 
 - **A**: each id of the first set is looked up in the second one
@@ -26,7 +28,7 @@ Problem: Find the ids that are in both of two large sets, kept as bitmaps of 65,
     - Compiled with AVX-512 allowed: **C** (`duckdb-101`). Gain over A 5.4x, B 5.2x, D 1.00x, E 1.48x.
 - shape: one set about 1,000 times smaller: **F** (`croaring-008` + `duckdb-101`). Gain over A 1.80-750x, B 1.77-8.1x, C 1.40-2.4x, D 1.40-2.3x, E 2.6-9.3x.
   - If the ids themselves are needed and not only how many there are: **C** (`duckdb-101`). Gain over A 1.28-318x, B 1.27-3.4x, D 0.96-1.01x, E 1.84-3.9x.
-- Anything else: **D** (`duckdb-101` + `croaring-025`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-101` + `croaring-025`), the best over all measured cases without special needs. Gain over A 1.28-4907x.
 
 ## Notes
 

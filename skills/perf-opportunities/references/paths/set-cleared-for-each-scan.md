@@ -2,6 +2,8 @@
 
 Problem: Collect numbers in a set, without duplicates, visit all members, and start again with an empty set.
 
+Search words: sparse set, visited set
+
 ## Versions
 
 - **A**: one bit for each possible number; each round clears all words and reads all words
@@ -19,7 +21,7 @@ Problem: Collect numbers in a set, without duplicates, visit all members, and st
   - If the members must come in rising order: **C** (`vectorscan-056`). Gain over A 2.1-63x, B 0.75-6.0x, D 2.2-49x. Slower than B in "4096 numbers, 5 added: ns per scan" (compiled with AVX-512).
 - size: 200 of 262,144 numbers, close together: **B** (`pebble-041` + `jemalloc-002`). Gain over A 3.0-3.6x, C 1.21-1.29x, D 2.9-3.2x, E 1.13-1.25x, F 1.32-1.50x.
 - size: 100 of 256, 1,000 of 4,096 or 50,000 of 262,144 numbers: **A**. Gain over B 1.14-1.23x, C 1.63-1.81x, D 1.29-1.75x, E 1.28-2.0x, F 2.1-3.7x.
-- Anything else: **B** (`pebble-041` + `jemalloc-002`), the best over all measured cases without special needs.
+- Anything else: **B** (`pebble-041` + `jemalloc-002`), the best over all measured cases without special needs. Gain over A 0.81-11x. Slower than A in "262144 numbers, 50000 added: ns per scan" (compiled with AVX-512).
 
 ## Notes
 

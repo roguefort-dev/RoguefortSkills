@@ -2,6 +2,8 @@
 
 Problem: Reduce each list of a column to one value with a function of two values that a user wrote and an interpreter evaluates.
 
+Search words: lambda, bytecode, udf
+
 ## Versions
 
 - **A**: the interpreter for columns is called for each value, with columns of length one
@@ -20,7 +22,7 @@ Problem: Reduce each list of a column to one value with a function of two values
   - Compiled for plain x86-64: **E**. Gain over A 11x, B 0.97-1.37x, C 0.98-1.18x, D 11-12x.
   - Compiled with AVX-512 allowed: **B** (`velox-009`). Gain over A 9.5-16x, C 0.97-1.32x, D 10-17x, E 1.10-1.64x.
     - If the function gives another result when its calls are grouped in another way: **E**. Gain over A 8.6-9.8x, D 9.2-10x.
-- Anything else: **E**, the best over all measured cases without special needs.
+- Anything else: **E**, the best over all measured cases without special needs. Gain over A 7.9-11x.
 
 ## Notes
 

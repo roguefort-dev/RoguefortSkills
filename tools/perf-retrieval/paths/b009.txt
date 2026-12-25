@@ -1,5 +1,6 @@
 == commands-recorded-and-played
 P Record commands of different sizes in a list and carry them out later in the same order.
+K command buffer, arena, type erasure
 S same
 0 a list of entries; each has the kind and an allocated list with its arguments
 1 a list of boxed objects; each command is carried out through its virtual method
@@ -16,6 +17,7 @@ N F has raw addresses in the buffer: it must not come from a file or another pro
 == commands-with-something-to-release
 M commands-recorded-and-played
 P Go over a list of commands and release what they own, although only a few kinds own anything.
+K function pointer, indirect call, virtual call, destructor
 S same
 6 a table of functions for each kind; kinds that own nothing have an empty function, which is called
 7 `curl-117` one table for the release, indexed by the kind; the slot of a kind that owns nothing is empty and is tested
@@ -25,6 +27,7 @@ X commands-recorded-and-played | for how the commands are stored
 N The flag must be right for every new kind: compute it from the table and do not set it by hand.
 == comments-beside-nodes
 P For each node, in the order of the text, find the comments before it, inside it and right behind it that were not taken yet.
+K ast, printer, attach, trivia
 S same
 0 three binary searches in the list of all comments for each node
 1 three binary searches in the part of the list that is not taken yet
@@ -37,6 +40,7 @@ N The comments must be sorted by place. The kept place changes whenever a commen
 N The test must include the distance behind the node in which a comment still belongs to it.
 == commit-several-parts
 P Write a commit that has several parts (record, summary, mark) so that after a crash it is there as a whole or not at all.
+K fsync, transaction, atomic commit, write-ahead log, checksum
 S within what a crash of the machine leaves: D can lose or damage the last commits, the others lose none that was reported as done
 A losable | if a commit that was reported as done must survive a crash of the machine
 0 a sync after the record, one after the summary and one after the mark
@@ -52,6 +56,7 @@ X small-commit-record-behind-its-data | if the data go to free places of a file 
 == many-inserts-in-one-commit
 M commit-several-parts
 P Make many small inserts durable, each of which also changes a running total.
+K transaction, group commit, trigger, fsync
 S within the moment at which an insert is safe: with several in one commit, only when that commit is done
 A together | if each insert must be safe before the next one is made
 4 a commit with a sync for each insert, the total written each time
@@ -63,6 +68,7 @@ N An insert must not be reported as done before its commit is. A crash loses all
 == large-value-in-a-commit
 M commit-several-parts
 P Commit one large value: it must be safe, and in the end stand in its place in the data file.
+K wal, write-ahead log, double write, fsync, transaction
 S same
 7 the value goes into the log, a sync, later it is copied to its place, a second sync
 8 `duckdb-121` the value goes straight to its place, a sync, then only its address goes into the log, a second sync
@@ -70,10 +76,12 @@ S same
 > size: up to about 64 KB; use: the time until the value is in its place counts | (4|64) KB, until it is in its place
 > size: 1 MB or more; use: the time until the value is in its place counts | MB, until it is in its place
 X commit-several-parts | for the syncs within one commit
+X durable-append | small records go to a log one after the other
 N B must write to free space: if it writes over the old value, a crash in between destroys both.
 N From 16 MB on, B writes the value once and not twice, and the commit is safe nearly as early.
 == common-ancestors-in-a-history
 P Find the latest common ancestors of two versions in a history with branches and merges.
+K merge base, dag, priority queue, git
 S same
 2 all versions behind the one are collected in a set, then all behind the other; common ones without a common child are kept
 3 two marks spread from both sides, newest version first; the waiting versions stand in a sorted linked list, which is searched in each round for one that can still matter
@@ -92,6 +100,7 @@ N Clear the numbered marks when the number is about to wrap around.
 X items-reached-from-roots | if only one mark is needed: is a node reached from the roots or not
 == common-part-of-two-sequences
 P Find the longest common part of two sequences (the pairs that a comparison of two texts shows as unchanged).
+K lcs, diff, edit distance, bit-parallel, dynamic programming
 S within the choice of pairs: the common part is always equally long, but other equal elements may be paired
 0 a table with a cell of 16 bytes for each pair of places, filled by a function that calls itself
 1 the same table, filled in two loops
@@ -110,6 +119,7 @@ N F first gives each different element a number through a hash map with a cheap 
 
 == common-versions-over-a-network
 P Two sides have histories that share the older part: find over the network which versions both have, so that only the missing ones are sent.
+K set reconciliation, negotiation, git, skip list
 S within what is sent without need: the receiver always gets all it lacks, but C, F, G and H may also send versions that it has
 A remembered | if the receiver does not know what the sender had the last time
 A one-line | if the histories have branches or merges
@@ -133,6 +143,7 @@ N G: the kept version may be gone on the other side (a history that was rewritte
 N In a history with branches, choosing versions with growing gaps costs far more processor time than taking all by date; it pays only if trips are slow.
 == compiled-code-read-from-a-file
 P Load compiled code with its list of functions and its references to addresses from a file, then use it.
+K snapshot, code cache, aot, relocation, precompiled
 S same
 A fixed-file | if the file can change while it is in use, or if the code cannot be made to run at any address
 3 the whole file read into a buffer, the packed lists decoded into memory of their own, the code copied, each reference written
@@ -146,6 +157,7 @@ N D needs memory of the file that may be executed.
 N The files were in the cache of the system: from a slow disk the size of the file counts as well, which is nearly the same for all.
 == completion-to-object-and-kind
 P A completion brings back one 64-bit number: find the object and the kind of operation that belong to it.
+K io_uring, tagged pointer, user data, handle, epoll
 S same
 A lives | if an object can be freed while one of its operations is under way
 0 a hash table from the number to object and kind
@@ -159,6 +171,7 @@ N C: the count of uses shows a completion that comes too late or twice; D and E 
 N C: the array needs a slot for each operation that can be under way at once, or it must grow when no slot is free.
 == complex-array-multiply
 P Multiply two arrays of complex numbers (real, imaginary, real, imaginary ...) and store the products.
+K complex multiply, interleaved, fma
 S within rounding: C rounds once less than A and B, so the last digit can differ, and more digits where the two products nearly cancel
 0 four products, one subtraction and one addition for each pair of numbers
 1 {avx2} two products in registers of 256 bits, then an instruction that subtracts and adds in turn
@@ -171,9 +184,12 @@ N The loops of B and C take four numbers at a time: the last one to three need t
 N If the products are only added up, B and C take the same time: the chain of additions sets it.
 X product-of-complex-matrices | if whole matrices are multiplied
 X sum-of-complex-products | if the products are added up
+X product-of-complex-numbers | the compiler or the library adds a test for "not a number" to each product
+X sum-of-complex-products-with-parts-apart | only the sum of the products is wanted, and the parts stand in lists of their own
 == complex-multiply-with-parts-in-two-arrays
 M complex-array-multiply
 P Multiply two arrays of complex numbers whose real and imaginary parts stand in arrays of their own.
+K soa, planar
 S same
 5 a loop over blocks of four numbers, compiled for 128-bit registers
 6 {avx2} `duckstation-190` the same source with the width as a constant, set to eight and compiled for AVX2
@@ -183,6 +199,7 @@ N The rest that does not fill a block needs the plain form.
 X sum-of-complex-products-with-parts-apart | if the products are added up
 == compressor-called-for-small-inputs
 P Compress many inputs, one call for each; every call needs a table, room for the input and room for the output.
+K allocation, thread-local, reuse
 S same
 0 three allocations in each call, the whole table cleared
 1 `zstd-057` three allocations, only the part of the table cleared that an input of this size uses
@@ -200,6 +217,7 @@ N G and H need the size of the largest input in advance: a larger one must be re
 X messages-that-resemble-earlier-ones | if an input often repeats parts of earlier ones
 == compute-then-write-strips
 P Compute a result strip by strip and write each strip to a file.
+K double buffering, async io, writer thread, streaming
 S same
 0 `h2o-056` one buffer: compute, write, compute, write
 1 {threads} `tigerbeetle-089` two buffers; a new thread is started for each write
@@ -212,6 +230,7 @@ N The writes went to the cache of the system. With a slow disk the write takes l
 N With a writer thread, an error of a write is seen one strip later: ask for it before the end.
 == condition-asked-again-inside-its-branch
 P Simplify an expression tree in which a condition is tested again inside a branch or select that already depends on it.
+K constant folding, dead branch, optimizer
 S same
 0 the tree as it is written
 1 `ppsspp-128` one pass that only folds constants
@@ -225,6 +244,7 @@ N The value is known only as long as nothing in the branch can change the condit
 N x * 0 may become 0 only if x has no effect of its own (a call, an error).
 == conditions-combined-again-and-again
 P Combine conditions over yes/no inputs with "and", "or" and "not", and ask whether two are equal or can both be true.
+K bdd, truth table, satisfiability, canonical, hash consing
 S within an accident that does not happen by chance: B takes two trees with the same 128-bit hash as equal
 A few-inputs | if there are more than about 14 inputs
 A harmless | if someone may choose the conditions in order to make two hashes equal
@@ -242,6 +262,7 @@ N The tables of C, D and E only grow: throw them away together when the work is 
 N Without kept results, "and" of two large conditions can visit the same pair of nodes very often: keep them (E) if conditions get large.
 == conditions-written-as-function-arguments
 P Run a language that writes "if" and "while" as calls with blocks (functions without variables of their own) as arguments.
+K smalltalk, inlining, closure, bytecode, interpreter
 S same
 A fixed-meaning | if a class of the program may define anew what these calls do
 0 an object is made for each block, the message is looked up, the machine calls itself for the block
@@ -254,6 +275,7 @@ N C and D work only for blocks that are written in place and have no variables o
 N A and C call themselves for each nested block, so deep nesting uses the stack of the machine; B and D do not.
 == config-kept-in-each-object
 P Make many objects from a configuration and read a few of its fields later.
+K copy-on-write, prototype
 S same
 0 each object holds a full copy of the configuration
 2 `envoy-042` each object holds a counted reference to one shared configuration
@@ -265,6 +287,7 @@ N If the configuration may change, A and C keep the old values; B sees a change 
 N The first and the last reference of B are counted with atomic operations: many threads that make objects from one configuration get in each other's way.
 == connection-timeouts
 P Keep a timeout for each of many connections: activity moves the deadline, and each tick reports those that are due.
+K idle timeout, timer wheel, lru, timer, linked list
 S within the order of timers that are due in the same tick; G also fires early, after three quarters of the limit at the soonest
 A short | if a timeout can be as long as the wheel has slots, one for each tick, or longer
 0 a deadline in each connection; every tick looks at all of them
@@ -290,6 +313,7 @@ X timeouts-by-coarse-ticks | if a coarse tick is enough and the timeouts fit int
 X watched-objects-mostly-not-due | if each object comes round after a fixed interval of its own
 == connections-lent-to-many-requests
 P Lend a few connections to many requests; a request that finds none waits until one comes back.
+K connection pool, lock-free, semaphore
 S within the order in which waiting requests get a connection
 A any-order | if requests must be served in the order in which they came
 0 a list of idle connections and a queue of waiting requests behind one lock
@@ -305,6 +329,7 @@ N D keeps waiting requests busy with looking: for waits of milliseconds let them
 N C needs a counter beside the head of the stack, or an item that went out and came back breaks the list.
 == constant-for-a-long-modulus
 P Compute 2^(2N) mod m for an odd modulus m that fits into N bits (whole words), the constant that brings numbers into the scaled form for products modulo m.
+K montgomery, r squared, modular exponentiation, rsa
 S same
 0 the number 1 is doubled 2N times, with a subtraction if the value gets too large
 1 `boringssl-003` begins with the largest power of two below m and does only the doublings that are left
@@ -320,8 +345,10 @@ N B, D and E show the length of the modulus in bits. That must be public.
 N The squarings of C, D and E work for odd moduli only.
 N F and G as measured need a modulus of at least two words whose highest word is not 0.
 X long-division-by-a-secret-number | if any long number is divided by a secret one
+X power-modulo-a-long-number | the products or the power themselves are to be computed
 == constants-along-a-chain-of-steps
 P Compute a chain of scales and offsets for each float, then multiply the result with two lights and add both products.
+K fma, multiply-add, constant folding, shader
 S within a few units in the last place if all terms have the same sign; far more where a product and an offset, or the two lights, nearly cancel
 0 every step as it is written: x / 255 * 2 - 1, then * k + b, then y * d + y * a
 1 `liquiddsp-036` the division by a constant is a product with its reciprocal
@@ -333,6 +360,7 @@ S within a few units in the last place if all terms have the same sign; far more
 > size: arrays that fit the caches | ^floats, 4096 items
 > size: arrays far larger than the caches | ^floats, 8388608 items
 X matrix-times-two-vectors-added | if the shared factor is a matrix
+X formula-with-products-of-three-numbers | the factors are variables that stand in several products
 N The compiler does none of this for real numbers by itself, since the last bits change; for whole numbers it merges the constants without help.
 N If one of the two products is needed elsewhere as well, y * (d + a) saves nothing.
 N The merged forms can overflow, or avoid an overflow, at other values than the steps one by one.
@@ -340,6 +368,7 @@ N G also needs the fused operations (FMA).
 == matrix-times-two-vectors-added
 M constants-along-a-chain-of-steps
 P Multiply one 4 x 4 matrix with two vectors and add the two results.
+K matrix multiply
 S within rounding; more digits differ where the two vectors nearly cancel
 8 two products of matrix and vector, then the sum
 4 `skia-072` the vectors added first, then one product
@@ -347,6 +376,7 @@ S within rounding; more digits differ where the two vectors nearly cancel
 X constants-along-a-chain-of-steps | for scales and offsets of single numbers
 == contexts-that-are-rarely-read
 P Give each nested call a context that depends on all its callers, although hardly any call reads it.
+K per-thread, tls, linked list
 S same
 1 a full context made and entered in a table at the start of each call, taken out at its end
 2 `haproxy-064` the context made for each call, its large part only when somebody asks
@@ -361,6 +391,7 @@ N The notes must hold everything that the later construction needs. What changes
 N A context that lives longer than its call must not point to notes: build it before the call ends. With C it must not go back to the stock while somebody still has it.
 == contexts-while-values-change
 P Go through a list of small numbers from the last to the first and lower some by one; the choice depends on a sum over later neighbours, which may just have changed.
+K trellis, rate-distortion, quantization
 S within the numbers that F does not look at; A to E are equal
 0 the sum over the neighbours made again for each number
 1 the sum made only for numbers that are not zero
@@ -375,6 +406,7 @@ N F misses most of the changes in full blocks; use it only if the head of the li
 N The neighbours are clamped to a largest value before the sum: a change above that value must not touch the sums.
 == control-value-read-by-its-name
 P Read values by name again and again, where each reader nearly always asks for the same name.
+K inline cache, variable lookup, intern
 S same
 A free-order | if the list must keep its order (it is shown to somebody)
 0 a walk through the list of all entries that compares the names
@@ -393,6 +425,7 @@ N The names must be unique: of two entries with the same name, the walk finds th
 N B, C and F change shared data when they read: with several threads each needs its own, or a lock.
 == copies-in-straight-code
 P Remove needless copies from a piece of code without branches that was translated one for one from a stack machine.
+K copy propagation, coalescing, ssa, bytecode
 S within the temporary slots: the variables have the same values at the end
 A unseen | if somebody can look at the slots in the middle of the piece (a debugger, an exception)
 0 every copy is carried out
@@ -406,6 +439,7 @@ N The time of the pass is part of the measurement.
 N D and E swap the two operands if the first is a constant: only for operations in which the order does not matter.
 == copies-of-objects-with-shapes
 P Copy objects whose fields are described by a shared shape (hidden class).
+K spread, per-thread, clone, inline cache
 S same
 0 each name looked up in the source and set in the new object, which changes its shape at each step
 1 `duckdb-094` `v8-066` the shape of the last object and the shape of its copy are remembered; if it is the same, all values are copied as one block
@@ -416,6 +450,7 @@ N Only for shapes with plain fields: a hidden field, or one that runs code when 
 N What was decided for a shape must be dropped if the shape can change.
 == copies-out-of-a-repeating-base
 P Write a text as copies out of an older version and new bytes, where the older version may repeat itself a lot.
+K hash chain, delta compression, lz77
 S within the size of the difference: it always gives the same text back
 0 every place of the base with the same hash is tried, and a match ends at the limit of one record
 1 `zstd-015` at most 64 places for each hash, evenly spread
@@ -433,6 +468,7 @@ S within the size of the difference: it always gives the same text back
 N A good middle for tables is F: nearly the smallest difference in a fraction of the time of A.
 == copies-worth-their-size
 P Decide which loops of a program get a second copy without checks.
+K loop versioning, multiversioning, bounds check, code size
 S within the size and the speed of the program that is made; what it computes stays the same
 0 a loop is copied if this removes any check
 1 `dotnet-144` copied if its size is at most a third of the estimated cycles saved, and at most 400 nodes
@@ -448,6 +484,7 @@ N The rule by size alone (E) and the budget (D) add the least code, but they mis
 #SKIP copy-of-a-fixed-odd-length ten recorded runs show no steady gain and the outliers change place from run to run, so a calculated target would be chance
 == copy-of-changed-image
 P Keep a second copy of a large two-dimensional buffer up to date after each round of writes.
+K shadow copy, dirty rectangle, tile, upload, texture
 S same
 0 the whole buffer is copied
 1 `duckstation-006` one rectangle around all writes is copied
@@ -461,6 +498,7 @@ N All versions but A and F need every write to be recorded: a write that goes pa
 N If areas overlap a lot or their number has no limit, take D: E copies the same place again for each area, and its list grows.
 == copy-text-with-rare-escapes
 P Copy a text up to the closing quote and decode the backslash escapes in it.
+K json, string parsing, unescape
 S same
 0 nested tests for each byte
 1 `flycast-213` a table from state and byte to the next state, with a bit for the slow way
@@ -478,6 +516,7 @@ X text-written-with-escapes | if the escapes are written, not read
 X wide-letter-found-by-one-byte | if one letter is looked for in a text with 16 bits for each
 == corner-of-a-transform
 P Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
+K transpose, dct
 S within a few percent of the energy for C; the corner is the same in all
 2 all outputs computed, the result turned, then the corner cut out and the rest added up
 3 `svtav1-126` the rest is added up before the turn, and only the corner is turned
@@ -488,6 +527,7 @@ N The energy of the samples must be brought to the scale of the transform. Round
 == corner-of-a-transform-without-energy
 M corner-of-a-transform
 P Transform a block of samples and keep only the corner with the low frequencies.
+K dct, pruned, partial transform, frequency
 S within the corner of C, which differs by several percent up to half of its size; A and B are equal
 2 all outputs computed, the result turned, then the corner cut out
 4 `svtav1-125` only the outputs that lead to the corner computed, in both directions
@@ -498,6 +538,7 @@ N The measured A also adds up the energy of the rest, a small part of its time.
 N C is another picture, not only another rounding: right for a small preview, wrong if a decoder expects the corner of the full transform.
 == corners-of-a-box-through-a-matrix
 P Find the rectangle on the screen that covers a box after a projection.
+K occlusion, aabb
 S within rounding (the last bits of a float, more where large numbers cancel)
 2 eight products of the matrix with a corner, then the division and the least and greatest values
 3 `bevy-067` one product for the first corner; the others by adding the three columns times the edges
@@ -509,6 +550,7 @@ N A box that reaches behind the camera has corners with a divisor of 0 or below:
 == upright-box-around-a-turned-box
 M corners-of-a-box-through-a-matrix
 P Find the upright box around a box that was turned, scaled and shifted by a matrix.
+K aabb, transform, absolute value, arvo, corner
 S within rounding (the last bits of a float, more where large numbers cancel)
 2 all eight corners through the matrix, then the least and greatest values
 3 `bevy-067` one product for the first corner; the others by adding the three columns times the edges
@@ -519,6 +561,7 @@ X corners-of-a-box-through-a-matrix | if the matrix has a projection
 N C is right only without a projection. An empty box (least above greatest) or an endless one needs a test of its own.
 == correct-one-bit-error
 P Correct one wrong bit in a code word of 64 data bits and 8 check bits, and report words with two wrong bits.
+K hamming, ecc, syndrome, parity
 S same
 0 for each of the 72 places, the error is built, its syndrome computed and compared
 1 `liquiddsp-031` the syndromes of all 72 places stand in a table, which is searched
@@ -528,6 +571,7 @@ S same
 N C and D need a table of 256 places for 8 check bits; it doubles with each check bit.
 == cost-not-measured-yet
 P Decide what a query does with an operation of unknown cost, while many equal queries arrive before the first one has measured it.
+K selectivity, optimizer, statistics, thundering herd
 S same
 0 the query runs the unknown operation first and measures it
 1 `victoriametrics-079` the first query stores a very high cost before it measures; the others run the operation last until the real cost is there

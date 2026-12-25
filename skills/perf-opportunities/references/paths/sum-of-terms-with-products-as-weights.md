@@ -2,6 +2,8 @@
 
 Problem: Work out many values, each a base plus some terms; a term belongs to one of 200 regions, and its weight is the product of one factor for each setting, as in fonts with variations.
 
+Search words: variable font, opentype, variation store
+
 ## Versions
 
 - **A**: all factors of the weight are multiplied for each term
@@ -21,7 +23,7 @@ Problem: Work out many values, each a base plus some terms; a term belongs to on
   - If the settings change after a few values: **F** (`croaring-025` + `filament-086`). Gain over A 3.8-22x, B 1.19-9.5x, C 0.98-9.7x, D 1.12-1.18x, E 1.13-1.16x.
 - hits: some or all settings are not zero: **I** (`ppsspp-004`). Gain over A 7.5-21x, B 5.0-11x, C 5.0-11x, D 2.2-8.9x, E 1.93-8.8x, F 1.90-9.8x, G 1.22-1.74x, H 1.28-5.4x, J 1.28-5.3x.
   - If the settings change after a few values: **E** (`croaring-025`). Gain over A 1.47-7.2x, B 1.01-3.5x, C 1.01-3.4x, D 0.97-1.63x, F 0.98-1.13x.
-- Anything else: **E** (`croaring-025`), the best over all measured cases without special needs.
+- Anything else: **E** (`croaring-025`), the best over all measured cases without special needs. Gain over A 1.47-19x.
 
 ## Notes
 

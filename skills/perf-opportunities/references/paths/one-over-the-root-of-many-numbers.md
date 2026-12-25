@@ -2,6 +2,8 @@
 
 Problem: Compute 1/sqrt(x) for many positive floats when a small error is allowed.
 
+Search words: rsqrt, newton, normalize, reciprocal
+
 ## Versions
 
 - **A**: the root and the division of the language

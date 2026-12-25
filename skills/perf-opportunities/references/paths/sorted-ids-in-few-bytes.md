@@ -2,6 +2,8 @@
 
 Problem: Keep a sorted list of different 32-bit ids and read all of them in order.
 
+Search words: roaring, bit packing, varint, inverted index
+
 ## Versions
 
 - **A**: an array of 4-byte numbers

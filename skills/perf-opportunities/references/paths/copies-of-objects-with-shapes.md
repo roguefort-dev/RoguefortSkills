@@ -2,6 +2,8 @@
 
 Problem: Copy objects whose fields are described by a shared shape (hidden class).
 
+Search words: spread, per-thread, clone, inline cache
+
 ## Versions
 
 - **A**: each name looked up in the source and set in the new object, which changes its shape at each step

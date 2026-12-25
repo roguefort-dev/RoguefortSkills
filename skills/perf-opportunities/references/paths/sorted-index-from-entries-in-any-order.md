@@ -2,6 +2,8 @@
 
 Problem: Make an index in the order of the positions from entries that come in any order.
 
+Search words: b-tree, packfile
+
 ## Versions
 
 - **A**: the entries are put into a tree one by one, and the tree is the index

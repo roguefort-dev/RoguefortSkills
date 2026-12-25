@@ -2,6 +2,8 @@
 
 Problem: Several threads take batches of rows apart and pass each row to one of many queues, which are read by other threads.
 
+Search words: exchange, mutex
+
 ## Versions
 
 - **A**: each producer hands over every piece of a batch by itself and wakes the consumer while it still holds the lock

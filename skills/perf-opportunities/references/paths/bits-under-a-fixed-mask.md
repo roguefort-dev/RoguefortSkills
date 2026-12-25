@@ -2,6 +2,8 @@
 
 Problem: Collect the bits of a 32-bit number that lie under a mask known to the program and move them together.
 
+Search words: pext, bit extract, gather bits, morton
+
 ## Versions
 
 - **A**: a loop over all bits
@@ -25,7 +27,7 @@ Problem: Collect the bits of a 32-bit number that lie under a mask known to the 
 - shape: the lowest bit of each byte: **H** (`ispc-072`). Gain over A 118-128x, B 101-107x, C 13-14x, D 21-24x, F 5.2-5.6x, G 2.5-2.6x, I 1.85-2.0x.
   - If there is only one number at a time: **G** (`ppsspp-186`). Gain over A 48x, B 38-43x, C 5.5x, D 8.7-9.1x, F 2.1x.
     - On a processor without BMI2: **F** (`luajit-122`). Gain over A 23x, B 18-21x, C 2.6x, D 4.1-4.3x.
-- Anything else: **C** (`ispc-072`), the best over all measured cases without special needs.
+- Anything else: **C** (`ispc-072`), the best over all measured cases without special needs. Gain over A 8.8-27x.
 
 ## Notes
 

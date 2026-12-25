@@ -2,6 +2,8 @@
 
 Problem: Turn a version text such as `1.2.3` or `2.0rc1` into numbers.
 
+Search words: semver, parser, regex, package manager, pep 440
+
 ## Versions
 
 - **A**: the end of the numbers is searched; then the text is cut at the dots into new texts, and each is parsed

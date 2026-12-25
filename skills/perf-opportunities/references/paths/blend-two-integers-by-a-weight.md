@@ -2,6 +2,8 @@
 
 Problem: Work out (a * (64 - w) + b * w + 32) >> 6 for two whole numbers and a weight from 0 to 64.
 
+Search words: lerp, interpolation, alpha
+
 ## Versions
 
 - **A**: two products, one pair at a time

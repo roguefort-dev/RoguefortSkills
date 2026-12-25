@@ -2,6 +2,8 @@
 
 Problem: Copy events that hold a few values each into a queue, and free them when they leave it.
 
+Search words: small buffer, inline storage, free list
+
 ## Versions
 
 - **A**: each copy gets a block of its own from the allocator
@@ -25,7 +27,7 @@ Problem: Copy events that hold a few values each into a queue, and free them whe
 - use: bytes that the queue holds; size: 1 or 2 values (fewest bytes): **D** (`duckdb-064`). Gain over A 1.38x, B 3.0x, C 2.5x, E 17x, F 1.50x.
 - use: bytes that the queue holds; size: up to 5 values in most events (fewest bytes): **F**. Gain over A 1.17-1.50x, B 2.0-2.3x, C 1.67-2.0x, D 1.07-1.41x, E 11x.
   - If the source changes its values after the copy, or its memory must not be kept: **D** (`duckdb-064`). Gain over A 1.06-1.09x, B 1.67-1.87x, C 1.43-1.56x, E 8.0-11x.
-- Anything else: **C** (`abseil-095`), the best over all measured cases without special needs.
+- Anything else: **C** (`abseil-095`), the best over all measured cases without special needs. Gain over A 1.02-3.9x.
 
 ## Notes
 

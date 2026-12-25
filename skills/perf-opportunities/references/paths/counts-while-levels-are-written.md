@@ -2,6 +2,8 @@
 
 Problem: Count how often each of a few small values (0 to 1, or 0 to 7) occurs in a list of 16-bit numbers.
 
+Search words: mode, frequency
+
 ## Versions
 
 - **A**: one table of counters
@@ -15,7 +17,7 @@ Problem: Count how often each of a few small values (0 to 1, or 0 to 7) occurs i
 
 - size: two values: **D** (`highway-073`). Gain over A 11-51x, B 8.9-52x, C 1.29-5.8x, E 7.6-19x, F 0.87-1.05x. Slower than F in "1000 levels of 0 to 1, in runs, count" (compiled with AVX-512).
 - size: eight values: **D** (`highway-073`). Gain over A 1.48-5.4x, B 1.20-7.5x, C 1.25-7.1x, E 1.14-3.3x.
-- Anything else: **D** (`highway-073`), the best over all measured cases without special needs.
+- Anything else: **D** (`highway-073`), the best over all measured cases without special needs. Gain over A 1.48-51x.
 
 ## Notes
 

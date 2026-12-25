@@ -2,6 +2,8 @@
 
 Problem: Give each job a large zeroed buffer.
 
+Search words: calloc, mmap, memset, page fault
+
 ## Versions
 
 - **A**: zeroed by the allocator, freed after the job
@@ -24,6 +26,7 @@ Problem: Give each job a large zeroed buffer.
 
 ## Notes
 
+- See the path `large-table-emptied-between-tasks` if one table is kept already and has to be emptied before the next task.
 - B needs to know which part was touched, or old values stay in the buffer. One buffer serves one job at a time.
 - E must know before the job which part it will use: only that part is cleared.
 - Measured on Windows.

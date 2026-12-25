@@ -2,6 +2,8 @@
 
 Problem: The sizes of many complex numbers, without squares that leave the number range.
 
+Search words: hypot, magnitude
+
 ## Versions
 
 - **A**: a call of hypot for each number
@@ -13,7 +15,7 @@ Problem: The sizes of many complex numbers, without squares that leave the numbe
 - use: values of ordinary size: **C** (`opus-030`). Gain over A 2.6-8.8x, B 1.82-5.9x.
 - use: very large values are common; size: a few numbers: **A**. Gain over B 2.0-2.7x, C 1.22-1.31x.
 - use: very large values are common; size: about 1,000 numbers or more: **B**. Gain over A 1.45-1.46x, C 1.61-1.82x.
-- Anything else: **C** (`opus-030`), the best over all measured cases without special needs.
+- Anything else: **C** (`opus-030`), the best over all measured cases without special needs. Gain over A 0.76-8.8x. Slower than A in "4 complex sizes added, one of 1e200" (compiled for plain x86-64).
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Draw the outline of a box with square corners in one solid colour.
 
+Search words: stroke, rectangle, rasterizer
+
 ## Versions
 
 - **A**: each pixel of the picture is tested against the outer and the inner box

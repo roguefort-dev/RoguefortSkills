@@ -2,6 +2,8 @@
 
 Problem: Inverses of numbers modulo a large prime.
 
+Search words: batch inversion, modular exponentiation, gcd, montgomery
+
 ## Versions
 
 - **A**: the power p - 2, bit by bit, for each number
@@ -19,7 +21,7 @@ Problem: Inverses of numbers modulo a large prime.
   - If the input is secret: **C** (`boringssl-010`). Gain over A 2.2x, B 2.1-2.3x, F 2.2x, G 1.01x.
 - size: two numbers or more: **H** (`boringssl-009` + `boringssl-062`). Gain over A 7.9-140x, B 8.0-139x, C 3.5-64x, D 5.5-98x, E 1.86-31x, F 1.12-4.4x, G 1.03-2.0x.
   - If the input is secret: **G** (`boringssl-009` + `boringssl-010`). Gain over A 4.2-134x, B 4.1-132x, C 1.93-61x, F 1.07-2.2x.
-- Anything else: **G** (`boringssl-009` + `boringssl-010`), the best over all measured cases without special needs.
+- Anything else: **G** (`boringssl-009` + `boringssl-010`), the best over all measured cases without special needs. Gain over A 2.1-134x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Read some fields of every record; each field is stored as a length and its bytes, one behind the other.
 
+Search words: length prefix
+
 ## Versions
 
 - **A**: for each wanted field a walk from the start of the record, from length to length
@@ -20,7 +22,7 @@ Problem: Read some fields of every record; each field is stored as a length and 
     - If the format of the records is given: **D** (`postgresql-035`). Gain over A 0.97-1.96x, B 0.97-1.46x, C 0.91-2.4x.
 - use: all fields are read: **F** (`duckdb-025`). Gain over A 6.1-82x, B 6.2-20x, C 7.3-22x, D 5.5-17x, E 6.7-20x.
   - If the storage order is given: **D** (`postgresql-035`). Gain over A 1.04-14x, B 1.09-1.40x, C 1.17-1.55x, E 1.06-1.30x.
-- Anything else: **D** (`postgresql-035`), the best over all measured cases without special needs.
+- Anything else: **D** (`postgresql-035`), the best over all measured cases without special needs. Gain over A 0.96-14x.
 
 ## Notes
 

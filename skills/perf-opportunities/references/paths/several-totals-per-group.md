@@ -2,6 +2,8 @@
 
 Problem: Compute several totals (sums, smallest, largest) for each group of a table.
 
+Search words: aggregation, group by, accumulator, columnar
+
 ## Versions
 
 - **A**: for each row the group is searched, then each total is updated through a call
@@ -13,7 +15,7 @@ Problem: Compute several totals (sums, smallest, largest) for each group of a ta
 
 - size: up to 10,000 groups: **B** (`duckdb-114`). Gain over A 2.0-3.0x, C 1.03-1.40x, D 1.06-1.56x.
 - size: a million groups: **B** (`duckdb-114`). Gain over A 1.27-1.99x, C 0.98-0.99x, D 0.89-0.94x. Slower than D in "2000000 rows, 1000000 groups, 4 aggregates" (compiled for plain x86-64).
-- Anything else: **B** (`duckdb-114`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckdb-114`), the best over all measured cases without special needs. Gain over A 1.27-3.0x.
 
 ## Notes
 

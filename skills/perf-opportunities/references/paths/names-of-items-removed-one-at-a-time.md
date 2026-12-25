@@ -2,6 +2,8 @@
 
 Problem: Items are removed one at a time; after each one all names that belong to it must be gone from a long list.
 
+Search words: linked list, bulk delete
+
 ## Versions
 
 - **A**: a pass over all names
@@ -17,7 +19,7 @@ Problem: Items are removed one at a time; after each one all names that belong t
   - If the items have no small numbers of their own: **E** (`meshopt-078`). Gain over B 2.2-3.6x.
 - size: about 10,000 items, or a few hundred of which many are removed: **C** (`pcsx2-147`). Gain over A 10-150x, B 13-53x, D 11-400x, E 4.7-12x.
   - If the items have no small numbers of their own: **E** (`meshopt-078`). Gain over A 1.55-32x, B 2.7-4.5x, D 1.54-80x.
-- Anything else: **E** (`meshopt-078`), the best over all measured cases without special needs.
+- Anything else: **E** (`meshopt-078`), the best over all measured cases without special needs. Gain over A 0.11-32x. Slower than A in "300 items, 3 removed one at a time" (compiled with AVX-512).
 
 ## Notes
 

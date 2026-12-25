@@ -2,6 +2,8 @@
 
 Problem: Append many short runs of bytes, each with its own length, to one output.
 
+Search words: memcpy, small copy, wild copy
+
 ## Versions
 
 - **A**: the copy routine of the library, with the exact length
@@ -25,7 +27,7 @@ Problem: Append many short runs of bytes, each with its own length, to one outpu
 - size: 50 to 400 bytes: **F** (`redis-127` + `zlibng-022`). Gain over A 1.07-1.24x, B 1.09-1.27x, C 1.08-1.26x, D 1.08-1.26x, E 1.16-1.35x, G 1.07-1.25x, H 1.10-1.29x, I 1.08-1.25x.
   - If there are no 64 spare bytes behind the input and the output: **A**. Gain over B 1.02x, C 1.01x.
 - size: 1,000 bytes and more: **A**. Gain over B 0.99-1.01x, C 1.00-1.01x, D 1.00-1.01x, E 1.00-1.01x, F 1.14-1.22x, G 1.00-1.01x, H 0.98-1.01x, I 1.00-1.01x.
-- Anything else: **B** (`mimalloc-027` + `folly-060`), the best over all measured cases without special needs.
+- Anything else: **B** (`mimalloc-027` + `folly-060`), the best over all measured cases without special needs. Gain over A 0.95-4.4x.
 
 ## Notes
 

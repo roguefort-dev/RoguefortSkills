@@ -2,6 +2,8 @@
 
 Problem: Count the places in a text where one of a few given pairs of bytes stands.
 
+Search words: substring search, bigram, movemask, memchr
+
 ## Versions
 
 - **A**: at each place the two bytes are compared with each pair of the list
@@ -18,7 +20,7 @@ Problem: Count the places in a text where one of a few given pairs of bytes stan
     - If the list needs more than eight groups, each made of all combinations of some lower and some upper halves of the two bytes (a list of up to eight pairs never does): **D**. Gain over A 4.4-18x, C 1.03-7.7x.
 - shape: any other list, such as th, he, in, er: **F** (`vectorscan-084`). Gain over A 10-23x, C 3.8-9.0x, D 1.52-2.3x.
   - If the list needs more than eight groups, each made of all combinations of some lower and some upper halves of the two bytes (a list of up to eight pairs never does): **D**. Gain over A 6.7-10x, C 2.5-4.0x.
-- Anything else: **D**, the best over all measured cases without special needs.
+- Anything else: **D**, the best over all measured cases without special needs. Gain over A 4.4-18x.
 
 ## Notes
 

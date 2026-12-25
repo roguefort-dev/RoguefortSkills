@@ -2,6 +2,8 @@
 
 Problem: Compute a*a + b*b + c*c + a*b + a*c + b*c for 32-bit floats.
 
+Search words: fma, multiply-add
+
 ## Versions
 
 - **A**: six products as they are written
@@ -17,10 +19,11 @@ Problem: Compute a*a + b*b + c*c + a*b + a*c + b*c for 32-bit floats.
   - Compiled for plain x86-64: **B** (`duckstation-299`). Gain over A 1.41x, C 1.21x.
   - Compiled with AVX-512 allowed: **E** (`duckstation-299` + `flycast-157`). Gain over A 2.1x, B 1.51x, C 1.83x, D 2.6x.
     - If the processor has no fused multiply-add: **B** (`duckstation-299`). Gain over A 1.40x, C 1.21x.
-- Anything else: **B** (`duckstation-299`), the best over all measured cases without special needs.
+- Anything else: **B** (`duckstation-299`), the best over all measured cases without special needs. Gain over A 1.01-1.41x.
 
 ## Notes
 
 - See the path `products-with-a-common-factor` if all products share one factor.
+- See the path `constants-along-a-chain-of-steps` if the factors are constants of a chain of steps.
 - C can overflow earlier than the others. Very large inputs give infinity in all.
 - Not exactly the same result: within rounding.

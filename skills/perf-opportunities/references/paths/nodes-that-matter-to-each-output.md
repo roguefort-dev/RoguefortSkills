@@ -2,6 +2,8 @@
 
 Problem: Evaluate a shared graph of nodes for each of many outputs, when each output has only some of the sources.
 
+Search words: routing
+
 ## Versions
 
 - **A**: the whole graph is evaluated for every output

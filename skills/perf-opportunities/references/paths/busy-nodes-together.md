@@ -2,6 +2,8 @@
 
 Problem: A finished search tree is walked many times; choose the order in which its nodes lie in memory.
 
+Search words: bvh, van emde boas, depth-first, cache line
+
 ## Versions
 
 - **A**: nodes lie where the allocator put them
@@ -17,7 +19,7 @@ Problem: A finished search tree is walked many times; choose the order in which 
 
 - size: a few thousand items: **A**. Gain over B 0.98-1.00x, C 0.96-1.00x, D 0.96-1.00x, E 0.97-1.00x, F 0.97-1.00x, G 0.97-1.00x, H 0.98-1.00x.
 - size: 100,000 items or more: **C** (`box2d-001`). Gain over A 1.10-1.99x, B 1.03-1.66x, D 0.94-1.01x, E 0.97-1.24x, F 0.99-1.61x, G 0.96-1.02x, H 0.93-1.01x.
-- Anything else: **C** (`box2d-001`), the best over all measured cases without special needs.
+- Anything else: **C** (`box2d-001`), the best over all measured cases without special needs. Gain over A 1.00-1.99x.
 
 ## Notes
 

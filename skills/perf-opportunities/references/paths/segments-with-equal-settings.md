@@ -2,6 +2,8 @@
 
 Problem: Filter the samples along an edge in segments of four, where each segment has its own limit and zero means no filter.
 
+Search words: deblocking, loop filter, video
+
 ## Versions
 
 - **A**: sample by sample; the limit is looked up for each
@@ -17,7 +19,7 @@ Problem: Filter the samples along an edge in segments of four, where each segmen
   - If the filter exists only as a function with one limit for each call: **B**. Gain over A 1.67-4.3x, C 0.91-1.31x, D 0.88-1.27x. Slower than D in "runs of 2 to 4, 80 percent zero: ns per segment" (compiled for plain x86-64).
 - shape: runs of 4 to 32 segments with equal limits: **F** (`dav1d-050`). Gain over A 6.0-12x, B 2.7-3.5x, C 1.06-1.82x, D 1.84-2.5x, E 1.01-2.8x.
   - If the filter exists only as a function with one limit for each call: **C** (`ffmpeg-008`). Gain over A 4.2-10x, B 1.76-2.6x, D 1.12-2.1x.
-- Anything else: **C** (`ffmpeg-008`), the best over all measured cases without special needs.
+- Anything else: **C** (`ffmpeg-008`), the best over all measured cases without special needs. Gain over A 1.35-10x.
 
 ## Notes
 

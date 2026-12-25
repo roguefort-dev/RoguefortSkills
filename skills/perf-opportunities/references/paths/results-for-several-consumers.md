@@ -2,6 +2,8 @@
 
 Problem: Give each of several consumers the results that are meant for it.
 
+Search words: scatter, group by, counting sort, fan-out
+
 ## Versions
 
 - **A**: every consumer reads all results and leaves out those of others

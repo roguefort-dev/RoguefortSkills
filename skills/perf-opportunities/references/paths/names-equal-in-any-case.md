@@ -2,6 +2,8 @@
 
 Problem: Tell whether two names are equal if large and small ASCII letters count as the same.
 
+Search words: case-insensitive, strcasecmp, swar
+
 ## Versions
 
 - **A**: both bytes are made lower case and compared, one after the other; the lengths come last

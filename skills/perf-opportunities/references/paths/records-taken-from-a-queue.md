@@ -2,6 +2,8 @@
 
 Problem: Take records of a fixed size out of a ring and read them.
 
+Search words: span, zero-copy
+
 ## Versions
 
 - **A**: each record is copied out, then read

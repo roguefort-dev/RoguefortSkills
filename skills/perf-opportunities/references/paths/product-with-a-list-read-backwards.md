@@ -2,6 +2,8 @@
 
 Problem: Add up the products of one list read forwards and another one read backwards (32-bit floats), as a filter does.
 
+Search words: convolution, fir, dot product, permute
+
 ## Versions
 
 - **A**: one product after the other

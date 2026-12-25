@@ -2,6 +2,8 @@
 
 Problem: Keep three non-negative colour values with a wide range in four to six bytes.
 
+Search words: hdr, rgbe, shared exponent, half float
+
 ## Versions
 
 - **A**: three 16-bit floats, 6 bytes

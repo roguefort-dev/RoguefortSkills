@@ -1,5 +1,6 @@
 == loads-repeated-in-straight-code
 P Find the loads in straight code whose result is known already, because the same field of the same object was loaded or stored before and no store to this field, of any object, came between.
+K alias analysis, load elimination
 S within the number of repeated loads that are found; a load that is reported is always a true repeat
 A misses | if every repeated load must be found
 0 one list of all known facts, searched from end to end for each load; a store deletes the facts of its field
@@ -15,6 +16,7 @@ N The lists of D and the counters of E and F need fields with small numbers from
 X property-of-a-character | if a fixed property of a small whole number is looked up
 == lock-asks-who-holds-it
 P Take a lock that its owner may take again: compare the owner with the running thread.
+K recursive mutex, reentrant, thread id, thread-local
 S same
 A once | if the owner may take the lock a second time
 0 the number of the thread comes from the system library for each lock
@@ -26,10 +28,12 @@ A once | if the owner may take the lock a second time
 > use: taken once and released | ^taken 1 time
 > use: taken again several times by its owner | ^taken 3 times
 > use: only the question which thread runs | ^only the question
+X helpers-that-lock-what-the-caller-holds | the code can still be changed so that helpers do not lock again
 N The library call is cheap where it only reads memory, as on Windows. Where it enters the kernel, B shows the price.
 N Clear a kept number in the child after a fork. An address can be used again by a new thread once the old one has ended.
 == lock-given-to-a-waiting-writer
 P The last reader leaves a read-write lock and makes a waiting writer its owner; the writer must now get a processor.
+K handoff, wakeup, futex, writer starvation, scheduler
 S within the order in which the tasks run
 0 the writer is marked as ready and goes to the end of the queue
 1 `haproxy-024` the writer runs next on this processor, after the task that released the lock has given it up
@@ -44,6 +48,7 @@ N In the model a task works much longer after the lock than inside it. That is w
 
 == lock-of-an-object-with-one-owner
 P Change an object under a lock, although most of the time nobody else holds the object.
+K biased locking, mutex, uncontended, compare-and-swap
 S same
 A counted | if the object can be reached in another way than through its counted references
 0 a semaphore of the system for each change
@@ -61,6 +66,7 @@ N The counter in C and E only helps while nobody has to wait. If several threads
 
 == locks-side-by-side
 P Threads use small locks or counters that stand in one array.
+K false sharing, cache line, striped, alignment
 S same
 0 the entries stand side by side, several in one cache line
 1 {memory} `rocksdb-162` each entry is aligned to 64 bytes
@@ -74,8 +80,10 @@ S same
 N The odd number must bring neighbouring indexes into different cache lines, for all indexes that are in use at once. One more than the number of entries in a line does this for the first indexes. Another number can fail: with 37 and 64 entries of 8 bytes the first and the eighth index share a line, and D loses most of its gain with 8 threads.
 N The length of the array in D must be a power of two, else two indexes can get the same place. With few entries the array needs empty places (at least 64 entries of 8 bytes here), and then D takes as much memory as B.
 X unrelated-data-under-one-lock | if one lock guards several things that have nothing to do with each other
+X ring-beside-words-of-another-thread | a ring of slots stands beside words that others write, and only its two ends are in danger
 == log-lines-from-hot-path
 P Write a line to the access log for each request.
+K buffered write, group commit
 S within the time at which a line reaches the file
 A late | if each line must be in the file before the request goes on
 A raw | if the log must be a text file without a separate reader
@@ -91,6 +99,7 @@ N A ring overwrites records that no reader has taken yet, unless the writer wait
 X lines-of-a-log-in-a-buffer | if the text is cheap to make and only the writing costs
 == log-records-beside-the-main-write
 P Write a small record about each main write to a slower place, without holding up the main write.
+K audit, async, backpressure
 S within the time at which a record is written
 A lossy | if no record may be lost
 0 the main write waits until its record is written
@@ -108,6 +117,7 @@ N After a crash, all versions but A can have many main writes without their reco
 
 == logarithm-of-a-factorial
 P Compute the logarithm of k! for whole numbers k.
+K log gamma, stirling
 S within rounding
 A known | if the largest k is not known before, or a table of 8 bytes for each k is too large
 0 a loop adds the logarithms of all numbers up to k
@@ -119,6 +129,7 @@ A known | if the largest k is not known before, or a table of 8 bytes for each k
 
 == logarithm-of-array
 P Natural logarithm of each 32-bit float of a list of ordinary positive numbers.
+K mantissa, exponent, range reduction
 S within an absolute error of about 1e-5; the short polynomial of B only within about 0.02, which is much near 1, where the logarithm is close to 0
 A ordinary | if zeros, negative numbers, infinity, NaN or denormal numbers can occur
 0 the function of the library, one number after the other
@@ -133,6 +144,7 @@ X logarithm-of-array-with-odd-values | if zeros, negative numbers, infinity or N
 == logarithm-of-array-with-odd-values
 M logarithm-of-array
 P Natural logarithm of each 32-bit float of a list in which zeros, negative numbers, infinity and NaN may occur.
+K special case, denormal
 S within an absolute error of about 1e-5; zero, negative numbers, infinity and NaN give what the library gives
 0 the function of the library, one number after the other
 6 {denormal} a polynomial for 8 lanes, and selects that repair the odd values in every block
@@ -147,6 +159,7 @@ N The code takes whole blocks: values behind the last whole block need a loop of
 
 == long-chains-of-states
 P Run a machine that looks for long strings in a text; most of its states have a single way forward.
+K aho-corasick, trie
 S same
 0 a table with a row of 256 entries for each state, one step for each byte
 1 {alike} `vectorscan-095` a state holds one symbol with its next state, and shares one full row with the others for all other bytes
@@ -161,8 +174,10 @@ S same
 N The states of a chain agree on wrong bytes, for example, if the first byte of a string stands nowhere else in it.
 A alike | if the states of a chain differ in where a wrong byte leads, or a match can end inside a chain
 X rows-that-are-nearly-equal | if any two states can differ in a few entries, not only those of a chain
+X one-machine-from-many-strings | the time to build the machine counts
 == long-division-by-a-secret-number
 P Divide a long number by another long number that must stay secret.
+K constant time, remainder, modular reduction, barrett
 S same
 A limit | if no lower limit for the length of the divisor is public
 0 one step for each bit of the number; the subtraction always runs, and a mask chooses the result
@@ -178,6 +193,7 @@ N Long division by words is many times faster in most cases, but its time depend
 
 == long-filter-on-whole-numbers
 P Predict each sample from the last 8 to 32 samples with whole coefficients of about 14 bits.
+K lpc, flac, fir, linear prediction, dot product
 S same
 4 all products summed in 64 bits, one output after the other
 3 `opus-060` all products summed in 64 bits, shifted once at the end, for 16 outputs at once
@@ -189,9 +205,12 @@ S same
 > size: samples of 17 bits | ^17 bits, \d+ coefficients of 14 bits$
 > size: samples of 20 bits | ^20 bits, \d+ coefficients of 14 bits$
 > size: samples of 24 bits | ^24 bits, \d+ coefficients of 14 bits$
+X prediction-of-a-length-known-late | the sums are in 32 bits already, and the inner loop over the coefficients is what costs
+X restoring-from-a-prediction | samples are made from stored differences, so that each one needs the sample before
 N The bound must cover every sum on the way, not only the last one, unless the sums may wrap and the last one fits.
 == long-number-below-a-fixed-limit
 P Test whether a number of 32 bytes, lowest byte first, is below a fixed limit just above a power of two.
+K constant time, canonical
 S same
 0 every byte is compared under masks, from the top to the bottom
 1 four words are subtracted from the limit; the last borrow is the answer
@@ -207,6 +226,7 @@ N Public numbers, such as a part of a signature, may use the versions whose time
 
 == long-number-from-hex-text
 P Read a long number from hexadecimal text.
+K big integer, bignum, parsing, nibble, radix
 S same
 0 the whole number is multiplied by 16 for each digit
 1 `yyjson-040` 15 digits are gathered in a word, then the whole number is multiplied once
@@ -218,8 +238,10 @@ S same
 N The shifts work only for bases that are powers of two, and the 8 letters at once only for base 16.
 N Not for secret keys: the table is read at a place that depends on the digit, and a wrong letter ends some versions early.
 X wide-decimal-text-to-a-number | if the text is decimal and has at most 38 digits
+X long-number-in-decimal-text | the number is written in decimal
 == long-number-in-decimal-text
 P Write a long binary number in decimal.
+K big integer, bignum, divide and conquer, itoa, radix
 S same
 0 the whole number is divided by ten for each digit
 1 `abseil-059` divided by a billion for each nine digits
@@ -232,8 +254,11 @@ S same
 > size: 128 words or more | ^(128|512|2048) words, per digit$
 N The powers of ten for the splitting are made once and kept; making them is not in these times.
 X print-wide-integers | if the numbers have 128 or 256 bits
+X decimal-text-to-a-long-number | the text is read, not written
+X long-number-from-hex-text | the text is hexadecimal and is read
 == long-number-over-one-word
 P Divide a long number by one word.
+K bignum, reciprocal, barrett, multiply-high, limb
 S same
 A fixed | if each number has a divisor of its own
 0 the library divides two words by one for each word
@@ -244,10 +269,12 @@ A fixed | if each number has a divisor of its own
 5 {fixed} `fmt-050` two products with a reciprocal that was made before
 > size: any | per word$
 A quick | if the program also runs on processors that have no such instruction, or a slow one (older x86-64)
+X remainders-by-the-same-long-number | only the remainders are wanted, or the divisor is longer than one word
 N The instruction faults if the quotient does not fit one word, so the remainder must go in as the upper word. Test for a divisor of zero first, in every version.
 
 == long-response-under-a-deadline
 P Run a signal through a long response in blocks of 64 samples; each block must be ready in time.
+K partitioned convolution, reverb, overlap-save, real-time
 S within rounding; the versions that delay give the same values later
 A delay | if the output must not come a large block later (about 1,000 samples in F and G, the length of the response in C)
 0 each output is the sum over the whole response
@@ -265,12 +292,14 @@ A delay | if the output must not come a large block later (about 1,000 samples i
 > use: the slowest block; size: response of about 8,000 samples | ^response of 8192: slowest block$
 > use: time until the output of the slowest block is ready | : until the output of the slowest block$
 X long-smooth-filter | if the filter is smooth and symmetric and no deadline counts
+X response-replaced-while-the-sound-goes-on | the convolution runs in parts already and its response is replaced while it runs
 > use: mean time of a block; size: response of about 65,000 samples | ^response of 65536: mean$
 N Spreading does not make the mean time shorter. I even needs a first part of twice the length, so H is faster in the mean.
 > use: the slowest block; size: response of about 65,000 samples | ^response of 65536: slowest block$
 
 == long-smooth-filter
 P Smooth a signal with a long symmetric filter.
+K gaussian, box filter, fir, moving average, recursive filter
 S within rounding; versions marked approximate have a slightly different response
 0 each output is the sum over all taps
 1 `opus-056` the two samples with the same weight are added first, then multiplied once
@@ -291,6 +320,7 @@ N The recursion of G never forgets a rounding error: use 64-bit numbers for its 
 
 == longest-pause-of-a-collector
 P Free the dead objects of a heap when no free object is left.
+K sweep, garbage collector, free list
 S within which free place is used next, and when a dead object is noticed
 0 mark all living objects, then walk over all objects: clear the marks and link the dead ones
 1 `luajit-020` the meaning of the mark changes in each round, so no mark is cleared; the walk still links the dead ones
@@ -300,6 +330,8 @@ S within which free place is used next, and when a dead object is noticed
 5 {barrier} `aeron-033` `v8-029` `dotnet-053` marking in small pieces, new objects count as living, the allocation looks for dead ones
 > use: the longest pause counts | longest pause$
 > use: the time of the whole program counts | whole program$
+X dead-objects-swept-into-free-lists | the marks are done and only the walk that makes dead objects free is to be faster
+X room-found-by-cleaning-pages | the marking has ended, and it is open which page to clean first
 N Marking in pieces needs spare objects for the time in which it runs, else the program waits for the end of the marking.
 N Let the search of the allocation go round the heap and go on where it stood when a marking ends. From the start of the heap it would first pass over everything that was allocated during the marking, and all of that is alive.
 A barrier | if no check can be put at each store of a reference
@@ -307,6 +339,7 @@ N C and E need two links in each object, because marking takes it out of the mid
 
 == longest-stretch-in-a-bit-mask
 P Find the longest run of set bits in a list of 64-bit words.
+K bit trick, leading zeros, clz
 S same
 0 a test for each bit
 1 a table with 256 entries for each byte: ones at the start, ones at the end, longest run inside
@@ -321,6 +354,7 @@ S same
 X run-of-free-units-in-a-map | if runs are taken from a large map and given back
 == look-again-after-a-call
 P Go on with a connection after a call into a driver that may have freed it.
+K use-after-free, handle, callback, reference count
 S same
 A readable | if the memory of a freed connection can be given back or used for something else
 0 the connection is looked up again by its id after every call
@@ -333,6 +367,7 @@ N B is safe only if every driver that can free a connection says so.
 
 == lookup-in-a-table-with-high-byte-first
 P Search keys in a sorted table of records that is stored with the high byte first.
+K byte order, big endian, bswap, font
 S same
 0 all records are turned into native ones when the table is opened, then a binary search
 1 {memory} all records go into a hash map when the table is opened
@@ -352,6 +387,7 @@ N B needs a cheap hash for whole numbers. A hash that resists chosen keys takes 
 == one-field-of-all-records-high-byte-first
 M lookup-in-a-table-with-high-byte-first
 P Read one field of every record of a table that is stored with the high byte first.
+K byte swap, big endian, bswap, unaligned
 S same
 0 all records are turned into native ones first
 7 in the stored bytes, byte by byte, with a test of the limit for each record
@@ -361,6 +397,7 @@ S same
 X lookup-in-a-table-with-high-byte-first | if single keys are searched
 == lookups-in-a-store-of-packed-blocks
 P Look up a batch of thousands of keys first in a cache of single keys, then in a sorted store of packed blocks.
+K multi get, block cache
 S same
 0 one key after the other in the order in which they came
 1 `rocksdb-002` the same, but the search goes on in the block of the key before if the key lies there
@@ -380,6 +417,7 @@ N H clears a counter for each block of the store in each batch: with far more bl
 #SKIP lookups-of-uneven-depth the page batch-of-lookups-in-chains shows the program lookups-of-uneven-depth
 == loop-with-one-recursive-statement
 P Process a block of samples with a statement that needs its last result and with work that does not.
+K loop fission, recurrence
 S same
 1 one loop; the state is written back to its object at each sample
 0 `kfr-022` one loop; the state is held in local variables until the block ends
@@ -394,6 +432,7 @@ S same
 
 == loops-at-any-address
 P Place the code of a small hot loop in memory.
+K alignment, uop cache, fetch
 S same
 5 the loop begins wherever the code before it ends
 10 `zstd-144` the loop begins at a multiple of 32 bytes
@@ -403,6 +442,7 @@ N The gain is for loops that run often and fit one or two blocks. Padding in fro
 N A is the mean over all starting addresses; a single build can be much better or worse.
 == loops-in-nested-references
 P Walk a structure whose parts refer to other parts, and stop if a part contains itself.
+K cycle, recursion, visited set, depth
 S within how many parts are visited before a loop is seen
 A shallow | if honest input can be nested deeper than a fixed limit
 0 the parts on the way down are in a hash set
@@ -416,12 +456,14 @@ A shallow | if honest input can be nested deeper than a fixed limit
 > shape: parts are shared by many others | ^14 levels of shared parts, ns per part$
 > shape: a loop is there | ^loop of \d+ after 3, ns
 X list-for-each-level-of-a-recursion | if the walk also makes a list for each part
+X hash-of-a-nested-value | the walk makes a hash of the value
 A mark | if the parts can neither be written nor have small numbers for a list of marks, or if walks share their marks
 N A limit on the depth does not bound the work: shared parts can still be visited very many times.
 
 == list-for-each-level-of-a-recursion
 M loops-in-nested-references
 P Fill a list for each part during a recursive walk.
+K small vector, scratch
 S same
 7 a new list for each part
 8 `redis-084` one list is kept for each depth, emptied and used again
@@ -430,6 +472,7 @@ S same
 X loops-in-nested-references | if the question is how the walk notices a loop
 == lowest-value-of-any-area
 P Build a pyramid with the lowest value of each area from a picture whose sizes are not powers of two.
+K hi-z, occlusion, mipmap, depth, downsample
 S within how far a value lies below the true lowest one; it is never above it
 10 each level is half as large; three cells instead of two are read where a size is odd
 11 {memory} `filament-108` the picture is stretched to a power of two first, then every level halves exactly
@@ -446,6 +489,7 @@ N NaN must not occur: the comparison can drop it or keep it.
 == passes-of-a-pyramid-on-a-device
 M lowest-value-of-any-area
 P Build a pyramid with the lowest value of each area on a graphics device, where each pass ends with a barrier.
+K single pass downsampler, bilinear, mipmap, compute shader
 S within how far a value lies below the true lowest one; it is never above it
 1 a pass for each level; three cells instead of two are read where a size is odd
 3 {memory} `filament-108` stretched to a power of two, a pass for each level
@@ -459,6 +503,7 @@ N With padding, places in the picture must be converted with the padded size, no
 
 == machine-that-fell-behind
 P Bring a state machine up to date over a stretch of text that it has not seen, when a few line ends anywhere kill it.
+K automaton, dictionary, dfa, regex
 S same
 0 the machine reads the whole stretch
 1 `re2-002` the machine stops when it is dead
@@ -467,10 +512,14 @@ S same
 > rate: few stretches hold enough line ends to kill the machine | \((0|19|22)% dead\)
 > rate: about half or more of the stretches kill it; shape: short lines, one to three line ends are enough | ^dead after (1|3), lines of 40,
 > rate: half or more of the stretches kill it; shape: long lines, or a dozen line ends are needed | ^dead after (1|3), lines of 400, .*\((76|100)% dead\)|^dead after 12, .*\((59|82|100)% dead\)
+X keys-that-match-a-pattern | many short keys in sorted order are tested, not one text
+X machine-with-few-states | every byte must go through the machine, and one step is slow
+X text-behind-the-last-possible-end | every match ends with one of a few known bytes
 N The count is a proof only if the bytes kill the machine wherever they stand and whatever stands between them.
 
 == machine-that-stays-in-few-states
 P Run a state machine with hundreds of states that spends nearly all its time in a dozen of them.
+K dfa, automaton
 S same
 0 a lookup in the table of all states for each byte
 1 `harfbuzz-007` a small loop as long as the state maps to itself
@@ -479,11 +528,13 @@ S same
 > rate: the machine leaves the busy states every 2,000 bytes or never | (never leaves|leaves every 2,000 bytes),
 > rate: it leaves them about every 100 bytes | every 100,
 > rate: it leaves them about every 10 bytes | every 10,
+X machine-with-few-states | the machine has at most 16 states, or it uses all of its states alike
 N The shuffles take at most 15 busy states, so that one number is free for all others.
 A ssse3 | if the processor has no byte shuffle (SSSE3)
 
 == machine-with-events
 P After each step of a state machine, notice rare conditions: a match, a skip, a dead machine.
+K special states, dfa, regex
 S same
 0 one loop with a test for the mode and for each condition
 1 `mesen2-007` a copy of the loop for each mode
@@ -500,6 +551,7 @@ N If some events need no work in the present mode, the one compare stops for the
 
 == machine-with-few-states
 P Run a small state machine over a text, one step for each byte.
+K dfa, automaton
 S same
 0 a table with 256 entries for each state; the state is a 16-bit number
 1 `haproxy-096` the same table; the state is a full machine word
@@ -513,3 +565,6 @@ S same
 A ssse3 | if the processor has no byte shuffle (SSSE3)
 N Only the state at the end is wanted here; a report after each step costs more.
 X sparse-table-of-states | if there are hundreds of states and the table is mostly empty
+X machine-that-fell-behind | a few line ends kill the machine, so that most of the text need not be read
+X machine-that-stays-in-few-states | the machine has hundreds of states but is nearly always in about a dozen of them
+X text-behind-the-last-possible-end | a match can end only with one of a few known bytes, so that text can be skipped

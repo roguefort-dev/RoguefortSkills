@@ -2,6 +2,8 @@
 
 Problem: Unpack data whose header states the size of the output, and give the output to a receiver that keeps it.
 
+Search words: decompress, preallocate, size hint, untrusted
+
 ## Versions
 
 - **A**: one cleared buffer of the claimed size, made before the first byte is read; the receiver copies it
@@ -23,11 +25,12 @@ Problem: Unpack data whose header states the size of the output, and give the ou
 - use: memory asked for counts; shape: the header is right (fewest bytes): **C** (`envoy-053`). Gain over A 1.98-2.0x, B 1.98-2.0x, D 1.98-3.6x, E 1.00-2.6x, F 2.0x, G 1.00-1.02x.
   - If the receiver must have the bytes in memory of its own: **A**. Gain over B 1.00x, D 1.00-1.79x, F 1.00-1.01x.
 - use: memory asked for counts; shape: the header can claim far more than there is (fewest bytes): **F** (`snappy-069`). Gain over A 1021x, B 1021x, C 1021x, D 1.93x, E 1.93x, G 1.00x.
-- Anything else: **F** (`snappy-069`), the best over all measured cases without special needs.
+- Anything else: **F** (`snappy-069`), the best over all measured cases without special needs. Gain over A 0.89-3.6x. Slower than A in "100 KB, ns per KB produced" (compiled for plain x86-64).
 
 ## Notes
 
 - See the path `output-of-unknown-length` if no size is stated at all.
+- See the path `output-whose-size-can-be-guessed` if the size is not stated, or only as a hint, and nobody takes the buffer over.
 - In blocks, a copy from an earlier place can cross from one block to the next, and must be cut there.
 - Freed blocks below 1 MB were used again in this measurement, as good allocators do; larger ones came from the system each time.
 - Data that end before the claimed size are refused by all versions, so the last cases measure the way to a refusal.

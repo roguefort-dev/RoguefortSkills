@@ -2,6 +2,8 @@
 
 Problem: Compute a keyed checksum of each message; the tables made from the key are the same for all messages of a session.
 
+Search words: siphash, ghash, hmac, key schedule
+
 ## Versions
 
 - **A**: each message copies the key tables and allocates its changing state
@@ -18,7 +20,7 @@ Problem: Compute a keyed checksum of each message; the tables made from the key 
 - size: messages of 4 KB: **A**. Gain over B 1.00x, C 1.00x, D 0.99-1.00x, E 0.99-1.00x, F 1.00x.
 - use: many open contexts that have not seen data yet, and their memory counts (fewest bytes): **F** (`haproxy-064`). Gain over A 45x, B 43x, C 14x, D 13x, E 43x.
   - If the key can be freed or changed while a message is still open: **B** (`nginx-054`). Gain over A 1.05x, E 1.00x.
-- Anything else: **B** (`nginx-054`), the best over all measured cases without special needs.
+- Anything else: **B** (`nginx-054`), the best over all measured cases without special needs. Gain over A 1.00-1.76x.
 
 ## Notes
 

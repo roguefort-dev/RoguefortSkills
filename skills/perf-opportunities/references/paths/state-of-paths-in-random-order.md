@@ -2,6 +2,8 @@
 
 Problem: Move many paths on by one step each: a list of numbers says which paths, and the step reads and changes a few values of each.
 
+Search words: aos, soa, wavefront, transpose, cache line
+
 ## Versions
 
 - **A**: one array for each value

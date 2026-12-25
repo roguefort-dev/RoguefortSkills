@@ -2,6 +2,8 @@
 
 Problem: Copy a state that has a small general part in front and a large part for vectors that most states do not use.
 
+Search words: fork, memcpy, snapshot, copy-on-write, prefix sharing
+
 ## Versions
 
 - **A**: the whole state is copied
@@ -17,7 +19,7 @@ Problem: Copy a state that has a small general part in front and a large part fo
   - If the vectors must be copied as well: **E** (`duckdb-146`). Gain over A 1.82-8.2x, B 0.82-1.91x, C 0.97-2.1x, D 1.70-5.5x. Slower than B in "64 states, any order, vectors in 0%" (compiled with AVX-512).
 - rate: one state in ten uses them: **B** (`mesen2-063`). Gain over A 1.62-3.6x, C 0.95-1.28x, D 1.76-3.4x, E 1.26-2.3x.
 - rate: every state uses them: **A**. Gain over B 0.82-1.01x, C 0.93-1.03x, D 2.3-5.3x, E 2.7-6.3x. Slower than B in "20,000 states in turn, vectors in 100%" (compiled for plain x86-64).
-- Anything else: **B** (`mesen2-063`), the best over all measured cases without special needs.
+- Anything else: **B** (`mesen2-063`), the best over all measured cases without special needs. Gain over A 0.99-5.0x.
 
 ## Notes
 

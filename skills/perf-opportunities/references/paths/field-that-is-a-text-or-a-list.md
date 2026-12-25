@@ -2,6 +2,8 @@
 
 Problem: Read a field that may hold a text, a list of texts or a table of texts.
 
+Search words: tagged union
+
 ## Versions
 
 - **A**: the value is copied into a general tree; one reader after the other is tried on the tree and copies what it needs

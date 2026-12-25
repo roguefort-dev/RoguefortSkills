@@ -2,6 +2,8 @@
 
 Problem: Find the first of the sorted 32-bit keys of a small node that is not below a given key.
 
+Search words: b-tree, linear search, popcount
+
 ## Versions
 
 - **A**: binary search with a branch at each step
@@ -29,7 +31,7 @@ Problem: Find the first of the sorted 32-bit keys of a small node that is not be
 - size: 8 or 16 places; use: each look-up needs the answer of the last one; order: keys rise: **B**. Gain over A 1.15-1.59x, C 1.20-3.5x, D 0.90-2.1x, E 1.51-2.5x, F 2.1-3.7x.
 - size: 32 places or more; use: each look-up needs the answer of the last one; order: keys rise: **D** (`highway-077`). Gain over A 1.11-2.1x, B 1.25-2.1x, C 0.89-1.38x, E 1.01-1.79x, F 1.08-2.3x. Slower than C in "nodes of 256 places, 4,096 of them, rising keys, each lookup depends on the last" (compiled for plain x86-64).
   - If unused places cannot hold the largest value: **A**. Gain over B 0.89-1.37x, F 0.97-1.31x. Slower than B in "nodes of 32 places, 4,096 of them, rising keys, each lookup depends on the last" (compiled for plain x86-64).
-- Anything else: **F** (`folly-044`), the best over all measured cases without special needs.
+- Anything else: **F** (`folly-044`), the best over all measured cases without special needs. Gain over A 0.43-4.5x. Slower than A in "nodes of 8 places, 4,096 of them, rising keys, each lookup depends on the last" (compiled with AVX-512).
 
 ## Notes
 

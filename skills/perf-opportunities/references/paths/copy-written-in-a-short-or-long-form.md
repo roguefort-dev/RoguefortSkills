@@ -2,6 +2,8 @@
 
 Problem: Write each copy of a compressed stream in 2 bytes if its distance is small, else in 3 bytes.
 
+Search words: lz4, lz77, back-reference, varint, encoder
+
 ## Versions
 
 - **A**: a branch on the distance, then byte by byte

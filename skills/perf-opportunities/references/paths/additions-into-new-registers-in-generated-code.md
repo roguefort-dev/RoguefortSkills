@@ -2,6 +2,8 @@
 
 Problem: Machine code that a program writes adds two registers, or a register and a constant, into a third one.
 
+Search words: lea, three-operand, code generation
+
 ## Versions
 
 - **A**: mov copies one operand, then add

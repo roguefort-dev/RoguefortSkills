@@ -2,6 +2,8 @@
 
 Problem: Build a tree of many nodes of one size and free it as a whole.
 
+Search words: arena, bump allocator, bulk free, allocator
+
 ## Versions
 
 - **A**: each node from the general allocator; the tree is visited and each node is freed
@@ -25,8 +27,10 @@ Problem: Build a tree of many nodes of one size and free it as a whole.
       - Compiled for plain x86-64: **A**. Gain over B 1.00-1.02x, F 1.11-1.12x, G 0.92-0.96x.
       - Compiled with AVX-512 allowed: **G**. Gain over A 1.07-1.20x, B 1.11-1.23x, F 1.14-1.20x.
 - use: the caller has to go on soon: **G**. Gain over A 488-33825x, B 828-34835x, C 334-1395x, D 104-674x, E 10-1483x, F 15-386x.
-- Anything else: **G**, the best over all measured cases without special needs.
+- Anything else: **G**, the best over all measured cases without special needs. Gain over A 0.86-33825x. Slower than A in "1000 nodes, build" (compiled for plain x86-64).
 
 ## Notes
 
+- See the path `found-values-kept-until-the-reply` if the objects are a flat list of values for one request.
+- See the path `small-objects-from-a-block` if the time to make the nodes counts, and all of them go together.
 - In G the rest of the work is done later by the same thread. The steps must really be called, or the memory is never freed.

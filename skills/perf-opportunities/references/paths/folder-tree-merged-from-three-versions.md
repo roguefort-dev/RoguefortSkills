@@ -2,6 +2,8 @@
 
 Problem: Merge two changed versions of a folder tree with their common ancestor.
 
+Search words: three-way merge, merkle, subtree, tree diff
+
 ## Versions
 
 - **A**: down to every file; the three hashes are compared there
@@ -16,5 +18,6 @@ Problem: Merge two changed versions of a folder tree with their common ancestor.
 ## Notes
 
 - See the path `renamed-files-in-a-merge` if a file is missing in one version because it was renamed.
+- See the path `files-that-differ-between-folder-trees` if only a list of the changed files is wanted, not a merged tree.
 - Each folder needs a stored hash of all that is below it, wide enough that equal hashes can be taken as equal folders.
 - The measured trees have the same names in all three versions.

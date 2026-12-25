@@ -2,6 +2,8 @@
 
 Problem: Pack flags of one byte each into bits, the first flag into the highest bit; every value but 0 counts as true.
 
+Search words: movemask, bitmask, packbits, bool
+
 ## Versions
 
 - **A**: a branch for each flag sets a bit in the output
@@ -18,7 +20,7 @@ Problem: Pack flags of one byte each into bits, the first flag into the highest 
 - size: hundreds of flags or more: **G** (`simdjson-067`). Gain over A 28-491x, B 6.9-16x, C 1.14-8.8x, D 2.6-6.0x, E 2.4-8.6x, F 0.91-1.32x.
   - On a processor without AVX-512: **F** (`simdjson-067`). Gain over A 24-352x, B 6.8-12x, C 3.8-6.7x, D 2.7-4.5x, E 3.8-6.5x.
     - On a processor without AVX2: **D** (`simdjson-067`). Gain over A 8.3-78x, B 2.3-2.7x, C 1.29-1.48x, E 1.38-1.49x.
-- Anything else: **C** (`luajit-122`), the best over all measured cases without special needs.
+- Anything else: **C** (`luajit-122`), the best over all measured cases without special needs. Gain over A 1.84-254x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Cut a query such as `a=x%20y&b=1+2` at the `&` and decode its values.
 
+Search words: url decode, query string, parser, memchr
+
 ## Versions
 
 - **A**: the next `&` is searched; then the value is read again and appended byte by byte, with branches for `%`, `+` and the kinds of hex digits
@@ -18,7 +20,7 @@ Problem: Cut a query such as `a=x%20y&b=1+2` at the `&` and decode its values.
 - shape: about 1 byte in 20 is escaped: **E** (`sqlite-014` + `curl-090` + `nginx-093`). Gain over A 1.36-1.70x, B 1.25-1.54x, C 1.26-1.54x, D 1.45-1.66x, F 0.92-0.94x, G 0.88-1.04x. Slower than G in "12 short values, 1 byte in 20 escaped" (compiled for plain x86-64).
 - shape: 1 byte in 3 is escaped, as in text of another alphabet: **G** (`envoy-011` + `curl-090`). Gain over A 1.61-1.68x, B 1.34-1.36x, C 1.25-1.33x, D 1.42-1.49x, E 1.68-1.70x, F 1.50-1.53x.
   - If the text of the query is still needed or may not be written to: **B** (`curl-090`). Gain over A 1.20-1.24x, C 0.94-0.98x, D 1.06-1.10x, E 1.25-1.26x, F 1.12-1.13x.
-- Anything else: **F** (`sqlite-014` + `curl-090` + `nginx-093` + `haproxy-086`), the best over all measured cases without special needs.
+- Anything else: **F** (`sqlite-014` + `curl-090` + `nginx-093` + `haproxy-086`), the best over all measured cases without special needs. Gain over A 1.07-7.2x.
 
 ## Notes
 

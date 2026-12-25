@@ -2,6 +2,8 @@
 
 Problem: Rows come in calls of 1 to 100 and are written as files of about 100 rows.
 
+Search words: flush, capacity, coalesce
+
 ## Versions
 
 - **A**: when the next call does not fit any more, buffer and call are written together as one file

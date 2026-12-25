@@ -2,6 +2,8 @@
 
 Problem: Fourier transform of complex numbers whose count is 3 or 5 times a power of two.
 
+Search words: radix-3, radix-5, twiddle, butterfly, mixed radix
+
 ## Versions
 
 - **A**: one recursive function for any factor, with loops over the factor and one table of rotations
@@ -18,6 +20,8 @@ Problem: Fourier transform of complex numbers whose count is 3 or 5 times a powe
 
 ## Notes
 
+- See the path `dft-of-composite-size` if the size is fixed when the program is built, or has more than one odd factor.
+- See the path `factors-of-every-pass` if the length is a power of two, and the factors of each pass are to be read faster.
 - The index lists of C work only if the two factors have no common divisor.
 - Both B and C use the same fast transform for the power of two, with real and imaginary parts in separate arrays.
 - Not exactly the same result: within rounding.

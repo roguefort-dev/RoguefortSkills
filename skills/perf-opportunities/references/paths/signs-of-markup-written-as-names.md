@@ -2,6 +2,8 @@
 
 Problem: Copy a text into a page and write the signs & < > and " as their names (&amp; and so on).
 
+Search words: html escape, xml, memchr
+
 ## Versions
 
 - **A**: each byte is looked up in a table; the name of a sign or the byte itself is appended
@@ -17,7 +19,7 @@ Problem: Copy a text into a page and write the signs & < > and " as their names 
 - hits: most texts hold no sign: **F** (`simdjson-095` + `yyjson-010`). Gain over A 2.8-42x, B 17-36x, C 4.5-12x, D 1.66-8.7x, E 1.35-4.2x, G 1.67-6.7x.
   - If nothing says beforehand which texts hold no sign: **E** (`simdjson-095`). Gain over A 2.0-11x, B 4.0-22x, C 2.2-4.3x, D 1.16-2.4x, G 0.94-1.81x.
 - hits: most texts hold signs: **E** (`simdjson-095`). Gain over A 1.12-5.1x, B 3.0-6.6x, C 3.1-5.6x, D 1.14-2.3x, F 0.90-1.01x, G 1.40-2.2x.
-- Anything else: **E** (`simdjson-095`), the best over all measured cases without special needs.
+- Anything else: **E** (`simdjson-095`), the best over all measured cases without special needs. Gain over A 1.12-11x.
 
 ## Notes
 

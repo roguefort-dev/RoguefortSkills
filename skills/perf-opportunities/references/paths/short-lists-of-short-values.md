@@ -2,6 +2,8 @@
 
 Problem: Keep many short lists of byte strings of 1 to 20 bytes; append to them, read a value by its number and walk through them.
 
+Search words: listpack, packed, small object, redis, compact encoding
+
 ## Versions
 
 - **A**: a linked list with a node for each value
@@ -23,7 +25,7 @@ Problem: Keep many short lists of byte strings of 1 to 20 bytes; append to them,
   - If a value can be longer than 255 bytes: **B**. Gain over A 2.2-5.7x.
 - use: whole lists are walked; size: many lists of 64 to 400: **D** (`postgresql-078`). Gain over A 25-60x, B 2.8-6.5x, C 1.31-5.9x, E 1.93-4.4x.
   - If a value can be longer than 255 bytes: **B**. Gain over A 8.6-12x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 1.04-460x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Average random samples for every pixel of a picture until the noise is low enough.
 
+Search words: monte carlo, adaptive sampling, variance, path tracing
+
 ## Versions
 
 - **A**: the same large number of samples for every pixel

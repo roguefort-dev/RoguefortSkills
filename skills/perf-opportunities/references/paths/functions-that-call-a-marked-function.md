@@ -2,6 +2,8 @@
 
 Problem: Mark all functions that call a marked one, directly or through others.
 
+Search words: call graph, reachability, worklist, propagation
+
 ## Versions
 
 - **A**: the list of all calls is gone through again and again until nothing changes
@@ -20,7 +22,7 @@ Problem: Mark all functions that call a marked one, directly or through others.
 - hits: nothing is marked: **A**. Gain over B 12-26x, C 1.20-1.97x, D 1.16-1.69x, E 1.19-1.59x, F 5.2-11x.
 - size: many thousands of functions; hits: about one in 100 is marked; order: calls in no special order: **D** (`ffmpeg-022`). Gain over A 2.3x, B 5.3-5.6x, C 1.23-1.40x, F 1.08-1.09x.
 - hits: about a third are marked; order: calls in no special order: **D** (`ffmpeg-022`). Gain over A 1.60-3.0x, B 8.1-10x, C 1.94-2.4x, E 1.31-1.71x, F 1.17-2.3x.
-- Anything else: **D** (`ffmpeg-022`), the best over all measured cases without special needs.
+- Anything else: **D** (`ffmpeg-022`), the best over all measured cases without special needs. Gain over A 0.59-3.0x. Slower than A in "30 functions, nothing marked" (compiled with AVX-512).
 
 ## Notes
 

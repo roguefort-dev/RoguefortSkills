@@ -2,6 +2,8 @@
 
 Problem: Fill an array with random flags, one byte each, that are 1 with a chance of one half.
 
+Search words: expand, random number, pdep, bernoulli
+
 ## Versions
 
 - **A**: one call of the generator for each flag, of which one bit is used
@@ -15,7 +17,7 @@ Problem: Fill an array with random flags, one byte each, that are 1 with a chanc
 - size: about 10 flags: **D** (`fnl-012`). Gain over A 1.19-1.63x, B 0.98-1.22x, C 0.94-1.22x, E 0.97-1.03x.
 - size: 1,000 flags or more: **E** (`fnl-012` + `ppsspp-186`). Gain over A 14-18x, B 6.8-11x, C 6.8-8.5x, D 1.33-4.1x.
   - On a processor without BMI2: **D** (`fnl-012`). Gain over A 4.2-10x, B 2.6-5.1x, C 2.1-5.1x.
-- Anything else: **D** (`fnl-012`), the best over all measured cases without special needs.
+- Anything else: **D** (`fnl-012`), the best over all measured cases without special needs. Gain over A 1.19-10x.
 
 ## Notes
 

@@ -1,5 +1,6 @@
 == formula-over-boxed-numbers
 P A machine computes a formula over number objects with a count of their references.
+K in-place, bignum, free list
 S same
 A peak | if the memory must go back after a peak
 A lent | if a variable can get a new value or be freed while the formula runs
@@ -21,6 +22,7 @@ N Nearly all of the time is the allocator. Once a list serves the objects, overw
 
 == formula-with-products-of-three-numbers
 P Compute a*a + b*b + c*c + a*b + a*c + b*c for 32-bit floats.
+K fma, multiply-add
 S within rounding
 A fma | if the processor has no fused multiply-add
 0 six products as they are written
@@ -32,11 +34,13 @@ A fma | if the processor has no fused multiply-add
 > use: each result is an input of the next | ^six products, each result
 U ^common factor | another formula
 X products-with-a-common-factor | if all products share one factor
+X constants-along-a-chain-of-steps | the factors are constants of a chain of steps
 N C can overflow earlier than the others. Very large inputs give infinity in all.
 
 == products-with-a-common-factor
 M formula-with-products-of-three-numbers
 P Compute g*x1 + g*x2 + ... for 2, 4 or 8 terms, with another g for each item.
+K fma, dot product, matrix vector, rounding
 S within rounding
 A fma | if the processor has no fused multiply-add
 3 a product for each term
@@ -49,6 +53,7 @@ N The sum of the terms can overflow where the single products do not.
 
 == four-sums-over-few-steps
 P Four sums side by side; each step adds four numbers times one factor.
+K accumulator, micro-kernel
 S within rounding: D, E and F add in another order, and B and C can use fused steps where A does not
 0 plain loops over the steps and the four sums
 1 one register of four sums that starts at zero, one step at a time
@@ -64,6 +69,7 @@ N C and E must handle zero steps apart.
 
 == fractions-added-and-multiplied
 P Add or multiply two fractions in lowest terms; the result is again in lowest terms.
+K rational, gcd, reduce
 S same
 A late | if each partial sum must be in lowest terms
 0 long products, then both parts are divided by their common divisor, found by remainders
@@ -80,6 +86,7 @@ N For parts longer than one word all versions found the common divisor by shifts
 
 == fragments-that-are-soon-left
 P Decide which hot places of a program run as a compiled fragment, when execution can leave a fragment early.
+K trace, side exit, threshold
 S same
 0 a hot place is compiled and the fragment is kept for ever
 1 `duckstation-091` the first 50 entries are a trial; if too few steps are done on average, the place is interpreted from then on
@@ -95,6 +102,7 @@ N Counted model with assumed costs for compiling, entering and leaving. Measure 
 
 == frame-around-a-direction
 P Find two unit vectors at right angles to a unit vector and to each other.
+K cross product, orthonormal basis, tangent frame, reciprocal
 S within a turn around the direction: each version gives another valid pair
 5 cross product with a helper axis, or with another axis if both are nearly parallel, divided by its length; then a second cross product
 6 {approximate} `ffx-019` the same, with the reciprocal root taken from the bits of the float and one Newton step
@@ -108,6 +116,7 @@ N Measured with x, y and z in arrays of their own, so that the compiler can make
 
 == frame-of-a-box
 P Draw the outline of a box with square corners in one solid colour.
+K stroke, rectangle, rasterizer
 S same
 0 each pixel of the picture is tested against the outer and the inner box
 1 `melonds-018` the same tests, but only for the pixels of the outer box
@@ -119,6 +128,7 @@ N All versions cut the box to the picture. The four bars must not overlap if the
 
 == frames-prepared-and-then-drawn
 P The processor prepares frames and a device draws them in order.
+K frame pacing, limiter, queue depth, vsync
 S same
 A two | if there is no room for the data of a second frame
 A unbounded | if the delay and the memory must stay bounded
@@ -139,17 +149,20 @@ N A needs the data of one frame, B and C those of two.
 == sleep-of-a-frame-limiter
 M frames-prepared-and-then-drawn
 P A limiter lets the program make only a fixed number of frames each second; it sleeps once in each frame.
+K frame limiter, frame pacing, spin, timer, deadline
 S same
 6 the frame is prepared, then the limiter sleeps, then the work is sent to the device
 7 `ppsspp-235` the frame is prepared and sent to the device, then the limiter sleeps
 > use: the delay from input to picture counts | 60 frames a second: from input
 > use: the time per frame counts | 60 frames a second: time per frame
 X frames-prepared-and-then-drawn | if there is no limiter
+X frames-at-an-even-pace | the frames come too early or too late on average
 N Counted model, no measured times.
 N In B the device gets a frame as soon as it is ready, so the distance between two frames varies with the time of preparing.
 
 == frames-that-closures-may-keep
 P In an interpreter give each call a frame for its values, which a closure may keep after the call.
+K escape analysis, activation record
 S same
 A movable | if addresses inside a frame are kept somewhere
 0 every frame comes from the collected heap, and the collector finds the dead ones later
@@ -164,6 +177,7 @@ N If a frame points to the frame of the function around it, D must copy that one
 
 == free-a-tree-of-many-objects
 P Build a tree of many nodes of one size and free it as a whole.
+K arena, bump allocator, bulk free, allocator
 S same
 A together | if single nodes are freed while the tree is still used
 A plain | if a node owns something that must be released by itself, such as a file, or can outlive the tree
@@ -178,10 +192,13 @@ A plain | if a node owns something that must be released by itself, such as a fi
 > size: about 1,000 nodes; use: the time until all is free counts | ^1000 nodes, until all
 > size: 50,000 nodes or more; use: the time until all is free counts | ^(50000|1000000) nodes, until all
 > use: the caller has to go on soon | until the caller goes on
+X found-values-kept-until-the-reply | the objects are a flat list of values for one request
+X small-objects-from-a-block | the time to make the nodes counts, and all of them go together
 N In G the rest of the work is done later by the same thread. The steps must really be called, or the memory is never freed.
 
 == free-entry-claimed-by-several-workers
 P Several workers take tasks from a shared table; each task must be done exactly once.
+K fetch-add, cursor, compare-and-swap
 S within the order: another worker can get another task
 A fresh | if some entries are taken at the start or become free again while the workers search
 0 each worker begins at the first entry and tries an atomic swap on every entry until one succeeds
@@ -194,10 +211,12 @@ A fresh | if some entries are taken at the start or become free again while the 
 7 {fresh} `ripgrep-047` each worker takes its own share from a counter of its own, then helps the next ones
 > use: tasks of some 20 ns | 20 ns a task$
 > use: tasks of about 1 us | 1000 ns a task$
+X marks-set-by-one-or-many-workers | the worker knows the item already and only has to claim it
 N The workers were on cores of one chiplet, eight of them on two. If few workers are spread over two chiplets or processors, F and G become much slower for short tasks; H and E stay ahead.
 
 == free-place-for-several-registers
 P Find the first free place for a value of one to eight registers with an alignment.
+K register allocation, bitmask, set bits
 S same
 A kept | if only a list of the taken ranges exists
 0 every start is tested against all taken ranges
@@ -214,6 +233,7 @@ N In E and F each alignment needs a mask of its own, and a taken range of 64 pla
 X run-of-free-units-in-a-map | if the map has thousands of units
 == freed-numbers-shared-by-threads
 P Several threads take numbers of free objects from a common stock and give them back.
+K free list, thread-local, lock-free
 S within the choice of the number that is given out
 A spare | if the stock is so small that a thread must get the free numbers that wait at another one
 0 one shared list with a lock for each number
@@ -233,8 +253,12 @@ N Empty the own list when a thread ends.
 N H is for shared lists of whole blocks: a count that swings around the block size costs G a lock at nearly every number. The lists of C, D and E still hold a block after each exchange, so they need no second one.
 N All threads ran on cores that share their last cache. Between cores that do not, handing over a number took several times as long in B, D, E, G and H.
 X slots-of-a-pool-for-all-threads | if each thread takes and returns one slot at a time and holds only a few
+X buffers-borrowed-by-several-threads | the threads borrow buffers of several sizes
+X work-buffer-from-a-shared-table | each job needs one buffer, only while it runs
+X spare-object-pool | a new object can be made at any time, but that is dear
 == front-of-a-list-handed-out
 P Hand out the first n values of a list as a list of their own and keep the rest.
+K truncate
 S same
 A small-part | if a short part must not keep the memory of the whole list
 A views | if one of the parts must grow or be changed in place
@@ -250,6 +274,7 @@ N In C and D the part that keeps the memory is at least half of the list. In E t
 
 == full-blocks-of-a-moving-cache
 P A cache in blocks of movable memory needs an empty block for new entries.
+K slab, defragment, eviction, lru, compaction
 S within the entries that are kept: it is a cache, and each version drops others
 0 `memcached-052` the live entries of the emptiest block are moved, as long as any block has a hole
 1 `scylladb-071` the oldest entries are dropped until the emptiest block is at most 95% full, then the rest of it is moved
@@ -265,6 +290,7 @@ N Counted, no times.
 
 == function-found-for-argument-types
 P Find the function for the two argument types of a call; if there is none for these types, both are converted to a common type.
+K multiple dispatch, dispatch table, promotion, hash table
 S same
 A dense | if types have no small numbers
 0 a hash table with entries only for the common type; other pairs are worked out at each call
@@ -281,6 +307,7 @@ N Here the function for a common type is at hand at once. If it has to be built 
 
 == functions-checked-now-and-built-later
 P Load a program text with many functions and translate those that are called.
+K lazy compilation, lazy initialization
 S same
 A late-errors | if errors in functions that are never called must be reported at the start
 0 everything is translated when the text is loaded
@@ -295,6 +322,7 @@ N The text must stay in memory as long as functions can still be translated.
 
 == functions-from-small-tables
 P Compute a rough e^-x for whole numbers with 16 bits behind the point.
+K exponential, log2, decay
 S within a small error: largest in C, then E, then D; B is nearly exact; F and G are close only near zero
 A near-zero | if x can be larger than about 0.05
 0 the exponential of the library in 64 bits
@@ -314,6 +342,7 @@ N x is limited to 7, the end of the table, in all versions.
 == logarithm-from-a-small-table
 M functions-from-small-tables
 P Compute a rough logarithm of numbers from 1 to 7 with 16 bits behind the point.
+K log2, bit scan, fixed point
 S within a small error: largest in F, then D, E and C
 0 the logarithm of the library in 64 bits
 1 {approximate} the logarithm of the library in 32 bits
@@ -331,6 +360,7 @@ X pitch-in-octaves-to-a-frequency | for the other way, two to the power of a num
 == rough-root-of-whole-numbers
 M functions-from-small-tables
 P Compute the root of a whole number, rounded down.
+K isqrt, newton, square root, nth root, cbrt
 S within about a tenth of the root for C, a few percent for E, below a tenth of a percent for D and F; B can be one off for large numbers, and D gives 1 for 0
 11 the root in 64 bits, converted
 1 {approximate} the root in 32 bits, converted
@@ -342,10 +372,13 @@ S within about a tenth of the root for C, a few percent for E, below a tenth of 
 > use: each result is needed for the next | ^root of 4 to 31 bits, chain
 U ^(e\^-x|logarithm) | other functions
 X functions-from-small-tables | if e^-x is wanted
+X integer-square-root | the result must be exact
+X square-root-of-64-bit-numbers | the numbers have more than 32 bits and the result must be exact
 N The numbers have at most 31 bits.
 
 == functions-placed-for-the-start
 P Choose the order in which the functions of a program lie in the file.
+K startup, page fault, hot cold, profile guided, link order
 S same
 A traced | if no traces of real starts can be recorded for each release
 A all-ways | if only one way of use was traced
@@ -364,6 +397,7 @@ N Counted model, no times; the mean over 100 random programs. In a single progra
 
 == functions-that-call-a-marked-function
 P Mark all functions that call a marked one, directly or through others.
+K call graph, reachability, worklist, propagation
 S same
 A few | if there are more than some thousand functions
 A no-cycles | if functions can call each other in a circle
@@ -387,6 +421,7 @@ X nodes-visited-until-stable | if the values of the nodes can change several tim
 X values-needed-behind-a-block | if sets of values travel, not one mark
 == gains-between-two-speakers
 P Compute the cosine and the sine of one angle between 0 and a quarter turn, as gains for two speakers.
+K pan, equal power, sincos, quarter wave
 S within the error of 32-bit floats for D and E, below a thousandth for B, C and F
 0 two calls of the library
 1 {approximate} `opus-023` a table of a quarter sine; the cosine is read from the mirrored place
@@ -400,6 +435,7 @@ N Limit the position to the ends before it is turned into a place of the table: 
 
 == gains-that-are-mostly-neutral
 P Multiply blocks of samples by a gain that is fixed, one for a block or one for each sample.
+K smoothing, mixer, ramp
 S within the sign of zero
 A finite | if samples can be NaN or infinite
 0 the kind of the gain is tested for each sample
@@ -416,6 +452,7 @@ N In C the pointer must be set again when the kind of the gain changes.
 == filter-before-a-gain-of-zero
 M gains-that-are-mostly-neutral
 P Filter a block of samples, then multiply it by the gain of its channel.
+K resample, single pass, fir, mixer
 S within the sign of zero
 A inputs-only | if the filter uses its own earlier output
 A finite | if samples can be NaN or infinite
@@ -428,6 +465,7 @@ X gains-that-are-mostly-neutral | if the samples are there already
 
 == gap-marked-from-both-ends
 P Fill a gap with a number that can be read from either end: six bits in each byte, a mark on the first and on the last byte.
+K varint, listpack, endian
 S same
 A behind | if the bytes behind the gap can be changed by another thread or are not yours
 0 one byte after the other
@@ -447,6 +485,7 @@ N The bit deposit instruction is slow on AMD processors before Zen 3: take D or 
 
 == glide-along-a-parabola
 P Give each sample of a control that glides along a parabola to its target.
+K ramp, smoothing, forward difference, automation
 S within rounding for C and E; the versions in single precision drift, D and F the more the longer the segment
 0 the formula from the number of the sample, in double precision
 1 {approximate} the same formula in single precision
@@ -458,12 +497,15 @@ S within rounding for C and E; the versions in single precision drift, D and F t
 7 {approximate} `kfr-027` the same, set anew every 1,024 samples
 > size: segments of about 64 samples | ^segments of 64$
 > size: segments of thousands of samples | ^segments of (4800|480000)$
+X smoother-of-a-control-value | each step goes a fixed share of the way to the target
+X smoother-with-a-constant-gain | each step goes a fixed share of the way to the target, and the output is multiplied by a constant
 N For segments of many thousands of samples take B, or H instead of F: their error hardly grows with the length.
 N Set the last sample to the target itself if it has to be exact.
 N In C and D each addition waits for the one before, while the formula runs in lanes. They are only a little faster than a formula that cannot run in lanes, for instance because each sample goes straight into other work.
 
 == global-names-of-a-running-program
 P Read a global name: from the table of the module, or if it is not there from the table of built-in names.
+K inline cache, dictionary, builtins, invalidation
 S same
 A writable | if the code cannot be written, or several threads run it
 A cells | if a table of the module can be replaced or changed without the cells
@@ -484,6 +526,7 @@ X is-this-message-wanted | if the question is whether a message of some level is
 X target-that-is-seldom-replaced | if each place in the code knows its target and no name is looked up
 == glow-of-spots-on-a-row
 P Add soft spots with the shape of a bell curve to a row of samples.
+K gaussian, exponential, recurrence, brush
 S within 1/512 for each spot
 0 the exponential of the library for each sample of the row
 1 {approximate} `libjxl-008` the same, but only up to the distance at which the spot is too weak to be seen
@@ -504,6 +547,7 @@ N Work out the distance from the weight without its sign, or spots with a negati
 
 == gradient-noise-at-one-place
 P Compute gradient noise in three dimensions: eight corners with a hash and a product, then seven mixes.
+K perlin, lerp, permutation
 S within rounding; C and F give another pattern of the same kind
 A new-pattern | if the pattern of the noise is fixed already
 A batch | if the code asks for one point at a time
@@ -522,6 +566,7 @@ N The coordinates must fit into whole numbers of 32 bits. In G the points that d
 
 == grains-that-end-at-different-times
 P Mix all sounds that play now; sounds begin and end at different times.
+K voice, swap-remove, linked list, active list
 S within the last bits if the samples are floats, because the sounds are added in another order; the same for whole numbers
 A movable | if others keep the place or the address of a sound
 0 a pool of 512 places; the flag of every place is looked at
@@ -536,6 +581,7 @@ N Measured with whole numbers.
 
 == graph-of-units-called-in-order
 P Run a list of units of different kinds and sizes in a fixed order, each through its function pointer.
+K indirect call, type sort
 S same
 A independent | if it is not known which units do not feed each other
 0 a loop over the pointers; the units lie where the allocator put them
@@ -551,6 +597,7 @@ A independent | if it is not known which units do not feed each other
 
 == graph-search-that-has-converged
 P Find the k nearest vectors with an approximate walk through a graph.
+K nearest neighbor, hnsw, beam search
 S within the share of the true results that is found
 A hints | if nothing is known that is probably near the goal
 A miss-more | if no more of the true results may be missed
@@ -571,6 +618,7 @@ N Measured with 30,000 short vectors. There wrong hints did no harm to the resul
 
 == graph-search-with-a-filter
 P Find the 10 nearest vectors that a filter allows, with a graph of all vectors.
+K hnsw, knn, brute force
 S within the share of the true results that is found; C is exact
 A list | if the filter is only a test for one vector, so that number and list of the allowed ones are not known
 A miss-more | if no more of the true results may be missed
@@ -582,6 +630,7 @@ A miss-more | if no more of the true results may be missed
 5 {list miss-more} `faiss-089` `lucene-026` C if its cost, the allowed vectors times their length, is below the cost of the walk, else B
 > size: about 20,000 vectors of 16 numbers; hits: the filter allows half of the vectors or more | ^(90|50)% allowed, time
 > size: about 20,000 vectors of 16 numbers; hits: the filter allows a tenth or less | ^(10|2|0\.1)% allowed(, the farthest)?, time
+X index-or-scan-for-a-small-part | the vectors are split into fixed parts, and each part could have a graph of its own
 N Only 20,000 vectors were measured. A tenth of many millions is a long list: there take F, which compares the costs, or D or E, whose budget decides, and not C.
 N B misses more of the true results when few vectors are allowed, most of all if they lie far from the question.
 > size: about 20,000 vectors of 768 numbers; hits: the filter allows a tenth to a half | ^768 numbers, (50|10)% allowed, time

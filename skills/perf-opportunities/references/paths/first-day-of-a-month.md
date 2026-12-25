@@ -2,6 +2,8 @@
 
 Problem: Replace each day number of a column by that of the first day of its month.
 
+Search words: date_trunc, truncate, calendar, timestamp
+
 ## Versions
 
 - **A**: a calendar object is made for each row, its day is set to 1, and it is turned back into a number
@@ -15,7 +17,7 @@ Problem: Replace each day number of a column by that of the first day of its mon
 - order: days of a few decades in no order: **E** (`duckdb-100` + `ares-096`). Gain over A 57-58x, B 1.71-6.3x, C 58-60x, D 18-19x.
 - order: sorted days, about 20 rows for each: **E** (`duckdb-100` + `ares-096`). Gain over A 46-48x, B 1.81-6.9x, C 5.3-5.6x, D 1.95-2.2x.
 - shape: most days lie outside the 200 years of the table: **B** (`ares-096`). Gain over A 8.9-34x, C 9.5-34x, D 3.0-11x, E 1.73-5.9x.
-- Anything else: **E** (`duckdb-100` + `ares-096`), the best over all measured cases without special needs.
+- Anything else: **E** (`duckdb-100` + `ares-096`), the best over all measured cases without special needs. Gain over A 5.2-58x.
 
 ## Notes
 

@@ -2,6 +2,8 @@
 
 Problem: Turn a text of up to 38 decimal digits into a number of 128 bits.
 
+Search words: uint128, swar, atoi
+
 ## Versions
 
 - **A**: for each digit all four 32-bit words of the number times ten, plus the digit
@@ -14,7 +16,7 @@ Problem: Turn a text of up to 38 decimal digits into a number of 128 bits.
 
 - size: 1 to 9 digits: **D** (`yyjson-040`). Gain over A 1.15-1.17x, B 0.97-1.04x, C 1.16-1.21x, E 1.08-1.11x.
 - size: 10 to 38 digits: **E** (`yyjson-040` + `simdjson-089`). Gain over A 1.73-2.6x, B 1.19-1.99x, C 1.24-1.67x, D 1.02-1.35x.
-- Anything else: **D** (`yyjson-040`), the best over all measured cases without special needs.
+- Anything else: **D** (`yyjson-040`), the best over all measured cases without special needs. Gain over A 1.15-1.96x.
 
 ## Notes
 

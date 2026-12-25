@@ -2,6 +2,8 @@
 
 Problem: Sort rows by day and time; the rows already arrive in the order of their days.
 
+Search words: partial sort, run, streaming, prefix sort
+
 ## Versions
 
 - **A**: the library sort compares day, then time
@@ -14,7 +16,7 @@ Problem: Sort rows by day and time; the rows already arrive in the order of thei
 
 - shape: exactly one row for each day, so that all rows are in order already: **A**. Gain over B 1.00x, C 0.95-0.97x, D 1.11-1.15x, E 3.5-4.6x.
 - shape: about 2 rows for each day or more: **D** (`duckdb-046` + `sqlite-019`). Gain over A 1.18-5.0x, B 1.39-5.7x, C 1.06-4.6x, E 0.95-1.27x.
-- Anything else: **D** (`duckdb-046` + `sqlite-019`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-046` + `sqlite-019`), the best over all measured cases without special needs. Gain over A 0.87-5.0x. Slower than A in "all: 16384 rows, exactly 1 for each day" (compiled for plain x86-64).
 
 ## Notes
 

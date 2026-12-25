@@ -2,6 +2,8 @@
 
 Problem: Several threads each hold work for several targets, and each target has its own lock; every piece of work goes into its target once.
 
+Search words: mutex, try lock, deadlock, contention
+
 ## Versions
 
 - **A**: a list of open targets; a busy one (try-lock fails) goes back to the end of the list, round and round until the list is empty
@@ -17,7 +19,7 @@ Problem: Several threads each hold work for several targets, and each target has
   - Compiled for plain x86-64: **A**. Gain over B 0.98-1.60x, C 0.98-1.32x, D 1.06-1.88x, E 1.09-1.45x.
   - Compiled with AVX-512 allowed: **E** (`clickhouse-089`). Gain over A 0.82-1.79x, B 0.64-2.2x, C 0.95-1.49x, D 1.15-2.4x. Slower than A in "20 us under the lock, 50 us outside, processor" (compiled with AVX-512), B in "20 us under the lock, 50 us outside, processor" (compiled with AVX-512).
 - use: processor time counts too; size: a lock is held for 200 us or more, by these threads or by another one: **E** (`clickhouse-089`). Gain over A 1.52-23x, B 1.86-22x, C 0.85-2.0x, D 0.87-1.71x. Slower than C in "20 us under the lock, 50 us outside, another thread holds one for 1000 us, processor" (compiled for plain x86-64), D in "2 us under the lock, 5 us outside, another thread holds one for 200 us, processor" (compiled for plain x86-64).
-- Anything else: **E** (`clickhouse-089`), the best over all measured cases without special needs.
+- Anything else: **E** (`clickhouse-089`), the best over all measured cases without special needs. Gain over A 0.47-23x. Slower than A in "2 us under the lock, 5 us outside, another thread holds one for 200 us, wall" (compiled for plain x86-64).
 
 ## Notes
 

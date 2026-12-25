@@ -2,6 +2,8 @@
 
 Problem: Values are stored as one or more pieces in memory whose pieces can move; each piece has a header.
 
+Search words: compact, varint, memory pool
+
 ## Versions
 
 - **A**: each piece has its owner, its size and the next piece in its header, 24 bytes

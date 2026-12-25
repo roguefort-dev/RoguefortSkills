@@ -2,6 +2,8 @@
 
 Problem: Look for the next wanted item from each place of a list, and stop when a limit for all steps together is used up.
 
+Search words: bounds check, countdown, regex, step budget, check once
+
 ## Versions
 
 - **A**: the limit is a field in memory that is lowered and tested at every step
@@ -17,7 +19,7 @@ Problem: Look for the next wanted item from each place of a list, and stop when 
 - hits: nearly every item is wanted: **E** (`sqlite-092`). Gain over A 3.8-3.9x, B 3.9x, C 3.8-3.9x, D 3.3x, F 0.99-1.01x, G 1.66-1.79x.
 - hits: 1 item in 2 to 1 in 10 is wanted: **G** (`ares-114`). Gain over A 1.45-1.70x, B 1.45-1.70x, C 1.08-1.43x, D 1.06-1.34x, E 1.09-1.59x, F 0.98-1.15x.
   - If no step may be done after the limit is used up: **E** (`sqlite-092`). Gain over A 1.07-1.34x, B 1.06-1.36x.
-- Anything else: **E** (`sqlite-092`), the best over all measured cases without special needs.
+- Anything else: **E** (`sqlite-092`), the best over all measured cases without special needs. Gain over A 1.07-3.9x.
 
 ## Notes
 

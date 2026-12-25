@@ -2,6 +2,8 @@
 
 Problem: Give each of four random generators that run side by side its first state.
 
+Search words: xoshiro, seed, splitmix, jump
+
 ## Versions
 
 - **A** `highway-080`: one seed; each further lane starts where a jump of the first generator leads, so the lanes can never overlap

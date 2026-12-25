@@ -2,6 +2,8 @@
 
 Problem: Find the place of a key in a sorted array that only grows at its end.
 
+Search words: append only, interpolation search
+
 ## Versions
 
 - **A**: a binary search with a branch
@@ -18,7 +20,7 @@ Problem: Find the place of a key in a sorted array that only grows at its end.
 - size: a million keys or more; order: lookups all over the array or near the end; shape: keys at even distances: **F**. Gain over A 2.0-4.2x, B 1.85-2.5x, C 1.00-2.9x, D 1.43-5.3x, E 1.23-3.2x, G 2.8-11x.
 - size: a million keys or more; order: lookups near the end; shape: uneven distances: **C** (`kafka-078`). Gain over A 1.28-3.4x, B 1.17-1.90x, D 1.14-1.49x, E 1.25-2.2x, F 1.63-3.1x, G 2.4-2.9x.
 - size: a million keys or more; order: each lookup a little behind the one before: **G**. Gain over A 2.3-3.3x, B 1.72-2.6x, C 1.86-2.6x, D 2.6-4.1x, E 1.50-4.1x, F 0.97-5.3x.
-- Anything else: **C** (`kafka-078`), the best over all measured cases without special needs.
+- Anything else: **C** (`kafka-078`), the best over all measured cases without special needs. Gain over A 0.69-4.2x. Slower than A in "16,000,000 keys with even steps, lookups anywhere" (compiled with AVX-512).
 
 ## Notes
 

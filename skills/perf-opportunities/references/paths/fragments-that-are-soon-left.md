@@ -2,6 +2,8 @@
 
 Problem: Decide which hot places of a program run as a compiled fragment, when execution can leave a fragment early.
 
+Search words: trace, side exit, threshold
+
 ## Versions
 
 - **A**: a hot place is compiled and the fragment is kept for ever

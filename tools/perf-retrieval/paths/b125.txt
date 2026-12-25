@@ -1,5 +1,6 @@
 == scopes-where-a-name-is-live
 P For each variable, find the scopes between its declaration and its uses, in a tree of scopes.
+K dominator, lca, ancestor, closure
 S within the form of the result: E gives a list of scopes for each variable, the others give a set of bits
 A lists | if later code must ask quickly whether one given scope is among them
 3 each variable owns a set of bits from the start; every use marks all scopes on the way up to the declaration
@@ -21,6 +22,7 @@ N D takes the same memory as C.
 
 == score-of-a-count-and-a-length
 P Score each entry of a list from how often a word occurs in a document and from the length of the document.
+K bm25, term frequency, inverted index
 S within the rounding of the lengths: a length in one byte is exact up to 40 and at most an eighth too small above; with the same lengths all versions agree to a few millionths
 0 the whole formula for each entry, with the length as a 4-byte number
 1 {approximate} `mimalloc-031` the length is stored in one byte (its highest bit and the three bits behind it) and decoded for the whole formula
@@ -38,6 +40,7 @@ N Lengths in one byte also need a quarter of the memory.
 
 == scores-from-several-tables
 P Give each candidate of a list a score that is the sum of entries from several tables.
+K move ordering, history, chess
 S same
 A fixed-weight | if the weights change while the program runs
 0 the sum is kept in the record of the candidate, and all table indexes are computed again for each candidate
@@ -52,6 +55,7 @@ N D and E took the time of C within a few percent: a multiplication and a branch
 
 == scores-of-many-short-lists
 P For many short lists of indexes, add up the squares of the values that each list names; the values are in memory.
+K sum of squares, transposed, subvector
 S within rounding: the additions run in another order, so only sums of whole numbers are equal to the last bit
 0 one list after the other, one value at a time
 7 {avx2} 8 values of a list are loaded one by one into a register; the values left over are added one at a time
@@ -78,6 +82,7 @@ N Taking the lists in order of their length was cheap here: the table held them 
 == short-lists-over-sixteen-values
 M scores-of-many-short-lists
 P For many short lists of indexes into the same 16 values, add up the squares of the values that each list names.
+K permute, sum of squares, bc7
 S within rounding: the additions run in another order, so only sums of whole numbers are equal to the last bit
 0 one list after the other, one value at a time
 1 {avx2 filled} one list in 8 lanes: the 16 values stay in two registers and are picked by a permutation; a mask cuts off the end
@@ -98,6 +103,7 @@ N The table held the lists in order of their length already, so a set of bits wa
 
 == scratch-data
 P Write temporary data piece by piece and read it back once.
+K spill, temporary file, page cache
 S same
 A fits | if the data can grow larger than the free memory
 0 all pieces go to a temporary file
@@ -112,6 +118,7 @@ N Measured on Windows with NTFS. No version waits until the disk has the data, a
 == lines-of-a-log-in-a-buffer
 M scratch-data
 P Write a short line to a log file for each event.
+K printf, system call, buffered write
 S within what is kept: B writes the same lines, but later; C keeps only the last 1,000 lines
 A may-lose | if a line must be in the file when the program dies
 A last-lines | if the log must be in a file
@@ -129,6 +136,7 @@ N Write the buffer when the program ends and from its handler for crashes, or th
 == large-file-made-before-use
 M scratch-data
 P Make a file of a known large size that will be filled later.
+K fallocate, preallocate, sparse, truncate, zeroing
 S same
 7 zeros are written over the whole length
 8 only the size of the file is set
@@ -144,6 +152,7 @@ N Measured on Windows with NTFS, where a write behind the end of the written par
 
 == search-for-a-victim-queue
 P A thread without work looks through the queues of the other threads for a task to take.
+K work stealing, victim selection, random, idle, scheduler
 S within the choice of the queue: any task may be taken; A to C can miss a filled queue in one round of draws, the others visit each queue
 A word | if there are more than 64 queues, or no place that every push and every last pop can write to
 0 a random queue for each look; the same one may come again, also the own one
@@ -165,6 +174,7 @@ N With only one queue the draw among the others has nothing to draw from. Test f
 
 == search-in-append-only-index
 P Find the place of a key in a sorted array that only grows at its end.
+K append only, interpolation search
 S same
 0 a binary search with a branch
 1 a binary search without branches
@@ -189,6 +199,7 @@ N For lookups all over a large array with uneven distances the runs do not settl
 
 == search-that-may-need-preparation
 P Find the first place of a pattern in a text; the same pattern may come once or many times.
+K substring search, memmem, setup cost, strstr
 S same
 0 a skip table (Horspool) is made for each search
 1 letter by letter, with no preparation
@@ -211,6 +222,7 @@ N H keeps its states in 16 bits, so its pattern must be shorter than 65,535 lett
 
 == search-windows-that-overlap
 P Find the cheapest match for a block of pixels in several search windows that may overlap.
+K motion estimation, block matching, sad, visited
 S within the choice among equals: the lowest cost is the same in A to E, the place may be another one with the same cost
 A outside | if the match must lie in one of the windows
 0 every window is searched whole
@@ -228,6 +240,7 @@ N Without overlap no version is quicker than searching every window; D costs mor
 
 == second-order-recursion-on-a-signal
 P Run a second-order recursive filter (biquad) over one signal.
+K iir, direct form, look-ahead, state space
 S within rounding of 32-bit floats: about 1 part in a million of full scale for a filter in the middle of the range, up to 5 parts in 100 for a narrow peak at 40 Hz
 1 the last inputs and outputs are written to an object in memory at each sample
 0 `kfr-022` the last inputs and outputs are kept in local variables, and the term with the newest output comes in early
@@ -249,6 +262,7 @@ N C gave no gain over B. C, E and F need a loop for the samples that are left ov
 == one-recursive-filter-on-several-channels
 M second-order-recursion-on-a-signal
 P Run the same second-order recursive filter (biquad) over several interleaved channels.
+K iir, equalizer
 S within rounding
 10 one channel after the other
 11 `opus-070` two channels in one loop
@@ -264,6 +278,7 @@ N B needs an even number of channels, or a loop of its own for the last one.
 
 == seen-paths-with-own-keys
 P Give each different path in a stream a number; the map must own its keys, and the paths are only borrowed.
+K intern, get or insert, double lookup
 S same
 0 each path is copied into a key of its own, looked up, and inserted if it is missing
 1 `envoy-093` the borrowed path is looked up; a copy is made only for an insertion
@@ -279,6 +294,7 @@ N Between lookup and insertion nobody else may change the map, or the place that
 
 == segment-of-a-curve-made-of-lines
 P Find the piece of a curve made of straight lines that a number falls into, and compute the value there.
+K interpolation, piecewise, tone curve
 S within the treatment of NaN: every other number gets the same piece; for NaN, G takes the second piece and the others the first
 A even-gaps | if the smallest gap between thresholds is far below the average gap, which makes the table large
 0 the thresholds are compared one after the other
@@ -303,6 +319,7 @@ N With 3 thresholds and a slow signal the times of A and F changed from run to r
 
 == segments-that-cross
 P Find all pairs of line segments that cross or touch.
+K sweep line, bounding box, grid, computational geometry
 S within the order of the pairs
 A surface | if the size of the area is unknown or the coordinates have no limit
 0 each segment is tested against all others
@@ -322,6 +339,7 @@ N The differences of the coordinates are taken in 32 bits, so the coordinates mu
 
 == segments-with-equal-settings
 P Filter the samples along an edge in segments of four, where each segment has its own limit and zero means no filter.
+K deblocking, loop filter, video
 S same
 A row-kernel | if the filter exists only as a function with one limit for each call
 0 sample by sample; the limit is looked up for each
@@ -337,6 +355,7 @@ N The copy that restores the picture before each call is in all times; it is sma
 
 == send-a-reply-of-many-pieces
 P Send a reply that consists of many separate pieces of memory over a socket.
+K writev, iovec, coalesce, http, scatter-gather
 S same
 A held | if a piece can change or be freed before the call has sent it
 0 a system call for each piece
@@ -350,6 +369,7 @@ A held | if a piece can change or be freed before the call has sent it
 > size: 20 values of 8 KB | ^20 values of 8 KB
 > size: 4 values of 128 KB | ^4 values of 128 KB
 > size: one value of about 100 bytes | ^1 value of 100 bytes
+X message-in-pieces | the prices of a call and of a copied KB are known; the figures there are counted with such prices, not timed
 N Measured on Windows over the loopback, sender and reader on two cores of one die. A network card was not part of it.
 N One call takes at most 1,024 pieces. With a non-blocking socket the pieces must stay until the last byte is sent.
 N Small differences between the limits of D, E and F are noise. What matters is one call instead of hundreds.
@@ -357,6 +377,7 @@ N Small differences between the limits of D, E and F are noise. What matters is 
 
 == separators-of-a-tree-node
 P Find the child of a search tree node: the first separator text that is not below the key.
+K b-tree, memcmp, linear search
 S same
 0 a binary search that compares the whole texts
 1 `libdeflate-007` the same, but bytes that are known to be equal at both ends of the range are skipped
@@ -375,6 +396,7 @@ N Texts shorter than the stored bytes are filled up with zeros, so equal stored 
 X small-sorted-node-search | if the keys of the node are whole numbers
 == separators-outside-quotes
 P Find the places of all separators in a text that do not lie inside quotes.
+K csv, prefix xor, movemask
 S same
 0 byte by byte, with a flag that says whether a quote is open
 1 the same without branches: each place is written, and the counter moves on only for a separator
@@ -396,6 +418,7 @@ N A text that ends inside quotes is an error of the input; test for it at the en
 
 == server-for-the-next-request
 P Choose the server that gets the next request.
+K load balancing, least connections, two choices, ewma
 S within the choice: each rule sends the requests to other servers
 0 in turn
 1 `nginx-012` the server with the fewest open requests, the one with fewer requests so far among equals; for 3 seconds after an error a server counts as if it had 50 more
@@ -423,6 +446,7 @@ N One choice takes far less than a microsecond even among many servers. Its time
 
 == set-bits-in-part
 P Count the set bits in a part of a bitmap.
+K rank, popcount, bit range
 S same
 A total | if the exact number of all set bits is not known
 A kept-counts | if bits change between most of the questions
@@ -441,6 +465,7 @@ N A build for plain x86-64 has no bit count instruction; the compiler counts wit
 
 == set-cleared-for-each-scan
 P Collect numbers in a set, without duplicates, visit all members, and start again with an empty set.
+K sparse set, visited set
 S within the order of the visit: E and F visit the members in the order of insertion, the others in rising order
 A any-order | if the members must come in rising order
 0 one bit for each possible number; each round clears all words and reads all words
@@ -462,6 +487,7 @@ N As many questions whether a number is in the set as insertions are in the time
 
 == sets-passed-along-edges
 P Pass sets of small whole numbers along the edges of a graph; each node joins the sets of the nodes before it and adds its own.
+K dataflow, worklist, small set, union
 S within the order of the members: B has none, the others hold them in rising order
 A small-space | if nodes times possible numbers would take too much memory
 0 an ordered set (a balanced tree)
@@ -475,12 +501,14 @@ A small-space | if nodes times possible numbers would take too much memory
 > use: memory counts; size: sets of about 5 | sets of about 5: memory | @bytes per set
 > use: memory counts; size: 256 possible numbers, sets of about 100 | ^space 256, sets of about 100: memory | @bytes per set
 > use: memory counts; size: 4,096 to 100,000 possible numbers, sets of about 100 to 300 | ^space (4,096, sets of about 100|100,000, sets of about 300): memory | @bytes per set
+X facts-spread-over-a-flow-graph | the order in which the nodes are visited is open
 N The bits need nodes times possible numbers. Set a limit before the numbers grow with the input.
 N The bits lie in memory that is kept from call to call and cleared; fresh memory from the system costs more.
 N The bytes of A and B are estimates, not counted. B used a cheap hash.
 
 == sets-that-follow-branches
 P Follow a set for each variable through a program with branches: each arm adds values to some sets, and the sets are joined where the arms meet.
+K definite assignment, dataflow, copy-on-write, undo
 S same
 A one-state | if the states of two arms are needed at once, for instance on two threads
 0 each arm gets a copy of all sets; at the end all sets are joined
@@ -498,8 +526,10 @@ X change-element-of-shared-list | if one list is shared, not one for each variab
 N The reference counts were plain numbers, for one thread. Counts that several threads change cost more.
 N E notes each value that was really added and takes it out again in reverse order. That works only while sets grow; a removal must be noted too.
 X state-of-a-search-that-branches | if branches are tried one after the other from the same state, and nothing is joined
+X facts-that-hold-along-branches | where branches meet, only what holds in both is kept
 == settings-beside-changing-fields
 P Several threads read settings that hardly ever change, while another thread keeps writing to counters of the same object.
+K false sharing, cache line, read-mostly, contention
 S same
 0 settings and counters stand beside each other
 1 {memory} `rocksdb-162` settings and counters each start on a line of 64 bytes of their own
@@ -517,6 +547,7 @@ X read-fields-beside-a-written-one | if a single structure has only one written 
 
 == settings-tried-for-each-structure
 P For each block, try every structure with every precision and keep the pair with the smallest error.
+K bc7, texture compression, rate-distortion, pruning
 S within the loss of quality: A and K found the best pair in all blocks, B and H nearly always; C more than doubled the error for blocks with several objects
 A loose | if the error may be at most 1% larger than that of the full search
 A fixed-target | if no fixed error is good enough for every block
@@ -537,12 +568,14 @@ A fixed-target | if no fixed error is good enough for every block
 > shape: all kinds mixed | ^all kinds: ns
 U lines known | see precisions-tried-for-a-known-structure
 X precisions-tried-for-a-known-structure | if only the precision is still open
+X pattern-with-the-best-fit | there is one trial for each way to split the block
 N The error of G and I is allowed to rise up to the target, so on easy blocks it is far above the best one that can be had.
 N K is exact only as long as rounding never makes the error smaller than that of the ideal line.
 
 == precisions-tried-for-a-known-structure
 M settings-tried-for-each-structure
 P Try every precision for one structure and keep the one with the smallest error, or with the smallest sum of error and bits.
+K exhaustive search, quantization
 S within the loss of quality: A finds the best, B is nearly always within 1% of it, D within 3%; C lost most of all where a block has an edge or several objects
 A loose | if the error may be at most 1% larger than that of the full search
 0 all 12 precisions
@@ -557,6 +590,7 @@ A rough | if the error may not grow by a tenth or more, also for blocks with an 
 
 == several-fields-at-one-checked-place
 P Read several fields of a record at a place that comes from outside and may lie past the end of the memory.
+K bounds check, hoist, wasm, coalesce, range check
 S within one kind of wrong place: a record that begins inside and ends outside is refused by A and C, while B and D read the spare bytes
 A margin | if no spare bytes can lie behind the memory, or such a record must be refused
 0 each field has its own check against the end
@@ -571,6 +605,7 @@ N The spare bytes must be at least as many as the largest offset plus the size o
 
 == several-filters-one-after-another
 P Send a list of items through several filters; each filter drops some of them.
+K in-place, loop fusion
 S same
 A independent | if a filter must know what the earlier ones left of other items
 0 a dropped item is replaced by null, each filter skips nulls, and the nulls are removed at the end
@@ -587,6 +622,7 @@ N The copy of the list before each call is in all times.
 
 == several-quantiles-of-one-list
 P Compute several quantiles of a list that is complete in memory.
+K quickselect, percentile, nth_element, selection
 S within one version: G gives an estimate, the others the exact quantile
 A known | if the quantiles are asked for one after the other
 0 the list is copied and sorted for each quantile
@@ -610,6 +646,7 @@ U , 1 quantiles$ | a single quantile has a page of its own
 X weighted-quantile-of-a-list | if each value has a weight
 == several-totals-per-group
 P Compute several totals (sums, smallest, largest) for each group of a table.
+K aggregation, group by, accumulator, columnar
 S same
 0 for each row the group is searched, then each total is updated through a call
 1 `duckdb-114` the groups of 256 rows are searched first; then one call for each total goes over the 256 rows
@@ -623,6 +660,7 @@ N Batches of 4,096 rows in place of 256 took about the same time.
 
 == several-updates-of-one-triangle
 P Subtract several products of the same two vectors from one triangle of a symmetric matrix.
+K syrk, rank update, cache blocking, triangular, fusion
 S within rounding, about 1 part in 10^12 for 64-bit numbers
 0 one pass over the triangle for each update
 1 `kfr-012` all updates on one column, then the next column
@@ -636,6 +674,7 @@ N No update may depend on what an earlier one wrote. If the next pair of vectors
 
 == several-yes-no-stages
 P Ask for each of a group of queries whether any of several lists holds a hit for it.
+K shadow ray, any hit, bvh
 S same
 A mask-of-64 | if a group can have more than 64 queries (or use one mask for each 64)
 0 each query goes through every list

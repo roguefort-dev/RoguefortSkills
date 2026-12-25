@@ -2,6 +2,8 @@
 
 Problem: Take the smallest number from a heap in an array and put a larger one in, again and again.
 
+Search words: sift down, priority queue, k-way merge
+
 ## Versions
 
 - **A**: a binary heap: remove the smallest, then insert the new one, two walks through the tree
@@ -17,7 +19,7 @@ Problem: Take the smallest number from a heap in an array and put a larger one i
 - size: up to about 32,000 numbers: **C** (`rocksdb-006`). Gain over A 1.00-2.9x, B 1.06-2.9x, D 1.41-2.3x, E 1.38-2.6x, F 1.30-2.2x, G 0.92-1.39x.
 - size: a million numbers or more; order: the new number can land anywhere: **G** (`lucene-110` + `rocksdb-006`). Gain over A 1.29-1.55x, B 1.47-1.65x, C 1.24-1.45x, D 1.86-1.97x, E 1.27-1.57x, F 1.72-1.84x.
 - size: a million numbers or more; order: 9 of 10 new numbers land near the smallest: **E** (`varnish-006` + `rocksdb-006`). Gain over A 2.7-3.0x, B 2.6-3.2x, C 1.14-1.72x, D 1.30-1.57x, F 1.19-1.37x, G 1.17-1.33x.
-- Anything else: **C** (`rocksdb-006`), the best over all measured cases without special needs.
+- Anything else: **C** (`rocksdb-006`), the best over all measured cases without special needs. Gain over A 1.00-2.9x.
 
 ## Notes
 

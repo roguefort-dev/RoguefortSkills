@@ -2,6 +2,8 @@
 
 Problem: Ask for each token of a source text whether its kind belongs to each of three fixed groups.
 
+Search words: bitmask, flags, classify, bit test
+
 ## Versions
 
 - **A**: the kind is compared with each member of each group, one after the other

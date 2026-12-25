@@ -2,6 +2,8 @@
 
 Problem: From the id of an object to its record, when objects lie in groups and tables and an id may be gone.
 
+Search words: entity, component, ecs
+
 ## Versions
 
 - **A**: the id gives group and row, the group gives its table, the table gives the record
@@ -17,4 +19,5 @@ Problem: From the id of an object to its record, when objects lie in groups and 
 ## Notes
 
 - See the path `small-value-of-an-id` if the ids have small values of their own and no tables.
+- See the path `few-records-for-many-numbers` if the numbers are plain, and most of them have no record.
 - The stored places in a list (`entt-021`) are wrong after a record has moved: keep a version number and make them anew if it changed.

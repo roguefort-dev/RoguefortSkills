@@ -2,6 +2,8 @@
 
 Problem: Build a tree over a list of boxes that is complete, and find all boxes that meet a window.
 
+Search words: r-tree, hilbert, bulk loading, spatial index, implicit
+
 ## Versions
 
 - **A**: every node is an object of its own with a list of its children; the levels are built one after the other
@@ -15,7 +17,7 @@ Problem: Build a tree over a list of boxes that is complete, and find all boxes 
 - use: many queries; shape: neighbours in the list lie near each other, as in drawing order, or there are only about 20 boxes: **B** (`pebble-053` + `duckdb-079`). Gain over A 0.90-2.0x, C 1.02-1.33x, D 0.83-1.06x. Slower than D in "50000 boxes, drawing order, query, ns per query" (compiled for plain x86-64).
 - use: many queries; shape: the list is in any order; size: about 1,000 boxes or more: **D** (`duckdb-019` + `skia-100`). Gain over A 7.4-48x, B 4.3-17x, C 5.2-20x.
   - If the boxes must be found in the order of the list: **B** (`pebble-053` + `duckdb-079`). Gain over A 1.72-2.9x, C 1.17-1.23x.
-- Anything else: **C** (`skia-100`), the best over all measured cases without special needs.
+- Anything else: **C** (`skia-100`), the best over all measured cases without special needs. Gain over A 0.83-69x. Slower than A in "20 boxes, drawing order, query, ns per query" (compiled with AVX-512).
 
 ## Notes
 

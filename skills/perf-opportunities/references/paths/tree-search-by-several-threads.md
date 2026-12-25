@@ -2,6 +2,8 @@
 
 Problem: Search a game tree with alpha-beta and a table of results on several threads.
 
+Search words: shared cache, parallel search, lazy smp
+
 ## Versions
 
 - **A**: the moves at the root are divided into fixed parts; each thread has a table and a best value of its own. Needs several free threads.
@@ -19,7 +21,7 @@ Problem: Search a game tree with alpha-beta and a table of results on several th
   - On one thread: **B**.
 - size: few moves at the root (3 here); threads: 2: **D** (`rayon-014`). Gain over A 1.17x, B 1.47x, C 1.15-1.16x, E 1.05x, F 1.17x.
   - On one thread: **B**.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.64-0.96x. Slower than A in "costly last states, 8 threads" (compiled for plain x86-64).
 
 ## Notes
 

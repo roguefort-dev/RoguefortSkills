@@ -2,6 +2,8 @@
 
 Problem: Make samples from stored differences: each sample is the difference plus a prediction from the 1 to 32 samples before it, so none can be made before the last one is known.
 
+Search words: lpc, flac, linear prediction, decoder
+
 ## Versions
 
 - **A**: an inner loop over the coefficients
@@ -18,5 +20,6 @@ Problem: Make samples from stored differences: each sample is the difference plu
 ## Notes
 
 - See the path `prediction-of-a-length-known-late` if the differences are to be made from the samples.
+- See the path `long-filter-on-whole-numbers` if all samples are known, and the differences are worked out.
 - A table of functions (`dolphin-089`) in place of the switch calls the same loops and took the same time.
 - With few coefficients the simple loop wins. Probably the unrolled loops lose there because they read several samples with one wide load, and the newest of them was only just stored as a single number, so the load must wait. A loop that keeps the last samples in registers was not measured.

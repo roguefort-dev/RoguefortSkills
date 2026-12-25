@@ -2,6 +2,8 @@
 
 Problem: Square numbers of 255 bits modulo 2^255 - 19, many times in a row or for a list.
 
+Search words: field arithmetic, elliptic curve
+
 ## Versions
 
 - **A** `libsodium-034`: a product of the number with itself in four words of 64 bits, with a carry after each partial product; the upper half comes back times 38
@@ -19,6 +21,7 @@ Problem: Square numbers of 255 bits modulo 2^255 - 19, many times in a row or fo
 ## Notes
 
 - See the path `products-modulo-a-prime-in-a-chain` if two different numbers are multiplied.
+- See the path `chain-of-loose-differences` if numbers are subtracted, not squared.
 - The forms hold the same value in different ways between the steps, some of them above the modulus: bring it into its one form before it is compared or sent.
 - All versions take the same steps for every number, so they may be used for secrets.
 - The scaled form is for a modulus that is not close to a power of two.

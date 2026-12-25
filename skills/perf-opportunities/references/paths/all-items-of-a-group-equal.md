@@ -2,6 +2,8 @@
 
 Problem: Are all 32-bit numbers of a block equal?
 
+Search words: broadcast, uniform
+
 ## Versions
 
 - **A**: each number is compared with the first one, with an exit at the first difference
@@ -21,7 +23,7 @@ Problem: Are all 32-bit numbers of a block equal?
   - Compiled for plain x86-64: **E** (`memchr-021`). Gain over A 5.8-6.8x, B 1.27-1.85x, C 1.20-2.4x, D 1.90-2.1x, F 1.01-2.0x.
     - On a processor without AVX2: **B**. Gain over A 3.1-5.3x, C 0.85-1.51x. Slower than C in "block of 256, all equal: ns per block" (compiled for plain x86-64).
   - Compiled with AVX-512 allowed: **C**. Gain over A 3.0-7.2x, B 0.79-1.69x, D 0.91-1.94x, E 0.74-1.47x, F 0.98-1.02x. Slower than B in "block of 4096, one differs: ns per block" (compiled with AVX-512), E in "block of 4096, one differs: ns per block" (compiled with AVX-512).
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 0.55-5.3x. Slower than A in "block of 4096, random: ns per block" (compiled for plain x86-64).
 
 ## Notes
 

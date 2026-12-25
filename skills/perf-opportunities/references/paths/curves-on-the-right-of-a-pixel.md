@@ -2,6 +2,8 @@
 
 Problem: For each pixel, add up the directions of the curves of an outline that a ray to the right crosses, to know whether it lies inside.
 
+Search words: winding number, glyph, bezier, shader
+
 ## Versions
 
 - **A**: every curve is tested for every pixel

@@ -2,6 +2,8 @@
 
 Problem: Write a nested reply as JSON and send it; most replies are small, and some may be a megabyte.
 
+Search words: http, buffer pool, chunked, serialize
+
 ## Versions
 
 - **A**: a writer that stops anywhere when its buffer of 16 KB is full, and goes on after the buffer is sent

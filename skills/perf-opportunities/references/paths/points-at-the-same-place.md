@@ -2,6 +2,8 @@
 
 Problem: Give each point the number of the first point at exactly the same place.
 
+Search words: weld, vertex dedup, hash table, mesh
+
 ## Versions
 
 - **A**: each point is compared with all points before it

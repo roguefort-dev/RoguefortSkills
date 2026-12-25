@@ -2,6 +2,8 @@
 
 Problem: Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
 
+Search words: sha, checksum, compress, ordered
+
 ## Versions
 
 - **A**: the thread that feeds the workers hashes each block before it hands it out

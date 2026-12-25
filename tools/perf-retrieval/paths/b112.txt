@@ -1,5 +1,6 @@
 == fields-of-records-in-order
 P Find the column number for the name of every field, record after record.
+K json, expected order, schema, perfect hash
 S same
 0 the general hash table of the library
 1 a flat hash table with a short hash function
@@ -11,12 +12,14 @@ S same
 > size: about 4 columns | ^4 columns
 > size: 20 or more columns; order: mostly the order of the columns, some left out or swapped | ^(20|150) columns, (always|1 in 10|two swapped|in order)
 > size: 20 or more columns; order: a new order in each record | ^(20|150) columns, a new order
+X fields-of-messages-found-by-name | the order of the names tells nothing, or a single message is read
 N C, D and G use the table of B. It holds only the column names. If these come from a stranger too (a header line), its short hash can be attacked: all names fall into one place.
 N No two columns may have the same name: the versions would give different ones of them.
 N G keeps one place for each field of a record: test that a record does not hold more fields than there are places.
 N E and F go through the whole list for each unknown name.
 == fields-of-the-same-records-in-and-out
 P Read one field of many records and write a result beside it; a batch routine may run only if no output lands on an input.
+K aliasing, memory overlap
 S within overlaps shifted by whole records: there A and B read values that were already overwritten, C the old ones
 0 if the address ranges of input and output overlap, a function is called for each item
 1 `harfbuzz-122` only if the two offsets differ by a multiple of the record size, a function is called for each item; else the batch routine runs
@@ -27,6 +30,7 @@ N B is written for fields of one unit. If fields are wider, compare the distance
 N C needs room for the input during the call.
 == file-name-from-an-address
 P Cut the file name out of an address: end at "?" or "#", start behind the last "/", decode percent signs.
+K url, basename, percent-encoding, parsing
 S same
 0 a scan for each of the four signs, byte by byte; the name is always decoded into a new text, byte by byte
 1 `fmt-008` four scans; without a percent sign the name is a view into the address, else the runs between the signs are copied as blocks
@@ -38,9 +42,11 @@ S same
 7 {avx2} `simdjson-037` `fmt-008` the same, but "?", "#" and "%" are found with two tables of 16 entries
 > hits: about 1 in 100 addresses holds "?", "#" or "%" | , 1% with special signs
 > hits: 30 in 100 addresses or more hold "?", "#" or "%" | , (30|100)% with special signs
+X far-letters-behind-percent-signs | nothing is cut out or decoded, only the question for bytes above 127 is asked
 N The view is only good as long as the address stays in memory.
 == files-below-rejected-folders
 P List the files that pass a filter on their folder values (year, month, day, shop).
+K partition pruning, glob, object store
 S same
 A grouped | if the files do not stand in the order of their folders
 0 the filter is tested for each file
@@ -53,6 +59,7 @@ A grouped | if the files do not stand in the order of their folders
 N At an upper folder some values are not known yet: the test must let the folder pass if they could still fit.
 == files-looked-for-in-many-folders
 P Find a module by name in a list of folders, each with five possible endings.
+K module resolution, import, negative cache, stat, directory
 S same
 A late | if a file that is added or deleted must be noticed at once
 A shadow | if a file with the same name can appear in an earlier folder or with an earlier ending
@@ -68,6 +75,7 @@ X one-of-a-few-files-in-a-folder | if a few names are looked for once in a singl
 X open-file-cache | if the place of the file is known and only opening it again costs time
 == files-of-uneven-cost-in-batches
 P Work on many files with eight workers, but keep the number of files that are in memory at one time limited.
+K semaphore, backpressure, memory limit
 S same
 A sizes | if the sizes are not known before
 0 files are taken in batches; all workers wait until the slowest file of the batch is done
@@ -85,6 +93,7 @@ N Without batches the files are finished in another order. If the output must ha
 == helper-started-after-the-own-work
 M files-of-uneven-cost-in-batches
 P A program has its own files to work on and also a helper program to run; the two do not need each other's results.
+K async, subprocess
 S same
 A core | if all cores are busy with the own work
 5 the helper starts when the own work is done
@@ -95,6 +104,7 @@ X files-of-uneven-cost-in-batches | for the order of the own files
 N These are results of a computed model with assumed costs, not measured times.
 == files-shared-out-among-workers
 P Divide a list of files among eight workers; some files turn out not to be needed.
+K work stealing, load balance, shared counter
 S same
 A sizes | if the sizes are not known before
 A cut | if a worker cannot begin in the middle of a file
@@ -114,6 +124,7 @@ N With a queue the worker of a file is only known when it runs. If results must 
 == senders-that-begin-at-the-same-target
 M files-shared-out-among-workers
 P Several senders deal out their batches in turn to a number of targets.
+K round-robin, random offset, load balance, sharding, exchange
 S within the choice of the target: every batch is sent once, but to another target
 7 each sender begins at target 0
 8 `datafusion-117` sender i begins at i times the number of targets divided by the number of senders
@@ -127,6 +138,7 @@ N Only for batches that may go to any target.
 N In B each sender must know its number and how many senders there are; in C and D its number is enough.
 == files-that-import-each-other
 P Find for each file of an import graph the length of the shortest way back to itself, if there is one.
+K cycle, strongly connected, bfs, shortest path
 S same
 0 a search in breadth starts at each file and goes through all that can be reached
 1 `oxc-013` one pass marks the groups of files that reach each other; a search starts only in groups of two or more files and stays inside the group
@@ -143,6 +155,7 @@ N E keeps each file on a way from one cycle to another. With several cycles in a
 
 == filled-slots-in-table-order
 P Go through all filled slots of a hash table; one control byte for each slot tells whether it is filled.
+K iterate, movemask, swiss table
 S same
 A body | if the caller asks for one entry at a time
 A fixed | if slots can be filled or emptied between two calls of the same walk
@@ -163,6 +176,7 @@ N The time to make the list of I is not in its figures. It pays only if several 
 X slots-of-a-page-handed-out | if the marked slots are handed out one at a time
 == filter-bits-per-level
 P A store has several levels, each about ten times as large as the one above; share out the memory for the filters that save reads.
+K bloom filter, lsm, monkey, false positive, bits per key
 S same
 A room | if absent keys are asked for more than now and then
 0 each filter has 10 bits for each key
@@ -179,6 +193,7 @@ U time in the filters for absent keys$ | the time in the filters without the rea
 N B and D compare with A and C, which need the same memory.
 == filter-column-by-bitmap
 P Copy the values of a column whose bit is set in a bitmap to the front of a new array.
+K selection, compress store, null bitmap
 S same
 0 each bit is tested; the value is copied if it is set
 1 `highway-028` each value is stored at the end of the output; the end moves on by the bit
@@ -204,6 +219,7 @@ N L was measured on a processor (Zen 4) that is slow at this one instruction; ot
 
 == filter-columns-by-rows-or-mask
 P Copy the kept rows of a column; both a mask with a byte for each row and a list of the kept rows are at hand.
+K selection vector, take, validity bitmap, set bits
 S same
 0 the mask byte of each row is tested
 1 `highway-028` each value is stored; the end moves on only if the row is kept
@@ -222,6 +238,7 @@ N F: do not test for room at each row (a push). With large values that can cost 
 == filter-several-columns-by-one-mask
 M filter-columns-by-rows-or-mask
 P Copy the kept rows of one or more columns; only a mask with a byte for each row is at hand.
+K boolean mask, selection vector, take
 S same
 6 for each column every value is stored, and the end moves on only if the row is kept
 7 a list of the kept rows is made from the mask once, and each column is copied by the list
@@ -238,6 +255,7 @@ N D: do not test for room at each row (a push). With large values that can cost 
 
 == filter-in-front-of-a-table
 P Look up keys in a large hash table; a small filter can tell for many absent keys that they are not there.
+K bloom filter, join, probe, cache miss, blocked
 S same
 A share | if you do not know what part of the keys will be found
 0 `rocksdb-038` each key goes through a filter first, one block of the filter for each key
@@ -247,11 +265,13 @@ A share | if you do not know what part of the keys will be found
 4 {share} `rocksdb-038` `sqlite-033` the expected share of found keys decides before the first key whether the filter is used
 > hits: up to about 60% of the keys are found | (, (1|30|60)% found|then 1%): ns per key$
 > hits: about 90% of the keys or more are found | (, (90% found|all found)|then all): ns per key$
+X filter-before-a-dear-lookup | a look-up costs far more than one probe of a hash table
 N If the share is not known and can change, take A or D: in their worst cases they lose less than B and C do in theirs.
 N The time to fill the filter is not in the figures.
 
 == filter-length-for-a-stated-quality
 P Design a low-pass filter that keeps a stated damping with as few weights as possible, because each weight costs time at each output.
+K fir, kaiser, half-band, stopband, resampler
 S within the stated damping: all filters keep the same limits, but their outputs are not equal
 A before | if damping and band edges are only known while the program runs
 0 a window of one shape that fits the strictest target; the filter gets longer until it reaches the damping
@@ -263,6 +283,7 @@ A before | if damping and band edges are only known while the program runs
 N All were tested on a grid of frequencies, not only taken from the formula. Do the same.
 == filter-on-one-side-of-a-join
 P Join two tables on a key and keep only the rows with one certain key.
+K bloom filter, hash join, min/max, pushdown
 S within the order of the pairs: B and C give them in the order of the second table, the others in that of the first
 A index | if the second table has no index by the key
 0 the filter is tested on the first table only; the look-up table holds all rows of the second one
@@ -272,11 +293,13 @@ A index | if the second table has no index by the key
 4 {index} `questdb-022` the same, and the rows of the second table come from an index
 > size: the second table has about as many rows as the first or more | joined with (10000|1000000)$
 > size: the second table is far smaller than the first | ^1000000 rows joined with 1000$ | the scan of the first table is nearly all of the time in each version
+X prefilter-rows-by-join-keys | no single key is given; rows without a partner are dropped by a filter made from the join table
 N D and E work only for a filter on the key itself, and only if equal keys are equal for the filter too (mind text with ignored case, or -0 and 0).
 N In an outer join the filter may only go over to the side that can be left out.
 
 == filter-settings-asked-at-each-block
 P A resonator needs two factors that are worked out from its settings; the settings seldom change, but could before each block.
+K coefficient, sincos, biquad, dirty
 S within a small rounding error for F; the others give the same
 A few | if the voices do not share a few settings
 1 the factors are worked out with exponential and cosine at the start of each block
@@ -293,6 +316,7 @@ N In B, D and E the kept settings must begin with a value that never occurs (not
 N If another thread writes the settings, clear the flag before you read them. If it is cleared after that, a setting written in between is lost.
 == filter-several-conditions
 P Keep the rows that pass three tests on three columns.
+K conjunction, selection vector, predicate, short circuit
 S same
 A alone | if a test may only run on rows that passed the tests before it (a division, a cast that can fail)
 0 row by row; the next test runs only if the one before passed
@@ -310,8 +334,10 @@ A alone | if a test may only run on rows that passed the tests before it (a divi
 N F is a fixed order: it is right only as long as the third test is the one that drops the most.
 X rows-that-match-any-condition | if one matching condition is enough
 X several-filters-one-after-another | if the filters are functions on whole items
+X order-of-conditions-learned | the best order is not known before, or some conditions are slow
 == filter-whose-setting-glides
 P A low-pass filter with one kept value; its cutoff glides from sample to sample in a straight line.
+K one-pole, coefficient, sincos, smoothing, exp
 S within a thousandth of full scale for C, D and E while the cutoff glides, near rounding for F; G holds the cutoff for a whole block; B to G also set a tiny, huge or invalid kept value to zero
 A jumps | if the cutoff can go a long way inside one block
 A steps | if steps in the setting can be heard
@@ -327,6 +353,7 @@ N D is right only for a cutoff that moves in a straight line inside the block. I
 N The table of E ends at half the sample rate, and the polynomial of F is good only up to there.
 == filter-with-an-outside-marker
 P Filter an 8-bit picture; each sample looks at neighbours two steps away, and those outside the picture must not count.
+K cdef, dav1d, clamp, deringing
 S same
 A apart | if the result must be written onto the input picture
 A strong | if one neighbour may change a sample by more than 30
@@ -339,6 +366,7 @@ N C and D use the sample itself for a missing neighbour. That is right only beca
 N The width was a multiple of 16; other widths need code for the rest of the row.
 == filter-with-few-taps
 P Filter the rows of small blocks with eight weights, of which the outer ones are often zero.
+K fir, pmaddubsw, subpixel, motion compensation, interpolation
 S same
 A vnni | if the processor has AVX-512 without its instructions for byte products (VNNI)
 A wide | if the products of some filter do not fit into 16 bits
@@ -352,6 +380,7 @@ A wide | if the products of some filter do not fit into 16 bits
 7 {avx512 vnni} `ffmpeg-160` one instruction multiplies four bytes and adds them into 32-bit lanes; always all eight weights
 > size: blocks 8 or 16 samples wide | ^(8 x 8|16 x 16), 
 > size: blocks 64 samples wide | ^64 x 64, 
+X guesses-at-whole-offsets | many offsets are whole numbers, where no filter is needed
 N All weights were even and had the sum 128; they were halved, with one bit less in the final shift, which gives the same rounding. Odd weights cannot be halved.
 N H reads one sample behind the last one that it needs.
 N The versions with lanes work on 8 samples or more at a time: other widths need code for the rest of the row.
@@ -359,6 +388,7 @@ N In a build for plain x86-64 the limit to 0..255 in A can become a branch: then
 
 == find-equal-subtrees
 P Find for every node of expression trees the first node whose whole subtree is equal.
+K common subexpression, hash consing, value numbering, dag
 S within the trust in a wide hash: C and D take two trees as equal if their hashes are equal; A, B and E are exact
 A trust | if somebody could choose trees so that two different ones get the same hash
 5 each node keeps a 64-bit hash made from those of its children; equal hashes are proved by a walk over both trees
@@ -370,6 +400,7 @@ A trust | if somebody could choose trees so that two different ones get the same
 > shape: long chains, 100 nodes deep | ^\d+ long chains
 U pairs, |prepared by eight threads | another question: only pairs are compared
 X pairs-of-trees-equal-or-not | if only given pairs must be compared
+X equal-instructions-joined | the operands have numbers already, so that the key of a node is a few words
 N In A and B two different trees can have the same hash. If the walk fails, go on with the next tree of this hash; the measured code only stops there.
 N Children must be worked on before their parents.
 N The walks are recursive here: very deep trees need a stack of your own.
@@ -378,6 +409,7 @@ N If the search runs often, keep the hash table and clear it for each call. With
 == pairs-of-trees-equal-or-not
 M find-equal-subtrees
 P Tell for given pairs of nodes whether their subtrees are equal.
+K structural hash, merkle, hash consing, common subexpression
 S within the trust in a wide hash: C and D take two trees as equal if their hashes are equal; A, B and E are exact
 A trust | if somebody could choose trees so that two different ones get the same hash
 0 both trees are walked together until a difference is found
@@ -397,6 +429,7 @@ N The time to prepare counts once for each node, the walk for each pair: the mor
 == pairs-of-trees-prepared-by-threads
 M find-equal-subtrees
 P Eight threads each prepare their own trees; afterwards one thread compares trees of different threads.
+K structural hash, intern
 S within the trust in a wide hash: B and C take two trees as equal if their hashes are equal; A, D and E are exact
 A trust | if somebody could choose trees so that two different ones get the same hash
 0 nothing is prepared; both trees are walked together
@@ -411,6 +444,7 @@ X find-equal-subtrees | if the first equal node is wanted for every node
 N The threads were already awake; starting them costs more than a small job.
 == find-record-key-in-short-list
 P Find a key of ten 4-byte fields in a list of earlier keys.
+K memcmp, state cache, fingerprint, pipeline state
 S same
 A bytes | if equal keys can have different bytes (gaps between the fields with old contents, real numbers with 0 and -0)
 0 the keys are compared field by field, and the first difference ends it
@@ -426,6 +460,7 @@ N Compiled with AVX-512, D became clearly slower code when the first 16 bytes we
 
 == find-substring
 P Find the first place of a short text in a longer one.
+K memmem, strstr, boyer-moore, two-way
 S same
 A chosen | if somebody could choose texts that match nearly everywhere
 0 {chosen} the needle is compared at every position
@@ -463,6 +498,7 @@ X string-that-begins-with-a-run | if the string holds a run of equal bytes
 X start-of-a-pattern-of-classes | if each place of the pattern allows a class of bytes, not one byte
 == finished-groups-that-stay
 P Build thousands of small sorted groups without double entries once, and keep them for the whole run.
+K arena, flat array, csr, set
 S same
 A single | if single groups must be freed or changed later
 0 each group is an ordered tree with room for 11 entries in each node
@@ -478,6 +514,7 @@ N Whole entries were compared. If only a part of an entry is the key, the tree k
 X sorted-index-from-entries-in-any-order | if there is one large index, not many small groups
 == first-byte-of-a-class
 P Go through a text of bytes from one byte of a class (a comma, some signs, digits, letters) to the next.
+K memchr, lexer, character class, tokenizer
 S same
 A every-hit | if only the next hit is wanted, or the reader skips ahead after a hit, or the text changes meanwhile
 A rows | if the class does not fit into two small tables (more than eight kinds of rows in the 16 x 16 square of its values)
@@ -520,6 +557,7 @@ X replace-one-character | if one byte value is replaced by another in the whole 
 X skip-characters-of-a-set | if the caller names the characters at run time
 == first-day-of-a-month
 P Replace each day number of a column by that of the first day of its month.
+K date_trunc, truncate, calendar, timestamp
 S same
 0 a calendar object is made for each row, its day is set to 1, and it is turned back into a number
 1 `ares-096` integer divisions by constants, with years that begin in March
@@ -540,6 +578,7 @@ N Close to the ends of the 32-bit numbers B overflows, and A refuses such days.
 == rows-of-one-year
 M first-day-of-a-month
 P Mark the rows of a column of day numbers that lie in a certain year.
+K date, extract, range predicate, sargable
 S same
 0 a calendar object is made for each row, and its year is compared
 1 `ares-096` the year of each row is worked out with integer divisions by constants, and compared
@@ -550,6 +589,7 @@ X first-day-of-a-month | if a new date is wanted for each row
 N The end is the first day of the next year, not included.
 == first-few-rows-of-each-group
 P Find the k smallest values of each group in a million rows.
+K top-k, row_number
 S same
 A dense | if the groups are not numbered from zero without gaps
 0 all rows are sorted by group and value, then the first k of each group are taken

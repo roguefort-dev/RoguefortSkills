@@ -2,6 +2,8 @@
 
 Problem: Make pink noise: the sum of several rows of random numbers, in which each row changes half as often as the one before.
 
+Search words: voss, trailing zeros, 1/f
+
 ## Versions
 
 - **A**: all rows are added up for each sample

@@ -2,6 +2,8 @@
 
 Problem: In a loop choose between two cheap numbers by a comparison, such as a value and its upper limit.
 
+Search words: conditional move, min/max, mispredict, cmov
+
 ## Versions
 
 - **A**: a branch: `if x > limit { x = limit }`
@@ -17,7 +19,7 @@ Problem: In a loop choose between two cheap numbers by a comparison, such as a v
 - use: the result goes into the next round; hits: 1 in 10 to 1 in 2 above the limit: **C** (`zstd-081` + `duckstation-301`). Gain over A 1.26-3.9x, D 1.33-1.67x.
 - use: the result is the address of the next load; hits: at most 1 in 10 above the limit: **B** (`simdjson-059`). Gain over C 1.31-1.33x, D 1.48-1.67x.
 - use: the result is the address of the next load; hits: about half above the limit, at random: **C** (`zstd-081` + `duckstation-301`). Gain over B 1.35-1.49x, D 1.12-1.25x.
-- Anything else: **C** (`zstd-081` + `duckstation-301`), the best over all measured cases without special needs.
+- Anything else: **C** (`zstd-081` + `duckstation-301`), the best over all measured cases without special needs. Gain over A 0.67-7.1x. Slower than A in "0% above the limit, result goes into the next round" (compiled with AVX-512).
 
 ## Notes
 

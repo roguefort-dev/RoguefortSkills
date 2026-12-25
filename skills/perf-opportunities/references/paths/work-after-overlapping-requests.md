@@ -2,6 +2,8 @@
 
 Problem: Fetch 32 blocks from a slow source and decode each of them.
 
+Search words: thread pool, async, concurrency
+
 ## Versions
 
 - **A**: one request after the other, each block decoded as it arrives
@@ -14,7 +16,7 @@ Problem: Fetch 32 blocks from a slow source and decode each of them.
 - size: decoding costs 0.02 ms, a reply takes 5 to 20 ms: **B**. Gain over A 21-22x, C 0.99-1.01x, D 3.3x.
 - size: decoding costs 0.5 or 3 ms, a reply takes 5 to 20 ms: **C** (`tantivy-092` + `ppsspp-181`). Gain over A 22-23x, B 1.21-4.8x, D 3.3-3.4x.
   - On one thread: **B**. Gain over A 4.8-18x.
-- Anything else: **B**, the best over all measured cases without special needs.
+- Anything else: **B**, the best over all measured cases without special needs. Gain over A 4.8-22x.
 
 ## Notes
 

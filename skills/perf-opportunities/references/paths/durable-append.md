@@ -2,6 +2,8 @@
 
 Problem: Append records of 200 bytes to a log, each one safe on the disk before the next.
 
+Search words: wal, fsync, write-ahead log, preallocate, journal
+
 ## Versions
 
 - **A**: write, then a sync call; the file grows
@@ -18,6 +20,8 @@ Problem: Append records of 200 bytes to a log, each one safe on the disk before 
 
 ## Notes
 
+- See the path `large-value-in-a-commit` if one large value is written, and it must also reach its place in a data file.
+- See the path `small-commit-record-behind-its-data` if a record may be written only after the blocks that it names.
 - First ask whether records may wait for each other, as when many clients write at once: collect them and force them with one write, opened and laid out as in D. Already with 8 records for each write this saves more than any version here.
 - If the last moments may be lost in a crash, write without force and let a second thread call sync at fixed times.
 - In a file that was filled before, the end of the log is not the end of the file: each record needs a length and a checksum.

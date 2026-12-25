@@ -2,6 +2,8 @@
 
 Problem: Note for each event at which place of the program it happened, 20 calls deep, for a report that is rarely made.
 
+Search words: stack trace, unwind
+
 ## Versions
 
 - **A**: the stack is walked and turned into names and lines at once

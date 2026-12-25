@@ -2,6 +2,8 @@
 
 Problem: Find the cells of a regular grid that lie under a tile of a picture.
 
+Search words: rasterizer, floor
+
 ## Versions
 
 - **A**: every cell is compared with the tile

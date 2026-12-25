@@ -2,6 +2,8 @@
 
 Problem: Sum the magnitudes of a block of 64-bit numbers, or report that one of them is above a limit of all one bits.
 
+Search words: l1 norm, absolute value, saturating
+
 ## Versions
 
 - **A**: a test for each item; the first that is too large ends the loop
@@ -14,7 +16,7 @@ Problem: Sum the magnitudes of a block of 64-bit numbers, or report that one of 
 
 - rate: nearly all blocks fit: **C** (`opus-065`). Gain over A 2.4-7.4x, B 1.27-2.1x, D 0.99-2.3x, E 1.06-1.70x.
 - rate: many blocks do not fit: **E** (`ffmpeg-085` + `memchr-021`). Gain over A 1.24-4.2x, B 1.07-119x, C 0.85-58x, D 0.85-132x. Slower than C in "sum of magnitudes, blocks of 4,096, half of the blocks do not fit, seen anywhere" (compiled with AVX-512), D in "sum of magnitudes, blocks of 4,096, half of the blocks do not fit, seen anywhere" (compiled with AVX-512).
-- Anything else: **E** (`ffmpeg-085` + `memchr-021`), the best over all measured cases without special needs.
+- Anything else: **E** (`ffmpeg-085` + `memchr-021`), the best over all measured cases without special needs. Gain over A 1.24-4.4x.
 
 ## Notes
 

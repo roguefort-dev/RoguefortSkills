@@ -700,7 +700,7 @@ Seen in DuckStation: `YUVToRGB` computes `Cr.mul32l(359).add16(0x80).sra32<8>().
 
 ### duckstation-153 — Repack pixel formats with byte shuffles
 Lens: simd · Source: DuckStation
-Principle: Converting 32-bit RGBX to packed 24-bit RGB or to 16-bit forms byte by byte is slow and branchy. With constant shuffle masks (`pshufb`/`tbl`), each output vector is built from two input vectors in one or two instructions.
+Principle: Converting 32-bit RGBX to packed 24-bit RGB or to 16-bit forms byte by byte is slow and branchy. With constant shuffle masks (`pshufb`/`tbl`), each output vector is built from two input vectors in one or two instructions. Measured for this catalogue on a Ryzen 9 7900X: RGBX to RGB gained 2.5-2.6x for 16 pixels and 6.8-7.6x for a row of 1,920. In a native build a plain byte loop over whole pixels was as fast for the row (7.3-7.9x), but gave only 1.2x for 16 pixels.
 Why it is faster: —
 Applies elsewhere: image decoders that drop alpha channels, UTF-8 to UTF-16 transcoders (simdutf), network header byte-swapping, de-interleaving stereo audio.
 Watch out: —
@@ -1476,7 +1476,7 @@ Seen in DuckStation: For the light-matrix multiply with `lm` set, every normal t
 
 ### duckstation-302 — Vectorize a separable 2D transform across rows and transpose between passes
 Lens: simd · Source: DuckStation
-Principle: Computing a matrix transform one output at a time, as a dot product per element, wastes lanes on horizontal reductions. Broadcast each input pair and multiply-add it against whole matrix columns so that all 8 outputs of a row come out at once. Then transpose in registers for the second pass instead of scattering scalars.
+Principle: Computing a matrix transform one output at a time, as a dot product per element, wastes lanes on horizontal reductions. Broadcast each input pair and multiply-add it against whole matrix columns so that all 8 outputs of a row come out at once. Then transpose in registers for the second pass instead of scattering scalars. Measured for this catalogue on a Ryzen 9 7900X: 3.0-3.3x over products added in pairs for each result. Over plain scalar loops it gained 4.3x in a baseline build and 1.24-1.30x in a native one; with two rows in a 32-byte register 5.9-6.0x and 1.5-1.6x.
 Why it is faster: —
 Applies elsewhere: JPEG/MPEG IDCT and DCT, 2D FFTs, and separable Gaussian blur.
 Watch out: —

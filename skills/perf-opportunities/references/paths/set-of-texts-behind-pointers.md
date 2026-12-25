@@ -2,6 +2,8 @@
 
 Problem: A set of texts that lie elsewhere, each behind a pointer with its length in front; ask whether a text is in the set.
 
+Search words: hash table, inline length, tag, fingerprint, pointer chasing
+
 ## Versions
 
 - **A**: a chain for each bucket, a node from the allocator for each text
@@ -23,7 +25,7 @@ Problem: A set of texts that lie elsewhere, each behind a pointer with its lengt
 - use: building and freeing the set counts; size: up to a few thousand texts: **G** (`duckdb-007`). Gain over A 10-11x, B 1.37x, C 3.9-4.3x, D 4.0-4.2x, E 2.4x, F 1.21-1.22x, H 1.13-1.17x, I 1.20-1.23x, J 1.85-2.1x, K 1.72-1.76x, L 1.85-3.4x.
   - If the upper 16 bits of a pointer are not free: **I** (`duckdb-060`). Gain over A 8.5-9.2x, B 1.11-1.15x, C 3.2-3.6x, J 1.55-1.70x, K 1.43-1.44x, L 1.50-2.9x.
 - use: building and freeing the set counts; size: about 100,000 texts: **B**. Gain over A 4.3-5.1x, C 1.94-2.3x, D 2.1-2.3x, E 1.69-1.79x, F 1.38-1.48x, G 1.24-1.35x, H 1.22-1.32x, I 1.13-1.24x, J 1.31-1.47x, K 1.11-1.26x, L 1.69-1.91x.
-- Anything else: **L** (`valkey-071`), the best over all measured cases without special needs.
+- Anything else: **L** (`valkey-071`), the best over all measured cases without special needs. Gain over A 1.69-5.7x.
 
 ## Notes
 

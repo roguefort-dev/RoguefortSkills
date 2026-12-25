@@ -2,6 +2,8 @@
 
 Problem: Map points of a plane through 3 x 3 matrices, of which most only move or scale.
 
+Search words: fast path, inverse, affine transform, dispatch
+
 ## Versions
 
 - **A**: the general formula with a division for every point
@@ -21,7 +23,7 @@ Problem: Map points of a plane through 3 x 3 matrices, of which most only move o
 - size: about 4 points in a call; shape: matrices of several kinds in no order: **A**. Gain over B 2.7-3.8x, C 1.92-2.2x, D 1.44-2.8x.
 - size: 4 points or more in a call; shape: every matrix needs the division: **A**. Gain over B 1.78-14x, C 1.00-1.31x, D 1.00-1.70x.
 - size: 100 points or more in a call; shape: most matrices need no division: **C** (`mgba-182` + `filament-025`). Gain over A 1.03-4.5x, B 5.4-26x, D 0.85-1.01x. Slower than D in "mostly moves and scales, 100 points for each call, ns per point" (compiled with AVX-512).
-- Anything else: **C** (`mgba-182` + `filament-025`), the best over all measured cases without special needs.
+- Anything else: **C** (`mgba-182` + `filament-025`), the best over all measured cases without special needs. Gain over A 0.32-4.5x. Slower than A in "mostly moves and scales, 1 points for each call, ns per point" (compiled with AVX-512).
 
 ## Notes
 

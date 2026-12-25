@@ -2,6 +2,8 @@
 
 Problem: Make a file of a known large size that will be filled later.
 
+Search words: fallocate, preallocate, sparse, truncate, zeroing
+
 ## Versions
 
 - **A**: zeros are written over the whole length
@@ -13,7 +15,7 @@ Problem: Make a file of a known large size that will be filled later.
 - size: 256 MB; use: only making the file: **C** (`aeron-121`). Gain over A 168-172x, B 1.25-1.41x.
 - size: 256 MB; use: making the file and one write near its end: **C** (`aeron-121`). Gain over A 135-147x, B 145-158x.
 - size: 256 MB; use: making the file and filling it from start to end: **B**. Gain over A 1.94x, C 0.99-1.02x.
-- Anything else: **C** (`aeron-121`), the best over all measured cases without special needs.
+- Anything else: **C** (`aeron-121`), the best over all measured cases without special needs. Gain over A 1.90-172x.
 
 ## Notes
 

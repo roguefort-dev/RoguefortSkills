@@ -2,6 +2,8 @@
 
 Problem: Split a block into 1, 2, 4 and more equal parts and give the sum of every part at each level.
 
+Search words: pyramid, flac, rice, residual
+
 ## Versions
 
 - **A**: each level reads the whole block again

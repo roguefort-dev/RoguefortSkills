@@ -2,6 +2,8 @@
 
 Problem: Write a small record about each main write to a slower place, without holding up the main write.
 
+Search words: audit, async, backpressure
+
 ## Versions
 
 - **A**: the main write waits until its record is written
@@ -17,7 +19,7 @@ Problem: Write a small record about each main write to a slower place, without h
 - rate: more records come all the time than can be under way within the limit: **E** (`aeron-147`). Gain over A 41x, B 1.00x, C 10x, D 2.5x.
   - If no record may be lost: **B**. Gain over A 41x, C 10x, D 2.5x.
     - If memory is tight: **D** (`duckdb-126`). Gain over A 16x, C 4.0x.
-- Anything else: **D** (`duckdb-126`), the best over all measured cases without special needs.
+- Anything else: **D** (`duckdb-126`), the best over all measured cases without special needs. Gain over A 1.04-16x.
 
 ## Notes
 

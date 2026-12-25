@@ -2,6 +2,8 @@
 
 Problem: Compute the dot product of vectors of four floats.
 
+Search words: matrix, horizontal sum
+
 ## Versions
 
 - **A**: one instruction that does all of it (dpps)
@@ -17,7 +19,7 @@ Problem: Compute the dot product of vectors of four floats.
 - use: each product needs the result of the one before: **A**. Gain over B 1.00x, C 1.00-1.01x, D 1.01-1.03x.
 - use: a matrix of four rows times a vector: **F** (`liquiddsp-069`). Gain over A 1.28-4.4x, B 1.17-1.62x, C 1.20-1.98x, D 1.11-1.65x, E 1.08-1.35x.
   - If the storage order is given: **E** (`cmsisdsp-020`). Gain over A 1.18-3.3x, B 1.08-1.22x, C 1.11-1.52x, D 1.02-1.23x.
-- Anything else: **B** (`jolt-043`), the best over all measured cases without special needs.
+- Anything else: **B** (`jolt-043`), the best over all measured cases without special needs. Gain over A 1.00-2.7x.
 
 ## Notes
 

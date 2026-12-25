@@ -2,6 +2,8 @@
 
 Problem: A store with levels of growing size has merged all its files; choose the level for the result.
 
+Search words: lsm, compaction, placement
+
 ## Versions
 
 - **A**: the highest level of the inputs; later merges rewrite the files one by one
@@ -18,4 +20,5 @@ Problem: A store with levels of growing size has merged all its files; choose th
 
 ## Notes
 
+- See the path `small-files-that-live-briefly` if the first small files are the problem, before any level.
 - The numbers are counted in a model of the levels with keys at random, not timed.

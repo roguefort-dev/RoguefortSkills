@@ -2,6 +2,8 @@
 
 Problem: Each sample is multiplied by factors that change only between blocks, and some of them are results of functions such as exp.
 
+Search words: smoothing, uniform, hoist
+
 ## Versions
 
 - **A**: the functions are called inside the loop, and the compiler cannot look into them: a call for each sample

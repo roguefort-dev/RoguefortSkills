@@ -2,6 +2,8 @@
 
 Problem: Give each record of several fields and a list the number of the first record that is equal to it.
 
+Search words: composite key, first occurrence
+
 ## Versions
 
 - **A**: each record is compared with all different ones so far
@@ -18,7 +20,7 @@ Problem: Give each record of several fields and a list the number of the first r
 - size: 60 records; shape: the field of B has one value: **D** (`redis-003`). Gain over A 1.47-4.4x, B 2.5-6.9x, C 0.98-5.1x, E 1.01-1.21x, F 0.95-1.29x.
 - size: 2,000 records or more; hits: only a few different records: **B**. Gain over A 1.13-1.50x, C 1.10-1.17x, D 1.08-1.28x, E 1.09-1.18x, F 1.14-1.25x.
 - size: 2,000 records or more; hits: half of the records or more are different: **D** (`redis-003`). Gain over A 13-104x, B 2.4-177x, C 1.00-108x, E 1.08-1.80x, F 1.08-1.68x.
-- Anything else: **D** (`redis-003`), the best over all measured cases without special needs.
+- Anything else: **D** (`redis-003`), the best over all measured cases without special needs. Gain over A 0.52-104x. Slower than A in "4 records, 6 different ones" (compiled with AVX-512).
 
 ## Notes
 

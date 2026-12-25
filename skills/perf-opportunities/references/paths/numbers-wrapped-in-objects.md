@@ -2,6 +2,8 @@
 
 Problem: Hand each number of a stream to an interface that wants a pointer to an object with the number in it.
 
+Search words: boxing, reference count, scalar
+
 ## Versions
 
 - **A**: a new object for each number

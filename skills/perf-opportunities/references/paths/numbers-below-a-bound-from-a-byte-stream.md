@@ -2,6 +2,8 @@
 
 Problem: Draw 256 numbers below a bound from the byte stream of a hash (Keccak) with a public seed: numbers that are too large are thrown away.
 
+Search words: rejection sampling, kyber, compress store, shake
+
 ## Versions
 
 - **A**: three bytes are asked from the generator for each step, and it makes the next block as soon as one is used up
