@@ -1,0 +1,8 @@
+{"versions":["empty","pause","yield","sleep 1ns","event","spin+ev","pipe"],"cases":{
+"0 ns of work for the other thread, enough cores":{"unit":"us added to each round trip","base":{"0":0.068,"1":0.0629,"2":0.1759,"3":632.5,"4":0.5924,"5":0.0432,"6":9.341},"native":{"0":0.0755,"1":0.063,"2":0.1765,"3":856.1,"4":0.544,"5":0.0428,"6":9.582}},
+"1,000 ns of work for the other thread, enough cores":{"unit":"us added to each round trip","base":{"0":0.071,"1":0.0712,"2":0.1898,"3":842.6,"4":1.262,"5":0.0645,"6":9.324},"native":{"0":0.0745,"1":0.0707,"2":0.1869,"3":825.1,"4":1.316,"5":0.0642,"6":9.322}},
+"50,000 ns of work for the other thread, enough cores":{"unit":"us added to each round trip","base":{"0":0.0928,"1":0.0968,"2":0.2332,"3":875.4,"4":8.719,"5":5.055,"6":10.27},"native":{"0":0.1032,"1":0.0836,"2":0.2396,"3":773.2,"4":34.3,"5":14.95,"6":11.79}},
+"0 ns of work for the other thread, 48 busy threads beside":{"unit":"us added to each round trip","base":{"0":0.6274,"1":0.3826,"2":41510,"3":46060,"4":0.981,"5":0.1187,"6":13.66},"native":{"0":0.6341,"1":0.3031,"2":52820,"3":39460,"4":1.064,"5":0.1625,"6":13.89}},
+"1,000 ns of work for the other thread, 48 busy threads beside":{"unit":"us added to each round trip","base":{"0":7.643,"1":8.449,"2":55790,"3":41050,"4":3.359,"5":1.55,"6":8.016},"native":{"0":6.638,"1":8.583,"2":56070,"3":55880,"4":2.358,"5":1.546,"6":8.011}},
+"50,000 ns of work for the other thread, 48 busy threads beside":{"unit":"us added to each round trip","base":{"0":223.2,"1":282.5,"2":58020,"3":56830,"4":42.93,"5":83.64,"6":9.077},"native":{"0":212.6,"1":213.2,"2":65790,"3":56510,"4":95.62,"5":37.59,"6":8.099}}
+}}

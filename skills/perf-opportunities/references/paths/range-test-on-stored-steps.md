@@ -23,6 +23,7 @@ Problem: Tell for every row of a packed column whether its value lies in a range
 
 - See the path `numbers-with-a-common-step-in-few-bits` if single rows are read, or the size of the stored column counts.
 - See the path `range-query-over-blocks` if the column is not packed and the matching values are added up.
+- See the path `width-of-packed-numbers` if the question is in which form a block takes the fewest bits.
 - A range that lies outside of all stored numbers, or between two steps, is empty after the bounds are moved; test this before the loop.
 - One load of 8 bytes for each number holds up to 56 bits.
 - Measured with a million rows: even the column that is not packed (8 MB) fits into the last cache. Far larger columns were not timed.

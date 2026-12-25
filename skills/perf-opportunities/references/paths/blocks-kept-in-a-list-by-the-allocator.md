@@ -22,5 +22,6 @@ Problem: An allocator keeps every live block in a linked list behind a lock, and
 ## Notes
 
 - See the path `own-block-tested-before-release` if the walk through the list before a release is the slow part.
+- See the path `voices-mixed-by-threads-into-one-bus` if the threads add blocks of numbers to one output.
 - A block may be released by another thread than the one that took it: the number of the list in the header finds the right lock.
 - Not exactly the same result: within the order of the list: with a list for each thread, blocks stand by thread, not by age.

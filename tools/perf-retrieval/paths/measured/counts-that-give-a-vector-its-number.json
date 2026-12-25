@@ -1,0 +1,9 @@
+{"versions":["start: counts worked out for each place","opus-016 one row moved on from place to place","opus-020 table, a triangle","opus-020 table, the full square"],"cases":{
+"4 numbers, magnitudes add up to 2":{"unit":"ns","base":{"0":86.57,"1":14.22,"2":6.61,"3":5.694},"native":{"0":87.64,"1":11.76,"2":6.521,"3":5.756}},
+"4 numbers, magnitudes add up to 24":{"unit":"ns","base":{"0":135.8,"1":30.34,"2":10.58,"3":9.313},"native":{"0":126.5,"1":29.19,"2":10.35,"3":9.208}},
+"8 numbers, magnitudes add up to 8":{"unit":"ns","base":{"0":275.4,"1":35.52,"2":18.62,"3":15.5},"native":{"0":265.3,"1":32.76,"2":17.38,"3":15.79}},
+"16 numbers, magnitudes add up to 3":{"unit":"ns","base":{"0":527.6,"1":32.86,"2":19.56,"3":15.73},"native":{"0":542.7,"1":38.05,"2":17.27,"3":17.19}},
+"16 numbers, magnitudes add up to 16":{"unit":"ns","base":{"0":972.8,"1":97.87,"2":39.16,"3":32.88},"native":{"0":972.5,"1":98.44,"2":37.41,"3":33.1}},
+"32 numbers, magnitudes add up to 5":{"unit":"ns","base":{"0":1556,"1":84.94,"2":36.61,"3":29.26},"native":{"0":1645,"1":91.51,"2":34.61,"3":29.69}},
+"32 numbers, magnitudes add up to 32":{"unit":"ns","base":{"0":4377,"1":275.6,"2":77.11,"3":64.11},"native":{"0":3736,"1":275.3,"2":73.24,"3":63.45}}
+}}

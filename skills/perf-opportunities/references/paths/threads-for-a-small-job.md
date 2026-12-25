@@ -27,6 +27,7 @@ Problem: Jobs of any size, from 64 to 8 million items, come to a pool of 8 waiti
 - See the path `large-copy-on-threads` if the job is one large copy.
 - See the path `short-job-for-a-waiting-team` if the question is how the team is woken and how it waits.
 - See the path `parallel-loop-hand-out` if the question is how the pieces reach the threads.
+- See the path `pieces-of-work-on-several-threads` if the work consists of separate pieces of uneven length.
 - One rule has to serve all sizes that can come. G picks the number of threads by itself at each size; A and B are right only at one end.
 - The limits were set for this machine and for threads that wait actively. Threads that sleep cost more to wake, and the limits must then be higher.
 - A limit in items alone (D, E) misses dear items: with 10,000 of them it used too few threads.

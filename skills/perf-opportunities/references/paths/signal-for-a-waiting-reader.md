@@ -25,6 +25,7 @@ Problem: One thread puts messages into a ring and another reads them; the reader
 
 - See the path `partners-that-wake-each-other` if two tasks answer each other in turn.
 - See the path `signal-to-one-waiting-thread` if the question is which object of Windows carries the signal.
+- See the path `wait-for-next-item` for how long the reader looks before it sleeps.
 - The fence between the message and the look at the flag must stay. Without it a signal can get lost, and the reader sleeps on.
 - A and B differ by less than two runs do. So does C from a form that loads the position a second time.
 - F reads a message after a pause of 50 us about ten times later than the others, and wakes up all the time while nothing comes. After longer pauses the delay can grow to the shortest sleep of the system (not measured).

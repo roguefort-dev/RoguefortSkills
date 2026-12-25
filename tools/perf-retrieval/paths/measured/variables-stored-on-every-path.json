@@ -1,0 +1,10 @@
+{"versions":["cpython-001 64 in one pass, others in their block","start: a walk for each variable","cpython-001 in groups of 64","curl-015 one long set for each block (stands for)"],"cases":{
+"12 blocks, 10 variables: reads proved":{"unit":"% of all","high":1,"base":{"0":100},"native":{"0":100}},
+"12 blocks, 10 variables":{"unit":"ns","base":{"0":39.42,"1":27.38,"2":39.15,"3":41.45},"native":{"0":35.13,"1":26.26,"2":35.28,"3":43.48}},
+"150 blocks, 50 variables: reads proved":{"unit":"% of all","high":1,"base":{"0":100},"native":{"0":100}},
+"150 blocks, 50 variables":{"unit":"ns","base":{"0":70.76,"1":128.6,"2":72.91,"3":94.05},"native":{"0":70.22,"1":136.3,"2":70.39,"3":94.73}},
+"1500 blocks, 300 variables: reads proved":{"unit":"% of all","high":1,"base":{"0":75.75},"native":{"0":75.75}},
+"1500 blocks, 300 variables":{"unit":"ns","base":{"0":108.1,"1":743.7,"2":542.5,"3":900.6},"native":{"0":105,"1":806.9,"2":498,"3":819.1}},
+"3000 blocks, 2000 variables: reads proved":{"unit":"% of all","high":1,"base":{"0":61.82},"native":{"0":61.82}},
+"3000 blocks, 2000 variables":{"unit":"ns","base":{"0":103.1,"1":7349,"2":3606,"3":6107},"native":{"0":110.4,"1":7230,"2":3619,"3":4866}}
+}}

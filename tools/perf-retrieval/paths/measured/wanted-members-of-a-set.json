@@ -1,0 +1,20 @@
+{"versions":["original: ask the record of each member, dolphin-173","AND with a mask in every word","vectorscan-031 only the words of the mask","a list of the wanted ones"],"cases":{
+"256 numbers, 3 wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":16.8,"1":2.299,"2":2.237,"3":2.6},"native":{"0":17,"1":3.548,"2":2.251,"3":2.622}},
+"256 numbers, 3 wanted, half on: ns per walk":{"unit":"ns","base":{"0":90.05,"1":5.627,"2":6.935,"3":10.25},"native":{"0":84.38,"1":6.607,"2":6.713,"3":9.375}},
+"256 numbers, one in 20 wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":19.09,"1":2.489,"2":3.281,"3":7.888},"native":{"0":18.91,"1":3.602,"2":3.189,"3":7.867}},
+"256 numbers, one in 20 wanted, half on: ns per walk":{"unit":"ns","base":{"0":117.3,"1":14.24,"2":14.9,"3":36.41},"native":{"0":107.2,"1":13.39,"2":14.79,"3":36.4}},
+"256 numbers, half wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":33.24,"1":14.06,"2":14.68,"3":59.15},"native":{"0":33.24,"1":12.31,"2":14.32,"3":59.23}},
+"256 numbers, half wanted, half on: ns per walk":{"unit":"ns","base":{"0":351.3,"1":71.7,"2":70.44,"3":373.7},"native":{"0":362.9,"1":60.05,"2":66.97,"3":389.2}},
+"4096 numbers, 3 wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":192.9,"1":18.41,"2":3.03,"3":3.098},"native":{"0":189.9,"1":25.57,"2":3.057,"3":3.173}},
+"4096 numbers, 3 wanted, half on: ns per walk":{"unit":"ns","base":{"0":1344,"1":19.28,"2":4.09,"3":3.858},"native":{"0":1314,"1":25.57,"2":4.102,"3":3.891}},
+"4096 numbers, one in 20 wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":238.4,"1":21.57,"2":31.48,"3":103.6},"native":{"0":237,"1":28.45,"2":30.37,"3":103}},
+"4096 numbers, one in 20 wanted, half on: ns per walk":{"unit":"ns","base":{"0":2022,"1":263.8,"2":298.7,"3":599.2},"native":{"0":1928,"1":253.7,"2":293.9,"3":602.1}},
+"4096 numbers, half wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":496.3,"1":182.1,"2":211.2,"3":958.9},"native":{"0":493.5,"1":157.5,"2":202.9,"3":959.6}},
+"4096 numbers, half wanted, half on: ns per walk":{"unit":"ns","base":{"0":6317,"1":1023,"2":1126,"3":5800},"native":{"0":6127,"1":901.2,"2":989.9,"3":5788}},
+"65536 numbers, 3 wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":3732,"1":194.7,"2":4.457,"3":4.323},"native":{"0":3857,"1":375.2,"2":4.663,"3":4.48}},
+"65536 numbers, 3 wanted, half on: ns per walk":{"unit":"ns","base":{"0":25340,"1":213.5,"2":5.067,"3":4.433},"native":{"0":23950,"1":381.9,"2":5.213,"3":4.747}},
+"65536 numbers, one in 20 wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":4438,"1":302.4,"2":636.8,"3":1510},"native":{"0":4554,"1":418.2,"2":455,"3":1512}},
+"65536 numbers, one in 20 wanted, half on: ns per walk":{"unit":"ns","base":{"0":36900,"1":4352,"2":4805,"3":9200},"native":{"0":32540,"1":4254,"2":4600,"3":9344}},
+"65536 numbers, half wanted, one in 50 on: ns per walk":{"unit":"ns","base":{"0":9331,"1":3088,"2":3474,"3":15210},"native":{"0":9291,"1":3000,"2":3424,"3":15180}},
+"65536 numbers, half wanted, half on: ns per walk":{"unit":"ns","base":{"0":105100,"1":15230,"2":16010,"3":92630},"native":{"0":100200,"1":14250,"2":16000,"3":93830}}
+}}

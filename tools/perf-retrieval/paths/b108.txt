@@ -126,6 +126,7 @@ N B and C must be told when the id of an item changes: clear its byte or store t
 N The mark for "not looked at yet" must not be a class, nor the empty entry of D a real id.
 N F: an id behind the end of the table must be caught first; the search says "no class" for it.
 N If the ranges change, D and E must forget what they hold, and the table of F must be made again.
+X values-on-few-pages-filtered | if the answer is a mark in the header of a page
 == class-of-each-sample-by-a-tree
 P Find the leaf of a decision tree for each sample of a row, where some inputs of the tests are the same for the whole row.
 S same
@@ -257,6 +258,7 @@ N The step of the coarse clock depends on the system: about 1 to 16 ms.
 N A system clock can be set back. For time spans use a steady one; most systems have a coarse form of it.
 N The time of D and G can step back a little when it is set again by the system clock.
 X one-reading-of-a-clock | if the question is which clock of Windows is read
+X wall-clock-asked-often | if each event needs a time of its own
 == present-time-for-many-threads
 M clock-for-each-item
 P Many threads need the present time at every step and read a clock now and then.
@@ -301,6 +303,7 @@ S same
 N C to G read up to 21 bytes behind the end of the string. If these bytes may not be read, do the last ones another way: the last vector ends at the end, or byte by byte.
 N Take the rarest bytes from the texts you expect; for a letter set the bit for lower case before the comparison.
 X string-that-begins-with-a-run | if every place of a string is wanted
+X word-in-16-bit-text-any-case | if the text is stored in units of 16 bits
 == clusters-of-a-text
 P Find where each character that a user sees begins in UTF-16 text (combining marks, joined pictures, CR LF).
 S same
@@ -541,6 +544,7 @@ S same
 > size: any | ns per value$
 N Room made once must hold the longest code: a value far above 2^k has a long run of zeros. Such a code asks for more room. Here it was 8 bytes for each number, far more than most codes take.
 N G and I store 8 bytes at each step, so there must be 8 spare bytes behind the last code.
+X bits-added-to-a-buffer-in-place | if the fields are plain, without a code, and the buffer is used again for each message
 == colour-difference
 P Test for pairs of pixels whether their weighted colour distance (root of a sum of squares) is below a limit.
 S within the lowest bit of each difference, which C cuts off; A, B and D give the same answer

@@ -233,7 +233,7 @@ N D needs room for all texts of one length; it was built only for sets with at m
 X is-a-name-a-keyword | if the texts are a few dozen keywords that are known when the program is built
 X same-name-in-a-short-list | if the list is short and differs from place to place
 X short-tags-to-values | if all texts have at most 8 bytes, so that each fits into one number
-
+X fixed-set-of-numbers-asked-often | if the keys are whole numbers
 == fixed-table-with-a-default
 P Pick an entry of a fixed table by a key; unknown keys get a default.
 S same
@@ -320,7 +320,6 @@ X small-floats-rounded-to-bytes | if the float has to be rounded and not cut
 N B needs a conversion that gives 0 for NaN; in some languages the result is not defined.
 N C depends on the order of the operands: the maximum with 0 comes first and must give 0 for NaN.
 N The compiler may turn the compares of A, B, D and F into branches. Then they are much slower when values lie outside in no order; C has nothing that can become a branch.
-
 == small-floats-rounded-to-bytes
 M float-to-table-index
 P Round floats that are known to be from 0 to 255 to the nearest whole number and store them as bytes.
@@ -462,7 +461,7 @@ A none-before | if folders that were empty before must stay
 > use: each test lists a folder on a disk | : tests$ | @tests
 N D goes over all folders of the tree.
 N On a disk, use a call that removes only empty folders, in case a file is made after the test. A folder that is already gone counts as not empty.
-
+X value-of-a-graph-with-shared-parts | if a value is computed from all parts below a node
 == folders-walked-for-a-pattern
 P Collect all files of a tree that match one of a few patterns such as src/*/tests/*.py.
 S same

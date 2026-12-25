@@ -217,7 +217,7 @@ S same
 > size: 64 digits or more | ^(64|1,000|100,000) digits$
 N The shifts work only for bases that are powers of two, and the 8 letters at once only for base 16.
 N Not for secret keys: the table is read at a place that depends on the digit, and a wrong letter ends some versions early.
-
+X wide-decimal-text-to-a-number | if the text is decimal and has at most 38 digits
 == long-number-in-decimal-text
 P Write a long binary number in decimal.
 S same

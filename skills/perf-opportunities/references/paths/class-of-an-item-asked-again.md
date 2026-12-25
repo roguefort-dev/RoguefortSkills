@@ -28,6 +28,7 @@ Problem: Rules look at the class of the items of a sequence from several places;
 ## Notes
 
 - See the path `class-of-a-character-in-any-script` for the choice of the table when the ids are characters.
+- See the path `values-on-few-pages-filtered` if the answer is a mark in the header of a page.
 - B and C must be told when the id of an item changes: clear its byte or store the new class.
 - The mark for "not looked at yet" must not be a class, nor the empty entry of D a real id.
 - F: an id behind the end of the table must be caught first; the search says "no class" for it.

@@ -1,0 +1,14 @@
+{"versions":["speexdsp-009: the same, first half of the response","start: the filter for every delay","speexdsp-001: sum of shifted responses","speexdsp-002: from the answer before"],"cases":{
+"40 samples, 128 delays, order 10: other delay chosen":{"unit":"of all searches","base":{"0":0.0625},"native":{"0":0.0625}},
+"40 samples, 128 delays, order 10":{"unit":"ns","base":{"0":0.6038,"1":6.428,"2":4.431,"3":0.6082},"native":{"0":0.599,"1":6.473,"2":4.51,"3":0.5656}},
+"40 samples, 128 delays, order 16: other delay chosen":{"unit":"of all searches","base":{"0":0.1406},"native":{"0":0.1406}},
+"40 samples, 128 delays, order 16":{"unit":"ns","base":{"0":0.6281,"1":8.627,"2":4.456,"3":0.5792},"native":{"0":0.6516,"1":8.664,"2":4.533,"3":0.6175}},
+"160 samples, 128 delays, order 10: other delay chosen":{"unit":"of all searches","base":{"0":0},"native":{"0":0}},
+"160 samples, 128 delays, order 10":{"unit":"ns","base":{"0":0.3156,"1":7.375,"2":8.667,"3":0.3321},"native":{"0":0.351,"1":7.31,"2":7.605,"3":0.3567}},
+"160 samples, 128 delays, order 16: other delay chosen":{"unit":"of all searches","base":{"0":0},"native":{"0":0}},
+"160 samples, 128 delays, order 16":{"unit":"ns","base":{"0":0.4165,"1":10.37,"2":6.483,"3":0.4244},"native":{"0":0.4198,"1":10.26,"2":6.195,"3":0.4263}},
+"40 samples, 8 delays, order 10: other delay chosen":{"unit":"of all searches","base":{"0":0.03125},"native":{"0":0.03125}},
+"40 samples, 8 delays, order 10":{"unit":"ns","base":{"0":2.022,"1":6.493,"2":5.217,"3":1.988},"native":{"0":2.056,"1":6.523,"2":5.277,"3":2.169}},
+"40 samples, 8 delays, order 16: other delay chosen":{"unit":"of all searches","base":{"0":0.01563},"native":{"0":0.01563}},
+"40 samples, 8 delays, order 16":{"unit":"ns","base":{"0":2.559,"1":8.658,"2":5.481,"3":2.523},"native":{"0":2.592,"1":8.689,"2":5.548,"3":2.563}}
+}}

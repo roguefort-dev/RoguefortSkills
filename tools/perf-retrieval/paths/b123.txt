@@ -422,7 +422,7 @@ N Mask the bit away before a pointer is used, and be sure that every record star
 N Only the first cache line of each record was read, so even 250,000 of them fit into the last cache. Larger sets were not timed.
 N F had a copy of all records of its own beside those of A to E. Whether this cost it time with 250,000 records was not measured.
 > size: hundreds of thousands of records; rate: up to 1 in 3 has the fact | ^250000 records, (2|30)% with
-
+X walk-a-table-of-cache-line-buckets | if every entry of a hash table is visited
 == records-with-four-fields
 P Work on all four float fields of each record, record after record.
 S same

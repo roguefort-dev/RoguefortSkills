@@ -1,4 +1,4 @@
-# Problems: concurrency (131)
+# Problems: concurrency (146)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -7,7 +7,9 @@ Format: `page | problem`. The page is ../<page>.md.
 - answers-in-a-small-shared-cache | Several threads ask a small cache for answers that can always be worked out again.
 - bag-of-items-for-several-threads | Several threads put items into a common store and take any item out of it.
 - big-clear-beside-other-threads | Remove many entries that stand behind one lock while other threads need that lock for short requests.
+- bits-changed-in-a-shared-word | Several threads count in a shared word or change bits in it.
 - blocks-coded-by-threads-written-in-order | Cut the input into blocks, let threads code them, and write the results in the order of the input.
+- blocks-given-back-to-their-owner | Threads give memory blocks or messages back to the one thread that owns them.
 - blocks-kept-in-a-list-by-the-allocator | An allocator keeps every live block in a linked list behind a lock, and several threads take and release blocks.
 - blocks-of-uneven-size-as-tasks | Hand many tables of uneven length to a pool of threads, where every task costs a fixed amount to start.
 - borders-between-tiles | Tiles are worked on by several threads, and each border between two tiles needs both of them finished.
@@ -45,15 +47,18 @@ Format: `page | problem`. The page is ../<page>.md.
 - idle-connection-to-take | Choose an idle connection for the next request from a pool that closes connections which were idle for some time.
 - item-with-use-count-in-a-locked-table | Items with use counts stand in a table that several threads share; an item leaves the table when its last user is done.
 - items-through-several-stages | Each item passes through three stages of work, the last of which needs the other two.
+- job-handed-to-another-thread | A thread that has work of its own, such as the loop for the frames of a game, meets jobs that another thread could do.
 - jobs-that-wait-under-overload | Decide what a queue in front of a few workers does when more jobs arrive than can be done and callers give up after a while. All figures are counts and waits from a model, not timings of real code.
 - jobs-the-caller-could-do | Do a short job for a caller that waits for the answer, when there is a queue with a few workers.
 - jobs-with-conflicts-in-threads | Run a set of jobs on several threads again and again; two jobs that use the same resource, and one of them writes it, must not overlap.
 - key-locks-of-one-thread | One thread owns the data; each piece of work has to be sure that no other one holds the keys that it uses.
 - keys-looked-up-while-the-table-grows | Threads look up keys in a table with chains while one writer adds keys and the table doubles.
 - keys-of-a-request-on-other-threads | Answer a request for several keys when each part of the keys belongs to one thread.
+- keys-sorted-on-threads-and-used-in-order | Sort many keys and use them one after the other in that order.
 - large-copy-on-threads | Copy a block of memory that may be many megabytes long.
 - latest-state-handed-to-another-thread | One thread writes a record again and again; another reads the newest one from time to time.
 - launch-a-group-and-wait | Start a group of small tasks on a pool of threads and wait until all are done.
+- list-of-idle-workers | Keep a list of idle workers; a worker puts itself on it, and whoever has work takes one from it.
 - list-that-only-grows-read-by-all | Many threads walk over a list to which entries are added now and then and from which none is removed.
 - live-bytes-of-pages-from-threads | Threads that find live objects add the size of each one to a counter of its page.
 - lock-asks-who-holds-it | Take a lock that its owner may take again: compare the owner with the running thread.
@@ -71,6 +76,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - one-clean-up-job-for-many-requests | Many requests ask for the same clean-up in the background; it must run again after the last request, but not once for each.
 - one-counter-for-many-threads | Count events in one counter or in a few hundred, which several threads raise.
 - one-large-tree-on-threads | Walk a tree, or many trees, on several threads.
+- one-log-written-by-many-sources | Bring the items of 8 sources into one log.
 - one-queue-for-all-workers | One thread hands jobs to several workers; each job is done by one of them.
 - one-ring-for-several-senders | Several threads send small messages through one ring.
 - owner-of-a-query-takes-tasks-back | A thread has cut its query into tasks for a shared pool and uses the results in order; choose what it does while the next result is missing.
@@ -79,6 +85,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - packages-fetched-and-unpacked | Fetch many packages over a few connections, unpack them and install them; all must be there as early as possible.
 - parallel-loop-hand-out | Cut a loop over an array into pieces and hand them to threads that run already.
 - parts-and-slots-from-one-hash | Split keys into parts by a hash and build a hash table for each part.
+- pieces-of-work-on-several-threads | Share out pieces of work among several threads, so that all of them are done as early as possible.
 - pool-for-a-short-command | A command hands its jobs to a pool of threads, but often has no job or only a few short ones.
 - present-time-for-many-threads | Many threads need the present time at every step and read a clock now and then.
 - progress-of-many-items | Several threads work on many items and report the progress to a callback that writes a line.
@@ -100,6 +107,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - ring-beside-words-of-another-thread | The slots of a small ring lie in one block of memory with words that another thread may write.
 - running-hash-beside-coding-threads | Code the blocks of a file in several threads, while one hash runs over all blocks in their order.
 - settings-beside-changing-fields | Several threads read settings that hardly ever change, while another thread keeps writing to counters of the same object.
+- settings-read-by-all-threads | Let 8 threads look up settings that do not change any more after the start of the program.
 - shared-map-read-write-mix | Several threads look up and change entries of one table.
 - shared-set-up-of-late-workers | Several workers do a piece of work together that needs one set-up first, and they arrive at different times.
 - short-critical-section-lock | Several threads change a small record, one thread at a time, for a few nanoseconds each.
@@ -129,9 +137,16 @@ Format: `page | problem`. The page is ../<page>.md.
 - threads-for-a-small-job | Jobs of any size, from 64 to 8 million items, come to a pool of 8 waiting threads; decide how many of them share a job.
 - threads-for-short-runs | Run a few blocking tasks at once on threads, again and again, with pauses in which the threads have nothing to do.
 - threads-on-a-wide-or-square-product | Share out a matrix product among 8 waiting threads.
+- timers-set-by-every-thread | Let 8 threads set and cancel timers all the time.
 - uneven-shares-of-threads | Several threads work on a list whose items may differ widely in cost, and the slowest thread decides when all is done.
 - unrelated-data-under-one-lock | Guard a queue, a table of statistics and a list of free buffers that have nothing to do with each other.
 - updates-of-a-shared-map | Many threads add to entries of one map.
+- value-missing-in-a-shared-cache | Look values up in a cache that several threads share, and compute a value that is missing.
+- voices-mixed-by-threads-into-one-bus | Several threads make 64 notes for each block and add them to one output.
+- wait-for-next-item | A thread waits for items that another thread puts into a list.
+- wait-for-other-thread | Two threads take turns; each waits until the other one has finished its part.
 - waits-for-a-lock-measured | Find out how much the threads wait for a lock.
+- work-after-overlapping-requests | Fetch 32 blocks from a slow source and decode each of them.
+- workers-for-a-changing-load | Choose how many of 32 cores work on a job whose load changes.
 
-Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, items-named-by-a-mask, kernel-for-this-processor, large-table-emptied-between-tasks, last-use-time-of-shared-entries, long-response-under-a-deadline, look-again-after-a-call, marks-on-rows-with-equal-keys, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, messages-of-several-threads-on-one-connection, next-item-of-a-tagged-stream, nth-and-count-over-blocks, number-of-items-in-many-blocks, object-shared-by-all-calls, pace-a-sender, partners-that-wake-each-other, parts-of-a-message-in-any-order, pieces-for-a-pool-of-workers, pointer-stores-reported-while-marking, pool-for-each-request, pool-that-grows-for-many-threads, private-buffers-added-together, random-entry-of-a-table, rare-requests-to-a-hot-loop, relation-asked-by-all-threads, requests-allowed-by-several-copies, requests-allowed-per-key, response-replaced-while-the-sound-goes-on, room-behind-the-slowest-reader, room-for-the-writer-of-a-pipe, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, rows-sent-to-several-consumers, saved-list-of-many-paths-loaded, search-for-a-victim-queue, settings-tried-on-a-picture, shared-resource-made-once, slow-work-for-one-key-at-a-time, small-records-between-long-buffers, spare-object-pool, submit-tasks-to-sleeping-workers, table-slot-known-before-the-work, tasks-that-make-tasks, threads-filter-into-one-array, threads-partition-an-array, threads-share-computed-tiles, tree-after-items-moved, tree-search-by-several-threads, two-short-locks-in-a-row, uses-noted-by-many-readers, values-of-one-byte-counted
+Pages in other lists that use a technique of this lens: backlog-under-a-lock, blocks-appended-to-a-growing-array, buffers-borrowed-by-several-threads, change-one-entry-of-a-published-table, compute-then-write-strips, connections-lent-to-many-requests, cost-not-measured-yet, delays-that-must-differ, drained-pages-given-back, entry-that-is-mostly-there, first-loads-into-a-new-map, folder-settings-for-jobs-in-threads, formula-over-boxed-numbers, free-a-tree-of-many-objects, free-many-results, freed-numbers-shared-by-threads, graph-of-units-called-in-order, how-many-reads-at-a-time, items-named-by-a-mask, kernel-for-this-processor, large-table-emptied-between-tasks, last-merge-of-a-parallel-sort, last-use-time-of-shared-entries, long-response-under-a-deadline, look-again-after-a-call, marks-on-rows-with-equal-keys, memory-of-many-results-back-soon, memory-reserved-from-a-shared-pool, messages-of-several-threads-on-one-connection, next-item-of-a-tagged-stream, nth-and-count-over-blocks, number-of-items-in-many-blocks, object-shared-by-all-calls, pace-a-sender, partners-that-wake-each-other, parts-of-a-message-in-any-order, pieces-for-a-pool-of-workers, pointer-stores-reported-while-marking, pool-for-each-request, pool-that-grows-for-many-threads, private-buffers-added-together, random-entry-of-a-table, rare-requests-to-a-hot-loop, relation-asked-by-all-threads, requests-allowed-by-several-copies, requests-allowed-per-key, response-replaced-while-the-sound-goes-on, room-behind-the-slowest-reader, room-for-the-writer-of-a-pipe, rows-of-a-triangle-in-threads, rows-of-uneven-length-in-threads, rows-sent-to-several-consumers, saved-list-of-many-paths-loaded, search-for-a-victim-queue, settings-tried-on-a-picture, shared-resource-made-once, slow-work-for-one-key-at-a-time, small-records-between-long-buffers, spare-object-pool, submit-tasks-to-sleeping-workers, table-slot-known-before-the-work, tasks-that-make-tasks, threads-filter-into-one-array, threads-partition-an-array, threads-share-computed-tiles, tree-after-items-moved, tree-search-by-several-threads, two-short-locks-in-a-row, uses-noted-by-many-readers, values-of-one-byte-counted, wanted-keys-in-one-request, work-buffer-from-a-shared-table, workers-over-a-forward-source

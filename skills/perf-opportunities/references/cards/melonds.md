@@ -455,7 +455,7 @@ Lens: lookup-tables · Source: melonDS
 Principle: When keys are addresses inside a few known, bounded regions, a hash map spends time hashing and probing. Give each region a flat array indexed by `(addr - regionBase) / alignment`, so a lookup is a shift, a load and a tag compare. Size the coarse first-level table to the real granularity of the address map so it stays small.
 Why it is faster: —
 Applies elsewhere: CPU page tables and TLBs, Linux's `struct page` array (vmemmap), file descriptor tables, interrupt vector tables, and sparse-set ECS component storage.
-Watch out: Measured: a flat open-addressed table was 5-8x faster than a library hash map; the direct array was 2-12x faster still.
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: against a library hash map with a cheap hash, with an array for each page of 4 KB in use, it gained 1.12-1.94x with keys in at most 40 pages. With 2,000 keys spread over 16 million addresses it ran at 0.35-1.02x for random addresses and at 1.08-1.23x for mostly rising ones.
 Seen in melonDS: The first block cache used `AddrMapping[cpu][0x4000]` 16 KB slices pointing into per-region arrays. `4deecc7d` templated the lookup on CPU (`LookUpBlock<0>`) and gave ARM9 a 0x2000-entry table of 32 KB slices, matching its larger regions. In the current code, `FastBlockLookupITCM/MainRAM/SWRAM/...` are `u64` arrays with one entry per halfword. `LookUpBlock` checks `*entry >> 32 == (addr | num)` and returns the code offset in the low 32 bits. 4deecc7d 2019-07 “jit: decrease blockcache AddrMapping size for ARM9”
 
 ### melonds-093 — Widen the register pool by also using caller-saved registers
@@ -599,7 +599,7 @@ Lens: lookup-tables · Source: melonDS
 Principle: If every pixel looks up one of K colours and then converts it, do the conversion K times up front and keep the results in a table. The inner loop drops from several multiplies and divides per pixel to one load.
 Why it is faster: —
 Applies elsewhere: rendering GIF and indexed PNG images, terminal emulators mapping 256 ANSI colours to RGBA, sprite engines on microcontrollers, colour-mapping a heatmap.
-Watch out: —
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: with fewer pixels than palette entries (64 and 256) converting the whole palette for each picture ran at 0.33-0.79x.
 Seen in melonDS: `ROMIcon()` in the Qt frontend did the RGB555→RGBA8888 conversion (three `*255/31`s) for every one of the 1024 icon pixels. It now fills `u32 paletteRGBA[16]` first, and the loop does `iconRef[...] = paletteRGBA[pal_index]`. The commit measured about 7 ms down to 1 ms. 5a852cb0 2024-04 “ROMManager: optimise ROMIcon function”
 
 ### melonds-126 — Build lookup tables at compile time with constexpr
@@ -671,7 +671,7 @@ Lens: laziness · Source: melonDS
 Principle: Converting textures from a source format on every use wastes work when the source memory rarely changes. Cache the decoded result keyed by its parameters. Track source writes in a coarse dirty bitmap, and per frame evict only the entries whose address range overlaps a dirty block. A content hash can confirm the bytes really changed.
 Why it is faster: —
 Applies elsewhere: glyph atlases in text renderers, decoded-image caches in browsers, compiled-template caches invalidated by file mtime, CPU page-table dirty bits used by incremental GCs.
-Watch out: —
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: with 256 pictures of 64x64 in 16-bit colours, keeping them ran at 0.39-0.47x of decoding at each use once a quarter or more of the source memory was written in each frame and the decoder was vectorised (built for AVX-512). Decode at each use there, with a vectorised loop (ppsspp-103). With the decoder built for plain x86-64, keeping them stayed 1.24-1.44x faster
 Seen in melonDS: `Texcache::Update()` gets dirty bitfields via `GPU.VRAMDirty_Texture.DeriveState(...)` and walks `Cache`, an `unordered_map<u64, TexCacheEntry>`. It erases an entry only if `GetRangedBitMask(...) & dirty[...]` hits its texture or palette range. `MaskedHash()` XXH64-hashes the source, handling address wrap-around. Decoders such as `ConvertNColorsTexture` read 16 bits at a time and consume indices with `val >>= colorBits`. 043244a5 2024-05 “Compute shader renderer (#2041)” · 58ab3321 2024-10 “handle address wrap around in texture cache ... also slightly optimise paletted texture conversion”
 
 ### melonds-141 — Pool GPU resources in size-class free lists

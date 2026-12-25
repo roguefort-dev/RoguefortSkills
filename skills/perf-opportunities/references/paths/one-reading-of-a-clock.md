@@ -16,5 +16,6 @@ Problem: Read the time that has passed since some moment, on Windows.
 
 - See the path `clock-for-each-item` if many items are compared with the present time.
 - See the path `present-time-for-many-threads` if many threads need the time at every step.
+- See the path `time-between-two-events` for how much the choice of the clock costs at different rates of events.
 - With A, work that ends within one step seems to take no time at all: do not divide by it.
 - Not exactly the same result: within the step of the clock: A moves on only about every 16 ms.

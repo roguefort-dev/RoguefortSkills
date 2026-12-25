@@ -1,0 +1,6 @@
+{"versions":["start: long numbers","ffmpeg-129 table of limits, then words","the same, fmt-054 inverse of each divisor","fmt-054 odd parts and inverses up to 67, ffmpeg-129 limits above","table of all results up to 67, limits above"],"cases":{
+"n up to 30":{"unit":"ns","base":{"0":229.8,"1":8.376,"2":8.03,"3":2.027,"4":1.998},"native":{"0":193.4,"1":7.929,"2":7.49,"3":2.173,"4":1.801}},
+"n up to 67":{"unit":"ns","base":{"0":472.6,"1":38.12,"2":31.98,"3":2.063,"4":2.026},"native":{"0":408.9,"1":38.04,"2":30.21,"3":2.308,"4":1.858}},
+"n up to 200, k up to 10":{"unit":"ns","base":{"0":285.2,"1":12.81,"2":7.929,"3":10.04,"4":10.09},"native":{"0":240.1,"1":12.93,"2":7.773,"3":10.36,"4":10.18}},
+"n up to 2,000":{"unit":"ns","base":{"0":27390,"1":27520,"2":28000,"3":27330,"4":27300},"native":{"0":27360,"1":27510,"2":27990,"3":27320,"4":27290}}
+}}

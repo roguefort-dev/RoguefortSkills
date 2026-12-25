@@ -22,5 +22,6 @@ Problem: Write numbers as a run of zeros, a one and k low bits (Rice codes), hig
 
 ## Notes
 
+- See the path `bits-added-to-a-buffer-in-place` if the fields are plain, without a code, and the buffer is used again for each message.
 - Room made once must hold the longest code: a value far above 2^k has a long run of zeros. Such a code asks for more room. Here it was 8 bytes for each number, far more than most codes take.
 - G and I store 8 bytes at each step, so there must be 8 spare bytes behind the last code.

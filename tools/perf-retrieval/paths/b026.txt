@@ -218,7 +218,6 @@ S same
 > size: any | ^codes for 
 N A list of lengths from outside must be checked first: too many short codes let a counter run over its length.
 X short-codes-turned-around | if the codes exist already
-
 == short-critical-section-lock
 P Several threads change a small record, one thread at a time, for a few nanoseconds each.
 S same
@@ -511,7 +510,6 @@ N H needs a few hundred kilobytes of tables. What they push out of the cache in 
 N All versions must refuse a wrong end: more than 7 bits left over, or left-over bits that are not all ones.
 N Versions that write two characters at once need room for them before each step.
 X next-symbol-of-a-prefix-code | for codes of up to 11 bits that change from block to block
-
 == short-texts-into-fixed-slots
 P Copy each text of a column into a slot of 16 bytes: its length, then up to 12 bytes of text with zeros behind them; longer texts keep their first 4 bytes and their place.
 S same
@@ -614,6 +612,7 @@ N In a stream the times of C, D and E differ much between runs, as they depend o
 N The times of messages 1 us or 50 us apart contain the pause itself, so they can hardly differ. The time of the sender in F lies below one step of the clock: read it as almost nothing.
 X partners-that-wake-each-other | if two tasks answer each other in turn
 X signal-to-one-waiting-thread | if the question is which object of Windows carries the signal
+X wait-for-next-item | for how long the reader looks before it sleeps
 == signed-bytes-added-to-wider-sums
 P Add rows of signed bytes to one row of 16-bit sums.
 S same

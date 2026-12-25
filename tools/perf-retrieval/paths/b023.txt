@@ -168,7 +168,6 @@ A sums | if there is no sum stored for each block
 > order: close values together in runs of a few thousand; hits: about 1 in 10,000 | values clustered, 0.01%
 > order: random | values random,
 N The two searches are right only if the column is sorted. The smallest and largest values must be made anew, or only widened, when values change.
-
 == range-test-on-stored-steps
 P Tell for every row of a packed column whether its value lies in a range, and write the answers as bits.
 S same
@@ -186,7 +185,7 @@ X range-query-over-blocks | if the column is not packed and the matching values 
 N A range that lies outside of all stored numbers, or between two steps, is empty after the bounds are moved; test this before the loop.
 N One load of 8 bytes for each number holds up to 56 bits.
 N Measured with a million rows: even the column that is not packed (8 MB) fits into the last cache. Far larger columns were not timed.
-
+X width-of-packed-numbers | if the question is in which form a block takes the fewest bits
 == numbers-with-a-common-step-in-few-bits
 M range-test-on-stored-steps
 P Store a column of 64-bit numbers in as few bits as possible, so that single rows can still be read.
@@ -287,7 +286,7 @@ S same
 > order: thousands of ranges on each side, and those of the second set lie close together in a small part of the numbers | close together$
 X take-excluded-ids-out | if both sets are lists of single ids
 N The lists must be sorted, and the ranges of one list must not overlap. If ranges of the first list touch each other, the version with events joins them, the others keep them apart: the same numbers, but another list.
-
+X versions-inside-rejected-ranges | if one of the lists holds single numbers and not ranges
 == ranges-put-into-shared-slots
 P Give items that are in use during ranges of time as few shared places as possible: two items share a place only if their ranges do not overlap.
 S within the number of places: every result is right, but some versions need more places than others
@@ -499,7 +498,7 @@ A few-phases | if the two rates have no small common ratio, or the ratio changes
 > rate: up by about 8 or more (two or more doublings fit behind it) | , [23] doublings behind, calls
 X rate-raised-by-a-power-of-two | if the factor is 2, 4, 8 and so on
 N Where no doubling fits behind the uneven step, the first two versions are the same, and so are the two with a doubling and stored filters.
-
+X weights-for-any-fraction | for the way the weights for each fraction are stored
 == rate-raised-by-a-power-of-two
 P Raise the sample rate by 4, 8 or 32.
 S within what the filters leave of wrong tones: at least 101 dB below the tone, a little different for each version
@@ -532,7 +531,7 @@ X bits-under-a-mask-from-outside | if only the gathering of the bits is the ques
 U other data between | reading the other data takes nearly all of the time, so the ways cannot be told apart
 N The gather instruction is very slow on AMD processors before Zen 3: ask for the model, not only for BMI2.
 N The tables of answers take hundreds of KB for straight lines; if other work fills the caches, the ways without a large table lose nothing.
-
+X bits-in-another-fixed-order | if the bits of a word only have to change places by a fixed plan
 == read-a-list-backwards
 P Copy a list in reverse order.
 S same

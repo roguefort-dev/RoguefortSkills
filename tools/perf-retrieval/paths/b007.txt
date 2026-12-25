@@ -157,6 +157,7 @@ X bits-under-a-mask-from-outside | if the mask is different for each number
 N The extract instruction is very slow on AMD processors before Zen 3: take the steps with constant masks there.
 N The places that D reads depend on the number: not for secrets.
 X packed-bits-spread-to-bytes | if each bit must become a byte of its own
+X bits-in-another-fixed-order | if the bits go to any places by a plan, not packed together
 == bits-under-a-mask-from-outside
 P Pack together the bits of a word that a mask selects, with another mask for each word.
 S same
@@ -175,6 +176,7 @@ N The extract instruction is very slow on AMD processors before Zen 3: take H th
 N If word or mask is secret, only B, H and I are candidates: the others branch on the mask or read a table at a place that depends on it. On old AMD processors the time of I depends on the mask, too.
 N F as measured takes words of 30 bits: a word of 32 bits needs one step more.
 X reach-along-the-lines-of-a-board | if the gathered bits are the place in a table of answers
+X bits-in-another-fixed-order | if the plan is known when the program is written and the bits may change their order
 == blank-tiles-of-an-image
 P Cut a picture into tiles and make, encode and store each one, though many may be blank paper.
 S within the test for blank: a tile that is left out may differ by two steps from the paper colour that is shown for it
@@ -337,7 +339,7 @@ A no-walk | if somebody has to find all live blocks, for a report or to free the
 U ^one thread, | the test of an address is asked there: see the other page
 X own-block-tested-before-release | if the walk through the list before a release is the slow part
 N A block may be released by another thread than the one that took it: the number of the list in the header finds the right lock.
-
+X voices-mixed-by-threads-into-one-bus | if the threads add blocks of numbers to one output
 == blocks-of-uneven-size-as-tasks
 P Hand many tables of uneven length to a pool of threads, where every task costs a fixed amount to start.
 S same
@@ -434,7 +436,7 @@ S same
 N The sums fit into 16 bits only if the weights are not negative and add up to 256 at most.
 N G needs a few rows of extra memory, F a whole picture.
 X row-filter-with-mirrored-ends | if only one row is filtered and its ends are mirrored
-
+X very-wide-blur | if the window is so wide that its weights are the cost
 == bodies-that-may-not-shrink
 P A server packs response bodies before it sends them, and some of them (pictures, packed files) do not get smaller.
 S within the bytes that are sent: every version gives the same body after unpacking

@@ -1,4 +1,4 @@
-# Problems: query-planning (15)
+# Problems: query-planning (17)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -17,5 +17,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - smallest-k-of-matches-with-an-index | Return the k rows with the smallest values of a column among the rows that match a filter.
 - sort-with-a-sorted-first-column | Sort rows by day and time; the rows already arrive in the order of their days.
 - sum-per-hashed-key | Add up a value for each 64-bit key with a hash table on one thread.
+- table-of-keys-built-and-asked-by-threads | Join two lists: put the keys of the smaller one into a hash table and look up each key of the larger one.
+- value-in-constant-list | Mark the rows of a column whose value is in a list of constants that is known only at run time.
 
-Pages in other lists that use a technique of this lens: blocks-that-may-hold-a-wanted-key, entry-in-both-of-two-unsorted-lists, filter-in-front-of-a-table, filter-several-conditions, find-equal-subtrees, first-few-rows-of-each-group, first-rows-when-the-first-column-is-sorted, ids-that-match-several-filters, is-each-id-in-a-small-set, joins-in-a-row-with-filters, machine-with-events, many-active-states, match-wildcard-pattern, names-that-begin-with-wanted-prefixes, one-remembered-move-tested, optional-parts-of-a-packed-header, pairs-of-trees-equal-or-not, pairs-of-trees-prepared-by-threads, patterns-with-fixed-parts, prefilter-rows-by-join-keys, range-query-over-blocks, room-for-powers-of-ten, rows-of-one-year, rules-with-optional-parts, smallest-and-largest-of-a-sorted-column, smallest-k-with-row, soft-spots-around-random-points, total-over-a-long-moving-window, totals-per-time-bucket, value-for-two-adjacent-ids
+Pages in other lists that use a technique of this lens: blocks-that-may-hold-a-wanted-key, entry-in-both-of-two-unsorted-lists, filter-in-front-of-a-table, filter-several-conditions, find-equal-subtrees, first-few-rows-of-each-group, first-rows-when-the-first-column-is-sorted, ids-that-match-several-filters, is-each-id-in-a-small-set, joins-in-a-row-with-filters, machine-with-events, many-active-states, match-wildcard-pattern, names-that-begin-with-wanted-prefixes, one-remembered-move-tested, optional-parts-of-a-packed-header, pairs-of-trees-equal-or-not, pairs-of-trees-prepared-by-threads, patterns-with-fixed-parts, prefilter-rows-by-join-keys, range-query-over-blocks, room-for-powers-of-ten, rows-of-one-year, rules-with-optional-parts, smallest-and-largest-of-a-sorted-column, smallest-k-with-row, soft-spots-around-random-points, total-over-a-long-moving-window, totals-per-time-bucket, value-for-two-adjacent-ids, wide-rows-in-sorted-order

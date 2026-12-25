@@ -18,5 +18,6 @@ Problem: Read a long number from hexadecimal text.
 
 ## Notes
 
+- See the path `wide-decimal-text-to-a-number` if the text is decimal and has at most 38 digits.
 - The shifts work only for bases that are powers of two, and the 8 letters at once only for base 16.
 - Not for secret keys: the table is read at a place that depends on the digit, and a wrong letter ends some versions early.

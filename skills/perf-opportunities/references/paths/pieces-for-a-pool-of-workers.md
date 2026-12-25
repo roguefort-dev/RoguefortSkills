@@ -24,4 +24,5 @@ Problem: Cut one picture into pieces for a pool of threads so that it is done as
 - See the path `pieces-of-several-pictures-at-once` if several pictures are worked on at the same time.
 - See the path `threads-for-the-stages-of-a-pipeline` if the work goes through several stages.
 - See the path `uneven-shares-of-threads` if the work is a long list of items and not a picture with costs at each cut.
+- See the path `pieces-of-work-on-several-threads` if the pieces are given and the question is whether threads pay.
 - Nothing was timed: the times come from a model of a schedule. Assumed, in units of the mean work of one block: 0.05 to 2 to start a piece, and 0.005 to 0.15 for each block along a cut.

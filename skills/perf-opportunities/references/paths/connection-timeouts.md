@@ -35,6 +35,7 @@ Problem: Keep a timeout for each of many connections: activity moves the deadlin
 
 - See the path `take-expired-fields` if every item must be taken in exactly its millisecond.
 - See the path `timeouts-by-coarse-ticks` if a coarse tick is enough and the timeouts fit into one byte.
+- See the path `watched-objects-mostly-not-due` if each object comes round after a fixed interval of its own.
 - F fires a longer timeout a round too early; if the deadline is stored and tested as well, it can hold longer ones.
 - E and F: a deadline that is not after the current tick must be reported at once. In the wheel it would wait for a whole round.
 - G: a new deadline that is earlier than the old one must always be set, else the timer fires too late.

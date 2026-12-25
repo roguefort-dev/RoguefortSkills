@@ -22,6 +22,7 @@ Problem: Find the median or another quantile of one unsorted list of floats.
 - See the path `several-quantiles-of-one-list` if more than one quantile is wanted.
 - See the path `quantiles-of-a-stream` if the values come one by one.
 - See the path `largest-number-of-a-list` if the place is the last one.
+- See the path `weighted-quantile-of-a-list` if each value has a weight.
 - If the list is known to be sorted, read the place from it without any copy. The case "often sorted" is for a list of which this is not known.
 - The list must not be empty and must hold no NaN.
 - E falls back to B if the sample gave wrong bounds. The bracket leaves the input as it is; B and C leave a copy in which the smaller values stand in front.

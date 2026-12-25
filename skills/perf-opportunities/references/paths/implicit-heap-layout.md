@@ -22,6 +22,7 @@ Problem: Take the smallest number from a heap in an array and put a larger one i
 ## Notes
 
 - See the path `queue-that-gives-the-smallest-first` for short queues, for items of 32 bytes, and for the way the smaller child is chosen.
+- See the path `waiting-versions-by-date` if records are taken out and others put in by a key such as a date.
 - Items with equal keys can leave the heap in another order in each version.
 - C to G need the new item at the moment when the smallest one leaves. If items only leave, or only arrive, there is nothing to overwrite.
 - The first group of four children of G can be made to start at a cache line; that was not done for these timings.

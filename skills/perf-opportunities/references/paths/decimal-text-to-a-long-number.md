@@ -20,5 +20,6 @@ Problem: Turn a long decimal text into a binary number of any length.
 
 ## Notes
 
+- See the path `wide-decimal-text-to-a-number` if 38 digits are the most.
 - Test before that the text has only digits.
 - The kept powers together are about as long as the longest number.

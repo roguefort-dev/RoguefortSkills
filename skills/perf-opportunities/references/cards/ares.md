@@ -271,7 +271,7 @@ Lens: memory-layout · Source: ares
 Principle: A dense bitmap over a 64-bit key space can't be allocated. Split each key into a high part, used as a hash key, and a low 6-bit index into a 64-bit word stored in the entry. Memory then scales with the number of touched regions rather than with the size of the key space, and dense neighbourhoods still share words.
 Why it is faster: —
 Applies elsewhere: Roaring bitmaps, sparse visited-sets in crawlers or graph traversals, coverage maps in fuzzers.
-Watch out: Measured: isolated keys ran at 0.56-1.2x a plain hash set, with twice its memory; only dense runs gained.
+Watch out: Measured: isolated keys ran at 0.44-1.2x a plain hash set or map, with twice its memory; only dense runs gained.
 Seen in ares: The instruction tracer's "do not trace twice" mask was `vector<u08>`, sized `1 << (addressBits-3)`, which broke when the N64 moved to 64-bit addresses. It is now `hashset<VisitMask>`, where `VisitMask{upper = address>>6, u64 mask}` and `visit()` tests and sets `1ull << (address & 0x3f)`. f1b7eb058 2022-10 “debugger: use hashset to track visited addresses”
 
 ### ares-073 — Table-driven translation with a likely fast path for the common mode

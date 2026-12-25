@@ -253,6 +253,7 @@ N Give the copies of each thread cache lines of their own.
 N A plain load, add and store loses most counts when several threads raise one counter; it is right only with one writer.
 X one-counter-with-one-writer | if only one thread ever writes the counter
 X count-from-many-threads | if the total of a few counters is wanted and each thread can have a cache line of its own
+X three-counters-for-each-event | if each event raises three counters
 == one-frequent-case-among-many
 P Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others.
 S same
@@ -364,7 +365,7 @@ N The time of a choice was measured, but the figures of the cases are calculated
 N From some hundred lights on, the lights stood in groups; the eight each had a place of their own. If all lights are far away or close to each other, the choice by strength alone scatters about as little as the exact one.
 N Of the versions by strength alone, only G can change one light without making its table anew.
 N For a hundred thousand lights no version is recommended. The loops of A to C take far longer for each choice there, but the scatter of the others was not settled. Compare D with A on your own scene.
-
+X weak-lights-tested-by-chance | if every strong light is tested and only the weak ones are left to chance
 == one-of-many-words-at-this-place
 P Which word of a fixed list stands at this place of the text?
 S same

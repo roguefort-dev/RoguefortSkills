@@ -1,0 +1,16 @@
+{"versions":["memory of its own","polars-089 one block for ever, no count","filament-050 one shared block, counted","pebble-040 only a tag"],"cases":{
+"0 bytes: make, share, drop":{"unit":"ns","base":{"0":32.02,"1":7.306,"2":9.669,"3":5.954},"native":{"0":32.5,"1":7.35,"2":9.758,"3":6.188}},
+"0 bytes: make, share, read once, drop":{"unit":"ns","base":{"0":32.97,"1":8.063,"2":10.35,"3":6.204},"native":{"0":32.54,"1":7.833,"2":10.22,"3":6.471}},
+"13 bytes: make, share, drop":{"unit":"ns","base":{"0":60.38,"1":7.35,"2":9.713,"3":5.925},"native":{"0":59.94,"1":7.317,"2":9.579,"3":6.352}},
+"13 bytes: make, share, read once, drop":{"unit":"ns","base":{"0":63.55,"1":10.68,"2":13.28,"3":6.198},"native":{"0":62.35,"1":9.567,"2":11.92,"3":6.51}},
+"1000 bytes: make, share, drop":{"unit":"ns","base":{"0":58.98,"1":7.335,"2":9.692,"3":5.921},"native":{"0":61.12,"1":7.308,"2":9.596,"3":6.338}},
+"1000 bytes: make, share, read once, drop":{"unit":"ns","base":{"0":204.4,"1":154.7,"2":154.7,"3":6.146},"native":{"0":154.7,"1":96.31,"2":98.67,"3":6.398}},
+"64000 bytes: make, share, drop":{"unit":"ns","base":{"0":482.2,"1":7.402,"2":9.637,"3":5.879},"native":{"0":480.1,"1":7.417,"2":9.496,"3":6.281}},
+"64000 bytes: make, share, read once, drop":{"unit":"ns","base":{"0":9822,"1":9335,"2":9947,"3":6.081},"native":{"0":6360,"1":5875,"2":5870,"3":6.283}},
+"1000000 bytes: make, share, drop":{"unit":"ns","base":{"0":7156,"1":7.381,"2":9.592,"3":5.848},"native":{"0":7244,"1":7.281,"2":9.492,"3":6.115}},
+"1000000 bytes: make, share, read once, drop":{"unit":"ns","base":{"0":159300,"1":144300,"2":147100,"3":6.071},"native":{"0":104700,"1":91660,"2":91810,"3":6.277}},
+"16000000 bytes: make, share, read once, drop":{"unit":"ns","base":{"0":4736000,"1":4900000,"2":2310000,"3":6.321},"native":{"0":3019000,"1":2846000,"2":1482000,"3":6.45}},
+"1 threads take and drop references to one buffer":{"unit":"ns","base":{"1":0.933,"2":2.232,"3":0.737},"native":{"1":1.109,"2":2.239,"3":0.925}},
+"4 threads take and drop references to one buffer":{"unit":"ns","base":{"1":0.938,"2":49.3,"3":1.357},"native":{"1":1.732,"2":57.08,"3":1.57}},
+"8 threads take and drop references to one buffer":{"unit":"ns","base":{"1":1.626,"2":125,"3":1.734},"native":{"1":3.089,"2":140,"3":2.096}}
+}}

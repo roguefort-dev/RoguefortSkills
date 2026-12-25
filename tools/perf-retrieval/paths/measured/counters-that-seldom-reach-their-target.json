@@ -1,0 +1,11 @@
+{"versions":["start: every counter checked after every step","duckstation-312 stored and done if nothing is crossed","duckstation-312 one test for all three","dolphin-325 ticks to the nearest event counted down"],"cases":{
+"target once in 800 steps, counters never read":{"unit":"ns","base":{"0":1.423,"1":1.436,"2":1.475,"3":0.2787},"native":{"0":1.486,"1":1.468,"2":1.498,"3":0.281}},
+"target once in 800 steps, a counter read every 16 steps":{"unit":"ns","base":{"0":1.478,"1":1.478,"2":1.539,"3":0.4849},"native":{"0":1.545,"1":1.522,"2":1.551,"3":0.4873}},
+"target once in 800 steps, counters never read, dear work behind the tests":{"unit":"ns","base":{"0":18.12,"1":2.311,"2":1.512,"3":0.2959},"native":{"0":17.9,"1":2.23,"2":1.489,"3":0.2998}},
+"target once in 100 steps, counters never read":{"unit":"ns","base":{"0":1.464,"1":1.525,"2":1.553,"3":0.3533},"native":{"0":1.558,"1":1.561,"2":1.571,"3":0.3539}},
+"target once in 100 steps, a counter read every 16 steps":{"unit":"ns","base":{"0":1.509,"1":1.554,"2":1.599,"3":0.5789},"native":{"0":1.583,"1":1.595,"2":1.604,"3":0.5799}},
+"target once in 100 steps, counters never read, dear work behind the tests":{"unit":"ns","base":{"0":18.18,"1":2.461,"2":1.67,"3":0.4699},"native":{"0":17.92,"1":2.402,"2":1.647,"3":0.4733}},
+"target in every third step, counters never read":{"unit":"ns","base":{"0":3.326,"1":3.857,"2":4.28,"3":4.293},"native":{"0":3.454,"1":3.917,"2":4.123,"3":4.231}},
+"target in every third step, a counter read every 16 steps":{"unit":"ns","base":{"0":3.344,"1":3.846,"2":4.294,"3":4.646},"native":{"0":3.487,"1":3.934,"2":4.167,"3":4.555}},
+"target in every third step, counters never read, dear work behind the tests":{"unit":"ns","base":{"0":19.46,"1":9.259,"2":8.808,"3":8.775},"native":{"0":19.14,"1":9.238,"2":8.526,"3":8.746}}
+}}

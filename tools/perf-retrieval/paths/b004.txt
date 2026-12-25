@@ -266,6 +266,7 @@ S within the choice of the setting: F, G and H can miss the best one, so the cod
 N On all test pictures, also one with a grey upper third, F, G and H found a setting as good as the best. A sample from one place only can mislead: take it in pieces from all over the picture.
 N The times hold the copy of the input, which is the same for all.
 X scale-of-decimal-floats | for the same idea with columns of floats
+X pieces-of-work-on-several-threads | if the trials are short and separate, or some of them never win
 == short-filter-over-blocks-of-a-stream
 P Run a filter (a weighted sum of neighbouring samples) over a stream that arrives in blocks; the first outputs of a block need samples of the block before.
 S within rounding: the border between vector code and rest lies elsewhere, so the products may be added in another order

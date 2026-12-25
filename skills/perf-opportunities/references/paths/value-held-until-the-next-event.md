@@ -19,5 +19,6 @@ Problem: Hold a random value for a random number of samples, then draw the next 
 
 ## Notes
 
+- See the path `weight-that-is-only-0-or-1` if a gate for each sample tells when the next value is taken.
 - Behind the end of the block D leaves up to 7 wrong samples: the next block must write over them, or nobody may read them.
 - The lengths of the runs are random. Runs of a fixed length were not timed.

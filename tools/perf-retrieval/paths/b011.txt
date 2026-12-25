@@ -195,7 +195,7 @@ A slack | if no byte behind the end of the text may be read
 > size: about 200 to 2,000 bytes | ^200 to 2000
 > size: about 20,000 bytes or more | ^20,000
 N In long texts all versions with the plain block loop are level (A, C and E to I); differences up to 1.35x come from the place of the loop in the program. Take the simplest one.
-
+X last-bytes-of-a-vector-loop | if all bytes are tested, added up or copied
 == ends-of-nested-blocks
 P An interpreter meets the start of a block that is not to be run and has to go to its matching end.
 S same

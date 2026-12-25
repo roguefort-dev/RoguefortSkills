@@ -19,6 +19,7 @@ Problem: Pass items from one or several threads to one receiving thread that sle
 
 ## Notes
 
+- See the path `job-handed-to-another-thread` if the question is whether to hand a job over, and when to wait for it.
 - B, C and E are written for a single receiver.
 - In C a sender that blocks or ends must hand over what it keeps first, or the items stay behind.
 - None of the versions has a limit for the number of waiting items.

@@ -1,0 +1,671 @@
+== vertices-named-by-a-scattered-index-list
+P Copy to a device the vertices that a list of 3,000 numbers names in a large array.
+S same
+A repeats | if the device must reuse its work for a vertex that the list names again
+0 `tigerbeetle-054` one pass finds the smallest and the largest number; this range of the array is copied, and the smallest number is subtracted from every number
+2 {repeats} `mesa-101` `tigerbeetle-054` the same pass; if the range is more than 4 times as long as the list and the list has more than 32 numbers, the vertices are copied in the order of the list, without numbers, else as in A
+3 {repeats} `mesa-101` the vertices are always copied in the order of the list, without numbers
+4 `pcsx2-124` each vertex is copied once and gets a new number, which is looked up in a table over the range; the table is cleared for every list
+5 {memory} `pcsx2-124` `meshopt-013` the same, but the table covers the whole array and is never cleared: each entry also holds the number of the list that wrote it
+> shape: the range from the smallest to the largest number is shorter than the list | dense part: ns per number$
+> shape: the range is 10 times as long as the list or longer, or a single number lies far away | (spread over 40,000|anywhere in the array|one far vertex): ns per number$
+> shape: the range is shorter than the list | dense part: bytes per number$ | @bytes
+> shape: the numbers lie far apart, most vertices are named once or twice | (spread over 40,000|anywhere in the array): bytes per number$ | @bytes
+> shape: vertices are named about 6 times, and a single number lies far away | one far vertex: bytes per number$ | @bytes
+N The device reads the same vertices in the same order in every version.
+N Measured with an array of 400,000 vertices of 16 or 48 bytes. The time is only that of the preparation; the way to the device and its own work were not timed, only the bytes were counted.
+N With a dense list A and B run the same code. With a single far vertex D and E send the fewest bytes, but their preparation takes 2.6 to 14 times as long as that of C.
+N E: its counter of 32 bits must clear the table when it wraps.
+
+== very-wide-blur
+P Smooth a row of 4,096 bytes with a bell curve of a given width (sigma), however wide.
+S within the errors that the notes give
+0 each output is the sum over a window of 6 sigma + 1 inputs, each times its weight
+1 `x264-017` the same, but with a sigma below 0.2 the input is copied
+2 {approximate} `skia-012` the row is halved, two values averaged into one, until sigma is 8 or less; then as in A, and the result is scaled up again step by step
+3 {approximate} `skia-012` the same, halved until sigma is 3 or less
+4 {approximate} `kfr-004` three running sums, one after the other: the new value is added and the one that leaves the window subtracted; tests in the loop ask whether each of them lies in the row
+5 {approximate} `kfr-004` `dav1d-025` the same running sums, with a loop of its own for the start, the middle and the end
+> size: sigma 0.1 | sigma 0\.1, ns per value$
+> size: sigma 2 | sigma 2, ns per value$
+> size: sigma 10 to 250 | sigma (10|60|250), ns per value$
+U (largest|mean) error of 255$ | the errors stand in the notes
+N Largest error in steps of 255, for smooth rows with edges and for noise. With sigma 10 to 250: A 0.5, C 0.7 to 2.0, D 1.9 to 4.5, E and F 2.0 to 5.7. With sigma 2, E and F are off by 11 to 18, C and D do the same as A.
+N C took 1.03 to 1.22 times as long as D and has 0.2 to 0.6 of its largest error: take it if D is too coarse.
+N Bytes outside the row count as zero here. The running sums are whole numbers, so nothing drifts; with real numbers they must be made anew from time to time.
+X blur-both-ways | if a picture is smoothed along its lines and its columns
+
+== voices-added-into-one-output
+P Add the blocks of many voices into one output; each voice is called through a pointer.
+S within the rounding of real numbers: C adds four voices to each other before it adds them to the output, the others add one after the other
+A form | if the code of a voice can only write a block, not add to one
+1 each voice writes into a buffer of its own; at the end all buffers are added
+0 `supercollider-068` all voices write into one shared buffer; after each voice a second loop adds it to the output
+4 {approximate} `kfr-009` four voices write into four buffers; then one loop adds the four to the output
+2 {form} `haproxy-070` the output is cleared, and each voice adds its samples to it while it makes them
+3 {form} `haproxy-070` the same, but the first voice writes its samples, so nothing has to be cleared
+> use: voices that calculate, or calculating and stored ones by turns (0.3 to 1.2 ns for each sample) | ^\d+ (resonators|both by turns), blocks
+> use: all voices only copy stored sounds | ^\d+ stored sounds, blocks
+U ^bytes of buffers | A needs a block for each voice, B one, C four, D and E none
+N Measured with 4, 64 and 1,000 voices and blocks of 16, 64 and 1,024 samples.
+N With voices that calculate all versions lie within 1.4 times of each other. With blocks of 16 and 64 or more voices C was 1.02 to 1.13 times as fast as D and E there.
+N E is ahead of D only with few voices: 1.08 to 1.28 times with 4 stored sounds.
+X voices-mixed-by-threads-into-one-bus | if several threads make the voices
+
+== voices-mixed-by-threads-into-one-bus
+P Several threads make 64 notes for each block and add them to one output.
+S within the rounding of real numbers, which depends on the order of the additions
+0 a lock is taken for every sample that is added
+3 an atomic compare-and-swap for every sample
+1 a lock is taken once for a whole note
+2 `dolphin-297` a flag of its own as the lock, taken with one atomic exchange for a whole note; who does not get it looks again and again
+4 `duckdb-137` `rocksdb-162` each thread adds its notes to a buffer of its own, with empty space between the buffers; one thread adds the buffers at the end
+5 `duckdb-137` the same with buffers that lie directly side by side
+6 `duckdb-137` `rocksdb-162` as E, but at the end the threads add their buffers to each other in pairs
+> threads: one | ^1 threads
+> threads: 2 or 4; rate: a sample costs about 20 ns before it is added | ^[24] threads, .* 20 ns a sample$
+> threads: 8; rate: a sample costs about 20 ns before it is added | ^8 threads, .* 20 ns a sample$
+> threads: 2 or 4; rate: a sample costs about 1 ns before it is added | ^[24] threads, .* 1 ns a sample$
+> threads: 8; rate: a sample costs about 1 ns before it is added | ^8 threads, .* 1 ns a sample$
+N Measured with blocks of 32 and 512 samples. Each thread had a core of its own, 8 threads on both dies of the processor.
+N With 8 threads, blocks of 512 and cheap samples G was 1.14 to 1.20 times as fast as E; elsewhere they lie within 6%.
+N D: if a thread loses its core while it holds the flag, the others wait in a loop until it comes back. This was not measured.
+X voices-added-into-one-output | if one thread makes all voices
+X blocks-kept-in-a-list-by-the-allocator | if the threads change one linked list
+== volume-filled-by-many-small-jobs
+P Run a small job for each place of a volume with width, height and depth.
+S same
+0 the depth runs in the innermost loop
+1 `liquiddsp-069` one slice after the other: the width in the innermost loop, the depth in the outermost
+2 `fftw-005` the longest side of the block is halved again and again until a block is small, then plain loops
+3 `mesa-170` a test before the loops: one slice after the other if the job writes a volume, the depth innermost if it reads along the depth
+> use: the job writes its place of a volume that is stored slice by slice | writes a volume$
+> use: the job reads along the depth and adds to a total for its width and height; size: what it reads from fits the cache (4 MB) | reads along the depth, picture of 4 MB$
+> use: the job reads along the depth and adds to a total for its width and height; size: what it reads from is far larger than the cache (256 MB) | reads along the depth, picture of 256 MB$
+N No job may need the result of another one.
+N For writes B and D are the same code, for reads A and D.
+N For the reads each place of the picture depended only on the width and the height, so all jobs of one column read the same number.
+N D is for a program with both kinds of jobs; if all of them write, B does the same without the test.
+
+== wait-for-next-item
+P A thread waits for items that another thread puts into a list.
+S same
+A core | if no whole core can be given to the waiting
+0 the thread looks, and sleeps 1 ms if nothing is there
+5 {core} `aeron-098` it looks 1,000 times, yields 1,000 times, then sleeps longer each time, up to 10 ms; nobody wakes it
+1 {core} `netty-019` it looks all the time with a pause instruction, without a limit
+2 `curl-136` `mgba-060` it blocks at once, and whoever puts an item in wakes it
+3 `seastar-015` `rocksdb-173` it looks for 20 us, then it blocks and is woken
+4 `seastar-015` `rocksdb-173` the same, but the time to look doubles after a success, up to 50 us, and halves after a failure, down to 0.5 us
+> rate: an item every 3 to 20,000 us; use: how late the middle item is taken | ^an item every \d+ us: late, median$
+> rate: an item every 3 us; use: share of a core that the thread takes | ^an item every 3 us: busy$ | @%
+> rate: an item every 30 us; use: share of a core that the thread takes | ^an item every 30 us: busy$ | @%
+> rate: an item every 1,000 us or more seldom; use: share of a core that the thread takes | ^an item every (1000|20000) us: busy$ | @%
+U late, 99%$ | the value changes by up to 1,000 times from run to run
+N All versions hand over the same items in the same order; what differs is how late, and what the waiting costs.
+N Middle item, in microseconds: A 740 to 900 always. With an item every 3 us B, C, E and F 0.13 to 0.16, D 0.6 to 1. With one every 30 us or 1,000 us C 0.15, D to F 3.9 to 4.6; B 0.2 and 480 to 550. With one every 20,000 us C 0.2, D to F 19, B 2,900 to 3,200.
+N Share of a core with an item every 3, 30, 1,000 and 20,000 us: D 65 to 85, 12, 0.4, 0.03%; E 97 to 99, 78, 2.4, 0.1%; F 99, 12 to 14, 0.4, 0.04%; B 98, 99, 17, 1.7%; A 0.4 to 0.6% always.
+N F keeps both ends: as quick as looking all the time while items come fast, and as cheap as D when they are rare.
+X wait-for-other-thread | if two threads take turns and each waits for the other
+X signal-for-a-waiting-reader | for the way the writer finds out whether the reader sleeps
+== wait-for-other-thread
+P Two threads take turns; each waits until the other one has finished its part.
+S same
+A core | if no core can be given to a waiting thread
+3 the loop sleeps for 1 ns between two looks
+2 {core} the loop gives the processor away with a yield between two looks
+0 {core} `aeron-083` an empty loop looks at the shared number
+1 {core} `tokio-056` `aeron-083` the same loop with a pause instruction
+6 the thread reads from a pipe, and the other one writes 4 bytes into it
+4 `duckstation-083` `dolphin-102` a number under a lock and a condition variable; the other thread signals it
+5 `rocksdb-173` `dolphin-102` 200 looks with a pause instruction, then as in F; the other thread always signals too
+> threads: 2, a free core for each; rate: the other part takes 0 to 50 us | ^(0|1,000|50,000) ns of work for the other thread, enough cores$ | @us added to each round trip
+> threads: 2 beside twice as many busy threads as the processor has; rate: the other part takes up to 1 us | ^(0|1,000) ns of work for the other thread, 48 busy | @us added to each round trip
+> threads: 2 beside twice as many busy threads as the processor has; rate: the other part takes 50 us | ^50,000 ns of work for the other thread, 48 busy | @us added to each round trip
+N The times are what a round trip takes beyond the work. With free cores and up to 1 us of work: G 0.04 to 0.07 us, C and D 0.06 to 0.08, B 0.2, F 0.5 to 1.3, E 8 to 10; with 50 us of work: C and D 0.1 us, B 0.25, G 4 to 15, F 5 to 34, E 10 to 12. A 0.5 to 0.9 ms with every part.
+N Why G is ahead of C and D with short parts is not known. With 50 us of work the times of F and G changed by up to 7 times between the runs.
+N Beside busy threads C and D took 1.4 to 5.5 times as long as G with short parts, and A and B 39 to 66 ms.
+N Measured on Windows. The time slice and the price of a signal differ between systems.
+X wait-for-next-item | if one thread waits for items of another one
+X signal-to-one-waiting-thread | for the kinds of signals on Windows
+== waiters-for-many-keys
+P Keep the threads that wait for many locks, and find the next waiter of one certain lock.
+S same
+0 one linked list of all waiters; a search passes the waiters of other locks
+1 one array of all waiters, searched from the start; those behind the one that is taken move up
+2 `golang-005` one linked list with one entry for each lock; further waiters of a lock hang on its entry
+3 `onetbb-025` 256 lists; the address of the lock chooses one, and a search passes the waiters of other locks in it
+4 `golang-005` `onetbb-025` 256 lists, each with one entry for each lock, on which the further waiters hang
+5 `golang-005` a tree with one entry for each lock, on which the further waiters hang
+6 a hash table from the lock to a list of its waiters
+> size: 8 waiters | ^8 waiters
+> size: 200 or 2,000 waiters; shape: for 4 to 1,000 locks | ^(200 waiters, |2000 waiters, 1000 locks)
+> size: 2,000 waiters; shape: all for one lock | ^2000 waiters, 1 locks$
+> size: 20,000 waiters; shape: each for a lock of its own | ^20000 waiters
+> shape: 20 to 2,000 threads wait for a lock that stays held, while 4 busy locks of the same list are given on | for a held lock
+N For each lock the waiters come out in the order in which they came.
+N Only the bookkeeping was measured, on one thread. The lock around the lists, the sleeping and the waking come on top.
+N D and E have a fixed number of lists. With 20,000 locks each list holds about 80 of them: more lists, or a table that grows, are needed there.
+N Which case applies is seldom known beforehand: D is the quickest with many locks, but one lock that stays held slowed it down by up to 600 times; E stayed within 2 times of the best up to 2,000 waiters.
+== waiting-versions-by-date
+P Take the newest of many waiting versions again and again, and put its parent in at the place of its date.
+S same
+A equal | if equal dates must come out in the order in which they went in
+0 a linked list in the order of the dates; a walk finds the place of each new one
+7 {equal} `clickhouse-009` `mgba-013` a sorted array of 64-bit numbers, the date in the upper half, the number of the version in the lower; a binary search finds the place, and the entries behind it move
+8 {equal} `clickhouse-009` `mgba-013` `sqlite-005` the same, but the new date is first compared with the last few entries
+1 {equal} `ffmpeg-005` a binary heap of versions, whose dates are read from the records; entries swap on their way
+2 {equal} `ffmpeg-005` `folly-004` the same, but the moving entry is held aside and written once
+3 {equal} `ffmpeg-005` `folly-004` `mgba-013` as E, with the same 64-bit numbers of date and version in the heap
+4 {equal} `ffmpeg-005` `folly-004` `mgba-013` `rocksdb-006` as F, but the parent overwrites the top and sinks, instead of a removal and an insertion
+5 {equal} `ffmpeg-005` `folly-004` `mgba-013` `rocksdb-006` `lucene-110` as G, with three children for each entry
+6 {equal} `ffmpeg-005` `folly-004` `mgba-013` `rocksdb-006` `lucene-110` as G, with four children for each entry
+> size: 4 to 300 waiting | ^(4|30|300) waiting
+> size: 10,000 waiting | ^10000 waiting
+N The large steps are the heap itself, the date stored in the heap (F) and the top replaced in one step (G). The hole instead of swaps (E) gave nothing measurable here, and neither did the look at the last entry (C).
+N Three or four children gained up to 1.26 times over G, only from 300 waiting on.
+N A was not measured with 10,000 waiting.
+N If equal dates must keep their order, put a running number into the lower half of the 64 bits; the versions with such numbers then need no more than that.
+X implicit-heap-layout | if the heap holds plain numbers and its layout in memory is the question
+== walk-a-table-of-cache-line-buckets
+P Visit every entry of a hash table; the buckets of 64 bytes lie side by side, the entries anywhere.
+S same
+0 bucket after bucket, without any request in advance
+1 on entering a bucket all its entries are requested, then visited
+2 `redis-137` on entering a bucket the entries of the next bucket are requested, and the bucket after that one
+3 `redis-137` the same with the entries 2 buckets ahead and the bucket 4 ahead
+4 `redis-137` the same with the entries 4 buckets ahead and the bucket 8 ahead
+5 `seastar-082` the entries of 32 buckets are gathered in a list; each is requested 8 places before its turn
+6 `redis-137` entries 2 buckets ahead, and the values of the entries 1 bucket ahead
+> shape: the visit reads one field of the entry (2 to 5 ns) | , short visit$
+> shape: the visit works on the entry for about 20 ns; size: 7,000 entries, which fit the cache | ^7000 entries, long visit$
+> shape: the visit works on the entry for about 20 ns; size: 200,000 to 2 million entries | ^(200000|2000000) entries, long visit$
+> shape: the entry leads to a value in another place; size: up to 200,000 entries | ^(7000|200000) entries, value elsewhere$
+> shape: the entry leads to a value in another place; size: 2 million entries | ^2000000 entries, value elsewhere$
+N Entries of 64 bytes, about 5 for each bucket.
+N Requests help only if the visit takes long enough. A visit that reads one field took 1.1 to 2 times as long with them at every size.
+N The best distance depends on the machine and on the length of the visit; D and E lie within 3% of each other in most cases.
+X scan-of-a-table-in-small-calls | if each call visits one bucket and the caller comes back later
+X walk-every-chain | if each bucket is a chain of nodes
+X records-visited-in-each-round | if only the records with a certain mark are wanted
+== scan-of-a-table-in-small-calls
+M walk-a-table-of-cache-line-buckets
+P Visit a hash table one bucket for each call; the caller keeps a cursor and works between two calls.
+S same
+A leaves | if callers often stop after one call
+7 `redis-014` the cursor counts in reversed bit order; a call visits the entries of its bucket and returns the next cursor
+8 {leaves} `redis-014` `valkey-051` the next cursor is worked out first, and its bucket is requested; then the entries are visited
+9 {leaves} `redis-014` `valkey-051` as B, and the entries of the present bucket are requested too
+> size: up to 200,000 entries | ^(7000|200000) entries, a call per bucket
+> size: 2 million entries | ^2000000 entries, a call per bucket
+N B gains more if the caller works between the calls: 1.18 to 1.44 times with 100 ns between them, 1.02 to 1.24 times without.
+N C was slower than B without work between the calls and equal to it with 100 ns.
+X walk-a-table-of-cache-line-buckets | if one call visits the whole table
+
+== walk-every-chain
+P Visit all nodes of a hash table with chains; the nodes of 64 bytes lie in random places.
+S same
+A order | if the nodes must be visited chain by chain
+0 one chain after the other, node by node
+1 `redis-136` the next node is requested before the present one is visited, and the first node of the next chain when a chain begins
+2 `redis-137` the same, and also the first node of the chain 16 places ahead and the second one of the chain 8 places ahead
+3 {order} `folly-058` 8 chains in turns, one node of each; the next node is requested when a node is left
+4 {order} `folly-058` 32 chains in turns
+5 {layout} `pcsx2-289` the entries of a bucket lie in one array that ends with an entry whose key is 0
+> size: 4,096 nodes; shape: 1 for each bucket | ^4096 nodes, 1 per bucket
+> size: 4,096 nodes; shape: 4 for each bucket | ^4096 nodes, 4 per bucket
+> size: 65,536 nodes; shape: 1 for each bucket | ^65536 nodes, 1 per bucket
+> size: 65,536 nodes; shape: 4 for each bucket | ^65536 nodes, 4 per bucket
+> size: 4 million nodes | ^4194304 nodes
+N F: 0 cannot be a key, and an array has no room for a later entry unless places are left free. Its entries have 16 bytes, the nodes 64.
+N B alone gained at most 1.3 times.
+X walk-a-table-of-cache-line-buckets | if a bucket holds several pointers side by side
+
+== walk-with-clamped-ends
+P Walk through a table of 256 colours with a constant step, and limit the place to the table for each pixel of a row.
+S same
+0 each place is limited to 0 and 255, then the colour is read
+2 `dav1d-025` the first and the last pixel inside the table are worked out; three loops, the outer two as in A, the middle one without limits
+1 `dav1d-025` the same three parts, but the outer two are filled with the first or the last colour
+3 `highway-029` one test for 8 pixels: if all lie in the table, they are read without limits, else as in A
+> size: rows of 16 pixels | , 16 pixels, ns
+> size: rows of 200 to 4,000 pixels | , (200|4000) pixels, ns
+N C gains most where much of the row lies outside the table: up to 6.3 times if the ramp covers 5% of a row of 4,000 pixels, 1.1 times if the ramp is longer than the row.
+N If the ramp is as long as a row of 200 pixels or longer, A and C take the same time within 11%.
+N It works only if the place moves by the same step for each pixel. Steps below zero and a step of zero need the same results as A: test them.
+
+== wall-clock-asked-often
+P Note the time of day in microseconds at every event.
+S within the errors that the notes give
+A coarse | if a time may not be up to 16 ms old
+A ticks | if the ticks of the processor do not run evenly (old processors, some virtual machines, sleep)
+0 the system is asked for its precise time at each event
+1 {coarse} `aeron-084` the system is asked for the time that it notes at each tick of its own
+3 {ticks} `abseil-028` the ticks of the processor are read; if more than 1 ms has passed, the system is asked, else the ticks since then are divided by the rate and added
+2 {ticks} `abseil-028` `mimalloc-028` the same, but the division is a multiplication and a shift
+4 {ticks} `abseil-028` the system is asked every 2 seconds; in between base plus ticks times a slope, which is chosen anew each time so that the error fades and the time never jumps
+> rate: an event every 100 ns or more often | ^(events back to back|100 ns between events)$
+> rate: an event every 2 us or more seldom | ^(2|20) us between events$
+N Largest distance from the system clock in 60 ms of looking: B up to 16 ms, C and D 4 us, E 11 us.
+N C and D take over the time of the system as it is, so they can go back when it does.
+N Back to back a reading costs about 23 ns for A, 4.6 for B and 6.3 for C to E. Measured on Windows; with another system measure A first.
+X time-between-two-events | if only durations are needed, not the time of day
+X ticks-to-microseconds | for the conversion alone
+X clock-for-each-item | if one reading can serve a whole batch
+
+== time-between-two-events
+M wall-clock-asked-often
+P Take a reading of a clock at every event that later only serves for the time between two events.
+S within the unit of the clock
+A ticks | if the ticks of the processor do not run evenly (old processors, some virtual machines, sleep)
+0 the system is asked for the time of day
+5 `redis-128` the system is asked for its counter that only goes forward
+6 {ticks} `redis-128` the ticks of the processor are read; they are turned into time only when somebody looks at the result
+> rate: events back to back | ^events back to back$
+> rate: an event every 100 ns | ^100 ns between events$
+> rate: an event every 2 us or more seldom | ^(2|20) us between events$
+N The time of day can be set back while the program runs; a duration made from it is then wrong. Take B or C also where they save no time.
+N The conversion of the ticks is not part of the times of C.
+X wall-clock-asked-often | if the time of day is needed
+X ticks-to-microseconds | for the conversion of the ticks
+X one-reading-of-a-clock | for more clocks of Windows and their steps
+== ticks-to-microseconds
+M wall-clock-asked-often
+P Turn a number of processor ticks into microseconds; the rate, about 4,700 ticks for each, is known only at run time.
+S within the errors that the notes give
+A day | if the result may not be off by seconds after a day
+8 {day} a division by the rate as a whole number
+9 a division of 128 bits; ticks and rate are scaled by 1,024
+10 {day} `mimalloc-028` a product with 2^24 divided by the rate, shifted down by 24
+11 a product of real numbers with one divided by the rate
+12 `mimalloc-028` a product with 2^64 divided by the rate; only the upper half of the 128 bits is used
+> size: any | ^ticks to microseconds$
+N Error after a day against the exact rate: A 3.6 seconds, B 5 ms, C 8 seconds, D and E 1 us.
+N The rate itself is measured, and its error comes on top of that.
+N One value was converted at a time, as for an event, not a list of them.
+N E: a rate of exactly 1 tick does not fit into the factor.
+X wall-clock-asked-often | for the reading of the clock
+
+== wanted-keys-in-one-request
+P Answer a request for several keys: return those found in a cache, make values for the absent ones, and count hits and misses.
+S same
+A twice | if a key can stand twice in one request
+0 a map of the found ones and a second one for the results; for each absent key a closure and three small objects on the heap; an atomic addition for each hit and each miss
+1 `kafka-080` the same, but one object receives the three results of an absent key
+2 `netty-056` the same as A, but the closure is made once before the loop
+3 `kafka-080` `netty-100` the same as A, but the closure and its results lie on the stack
+4 `rocksdb-172` the same as A, but hits and misses are counted in a local variable and added once at the end
+5 {twice} `h2o-055` one map with the wanted keys; the values are written into it, and there is no second map
+6 {twice} `h2o-055` `rocksdb-172` `kafka-080` the same map is kept and used again for the next request; hits and misses are counted in a local variable, and nothing goes to the heap
+> size: 4 to 1,000 keys in a request; hits: all are in the cache | ^\d+ keys, all there$
+> size: 4 keys in a request; hits: 1 in 10 is absent | ^4 keys, 10% absent$
+> size: 32 to 1,000 keys in a request; hits: 1 in 10 is absent | ^(32|1000) keys, 10% absent$
+> size: 4 to 1,000 keys in a request | ^\d+ keys, .*: allocations$ | @per 1000 keys
+N Most of the gain is the map: F took 1.3 to 2.1 times less time than A, B to E at most 1.3 times less.
+N F and G see a key that stands twice only once, so their counts of hits and misses differ from those of A.
+N One thread; with several the additions to the shared numbers cost more. The boxes stand for objects of a language with a collector, where one costs less: look at the count of allocations.
+
+== wanted-members-of-a-set
+P Go through those members of a set of bits that an operation is interested in.
+S same
+0 `dolphin-173` a loop over the set bits; the record of each member is asked whether it is wanted
+3 a list of the wanted numbers; each is tested in the set
+1 `dolphin-173` every word of the set is joined with a mask of the wanted ones before the loop over its bits
+2 `dolphin-173` `vectorscan-031` the same, but only the words are visited in which a wanted number lies; a list names them
+> size: 256 numbers | ^256 numbers
+> size: 4,096 to 65,536 numbers; hits: 3 are wanted | ^(4096|65536) numbers, 3 wanted
+> size: 4,096 to 65,536 numbers; hits: 1 in 20 is wanted, or more | ^(4096|65536) numbers, (one in 20|half) wanted
+N Measured with 1 in 50 or half of all numbers in the set.
+N The mask and the lists must be made anew when a member becomes wanted or is renumbered.
+X members-of-some-kinds-only | if the members are split into a few classes
+== watched-objects-mostly-not-due
+P In each pass open those of many objects whose time for the next check has come.
+S same
+A order | if the due objects must be opened in the order of the list
+0 the time of the last check and the interval are fields of the object; the pass opens every object to compare them
+1 `varnish-038` both numbers lie in two arrays; the pass compares there and opens only the due ones
+2 `varnish-038` one array with the time of the next check
+3 `varnish-038` the same array; one question for 16 entries, and only if one of them is due, a test for each
+4 {order} `aeron-009` a heap, ordered by the time of the next check
+5 {order} `h2o-006` a wheel of 256 slots of time; an object that comes up a round too early goes back into its slot
+> hits: hardly any object is due in a pass | , nearly none due$
+> hits: 1 in 100 is due | , 1 in 100 due$
+> hits: 30 in 100 are due; size: 200 objects | ^200 objects, 30 in 100 due$
+> hits: 30 in 100 are due; size: 2,000 objects | ^2000 objects, 30 in 100 due$
+> hits: 30 in 100 are due; size: 100,000 objects | ^100000 objects, 30 in 100 due$
+N Objects of 240 bytes, each allocated on its own; intervals between 1 and 8 units.
+N With hardly any due and 100,000 objects the heap and the wheel are equal within 1.2 times; with fewer objects the heap was 2.6 to 5.2 times as fast as the wheel.
+N Whoever changes an interval must also change the array, the heap or the slot.
+X connection-timeouts | if activity moves the deadlines again and again
+X take-expired-fields | if every item must be taken in exactly its millisecond
+X timeouts-by-coarse-ticks | if a coarse tick is enough and the timeouts fit into one byte
+== wave-read-at-a-moving-phase
+P Read one stored cycle of a wave at a place that moves by a constant step for each sample, and blend the two neighbours.
+S within the errors that the notes give
+0 the place is a 32-bit real number; after each step a test whether it has passed the end of the table; place and fraction are split by a conversion
+1 the same with a 64-bit real number
+2 `pffft-005` `liquiddsp-040` the place is a 32-bit whole number whose full range is one cycle, so it wraps by itself; the upper bits are the index, the lower ones the fraction
+4 {memory} `supercollider-035` `pffft-005` `liquiddsp-040` the same place; the table holds for each segment a start and a slope, fitted to a fraction between 1 and 2 that is made from the bits
+5 {memory} `supercollider-035` `pffft-005` `liquiddsp-040` the same, eight samples at once with eight places
+6 {memory approximate} `liquiddsp-016` `pffft-005` a table that is 32 times as dense; the nearest entry is taken without a blend
+> shape: one wave for all voices | , 1 waves$
+> shape: 1,000 voices read 64 waves | , 64 waves$
+U ^largest error in a second|^phase away from|^bytes of one table | errors and sizes stand in the notes
+N Largest error against a sine, of the full scale: A 0.001 to 0.003, B 1e-6, C to E 2e-5 to 3e-5, F 6e-5 to 8e-5.
+N After 10 minutes the place of A was off by 0.14 of a cycle, that of C by 0.003, that of B by nothing that counts. The step of C is rounded to 32 bits.
+N Bytes for a cycle of 2,048 entries: A to C 8 KB, D and E 16 KB, F 262 KB. With 64 waves F was slower than D.
+N Without the fitted fraction, with the fraction made from the bits but plain samples in the table, the time was that of C.
+== way-to-handle-a-type
+P At a place in the program, find out how to handle an object of a type that is known only at run time.
+S same
+A number | if no number can be stored with each type
+0 a search each time: the interfaces of the place are compared with the methods of the type
+1 one hash table for the program, asked with type and interface for each interface of the place
+2 one hash table for the program, asked with type and place
+3 each place keeps the last type and its answer
+4 {number memory} `entt-010` each type gets a small number at its first use; each place has an array with this index
+5 `golang-064` each place has a small hash table of its own; 1 of 1,024 misses is noted in it, and more seldom as it grows
+6 `golang-064` the same with 1 of 16 misses
+> shape: each place sees one type | places, 1 types$
+> shape: each place sees 4 or 40 types | (places, (4|40) types|each place sees 4)$
+> shape: a place sees 1,000 types | ^1 places, 1000 types$
+N Timed after a long warm-up. F takes the slow way for a long time: with 1,000 places and 40 types it was hardly faster than A.
+N The hash tables of B and C stand under a lock for many readers; the threads of a program were not measured, one thread was.
+N E: an array is as long as the highest number of a type that the place has seen.
+
+== ways-to-choose-a-few
+P Compute the number of ways to choose k of n things, also if it does not fit a word.
+S same
+0 long numbers from the first step on: times n - i, divided by i + 1
+1 `ffmpeg-129` a small table says for each k up to which n all products fit a 64-bit word; up to there the loop uses words, else as in A
+2 `ffmpeg-129` `fmt-054` the same, but each division is a shift and a product with a stored inverse
+3 `ffmpeg-129` `fmt-054` up to n = 67 three products from two tables, the odd parts of the factorials and their inverses, and one shift; above that as in B
+4 `ffmpeg-129` a table with all results up to n = 67; above that as in B
+> size: n up to 67 | ^n up to (30|67)$
+> size: n up to 200, k up to 10 | ^n up to 200, k up to 10$
+> size: n up to 2,000, any k | ^n up to 2,000$
+N The table of E has 37 KB; it was read again and again here. The tables of D have about 1 KB.
+N Up to 67 every result fits a word. With n up to 2,000 nearly all results need long numbers, and no version gains.
+
+== weak-lights-tested-by-chance
+P Add up the light of many lamps at a point; for each lamp a costly test tells whether it can be seen.
+S within the loss or the scatter that the notes give
+A dark | if the sum may not be too small for good
+A noise | if the result may not scatter, or must be repeatable
+0 every lamp is tested
+1 {dark} `duckstation-297` lamps that give less than 1% of the unshadowed sum are left out
+3 {noise} `bevy-020` lamps below 1% are tested with the chance strength / limit; if so, they count as if they had the strength of the limit
+4 {noise} `bevy-020` the same with a limit of 10%
+5 {noise} `bevy-020` `embree-012` as D, but a first loop without branches moves the chosen lamps to the front, a second one tests them
+> size: 8 lamps | ^8 lights over .*: ns per point$
+> size: 64 lamps | ^64 lights over .*: ns per point$
+U ^\d+ lights over \d powers of ten$ | tests, scatter and loss stand in the notes
+N B was too dark by 0.5 to 13% of the sum. C, D and E lose nothing on average; the scatter of a single point is 0.004 to 0.03 of the sum for C, 0.08 to 0.32 for D and E. Average over many points or pictures.
+N To leave out all lamps below 10% is no way out: with 64 lamps whose strengths span 2 powers of ten nothing at all was left.
+N To test a random quarter of all lamps gave a scatter of 0.43 to 1.6, more than D and E in every case, with 64 lamps also with more tests.
+N Both limits are assumed. A test took about 27 or 280 ns; E is ahead of D only with the cheap ones.
+X one-of-many-lights-by-importance | if one light is chosen for each point
+== weight-that-is-only-0-or-1
+P Hold the last input for which a gate was open; the gate is 0 or 1 for each sample.
+S within the sign of a zero, for finite numbers
+0 a blend: y = x * g + y * (1 - g)
+2 a branch: if the gate is open, y = x
+1 `pcsx2-222` a condition chooses between x and y, without a branch
+3 `ffmpeg-025` a search finds the next change of the gate; the run up to there is copied or filled in one step
+> shape: the gate changes about every 100 samples or more seldom | ^hold the last value, gate (open for one sample in 1,000|runs of about 100)$
+> shape: the gate is open for every second sample, at random | ^hold the last value, gate one in 2 at random$
+U ^pick from | another job, with a page of its own
+N An infinite number or a NaN in x spoils A for good, even while the gate is closed; the others never see it.
+N Look at the machine code: the compiler may turn C into a branch.
+X one-of-two-signals-by-a-gate | if the gate chooses between two inputs
+X value-held-until-the-next-event | if the time of the next change is known beforehand
+
+== one-of-two-signals-by-a-gate
+M weight-that-is-only-0-or-1
+P Write one of two signals for each sample; a gate of 0 or 1 chooses.
+S within the sign of a zero, for finite numbers
+0 a blend of both: a * (1 - g) + b * g
+5 `aeron-017` a branch: only the signal that is wanted is computed
+4 `pcsx2-222` `duckdb-095` both are computed; the comparison becomes a mask that selects the bits of one
+3 `ffmpeg-025` a search finds the next change of the gate; one loop computes one signal up to there
+> use: both signals are stored | ^pick from two stored signals
+> use: a signal costs a division and two roots; shape: the gate changes about every 100 samples or more seldom | ^pick from two costly signals, gate (open for one sample in 1,000|runs of about 100)$
+> use: a signal costs a division and two roots; shape: the gate changes at random with every second sample | ^pick from two costly signals, gate one in 2 at random$
+U ^hold the last value | another job, with a page of its own
+N With an infinite number or a NaN in the signal that is not wanted, A gives NaN; the others do not.
+N A, C and D were written with vector instructions, 4 lanes in the plain build and 16 with AVX-512; B takes one sample at a time. Look at the machine code: left to the compiler, C took more than 3 times as long as A with stored signals.
+N A and C took the same time. C is also right for infinite numbers.
+X weight-that-is-only-0-or-1 | if the last value is held while the gate is closed
+
+== weighted-quantile-of-a-list
+P Find the value at which the running sum of the weights, in the order of the values, reaches a target.
+S same
+A trusted | if the values can hold NaN, or can be chosen by somebody who wants to slow the program down
+0 the row numbers are sorted by value with a stable sort; then the weights are added in this order
+1 `mold-013` the same with an unstable sort
+2 `highway-006` value and row number are packed into one 64-bit number, and these are sorted
+3 `highway-006` value and weight are packed into one 64-bit number, and these are sorted
+4 {trusted} `sqlite-008` `polars-005` the list is split around the middle one of nine of its values, the weights of the lower part are added, and only the part that holds the target is split again
+> shape: most values differ, in any order | , all different$
+> shape: only about 100 different values, in any order | , 100 values$
+> shape: the values already rise | , rising$
+U ^share of other results | it stands in a note
+N All results are equal if the weights are whole numbers. The sum of real numbers depends on the order of equal values, so a result that lies on a border can be another one.
+N With 32-bit real numbers as weights B gave another result than A in 0.05% of lists with 200 rows.
+N C and D as shown need 32-bit values, and row numbers or weights below 2^32. They sort -0 before 0.
+N E can take quadratic time with a list that was made for it, and may never end with many NaN.
+X several-quantiles-of-one-list | if several quantiles of one list are wanted, or there are no weights
+X value-at-sorted-position | if there are no weights
+== weighted-target-pick
+P Pick the next target of a list again and again, each in proportion to its weight.
+S within the order: each target gets its share, but A, B and F deal them out evenly, C, D and E by chance
+A fixed | if the weights change so often that a table for them never pays off
+A chance | if one target may not be picked several times in a row by chance
+A repeats | if the same order may not come again and again
+0 each pick adds its weight to the credit of every target, takes the one with the largest credit, and subtracts the total from it
+1 `envoy-145` a heap by due time; the first one is picked and gets a new time, 1 / weight later
+2 {fixed chance} `envoy-148` a queue for each different weight; a random number chooses the queue, and inside it the targets take turns
+3 {fixed chance} a random number is looked up by a binary search in the running sums of the weights
+4 {fixed chance} `envoy-144` a table with one threshold and one second target for each place; a random place, a second random number and one comparison
+5 {fixed repeats} `envoy-144` an order with each target as often as its weight says is written into an array when the weights change; a pick reads the next entry
+> size: 4 targets | ^4 targets
+> size: 64 or 2,000 targets; shape: 1 or 3 different weights | ^(64|2,000) targets, (all of one weight|3 weights)$
+> size: 64 or 2,000 targets; shape: many different weights | ^(64|2,000) targets, many different weights$
+N The time to build the tables of C to F after a change was not measured.
+N The array of F has as many entries as the sum of all weights: divide them by a common factor, or round them. If many clients start at its beginning, they all go to the same targets: start each at a random place.
+
+== weights-for-any-fraction
+P Read a signal between its samples: a sum of 16 or 32 samples whose weights depend on the fraction, for example to change the rate.
+S within a largest error of 1e-5, 1e-7 or 1e-9; each version has as many rows as it needs for this
+4 sine and window are worked out for every weight of every output
+5 {memory} `liquiddsp-016` thousands of stored rows of weights; the nearest one is taken
+6 `libvips-033` stored rows; each weight is a mix of the two rows beside the fraction, made in the loop of the sum
+7 `libvips-033` `ffmpeg-276` the same rows; one sum with each of the two, then the two sums are mixed
+8 `speexdsp-018` few rows; one sum with each of the four around the fraction, then a cubic through the four sums
+9 `r8brain-011` few rows of three numbers for each weight, a parabola; a, b and c of a weight lie side by side
+10 `r8brain-011` `ffmpeg-071` the same parabolas, stored for two weights at a time: two a, two b, two c
+11 `r8brain-011` `ffmpeg-071` the same, stored for four weights at a time
+12 `r8brain-011` `ffmpeg-071` the same, stored for eight weights at a time
+13 `r8brain-011` `ffmpeg-276` three sums, one with all a, one with all b, one with all c; then the parabola
+14 `kfr-056` `speexdsp-018` one stored row for each fraction that occurs; only for a ratio of small whole numbers, here 160 rows
+> use: any ratio; size: error up to 1e-5 | , any ratio, error up to 1e-5( \(ns\))?$
+> use: any ratio; size: error up to 1e-7 or 1e-9 | , any ratio, error up to 1e-[79]( \(ns\))?$
+> use: 147 to 160, so only 160 fractions occur | , 147 to 160, 160 phases, error
+N Sums of 64-bit real numbers. The nearest row needs 16 to 32 MB for an error of 1e-5 and was not tried below that.
+N Memory of the rows for 1e-5, 1e-7 and 1e-9 with 16 weights: C and D 32 KB, 0.5 MB, 4 MB; E 4, 8 and 32 KB; F to J 12, 48 and 192 KB; K 20 KB at any error.
+X rate-raised-by-a-broken-factor | if a whole signal changes its rate, in one step or in several
+== weights-of-four-corners
+P Take a pixel at a place between four pixels of a turned or scaled picture, in whole numbers.
+S same
+0 for each pixel four products of x, y and their complements; then one weighted sum for each channel
+1 `libvips-049` one product x * y; the other three weights come from it by subtraction
+2 `snes9x-093` the four weights are read from a table with an entry for each pair of positions
+3 for each channel two mixtures along the line, then one down
+4 `skia-072` the same three mixtures, each written as a + (b - a) * x
+5 `ffmpeg-284` a test whether the pixel is hit exactly; if so, it is copied, else as in A
+> hits: hardly any place lies exactly on a pixel (turned); shape: positions in 1/32 of a pixel, or 3 or 4 channels | ^turned, (\d channels|8-bit positions, [34] channels)
+> hits: every pixel or every fourth lies exactly on one (whole steps, factor 1.5) | ^(factor 1\.5 along lines|whole steps), 
+> hits: hardly any place lies exactly on a pixel (turned); shape: positions in 1/256 of a pixel, 1 channel | ^turned, 8-bit positions, 1 channels
+N The table of C has 8 KB with 32 x 32 positions and 1 MB with 256 x 256. What the large one costs the rest of a program by filling the cache was not measured.
+N A and D took the same time nearly everywhere. The differences in E need a sign.
+N F was measured with positions in 1/32 only.
+N B keeps the full products. If they are shifted down first, the weights are rounded differently.
+N Real numbers differ in the last digits between A, B and E.
+X smooth-filter-inside-an-average | if each sample comes from 4 x 4 pixels
+== logger-or-counter-looked-up-by-name
+M what-telemetry-costs
+P Use a logger or a counter again and again that a registry knows by its name.
+S same
+0 each use looks the name up in a table, under a lock
+1 `kafka-172` `jemalloc-161` the name is looked up once; the pointer is kept, for a logger once for each class, and each use goes through it
+> use: each of many short-lived objects asks for its logger, or one counter is read from outside again and again | ^(object that logs nothing, ns per object|one counter polled, ns per reading)$
+N The pointer must keep the logger or the counter alive. With a plain address it must never be removed while somebody uses it.
+N Measured on one thread, with a cheap hash and 300 or 500 names. With several threads the lock comes on top.
+X metric-kept-under-a-name | if the program raises the counter itself
+
+== costly-part-made-with-each-object
+M what-telemetry-costs
+P Make many objects, each with a part that costs time or room and that may never be used, such as a text that describes a metric, or a block of counters.
+S same
+2 the part is made together with its object
+3 `kafka-175` `envoy-162` the object keeps an empty place and what the part is made of; the part is made when it is used for the first time
+> hits: up to 1 in 10 parts is ever used | (, [01]% described|, (1|10)% used), 
+> hits: every part is used | (, 100% described|, 100% used), 
+N What the part is made of must stay as it was until then.
+N Whoever reads the counters must show zeros for an object without a block.
+N If several threads can be the first to use a part, making it needs a lock or an atomic exchange; that was not measured.
+N The memory came from lists of free blocks. With the heap of the system the same work took up to 18 times as long in some runs.
+
+== place-of-an-event-noted
+M what-telemetry-costs
+P Note for each event at which place of the program it happened, 20 calls deep, for a report that is rarely made.
+S within what the report can say: A and B name all callers, C only the place itself
+A callers | if the report must name the callers
+4 the stack is walked and turned into names and lines at once
+5 `netty-174` the stack is walked and only the addresses are kept; names are looked up when a report is made
+6 {callers} `netty-174` a number for the place, known to the compiler
+> size: any | ^a stack 20 calls deep noted, ns per note$
+N The report itself was not timed: with B it costs then what A costs at each event.
+
+== three-counters-for-each-event
+M what-telemetry-costs
+P Several threads raise three shared counters at each short event of about 10 ns.
+S same
+A late | if a reader must see every event at once
+7 three atomic additions to shared counters for each event
+8 `netty-176` each thread has its own three counters, each on a line of its own; a reader adds them up
+9 {late} `aeron-149` each thread adds to plain variables; after every 100 events it adds them to the shared counters
+> threads: one | , 1 threads, ns per event$
+> threads: 8 | , 8 threads, ns per event$
+N The sum over the stripes of B is no picture of one moment: the threads go on while the reader adds.
+N If a number follows from something that is counted anyway, such as blocks of 1,000 events, no counter is needed for it (`netty-176`); with 8 threads this took the time of B.
+X one-counter-for-many-threads | if there is only one number
+
+== records-of-a-log-in-memory
+M what-telemetry-costs
+P Read a log in shared memory and count the values of one tag out of six.
+S same
+A wraps | if the writer can overwrite a record while it is read
+11 for each record the state is asked under a lock, and the record is copied into a new string
+12 {wraps} `varnish-163` the state is asked for each record; the record is read where it lies
+13 {wraps} `varnish-163` `varnish-172` the state is asked once before the walk; the tag is compared first, and only a value that is new in the table is copied
+> size: 20,000 records of 30 to 90 bytes | ^log read, values of one tag counted
+N C sees only the records that were there when it asked.
+N Test the tag before the rest of the record is checked or cut: 5 of 6 records end there.
+
+== counters-behind-a-pointer
+M what-telemetry-costs
+P Raise four counters of one of 20,000 objects while its lock is held.
+S same
+A layout | if the fields of the object cannot be moved
+14 the object holds the lock and a pointer to its counters
+15 {layout} `jemalloc-158` the counters lie in the same line of 64 bytes as the lock
+> size: 20,000 objects | ^20000 pools, 4 counters under a lock
+N One thread. If many threads read the counters, or fight for the lock, the shared line can cost instead; that was not measured.
+
+== when-to-flush-messages
+P Send small messages of 100 bytes to another machine over a stream.
+S same
+A wait | if no message may be held back on purpose
+A answer | if the receiver sends no answer that the sender can wait for
+0 one call for each message
+1 `aeron-028` `memcached-014` everything that is queued goes out in one call, up to 64 KB; nothing waits on purpose
+5 {answer} `kafka-033` the next call is made when the receiver has answered the one before; it takes all that has come meanwhile
+3 {wait} `pebble-027` messages are held until the oldest is 20 us old or 16 KB are there
+2 {wait} `nats-033` the queue is looked at after 2, 4, 8 .. us, and sent as soon as nothing new has come, 16 KB are there or 64 us have passed
+4 {wait} `nginx-018` messages are held until the oldest is 1 ms old or 16 KB are there
+> rate: 10,000 messages a second; use: age of the middle message on arrival | , 10,000 a second, median age$
+> rate: 100,000 to 1,000,000 messages a second; use: age of the middle message on arrival | , (100,000|1,000,000) a second, median age$
+> rate: 10,000 to 1,000,000 messages a second; use: time that the sender spends in calls | , time spent sending$
+U messages in one call$|age that 1 in 100 exceeds$ | the first follows from the time spent; the second is told in a note
+N The receiver gets the same bytes in the same order; what differs is how late.
+N Measured over a connection on one machine, where a call took 7 to 9 us, and with every waiting done in a loop. Over a real network an answer takes longer, so C sends seldomer there. The answer was a number in shared memory: what it costs to send and to read a real one was not measured.
+N With 1,000,000 messages a second A falls behind for good: its middle age of 0.19 s only tells how long the run was. B sent 7 messages with a call there.
+N Age of the middle message with 10,000, 100,000 and 1,000,000 a second: B 10, 9 and 12 us, D 29, 24 and 20, E 12, 15 and 78, F 560, 510 and 92.
+N Age that 1 in 100 messages exceeds: B 15 to 19 us at every rate, D 29 to 36 us.
+X single-loads-of-a-slow-source | if callers wait for answers that one call can bring together
+
+== wide-decimal-text-to-a-number
+P Turn a text of up to 38 decimal digits into a number of 128 bits.
+S same
+0 for each digit all four 32-bit words of the number times ten, plus the digit
+1 a 128-bit number times ten plus the digit, for each digit
+2 `yyjson-040` 9 digits are gathered in a 32-bit word; then all four words times 10^9, plus the group
+3 `yyjson-040` 19 digits are gathered in a 64-bit word; then one step in 128 bits
+4 `yyjson-040` `simdjson-089` the same with groups of 16 digits; 8 of them at a time are tested and converted in one 64-bit word
+> size: 1 to 9 digits | ^1 to 9 digits to 128 bits$
+> size: 10 to 38 digits | ^(10 to 19|20 to 38) digits to 128 bits$
+N No version tests for an overflow: 38 digits always fit.
+N 1 in 20 texts had a wrong character; all versions refuse it.
+X decimal-text-with-an-overflow-test | if the number has 32 or 64 bits
+X decimal-text-to-a-long-number | if the number may have any length
+X long-number-from-hex-text | if the text is hexadecimal
+== decimal-text-with-an-overflow-test
+M wide-decimal-text-to-a-number
+P Turn a decimal text into a number of 32 or 64 bits, and refuse texts that are wrong or too large.
+S same
+5 for each digit the largest number that still fits is worked out as (largest value - digit) / 10
+6 for each digit a comparison with a tenth of the limit, which the compiler knows
+7 `yyjson-019` zeros in front are skipped; all digits but the last possible one are taken without a test, and only this one is tested
+8 `simdjson-091` zeros in front are skipped; the number may wrap; afterwards the count of digits and the size decide
+> size: numbers of up to 9 digits | ^(1 to 5|1 to 9|3 to 3) digits.* to u(32|64)$
+> size: numbers that nearly fill the type (8 to 10 digits for 32 bits, 15 to 20 for 64) | ^(8 to 10|15 to 20) digits, some wrong to
+N With short numbers all versions lie within 1.3 times of each other.
+N D: 20 digits need the first digit and the wrapped value together; with 32 bits the sum is kept in 64.
+X wide-decimal-text-to-a-number | if the number has 128 bits
+
+== wide-floats-in-order
+P Bring floating-point numbers of 128 bits, which the processor cannot compare itself, into order: in pairs, in a sort or in a binary search.
+S same
+0 tests for zero and for the two signs, then the sizes are compared; a sort asks twice, for less and for greater
+3 `sqlite-125` both patterns are joined to see whether both have a sign; then they are compared as whole numbers, one way or the other
+1 `eigen-125` in each comparison both patterns are turned into signed whole numbers that have the same order; then one comparison
+4 `eigen-125` the same in a sort, where one comparison gives all three answers: less, equal, greater
+2 `eigen-125` the upper 64 bits are turned and compared first, the rest only if they are equal
+5 `eigen-125` all numbers of a list are turned into signed whole numbers once; these are sorted, then turned back
+6 {memory} `eigen-125` a second list with the whole numbers of a sorted list; a search turns only the value it looks for
+> use: pairs are compared; shape: numbers of any size, whose upper halves nearly always differ | ^\d+ pairs, .* all exponents: ns per pair$
+> use: pairs are compared; shape: numbers close together, whose upper halves are often equal | ^\d+ pairs, .* upper halves often equal: ns per pair$
+> use: a list is sorted | numbers sorted, 
+> use: places are searched in a sorted list | numbers searched in 
+N No number may be NaN: test for it before.
+N Both zeros count as equal. The whole number is the same for both, so F would turn -0 into 0.
+N F needs room for a second list while it sorts; the numbers can also be turned in place.
+N Why E is so much faster in a search among numbers of any size is not known.
+
+== wide-letter-found-by-one-byte
+P Find a letter in a text with 16 bits for each letter.
+S same
+0 one letter after the other
+4 `haproxy-086` four letters as one 64-bit word; arithmetic marks a lane that is equal
+1 `duckdb-115` a fast search for one byte, as in a C library, looks for the lower byte of the letter; each hit is checked; if that byte is 0, as in A
+2 `duckdb-115` the same, but after 8 false hits it goes on as in A
+3 `duckdb-115` the same search, for the larger of the two bytes of the letter
+5 `duckdb-115` 16 letters at a time are compared in two registers of 16 bytes, and the answers are packed into one mask
+> size: 20 to 20,000 letters | , (20|300|20000) letters$
+N The search for a byte depends on the text: up to 130 times as slow as F if the byte stands in most letters. F takes the same steps for every text.
+N Searches for a byte have to skip a hit that lies across two letters.
+N In texts of 20 letters in which every 40th letter is a hit B was the fastest; F took 1.03 to 1.14 times as long.
+X copy-text-with-rare-escapes | if a text of bytes is copied up to a quote
+X next-of-a-few-special-bytes | if several signs are looked for in a text of bytes
+X replace-one-character | if one byte is replaced by another

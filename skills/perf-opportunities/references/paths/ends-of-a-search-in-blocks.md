@@ -28,4 +28,5 @@ Problem: Search a byte in a text with vectors, and deal with the parts at both e
 
 ## Notes
 
+- See the path `last-bytes-of-a-vector-loop` if all bytes are tested, added up or copied.
 - In long texts all versions with the plain block loop are level (A, C and E to I); differences up to 1.35x come from the place of the loop in the program. Take the simplest one.

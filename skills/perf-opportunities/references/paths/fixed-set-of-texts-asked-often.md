@@ -33,6 +33,7 @@ Problem: Tell whether a text is one of a fixed set, and which one.
 - See the path `is-a-name-a-keyword` if the texts are a few dozen keywords that are known when the program is built.
 - See the path `same-name-in-a-short-list` if the list is short and differs from place to place.
 - See the path `short-tags-to-values` if all texts have at most 8 bytes, so that each fits into one number.
+- See the path `fixed-set-of-numbers-asked-often` if the keys are whole numbers.
 - C cannot be made if no slice of up to 8 bytes tells the texts apart. H and I were built only up to 500 texts.
 - Always compare the whole text at the end: other texts can have the same hash.
 - D needs room for all texts of one length; it was built only for sets with at most 5 of them.

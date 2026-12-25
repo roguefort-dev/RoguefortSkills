@@ -1,0 +1,11 @@
+{"versions":["start: blend","pcsx2-222: selection","with a jump","ffmpeg-025: run by run","pcsx2-222, duckdb-095: both sides, selection","aeron-017: with a jump"],"cases":{
+"hold the last value, gate open for one sample in 1,000":{"unit":"ns","base":{"0":1.072,"1":0.398,"2":0.3733,"3":0.09},"native":{"0":1.072,"1":0.2266,"2":0.3714,"3":0.0652}},
+"pick from two stored signals, gate open for one sample in 1,000":{"unit":"ns","base":{"0":0.0855,"3":0.1225,"4":0.088,"5":0.5537},"native":{"0":0.0711,"3":0.0767,"4":0.071,"5":0.3751}},
+"pick from two costly signals, gate open for one sample in 1,000":{"unit":"ns","base":{"0":1.22,"3":0.6594,"4":1.224,"5":2.43},"native":{"0":0.5839,"3":0.3572,"4":0.5833,"5":2.393}},
+"hold the last value, gate one in 2 at random":{"unit":"ns","base":{"0":1.072,"1":0.4017,"2":2.814,"3":4.181},"native":{"0":1.067,"1":0.2275,"2":2.797,"3":3.87}},
+"pick from two stored signals, gate one in 2 at random":{"unit":"ns","base":{"0":0.0866,"3":4.608,"4":0.0889,"5":3.088},"native":{"0":0.0716,"3":4.448,"4":0.0715,"5":3.001}},
+"pick from two costly signals, gate one in 2 at random":{"unit":"ns","base":{"0":1.198,"3":4.17,"4":1.197,"5":3.804},"native":{"0":0.5813,"3":4.25,"4":0.5804,"5":4.091}},
+"hold the last value, gate runs of about 100":{"unit":"ns","base":{"0":1.077,"1":0.4029,"2":0.4079,"3":0.1327},"native":{"0":1.077,"1":0.2265,"2":0.4033,"3":0.1159}},
+"pick from two stored signals, gate runs of about 100":{"unit":"ns","base":{"0":0.0858,"3":0.1684,"4":0.0882,"5":0.5771},"native":{"0":0.0713,"3":0.1323,"4":0.0712,"5":0.4049}},
+"pick from two costly signals, gate runs of about 100":{"unit":"ns","base":{"0":1.214,"3":0.6592,"4":1.213,"5":2.429},"native":{"0":0.5868,"3":0.4405,"4":0.5856,"5":2.402}}
+}}

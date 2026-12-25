@@ -22,5 +22,6 @@ Problem: Find out whether a phrase that begins with "<" ("</script", any case) s
 ## Notes
 
 - See the path `string-that-begins-with-a-run` if every place of a string is wanted.
+- See the path `word-in-16-bit-text-any-case` if the text is stored in units of 16 bits.
 - C to G read up to 21 bytes behind the end of the string. If these bytes may not be read, do the last ones another way: the last vector ends at the end, or byte by byte.
 - Take the rarest bytes from the texts you expect; for a letter set the bit for lower case before the comparison.

@@ -18,5 +18,6 @@ Problem: Visit the members of seven classes, each class kept as a set of bits; f
 ## Notes
 
 - See the path `draws-that-change-a-few-settings` if flags tell which settings changed.
+- See the path `wanted-members-of-a-set` if one large set is walked and few of its numbers are wanted.
 - All kinds of work skipped the same classes here, so the loop of C over these classes always ran the same number of times.
 - The compiler can load the mask once in A too. Between A and B there is no reason to choose.

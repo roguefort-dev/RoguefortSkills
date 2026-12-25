@@ -1535,7 +1535,7 @@ Lens: branching-fast-paths · Source: DuckStation
 Principle: The slow path in an accumulate-then-check routine is only needed when the new value crosses a boundary. A single combined compare lets the common case store the sum and return immediately.
 Why it is faster: —
 Applies elsewhere: buffered writers that only flush when crossing the buffer size, and metrics counters that only emit at bucket boundaries.
-Watch out: —
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: where the work behind the tests is only a few comparisons it gained nothing, 0.93-1.02x if an event is rare and 0.78-0.89x if one comes in every third step. With dear work behind them (the most urgent of 32 signal sources) it gained 7.4-12x and 2.1-2.3x; counting down to the nearest event was another 3.5-5.1x faster if events are rare.
 Seen in DuckStation: `Timers::AddTicks` now does `if (new_counter < TIMER_OVERFLOW && (new_counter < cs.target || cs.counter >= cs.target)) { cs.counter = new_counter; return; }`. Before, `CheckForIRQ()` ran for all three timers on every update. b9d4fc917 2026-10 “Timers: Skip IRQ check when not reaching target or overflowing”
 
 ### duckstation-313 — Predict when the next interesting event can happen instead of stepping one unit at a time

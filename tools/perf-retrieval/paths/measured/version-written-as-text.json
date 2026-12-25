@@ -1,0 +1,4 @@
+{"versions":["start: texts collected and joined","one temporary text","netty-058 (haproxy-070)","pebble-058: digits appended","haproxy-099: pairs of digits, one reservation"],"cases":{
+"numbers as in an index":{"unit":"ns","base":{"0":55.45,"1":54.72,"2":44.43,"3":19.63,"4":15.79},"native":{"0":55.74,"1":54.55,"2":44.86,"3":19.8,"4":15.69}},
+"numbers of all sizes":{"unit":"ns","base":{"0":75.66,"1":73.41,"2":55.47,"3":31.21,"4":28.09},"native":{"0":75.34,"1":75.29,"2":56.42,"3":30.91,"4":27.53}}
+}}

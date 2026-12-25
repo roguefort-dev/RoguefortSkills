@@ -114,7 +114,7 @@ N In F and G an active connection writes to its neighbours in the list, wherever
 > size: about 10,000 connections; hits: about 1 in 10 is active in a tick; use: all timeouts are equally long | ^10000 connections, 1000 active a tick, equal
 > size: about 10,000 connections; hits: about 1 in 10 is active in a tick; use: timeouts of different length | ^10000 connections, 1000 active a tick, mixed
 N Measured with the thread on one core, and with 10,000 connections in four places of the memory, of which the best counts. Without both, versions changed places from run to run where 1 in 10 connections was active.
-
+X watched-objects-mostly-not-due | if each object is checked again and again at an interval of its own
 == times-of-a-periodic-job
 P Store the times of the runs of a job that repeats at a fixed interval but comes a little early or late.
 S same
@@ -309,7 +309,6 @@ N Nothing was timed: this is a counted model. Assumed: the time of a step depend
 N The few rows were 16 of 1,024. The table of times for D must come from the same mix of threads and memory as the real run.
 N D came within 0.8 to 2.2% of the best plan, F within 0.04 to 0.2%.
 N Store the chosen plan with the name of the processor, and choose anew on another one.
-
 == transformed-difference-of-blocks
 P Add up the absolute values of the transformed difference (sums and differences in both directions) of one 8 x 8 block of bytes and another.
 S same

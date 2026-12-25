@@ -27,6 +27,7 @@ Problem: Compute several quantiles of a list that is complete in memory.
 
 - See the path `quantiles-of-a-stream` if the values come one by one or do not fit into memory.
 - See the path `value-at-sorted-position` if only one quantile is wanted.
+- See the path `weighted-quantile-of-a-list` if each value has a weight.
 - The quantile is the value of the nearest rank. The list must not be empty and must hold no NaN.
 - E falls back to C for fewer than 1,000 values, and also if the sample gave wrong bounds.
 - If the list is known to be sorted, read the quantile from it without a copy.

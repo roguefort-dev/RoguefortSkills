@@ -136,6 +136,7 @@ S same
 > size: about 100,000 digits or more | ^100,000 digits
 N Test before that the text has only digits.
 N The kept powers together are about as long as the longest number.
+X wide-decimal-text-to-a-number | if 38 digits are the most
 == decode-short-runs
 P Decode many short runs of wanted rows out of a packed column.
 S same

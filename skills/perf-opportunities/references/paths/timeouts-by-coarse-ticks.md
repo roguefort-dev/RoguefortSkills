@@ -26,6 +26,7 @@ Problem: Keep one timeout for each connection, set it again whenever the connect
 
 - See the path `connection-timeouts` if a tree or a heap is in question, or a deadline may be moved less often than the connection is active.
 - See the path `take-expired-fields` if every item must be taken in exactly its millisecond.
+- See the path `watched-objects-mostly-not-due` if each object is checked again and again at an interval of its own.
 - The timeouts were 120 ticks, or 1 to 200 mixed. A byte holds up to 240 ticks here; for longer timeouts take wider numbers or a coarser tick.
 - In C and D the timeout stands apart from the connection. Setting it touches one more cache line for each active connection.
 - In F and G an active connection writes to its neighbours in the list, wherever they lie. The more connections are active in a tick, the less they gain.

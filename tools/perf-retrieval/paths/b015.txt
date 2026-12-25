@@ -89,6 +89,7 @@ N C to G need the new item at the moment when the smallest one leaves. If items 
 N The first group of four children of G can be made to start at a cache line; that was not done for these timings.
 N If every new number stays near the smallest, the whole heap soon holds only numbers of that short range. A new number can then land anywhere in it, and the case for that applies.
 X queue-that-gives-the-smallest-first | for short queues, for items of 32 bytes, and for the way the smaller child is chosen
+X waiting-versions-by-date | if records are taken out and others put in by a key such as a date
 == imports-of-every-new-instance
 P Find the functions that a module imports by their two names and compare their types, each time an instance of the module starts.
 S same

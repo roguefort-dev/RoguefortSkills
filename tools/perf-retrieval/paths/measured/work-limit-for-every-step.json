@@ -1,0 +1,6 @@
+{"versions":["limit in memory, every step","hashbrown-032 count down one number in a register","harfbuzz a run charged at its end","harfbuzz a run charged, first step free","harfbuzz first step inlined, every step charged","harfbuzz first step inlined, run charged","everything inlined, run charged","no limit at all"],"cases":{
+"49 of 50 wanted, ns per place":{"unit":"ns","base":{"0":2.641,"1":2.654,"2":2.645,"3":2.283,"4":0.6873,"5":0.6837,"6":1.143,"7":2.455},"native":{"0":2.644,"1":2.649,"2":2.66,"3":2.282,"4":0.684,"5":0.6928,"6":1.222,"7":2.459}},
+"half wanted, ns per place":{"unit":"ns","base":{"0":5.471,"1":5.525,"2":5.248,"3":5.037,"4":4.203,"5":3.871,"6":3.781,"7":4.91},"native":{"0":5.471,"1":5.516,"2":5.309,"3":4.998,"4":4.068,"5":4.01,"6":3.718,"7":5.037}},
+"1 in 10 wanted, ns per place":{"unit":"ns","base":{"0":11.53,"1":11.5,"2":8.527,"3":8.377,"4":10.2,"5":7.744,"6":7.924,"7":8.057},"native":{"0":11.42,"1":11.36,"2":8.825,"3":8.177,"4":10.68,"5":7.725,"6":6.702,"7":8.257}},
+"1 in 100 wanted, ns per place":{"unit":"ns","base":{"0":57.17,"1":62.63,"2":37.54,"3":36.81,"4":65.33,"5":37.75,"6":47.81,"7":38.3},"native":{"0":57.85,"1":58.13,"2":36.77,"3":36.52,"4":66.18,"5":38.86,"6":40.99,"7":33.97}}
+}}

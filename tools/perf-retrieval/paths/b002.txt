@@ -557,6 +557,7 @@ S within the order of the jobs: conflicting ones never overlap, but which one go
 > use: jobs of a few microseconds or more | jobs of (2|20) us
 N Resources that a job uses must be known before the start for every version but the first.
 X tasks-ordered-by-what-they-read-and-write | if the question is how to find out which jobs exclude each other
+X pieces-of-work-on-several-threads | if the pieces are independent, or each one touches only its two neighbours
 == join-the-closest-items
 P Reduce a set of weighted points to a few by joining close pairs.
 S within the error: B joins in another order with about the same error, C has a larger error, D joins as A does, except among pairs at the same distance
@@ -895,6 +896,7 @@ S same
 > size: any | ^none, one or several
 X each-member-of-a-set-as-a-mask | if each member is visited
 N Compilers replace the count by shifts and masks with the instruction only if the target processor is known to have it.
+X even-or-odd-number-of-bits | if only even or odd is asked
 == each-member-of-a-set-as-a-mask
 M lone-items-between-two-points
 P Go through the members of a 64-bit set and use each one as a mask with a single bit.

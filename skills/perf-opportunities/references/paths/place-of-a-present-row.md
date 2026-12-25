@@ -22,4 +22,5 @@ Problem: Only the values of present rows are stored, close together; find the pl
 
 ## Notes
 
+- See the path `values-alive-at-each-block` if large sets with few members are joined.
 - The versions that go on from the last place (B, C and F) need questions in rising order.

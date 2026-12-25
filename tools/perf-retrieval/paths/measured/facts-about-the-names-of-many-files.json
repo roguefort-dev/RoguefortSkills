@@ -1,0 +1,14 @@
+{"versions":["esbuild-035 arrays by file and number, whole outer array in each file","esbuild-036 each file makes only its own part","a hash map per file, joined","one flat array with a start per file"],"cases":{
+"1 files of about 1 names, 100% of them used":{"unit":"KB for the outer arrays","base":{"0":0.0234,"1":0.0234},"native":{"0":0.0234,"1":0.0234}},
+"1 files of about 1 names, 100% of them used: count, join, ask":{"unit":"ns","base":{"0":2.604,"1":2.572,"2":2.866,"3":2.557},"native":{"0":2.587,"1":2.57,"2":2.774,"3":2.571}},
+"10 files of about 100 names, 100% of them used":{"unit":"KB for the outer arrays","base":{"0":2.344,"1":0.2344},"native":{"0":2.344,"1":0.2344}},
+"10 files of about 100 names, 100% of them used: count, join, ask":{"unit":"ns","base":{"0":1.188,"1":0.9319,"2":7.336,"3":1.108},"native":{"0":1.197,"1":0.9301,"2":7.272,"3":1.064}},
+"10 files of about 10000 names, 100% of them used":{"unit":"KB for the outer arrays","base":{"0":2.344,"1":0.2344},"native":{"0":2.344,"1":0.2344}},
+"10 files of about 10000 names, 100% of them used: count, join, ask":{"unit":"ns","base":{"0":0.9877,"1":0.8053,"2":8.707,"3":1.053},"native":{"0":1.004,"1":0.8043,"2":8.892,"3":1.046}},
+"300 files of about 300 names, 100% of them used":{"unit":"KB for the outer arrays","base":{"0":2109,"1":7.031},"native":{"0":2109,"1":7.031}},
+"300 files of about 300 names, 100% of them used: count, join, ask":{"unit":"ns","base":{"0":1.176,"1":0.855,"2":8.248,"3":1.03},"native":{"0":1.146,"1":0.8532,"2":8.285,"3":1.03}},
+"3000 files of about 30 names, 100% of them used":{"unit":"KB for the outer arrays","base":{"0":210900,"1":70.31},"native":{"0":210900,"1":70.31}},
+"3000 files of about 30 names, 100% of them used: count, join, ask":{"unit":"ns","base":{"0":30.34,"1":1.511,"2":9.606,"3":1.437},"native":{"0":30.7,"1":1.506,"2":9.742,"3":1.438}},
+"300 files of about 3000 names, 2% of them used":{"unit":"KB for the outer arrays","base":{"0":2109,"1":7.031},"native":{"0":2109,"1":7.031}},
+"300 files of about 3000 names, 2% of them used: count, join, ask":{"unit":"ns","base":{"0":2.381,"1":1.86,"2":6.006,"3":1.953},"native":{"0":2.299,"1":1.861,"2":6.143,"3":1.956}}
+}}

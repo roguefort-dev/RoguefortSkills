@@ -24,6 +24,7 @@ Problem: Find every place of a string in a text, where the string holds a run of
 - See the path `find-substring` if the string holds no run.
 - See the path `start-of-a-pattern-of-classes` if a place of the pattern allows several bytes.
 - See the path `closing-tag-in-a-string` if the only question is whether one short phrase occurs.
+- See the path `word-in-16-bit-text-any-case` if the text is stored in units of 16 bits and capitals do not matter.
 - B to E can take the time of text times string if most places pass the first test. If somebody else chooses text and string, F has a time that does not depend on them.
 - The string must have at least two bytes; one byte needs a plain byte search.
 - The table for D holds how often each byte occurs in usual texts and programs.

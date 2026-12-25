@@ -1,0 +1,22 @@
+{"versions":["start: computed under the one lock","haproxy-115, one lock","sqlite-176, inside","both: a lock for each entry, computed outside","rocksdb-106 adapted: a lock for 16 entries for the misses","haproxy-115 adapted: put in place by one exchange"],"cases":{
+"64 slots, a value costs 0.3 us, 1 threads, a lookup":{"unit":"ns","base":{"0":15.68,"1":15.63,"2":15.62,"3":15.65,"4":14.58,"5":14.18},"native":{"0":16.31,"1":16.27,"2":16.31,"3":16.37,"4":15.4,"5":14.88}},
+"64 slots, a value costs 0.3 us, 4 threads, a lookup":{"unit":"ns","base":{"0":55.15,"1":42.75,"2":8.597,"3":8.722,"4":6.417,"5":4.615},"native":{"0":58.19,"1":45,"2":8.725,"3":8.942,"4":6.694,"5":4.831}},
+"64 slots, a value costs 0.3 us, 4 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.109,"2":1,"3":1.171,"4":1,"5":1.206},"native":{"0":1,"1":1.119,"2":1,"3":1.174,"4":1,"5":1.209}},
+"64 slots, a value costs 0.3 us, 8 threads, a lookup":{"unit":"ns","base":{"0":108.2,"1":103.4,"2":25.61,"3":25.02,"4":9.12,"5":3.463},"native":{"0":102.1,"1":104.1,"2":23.59,"3":23.7,"4":9.644,"5":3.634}},
+"64 slots, a value costs 0.3 us, 8 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.132,"2":1,"3":1.232,"4":1,"5":1.385},"native":{"0":1,"1":1.132,"2":1,"3":1.237,"4":1,"5":1.4}},
+"64 slots, a value costs 10 us, 1 threads, a lookup":{"unit":"ns","base":{"0":434.1,"1":434.4,"2":434.5,"3":434.5,"4":433.5,"5":433.1},"native":{"0":454.7,"1":454.1,"2":454,"3":454.8,"4":454.4,"5":453}},
+"64 slots, a value costs 10 us, 4 threads, a lookup":{"unit":"ns","base":{"0":474.6,"1":160.2,"2":154.9,"3":155.4,"4":246.6,"5":154.3},"native":{"0":493.6,"1":151.9,"2":147.6,"3":140.9,"4":224.6,"5":142.5}},
+"64 slots, a value costs 10 us, 4 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.237,"2":1,"3":1.223,"4":1,"5":1.229},"native":{"0":1,"1":1.231,"2":1,"3":1.219,"4":1,"5":1.223}},
+"64 slots, a value costs 10 us, 8 threads, a lookup":{"unit":"ns","base":{"0":512.2,"1":129,"2":96.38,"3":98.54,"4":220.1,"5":90.46},"native":{"0":851.8,"1":112.7,"2":93.58,"3":91.98,"4":228.6,"5":87.54}},
+"64 slots, a value costs 10 us, 8 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.443,"2":1,"3":1.457,"4":1,"5":1.462},"native":{"0":1,"1":1.434,"2":1,"3":1.441,"4":1,"5":1.452}},
+"4096 slots, a value costs 0.3 us, 1 threads, a lookup":{"unit":"ns","base":{"0":176.4,"1":176.8,"2":176.6,"3":177.1,"4":175.4,"5":174.7},"native":{"0":182.9,"1":183.5,"2":182.5,"3":184,"4":182.4,"5":181.5}},
+"4096 slots, a value costs 0.3 us, 4 threads, a lookup":{"unit":"ns","base":{"0":237.8,"1":51.19,"2":47.29,"3":47.52,"4":46.96,"5":46.27},"native":{"0":246.7,"1":52.44,"2":49.13,"3":49.38,"4":48.88,"5":48.42}},
+"4096 slots, a value costs 0.3 us, 4 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.004,"2":1,"3":1.003,"4":1,"5":1.004},"native":{"0":1,"1":1.004,"2":1,"3":1.003,"4":1,"5":1.004}},
+"4096 slots, a value costs 0.3 us, 8 threads, a lookup":{"unit":"ns","base":{"0":342.5,"1":238.2,"2":29.85,"3":29.64,"4":30.35,"5":28.77},"native":{"0":341.6,"1":230.7,"2":28.45,"3":28.72,"4":29.06,"5":27.71}},
+"4096 slots, a value costs 0.3 us, 8 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.006,"2":1,"3":1.008,"4":1,"5":1.009},"native":{"0":1,"1":1.006,"2":1,"3":1.009,"4":1,"5":1.01}},
+"4096 slots, a value costs 10 us, 1 threads, a lookup":{"unit":"ns","base":{"0":6021,"1":6024,"2":6020,"3":6011,"4":6020,"5":6023},"native":{"0":6365,"1":6363,"2":6370,"3":6365,"4":6364,"5":6367}},
+"4096 slots, a value costs 10 us, 4 threads, a lookup":{"unit":"ns","base":{"0":6984,"1":1769,"2":1740,"3":1739,"4":1708,"5":1695},"native":{"0":6790,"1":1750,"2":1735,"3":1724,"4":1740,"5":1782}},
+"4096 slots, a value costs 10 us, 4 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.004,"2":1,"3":1.003,"4":1,"5":1.003},"native":{"0":1,"1":1.004,"2":1,"3":1.004,"4":1,"5":1.004}},
+"4096 slots, a value costs 10 us, 8 threads, a lookup":{"unit":"ns","base":{"0":9243,"1":888.3,"2":875.8,"3":868.9,"4":890.9,"5":869.5},"native":{"0":7011,"1":915.7,"2":943.5,"3":953.8,"4":966.5,"5":952.2}},
+"4096 slots, a value costs 10 us, 8 threads: computed for each needed":{"unit":"values","base":{"0":1,"1":1.009,"2":1,"3":1.01,"4":1,"5":1.01},"native":{"0":1,"1":1.01,"2":1,"3":1.01,"4":1,"5":1.009}}
+}}

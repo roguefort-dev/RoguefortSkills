@@ -372,7 +372,6 @@ S same
 X keys-that-begin-alike | if the block has more than 64 texts
 N The columns were made for at most 64 separators, one bit for each. The stored bytes must be made again whenever the node changes.
 N Texts shorter than the stored bytes are filled up with zeros, so equal stored bytes always need a look at the texts.
-
 == separators-outside-quotes
 P Find the places of all separators in a text that do not lie inside quotes.
 S same
@@ -607,7 +606,7 @@ N If the list is known to be sorted, read the quantile from it without a copy.
 > size: 10,000 to 200,000 values, not sorted; use: 10 quantiles | ^(10000|200000) (spread|many equal), 10 quantiles
 X value-at-sorted-position | if only one quantile is wanted
 U , 1 quantiles$ | a single quantile has a page of its own
-
+X weighted-quantile-of-a-list | if each value has a weight
 == several-totals-per-group
 P Compute several totals (sums, smallest, largest) for each group of a table.
 S same

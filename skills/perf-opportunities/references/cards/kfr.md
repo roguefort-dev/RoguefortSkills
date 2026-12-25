@@ -223,7 +223,7 @@ Lens: memory-layout · Source: KFR
 Principle: A rectangular matrix can be permuted in place by walking each cycle and moving elements along it. Mark visited positions in a bitmap, and use mirror symmetry so only half need marking.
 Why it is faster: Extra memory drops from a complete copy to one bit per two elements, which often fits on the stack. Moving blocks rather than single elements along each cycle uses vector loads and makes better use of cache lines.
 Applies elsewhere: Web / backend: Reorder huge arrays in a memory-limited worker without doubling its footprint. • Native / systems: In-place columnar conversion, disk block rearrangement. • Audio / DSP / graphics: Swap interleaved and planar layouts of large buffers in place. • Embedded: Rearrange frame buffers when no second buffer fits.
-Watch out: Access along cycles is random and cycle lengths vary, which limits parallelism. If memory is available, an out-of-place tiled copy is normally faster.
+Watch out: Access along cycles is random and cycle lengths vary, which limits parallelism. If memory is available, an out-of-place tiled copy is normally faster. Measured for this catalogue on a Ryzen 9 7900X: with 8-byte items it ran at 0.08-0.76x of copying out and back; only a million items in bit-reversed order gained, 1.27-1.47x.
 Seen in KFR: f10ea53 2023-12-08 Transposes square sub-blocks first, then permutes blocks along cycles with a half-size bitmap, on the stack for small shapes, moving two mirrored positions together.
 
 ### kfr-045 — Store two-dimensional data in one flat block

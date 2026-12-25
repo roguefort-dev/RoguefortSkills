@@ -262,6 +262,7 @@ A held | if an item must be visible to the receiver at once
 N B, C and E are written for a single receiver.
 N In C a sender that blocks or ends must hand over what it keeps first, or the items stay behind.
 N None of the versions has a limit for the number of waiting items.
+X job-handed-to-another-thread | if the question is whether to hand a job over, and when to wait for it
 == handler-for-address
 P Find for each address of an emulated machine the memory or the device that belongs to it, and read there.
 S same
@@ -279,7 +280,7 @@ N An access of several bytes that crosses the border of a page must be split in 
 N Addresses above the end of the table must be cut off or tested first in C to F.
 N If the machine moves its ranges at run time, the entries of the table have to be written again.
 N In B each test before the hit costs time even if the branch is always foreseen. Put the tests for ranges that are seldom used into a function of their own.
-
+X few-addresses-that-have-a-handler | if only a few single addresses have a handler and all others are plain memory
 == handlers-for-rare-errors
 P Know at an error which handler belongs to the region of code that is running, where regions lie inside each other.
 S same

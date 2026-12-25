@@ -23,5 +23,6 @@ Problem: Find the squares that a piece reaches along its lines on a board of 8 x
 ## Notes
 
 - See the path `bits-under-a-mask-from-outside` if only the gathering of the bits is the question.
+- See the path `bits-in-another-fixed-order` if the bits of a word only have to change places by a fixed plan.
 - The gather instruction is very slow on AMD processors before Zen 3: ask for the model, not only for BMI2.
 - The tables of answers take hundreds of KB for straight lines; if other work fills the caches, the ways without a large table lose nothing.

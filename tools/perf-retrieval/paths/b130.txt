@@ -491,7 +491,7 @@ X quantiles-of-a-stream | if the values come one by one
 X largest-number-of-a-list | if the place is the last one
 U , last place$ | the largest number has a page of its own
 N In another program B was also the best with 100 values, and with 10,000 values B and E lay close together.
-
+X weighted-quantile-of-a-list | if each value has a weight
 == largest-number-of-a-list
 M value-at-sorted-position
 P Find the largest number of an unsorted list of floats.
@@ -588,7 +588,7 @@ A slack | if the 7 places behind the end of the output, and of the input that is
 > rate: an event for every 2,000 samples | ^an event for every 2000 samples
 N Behind the end of the block D leaves up to 7 wrong samples: the next block must write over them, or nobody may read them.
 N The lengths of the runs are random. Runs of a fixed length were not timed.
-
+X weight-that-is-only-0-or-1 | if a gate for each sample tells when the next value is taken
 == value-in-a-short-list-of-long-strings
 P Tell whether a value of 16 or 32 bytes is one of a few fixed ones.
 S same

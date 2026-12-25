@@ -21,6 +21,7 @@ Problem: For a point, choose one of many lights by chance, so that lights that m
 
 ## Notes
 
+- See the path `weak-lights-tested-by-chance` if every strong light is tested and only the weak ones are left to chance.
 - The time of a choice was measured, but the figures of the cases are calculated from it: a test of visibility of 300 ns is assumed after each choice. The dearer that test is, the more A, B and C gain, since their single choices scatter least. If hardly any work follows a choice, D and the choices by strength alone gain instead.
 - From some hundred lights on, the lights stood in groups; the eight each had a place of their own. If all lights are far away or close to each other, the choice by strength alone scatters about as little as the exact one.
 - Of the versions by strength alone, only G can change one light without making its table anew.

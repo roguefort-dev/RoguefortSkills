@@ -1,0 +1,14 @@
+{"versions":["limits for each pixel","dav1d-025 split in three, ends filled","dav1d-025 split in three, ends by the general loop","highway-029 one test for 8 pixels"],"cases":{
+"ramp over 5% of the row, 16 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4719,"1":0.9112,"2":1.202,"3":1.047},"native":{"0":0.4076,"1":0.9812,"2":1.299,"3":1.206}},
+"ramp over 5% of the row, 200 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4164,"1":0.1532,"2":0.5013,"3":0.6138},"native":{"0":0.2917,"1":0.1646,"2":0.4081,"3":0.8494}},
+"ramp over 5% of the row, 4000 pixels, ns per pixel":{"unit":"ns","base":{"0":0.417,"1":0.0669,"2":0.4156,"3":0.533},"native":{"0":0.2687,"1":0.0426,"2":0.2751,"3":0.7987}},
+"ramp over 50% of the row, 16 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4742,"1":1.128,"2":1.293,"3":1.116},"native":{"0":0.4099,"1":1.19,"2":1.41,"3":1.29}},
+"ramp over 50% of the row, 200 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4161,"1":0.2916,"2":0.481,"3":0.5927},"native":{"0":0.2917,"1":0.2583,"2":0.4054,"3":0.8515}},
+"ramp over 50% of the row, 4000 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4188,"1":0.1887,"2":0.3949,"3":0.5168},"native":{"0":0.2686,"1":0.1236,"2":0.2629,"3":0.7992}},
+"ramp over 100% of the row, 16 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4763,"1":1.087,"2":1.192,"3":1.018},"native":{"0":0.4083,"1":1.181,"2":1.317,"3":1.214}},
+"ramp over 100% of the row, 200 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4163,"1":0.3777,"2":0.4591,"3":0.5539},"native":{"0":0.2919,"1":0.3015,"2":0.3674,"3":0.8474}},
+"ramp over 100% of the row, 4000 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4181,"1":0.2863,"2":0.3801,"3":0.4984},"native":{"0":0.2685,"1":0.1909,"2":0.2533,"3":0.7987}},
+"ramp over 400% of the row, 16 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4771,"1":0.7328,"2":0.7872,"3":0.7479},"native":{"0":0.4086,"1":0.6742,"2":0.7711,"3":0.8828}},
+"ramp over 400% of the row, 200 pixels, ns per pixel":{"unit":"ns","base":{"0":0.418,"1":0.3952,"2":0.4006,"3":0.5055},"native":{"0":0.2929,"1":0.2861,"2":0.2881,"3":0.836}},
+"ramp over 400% of the row, 4000 pixels, ns per pixel":{"unit":"ns","base":{"0":0.4181,"1":0.3666,"2":0.3668,"3":0.4834},"native":{"0":0.2698,"1":0.2416,"2":0.2418,"3":0.8016}}
+}}

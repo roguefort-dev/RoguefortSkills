@@ -1,0 +1,18 @@
+{"versions":["start: tigerbeetle-054","the whole array","mesa-101","the list dropped always","pcsx2-124 numbered anew, table cleared","pcsx2-124, meshopt-013 stamps"],"cases":{
+"vertices of 16 bytes, dense part: bytes per number":{"unit":"bytes","base":{"0":6.775,"1":2137,"2":6.775,"3":16,"4":6.749,"5":6.749},"native":{"0":6.775,"1":2137,"2":6.775,"3":16,"4":6.749,"5":6.749}},
+"vertices of 16 bytes, dense part: ns per number":{"unit":"ns","base":{"0":0.2385,"2":0.2357,"3":0.3056,"4":1.61,"5":1.623},"native":{"0":0.1103,"2":0.11,"3":0.3662,"4":1.493,"5":1.66}},
+"vertices of 16 bytes, spread over 40,000: bytes per number":{"unit":"bytes","base":{"0":214.4,"1":2137,"2":16,"3":16,"4":18.47,"5":18.47},"native":{"0":214.4,"1":2137,"2":16,"3":16,"4":18.47,"5":18.47}},
+"vertices of 16 bytes, spread over 40,000: ns per number":{"unit":"ns","base":{"0":3.288,"2":0.7065,"3":0.5658,"4":2.775,"5":2.579},"native":{"0":3.056,"2":0.5915,"3":0.558,"4":2.557,"5":2.479}},
+"vertices of 16 bytes, anywhere in the array: bytes per number":{"unit":"bytes","base":{"0":2133,"1":2137,"2":16,"3":16,"4":15.2,"5":15.2},"native":{"0":2133,"1":2137,"2":16,"3":16,"4":15.2,"5":15.2}},
+"vertices of 16 bytes, anywhere in the array: ns per number":{"unit":"ns","base":{"0":68.29,"2":0.6756,"3":0.5264,"4":10.33,"5":4.803},"native":{"0":67.91,"2":0.5587,"3":0.5245,"4":9.994,"5":3.676}},
+"vertices of 16 bytes, one far vertex: bytes per number":{"unit":"bytes","base":{"0":643.4,"1":2137,"2":17.32,"3":16,"4":6.753,"5":6.753},"native":{"0":643.4,"1":2137,"2":17.32,"3":16,"4":6.753,"5":6.753}},
+"vertices of 16 bytes, one far vertex: ns per number":{"unit":"ns","base":{"0":19.26,"2":0.4616,"3":0.2954,"4":3.977,"5":1.577},"native":{"0":19.19,"2":0.404,"3":0.3625,"4":3.766,"5":1.617}},
+"vertices of 48 bytes, dense part: bytes per number":{"unit":"bytes","base":{"0":12.33,"1":6404,"2":12.33,"3":48,"4":12.25,"5":12.25},"native":{"0":12.33,"1":6404,"2":12.33,"3":48,"4":12.25,"5":12.25}},
+"vertices of 48 bytes, dense part: ns per number":{"unit":"ns","base":{"0":0.3149,"2":0.3151,"3":0.5795,"4":1.718,"5":1.691},"native":{"0":0.2019,"2":0.2012,"3":0.6406,"4":1.631,"5":1.637}},
+"vertices of 48 bytes, spread over 40,000: bytes per number":{"unit":"bytes","base":{"0":635,"1":6404,"2":48,"3":48,"4":47.37,"5":47.37},"native":{"0":635,"1":6404,"2":48,"3":48,"4":47.37,"5":47.37}},
+"vertices of 48 bytes, spread over 40,000: ns per number":{"unit":"ns","base":{"0":20.14,"2":1.134,"3":1.002,"4":3.102,"5":2.8},"native":{"0":20.26,"2":1.038,"3":0.9984,"4":2.906,"5":2.964}},
+"vertices of 48 bytes, anywhere in the array: bytes per number":{"unit":"bytes","base":{"0":6392,"1":6404,"2":48,"3":48,"4":37.67,"5":37.67},"native":{"0":6392,"1":6404,"2":48,"3":48,"4":37.67,"5":37.67}},
+"vertices of 48 bytes, anywhere in the array: ns per number":{"unit":"ns","base":{"0":204.2,"2":1.155,"3":0.9737,"4":10.98,"5":6.029},"native":{"0":204.2,"2":0.9297,"3":0.8628,"4":11.04,"5":5.423}},
+"vertices of 48 bytes, one far vertex: bytes per number":{"unit":"bytes","base":{"0":2278,"1":6404,"2":50.23,"3":48,"4":12.26,"5":12.26},"native":{"0":2278,"1":6404,"2":50.23,"3":48,"4":12.26,"5":12.26}},
+"vertices of 48 bytes, one far vertex: ns per number":{"unit":"ns","base":{"0":73.22,"2":0.7679,"3":0.5694,"4":4.591,"5":1.728},"native":{"0":75.26,"2":0.7131,"3":0.6333,"4":4.324,"5":1.659}}
+}}

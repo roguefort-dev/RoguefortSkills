@@ -28,6 +28,7 @@ Problem: Run many small state machines one after the other over a list of glyph 
 ## Notes
 
 - See the path `names-through-a-chain-of-scopes` if a name is looked for in one scope after the other.
+- See the path `values-on-few-pages-filtered` if addresses are kept or dropped by a mark of their page.
 - If a machine changes the text, the summary of I to K must be made again or extended before the next machine.
 - The table for the classes takes 2 KB for each machine, stays from one text to the next, and pays only if numbers come back. With scattered numbers it costs time.
 - H needs at most 8 states for 8 bits each in a word of 64 bits.

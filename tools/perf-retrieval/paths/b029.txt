@@ -338,7 +338,7 @@ U . | other calls, each with a page of its own
 N With A, work that ends within one step seems to take no time at all: do not divide by it.
 X clock-for-each-item | if many items are compared with the present time
 X present-time-for-many-threads | if many threads need the time at every step
-
+X time-between-two-events | for how much the choice of the clock costs at different rates of events
 == small-blocks-from-a-heap-of-the-system
 M system-calls-with-a-cheaper-sibling
 P One or more threads take and give back small blocks of 16 to 72 bytes from a heap of Windows.
@@ -400,7 +400,7 @@ S same
 U . | other calls, each with a page of its own
 N A and C take the same time within the difference between two runs, and which one is ahead changes: there is no reason to replace this condition variable. Other libraries have other condition variables, which were not timed.
 X signal-for-a-waiting-reader | if messages go through a ring and the reader sleeps only when it is empty
-
+X wait-for-other-thread | if the thread may also look in a loop before it sleeps
 == state-kept-for-a-moment
 M system-calls-with-a-cheaper-sibling
 P A program saves its state of 8 MB in 2,000 pieces through one stream, to take it back later in the same run.
@@ -631,7 +631,7 @@ N F was not measured with a million keys and additions: each addition copies a t
 X a-set-that-grows-while-threads-look | if most ids are tested once and missing ones are added at once
 X keys-looked-up-while-the-table-grows | if one writer adds keys to a table with chains
 N With one thread and 5 additions in 100 look-ups A and B take the same time in most runs. The lock of B gains only with several readers.
-
+X settings-read-by-all-threads | if nothing changes after the start of the program
 == table-with-several-columns
 P Keep a table with four columns of 8, 4, 4 and 1 bytes: add rows, add up one column, read whole rows.
 S same
@@ -678,6 +678,7 @@ N The wheels must be turned for every millisecond; if some were missed, go throu
 X connection-timeouts | if the order of the timeouts or being late is the question
 X earliest-timer-of-a-list | if a loop wants to know when the next timer fires
 X timeouts-by-coarse-ticks | if a coarse tick is enough and the timeouts fit into one byte
+X watched-objects-mostly-not-due | if each object is checked again and again at an interval of its own
 == take-from-front-of-buffer
 P Bytes wait in a buffer to be written; each write takes some from the front, and new ones may come in behind.
 S same
@@ -789,7 +790,7 @@ N All kinds of work skipped the same classes here, so the loop of C over these c
 N The compiler can load the mask once in A too. Between A and B there is no reason to choose.
 U ^(attacked|bonus|mask|colours) | other jobs of the same program, with pages of their own
 X draws-that-change-a-few-settings | if flags tell which settings changed
-
+X wanted-members-of-a-set | if one large set is walked and few of its numbers are wanted
 == bonus-for-some-pairs-of-kinds
 M targets-of-many-small-pieces
 P Add a bonus that depends on two kinds; some kinds get none.

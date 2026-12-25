@@ -1,0 +1,10 @@
+{"versions":["start again at the beginning","lz4-022 notes at least 64 KB apart","lz4-022 notes at least 1 MB apart","ffmpeg-235 last 256 KB kept"],"cases":{
+"1 MB, reads anywhere, per read":{"unit":"ns","base":{"0":184800,"1":42020,"2":186200,"3":136000},"native":{"0":176700,"1":40390,"2":178600,"3":132200}},
+"1 MB, every third read goes back by up to 60 KB, per read":{"unit":"ns","base":{"0":65600,"1":12500,"2":65830,"3":1652},"native":{"0":63800,"1":12200,"2":64080,"3":1627}},
+"1 MB, 1 of 50 reads goes back, anywhere, per read":{"unit":"ns","base":{"0":6786,"1":3738,"2":6795,"3":4589},"native":{"0":6577,"1":3631,"2":6580,"3":4423}},
+"1 MB, front to back, per read":{"unit":"ns","base":{"0":2601,"1":2594,"2":2608,"3":2584},"native":{"0":2492,"1":2519,"2":2495,"3":2496}},
+"12 MB, reads anywhere, per read":{"unit":"ns","base":{"0":2575000,"1":43750,"2":303800,"3":2579000},"native":{"0":2485000,"1":42250,"2":296500,"3":2483000}},
+"12 MB, every third read goes back by up to 60 KB, per read":{"unit":"ns","base":{"0":839800,"1":11340,"2":53660,"3":1755},"native":{"0":857400,"1":11070,"2":59890,"3":1698}},
+"12 MB, 1 of 50 reads goes back, anywhere, per read":{"unit":"ns","base":{"0":73430,"1":4123,"2":15350,"3":67830},"native":{"0":72760,"1":4034,"2":14840,"3":65720}},
+"12 MB, front to back, per read":{"unit":"ns","base":{"0":2537,"1":2515,"2":2510,"3":2543},"native":{"0":2453,"1":2457,"2":2450,"3":2472}}
+}}

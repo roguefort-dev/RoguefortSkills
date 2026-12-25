@@ -22,6 +22,7 @@ Problem: Go through all records in each round and work on those that have a cert
 
 ## Notes
 
+- See the path `walk-a-table-of-cache-line-buckets` if every entry of a hash table is visited.
 - The records of A to E lay in random order over the heap. From an array the processor can load several of them at once; in a list each address stands in the record before.
 - The times with 250,000 records differ by up to two times between two runs; D was ahead in both while a part of the records had the fact.
 - If all records have the fact, take any array of B to F; none was ahead in both builds.

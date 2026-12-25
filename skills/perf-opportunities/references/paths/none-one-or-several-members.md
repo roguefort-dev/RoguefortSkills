@@ -17,4 +17,5 @@ Problem: Tell whether a 64-bit set has no member, one, or several.
 ## Notes
 
 - See the path `each-member-of-a-set-as-a-mask` if each member is visited.
+- See the path `even-or-odd-number-of-bits` if only even or odd is asked.
 - Compilers replace the count by shifts and masks with the instruction only if the target processor is known to have it.

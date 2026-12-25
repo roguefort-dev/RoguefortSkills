@@ -22,5 +22,6 @@ Problem: Raise the sample rate by a factor that is not a whole number, such as 4
 ## Notes
 
 - See the path `rate-raised-by-a-power-of-two` if the factor is 2, 4, 8 and so on.
+- See the path `weights-for-any-fraction` for the way the weights for each fraction are stored.
 - Where no doubling fits behind the uneven step, the first two versions are the same, and so are the two with a doubling and stored filters.
 - Not exactly the same result: within what the filters leave of wrong tones: at least 102 dB below the tone, a little different for each version.

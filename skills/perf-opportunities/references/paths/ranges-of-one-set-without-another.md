@@ -20,4 +20,5 @@ Problem: Take one set of numbers away from another; both are sorted lists of sep
 ## Notes
 
 - See the path `take-excluded-ids-out` if both sets are lists of single ids.
+- See the path `versions-inside-rejected-ranges` if one of the lists holds single numbers and not ranges.
 - The lists must be sorted, and the ranges of one list must not overlap. If ranges of the first list touch each other, the version with events joins them, the others keep them apart: the same numbers, but another list.

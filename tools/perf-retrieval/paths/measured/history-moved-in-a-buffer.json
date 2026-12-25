@@ -1,0 +1,17 @@
+{"versions":["a buffer of twice the window (liquiddsp-023)","zlibng-011 a buffer of at least 32 KB","zlibng-011 a buffer of 64 KB","a ring with positions that only grow"],"cases":{
+"2 KB stream, window of 256 bytes, table of 32,768":{"unit":"ns","base":{"0":4.676,"1":2.426,"2":2.315,"3":2.729},"native":{"0":3.434,"1":2.263,"2":2.205,"3":2.596}},
+"2 KB stream, window of 1 KB, table of 32,768":{"unit":"ns","base":{"0":2.04,"1":2.12,"2":2.035,"3":2.476},"native":{"0":1.988,"1":1.996,"2":1.874,"3":2.258}},
+"2 KB stream, window of 4 KB, table of 32,768":{"unit":"ns","base":{"0":1.988,"1":2.079,"2":1.99,"3":2.455},"native":{"0":1.962,"1":1.978,"2":1.857,"3":2.236}},
+"2 KB stream, window of 16 KB, table of 32,768":{"unit":"ns","base":{"0":1.99,"1":2.078,"2":1.974,"3":2.451},"native":{"0":1.955,"1":1.978,"2":1.853,"3":2.241}},
+"60 KB stream, window of 256 bytes, table of 32,768":{"unit":"ns","base":{"0":4.79,"1":2.498,"2":2.314,"3":2.606},"native":{"0":3.132,"1":2.317,"2":2.347,"3":2.658}},
+"60 KB stream, window of 1 KB, table of 32,768":{"unit":"ns","base":{"0":2.89,"1":2.742,"2":2.572,"3":2.84},"native":{"0":2.373,"1":2.565,"2":2.592,"3":2.832}},
+"60 KB stream, window of 4 KB, table of 32,768":{"unit":"ns","base":{"0":2.742,"1":2.913,"2":2.828,"3":3.082},"native":{"0":2.573,"1":2.75,"2":2.788,"3":2.967}},
+"60 KB stream, window of 16 KB, table of 32,768":{"unit":"ns","base":{"0":2.762,"1":2.883,"2":2.847,"3":3.092},"native":{"0":2.739,"1":2.709,"2":2.726,"3":2.931}},
+"60 KB stream, window of 1 KB, table of 4,096":{"unit":"ns","base":{"0":2.902,"1":3.172,"2":2.893,"3":3.141},"native":{"0":2.875,"1":2.955,"2":2.879,"3":2.991}},
+"4 MB stream, window of 256 bytes, table of 32,768":{"unit":"ns","base":{"0":4.679,"1":2.497,"2":2.309,"3":1.716},"native":{"0":3.033,"1":2.241,"2":2.308,"3":1.676}},
+"4 MB stream, window of 1 KB, table of 32,768":{"unit":"ns","base":{"0":2.635,"1":2.722,"2":2.583,"3":2.124},"native":{"0":2.259,"1":2.54,"2":2.565,"3":2.058}},
+"4 MB stream, window of 4 KB, table of 32,768":{"unit":"ns","base":{"0":2.65,"1":3.056,"2":2.996,"3":2.687},"native":{"0":2.504,"1":2.876,"2":2.951,"3":2.587}},
+"4 MB stream, window of 16 KB, table of 32,768":{"unit":"ns","base":{"0":3.144,"1":3.26,"2":3.298,"3":3.263},"native":{"0":3.038,"1":3.05,"2":3.169,"3":3.106}},
+"4 MB stream, window of 1 KB, table of 4,096":{"unit":"ns","base":{"0":2.717,"1":3.03,"2":2.778,"3":2.712},"native":{"0":2.684,"1":2.79,"2":2.729,"3":2.651}},
+"1 MB stream in pieces of 500 bytes, window of 1 KB, table of 32,768":{"unit":"ns","base":{"0":2.615,"1":2.689,"2":2.539,"3":2.191},"native":{"0":2.156,"1":2.502,"2":2.599,"3":2.203}}
+}}

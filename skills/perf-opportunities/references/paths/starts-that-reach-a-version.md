@@ -28,6 +28,9 @@ Problem: Which of 64 starting points, such as the heads of branches, reach a giv
 ## Notes
 
 - See the path `inputs-named-many-times` if every node that is reached has to be marked, and nodes name the same input several times.
+- See the path `value-of-a-graph-with-shared-parts` if a value is computed from all nodes that can be reached.
+- See the path `versions-ahead-and-behind` if the versions between two branches are to be counted.
+- See the path `versions-behind-one-start` if one branch is given and many versions are asked.
 - I and J read every version newer than the wanted one, whether a start leads there or not. With one or a few starts close to the wanted version a search that is cut at the level reads much less; that was not measured.
 - A, D and F were measured with 20,000 versions only.
 - H holds at most 64 starts in one word.

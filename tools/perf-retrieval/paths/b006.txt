@@ -381,6 +381,7 @@ X cheapest-form-of-shared-values | if each entry has a cost made from the costs 
 X facts-spread-over-a-flow-graph | if a fact is more than yes or no and is joined where paths meet
 X functions-that-call-a-marked-function | if a mark goes backwards along the calls of functions
 X passes-repeated-until-nothing-changes | if whole passes over a program are repeated, not single values
+X values-needed-behind-a-block | if a set of values travels along the edges and not only a yes
 == any-item-passes-a-test
 P Does any item of a list pass a test (here: is any number zero)?
 S same
@@ -466,6 +467,7 @@ X approximate-square-root | if the root itself is wanted
 N With 0 the Newton step gives "not a number" (F), and the version with bits gives a large number instead of infinity.
 N The estimate differs a little between makers of processors: results are not the same on every machine.
 N Very small numbers (denormals) go wrong in all versions but A.
+X vectors-of-almost-length-one | if every number is close to 1
 == approximate-square-root
 M approximate-reciprocal
 P Compute sqrt(x) for many floats from 0 up when a small error is allowed.

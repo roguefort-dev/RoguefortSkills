@@ -22,4 +22,5 @@ Problem: Visit the nodes of a graph until nothing changes any more; a node whose
 
 - See the path `facts-spread-over-a-flow-graph` if the nodes can be numbered in the order of the flow.
 - See the path `functions-that-call-a-marked-function` if each node only gets one mark that is never taken back.
+- See the path `values-needed-behind-a-block` if each node has a set of values.
 - The end result is the same in every order only if values change in one direction, such as sets that only grow.

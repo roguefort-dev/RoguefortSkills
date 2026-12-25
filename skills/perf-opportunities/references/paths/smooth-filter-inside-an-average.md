@@ -20,6 +20,7 @@ Problem: Average many samples of a picture for each pixel, each read through a s
 
 ## Notes
 
+- See the path `weights-of-four-corners` if a pixel is taken from the 2 x 2 around it.
 - D and E need weights that are all above 0; C, D and E need weights that add up to 1.
 - C and D divide by the sum of a pair of weights: it must not be 0.
 - D and E are wrong for ever, not only noisy, if a sample goes through a curve (a square, a tone curve, a test against a limit) before the average.

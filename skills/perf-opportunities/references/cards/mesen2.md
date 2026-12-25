@@ -247,7 +247,7 @@ Lens: lookup-tables · Source: Mesen2
 Principle: When only a few keys in a large space have a handler, keep a small boolean array indexed by a coarse part of the key, such as the high bits. One array load rejects the common case before any virtual call or hash lookup happens.
 Why it is faster: —
 Applies elsewhere: a Bloom filter in front of a disk lookup, a per-page "has watchpoint" bit in a debugger, an HTTP router with a first-character table ahead of its regex routes.
-Watch out: Measured: where every key fell in a marked page, the extra test cost 6-8% (0.92-0.94x).
+Watch out: Measured over a hash map with a cheap hash: where every key fell in a marked page, the extra test cost time (0.88-0.94x); with handlers all over the space, so that about four of ten pages are marked, it ran at 0.63-1.34x for keys in random order and gained 1.29-1.39x for rising ones. For random order one bit for each key in front of the map was faster there.
 Seen in Mesen2: PCE reads and writes called `_mapper->Read/Write` whenever any mapper existed. `IPceMapper` now has `bool _mappedBanks[0x100]`, which the SF2 mapper and the Arcade Card fill with the banks they handle, and the memory manager tests `_mapper && _mapper->IsBankMapped(bank)`. The cheat engine uses the same idea: per-CPU `_hasCheats[cpu]` and `_bankHasCheats[cpu][addr >> GetBankShift(cpu)]` run before the `unordered_map` lookup. f8209045 2022-09 “PCE: Reduce performance overhead of SF2 mapper/arcade card” · a79a13ec 2022-03 “Cheats: Added UI and implemented cheats in core”
 
 ### mesen2-051 — Split cold paths out of a hot function
@@ -271,7 +271,7 @@ Lens: lookup-tables · Source: Mesen2
 Principle: If a value comes from a nested table lookup followed by scaling or sign extension, pack the inputs into a single small index and precompute the final answers. Branchy sign handling can likewise become a two-entry table (`sign[bit]`).
 Why it is faster: —
 Applies elsewhere: mapping an opcode and its addressing mode to an instruction length, mapping a format and flag pair to a pixel stride, turning a sign bit into an OR mask in a fixed-point decoder.
-Watch out: —
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: for 5-bit channels to bytes, copying the upper bits of all channels in one word was 1.34-5.2x faster than a table of 32,768 colours.
 Seen in Mesen2: `SnesPpu::FetchSpritePosition` read `_oamSizes[mode][large][axis] << 3` and sign-extended X with `((sign | x) << 7) >> 7`. It now uses `oamWidth[16]` and `oamHeight[16]` indexed by `OamMode | (large << 3)`, and computes `X = sign[hi & 1] | oam[i*4]` with `sign[2] = {0x0000, 0xFF00}`. Its argument also changed from a byte address to a sprite index, which removes a shift and its reversal. cfdd8b28 2022-07 “SNES: Minor performance improvements”
 
 ### mesen2-054 — Answer "anything pending?" with a single mask test

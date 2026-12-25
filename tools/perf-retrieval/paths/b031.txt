@@ -1,0 +1,649 @@
+== value-in-constant-list
+P Mark the rows of a column whose value is in a list of constants that is known only at run time.
+S same
+5 for each row a loop over the constants, which ends at the first hit
+0 the same loop without an early end: all comparisons are joined with OR
+1 the loops are swapped: for a block of 1,024 rows one constant after the other is compared with all of them, and the results are joined in a mask
+6 the constants are sorted once; for each row a binary search
+2 `duckdb-042` the constants are put into a hash table; for each row one lookup
+7 `duckdb-042` `sqlite-033` the same, with a small set of bits in front of the table; a row whose bit is 0 is not looked up
+8 `sqlite-002` one bit for each number between the smallest and the largest constant; only for constants that lie close together
+3 `sqlite-002` 16-bit values: one bit for each of the 65,536 numbers
+4 16-bit values: one byte for each of the 65,536 numbers
+> size: 4 constants, or 16 that are spread widely | ^\d+ values, (4 constants|4 constants close|16 constants),
+> size: 16 constants; shape: close together | ^\d+ values, 16 constants close,
+> size: 64 constants; shape: spread widely | ^\d+ values, 64 constants,
+> size: 64 constants or more; shape: close together | ^\d+ values, (64|10000) constants close,
+> size: thousands of constants, spread widely; hits: at most half of the rows are in the list | ^\d+ values, 10000 constants, (1|50)% in
+> size: thousands of constants, spread widely; hits: nearly all rows are in the list | ^\d+ values, 10000 constants, 99% in
+> size: 1 to 4 constants; shape: 16-bit values | 16-bit values, (1|4) constants,
+> size: 64 constants or more, about 1,000 rows for a list; shape: 16-bit values | ^1000 16-bit values, (64|3000) constants,
+> size: 64 constants or more, about 65,000 rows for a list; shape: 16-bit values | ^65536 16-bit values, (64|3000) constants,
+U ^\d+ values, 1 constants | with a single constant a sorted list is one comparison too; compare the column with the constant and build nothing
+N Tables, bits and the sorted list were made anew for each list, and that is in the times. If one list serves many calls, make them once.
+N A hash table needs a mark for an empty slot. If the mark can be a constant, keep that constant apart. If strangers choose the constants, the hash needs a secret start value, or all of them can fall on one place.
+X value-for-each-constant | if the constant that was hit decides which value comes out
+N 16-bit values with 5 to 63 constants were not measured; compare the byte table with the blocks of rows there.
+
+== value-limited-in-a-loop
+P In a loop choose between two cheap numbers by a comparison, such as a value and its upper limit.
+S same
+0 a branch: `if x > limit { x = limit }`
+4 `simdjson-059` a branch, where the number taken is the address of the next load
+1 `zstd-081` `duckstation-301` a conditional move; the machine code was looked at to see that it is one
+2 `duckdb-095` both numbers are joined through a mask made from the comparison: `b ^ ((a ^ b) & mask)`
+3 four numbers at once with a vector comparison and a mask
+> use: each result stands for itself; hits: any share above the limit | results apart
+> use: the result goes into the next round; hits: at most 1 in 100 above the limit | ^[01]% .* next round
+> use: the result goes into the next round; hits: 1 in 10 to 1 in 2 above the limit | ^(10|50)% .* next round
+> use: the result is the address of the next load; hits: at most 1 in 10 above the limit | ^(0|1|10)% .* address
+> use: the result is the address of the next load; hits: about half above the limit, at random | ^50% .* address
+N The program kept the branch by force. A compiler often makes a conditional move or a vector loop of the plain line by itself, and then nothing is left to gain. Look at the machine code of the loop before you compare.
+N The numbers above the limit stood at random places.
+X values-under-one-of-two-rules | if the two sides are computations and not just two numbers
+N The version with vectors compared as signed numbers: values of 2^31 or more need another comparison.
+== value-missing-in-a-shared-cache
+P Look values up in a cache that several threads share, and compute a value that is missing.
+S same
+A twice | if no value may be computed more than once
+A word | if a value does not fit into one atomic word
+0 one lock for the whole cache; it is held while a missing value is computed
+1 {twice} `haproxy-115` one lock, but a missing value is computed without it; if another thread was faster, the second result is thrown away
+2 `sqlite-176` each entry has a lock; the value is computed while only that lock is held
+3 {twice} `sqlite-176` `haproxy-115` each entry has a lock, and the value is computed without it
+4 {word} `rocksdb-106` values are read as atomic words without a lock; a miss takes one lock for 16 entries, looks again and computes
+5 {twice word} `haproxy-115` no lock at all: a miss computes the value and puts it in place with one atomic exchange
+> threads: 1 | , 1 threads, a lookup$
+> threads: 4 to 8; size: a small cache that all threads ask at once; use: a value costs well below a microsecond; hits: about 1 lookup in 40 misses | ^64 slots, a value costs 0.3 us, [48] threads, a lookup$
+> threads: 4 to 8; size: a small cache that all threads ask at once; use: a value costs 10 to 20 microseconds; hits: about 1 lookup in 40 misses | ^64 slots, a value costs 10 us, [48] threads, a lookup$
+> threads: 4 to 8; size: thousands of entries; hits: more than a third of the lookups miss | ^4096 slots, .* [48] threads, a lookup$
+U computed for each needed$ | how often a value is computed twice is told in the notes
+N Without a lock around the computing, 1.1 to 1.5 values were computed for each one needed in the small cache and at most 1.01 in the large one. It depends on chance.
+N The slots were fixed and nothing was ever thrown out. An exchange of pointers also needs a rule for when the old object may be freed.
+X slow-work-for-one-key-at-a-time | if the work for a key is long and all others who want it should wait for its result
+N In the versions with atomic words 0 marks an empty slot. If 0 can be a value, choose another mark, or it is computed again and again.
+
+== value-of-a-graph-with-shared-parts
+P Compute a value for one node of a graph without cycles from the values of the nodes below it, where several nodes can share a part.
+S same
+A field | if no value and no number can be kept for each node between questions, or several threads ask at the same time
+0 a recursive function that visits a shared part once for each path that leads to it
+1 a map from node to value is asked at every node
+2 `postgresql-111` the map is asked only from the first node on that has several children
+3 `re2-011` the map is asked only at nodes with several ways in
+4 `re2-010` one bit and one value for each node of the graph, in arrays that are made anew for each question
+5 `re2-011` only nodes with several ways in have a place in such an array; the places were numbered when the graph was built
+6 {field} `postgresql-111` the value of each node is kept between questions, next to the number of the question for which it was computed
+7 {layout} `box2d-001` `libdeflate-005` children are stored in front of their parents; one loop computes all nodes from the first up to the one asked
+> shape: no node has two parents; use: most of the nodes stored in front of the one asked belong to it | ^\d+ nodes, (chain|tree)$
+> shape: some nodes have several parents; use: most of the nodes stored in front of the one asked belong to it | ^\d+ nodes, (few|much) shared
+> shape: no node has two parents; use: only a small part of the nodes stored in front of the one asked belongs to it | one of the last ones asked$
+N A question for a small part was measured only where no node has two parents. The loop over all nodes does needless work there in every graph.
+N With many shared parts the number of paths explodes: the plain recursion was left out from 200 nodes on.
+N The number of the question can wrap around. Clear all numbers when it does.
+N Every version but the loop over all nodes calls itself. A long chain needs a deep stack, or a stack of your own.
+X folders-left-empty | if a node goes when all below it have gone
+X starts-that-reach-a-version | if the question is which starting points lead to a node
+X questions-that-overlap-in-a-shared-graph | if many questions are asked about the same graph and their answers can be kept
+
+== value-of-a-hex-literal
+P Turn the digits of a hexadecimal literal such as `0xFF_FF`, which are known to be valid, into a number.
+S same
+A front | if the 16 bytes in front of the end of the literal may not be read
+0 the literal is copied without its separators; a float is multiplied by 16 and each digit is added
+1 the same without the copy: separators are skipped in the loop
+2 the copy goes to the integer parser of the library
+3 `oxc-060` an integer is shifted by 4 bits for each digit; separators are skipped in the same loop
+4 `oxc-060` `curl-090` the digit comes from a table of 256 bytes that marks separators: the loop runs once as if there were none, and once more, skipping them, if a mark was seen
+5 {front} `oxc-060` `simdjson-089` the last eight bytes are read as one word and turned into 32 bits with three shifts and masks; if the word has a separator, the shift loop does the work
+> shape: no separators, or in 1 literal of 10 | (no separators|1 of 10)$
+> shape: separators in every literal | separators in all$
+N More than 16 digits do not fit into 64 bits: the shifts lose the upper ones without a sign. A float holds every value exactly only up to 13 digits.
+X long-number-from-hex-text | if the text is a long number of many words
+X hexadecimal-text-to-bytes | if the digits stand for bytes
+
+== values-alive-at-each-block
+P Find out which values of a program are alive at the start of each block, by joining sets until nothing changes.
+S same
+0 a set of bits with a place for every value, for each block
+3 `pebble-041` the same, with one summary bit for each word, so that only words in use are visited
+2 `croaring-001` chunks of 1,024 values: up to 32 members as sorted 16-bit numbers, more as bits
+1 `v8-142` a sorted list of chunks of 1,024 bits; a chunk is made when its first bit is set
+4 `v8-142` a sorted list of single words of 64 bits with their numbers
+> size: up to 600 blocks and 8,000 values; use: time | ^(40|600) blocks.*ns per value$
+> size: thousands of blocks and tens of thousands of values; rate: about 3 in 100 values used far away; use: time | ^3000 blocks.* 3% far: ns per value$
+> size: any; use: memory of all sets | memory of all sets$ | @KB
+X place-of-a-present-row | if members must be counted in front of a place
+X values-needed-behind-a-block | if the sets are small and the order in which the blocks are visited is the question
+X variables-stored-on-every-path | if the question is what has surely been stored
+> size: thousands of blocks and tens of thousands of values; rate: hardly any value used far away; use: time | ^3000 blocks.* 0.02% far: ns per value$
+
+== values-at-nearby-places
+P Compute an expensive value for a place in space, where many queries fall into the same small cell.
+S within what the value changes inside a cell: every version but the first computes it for the centre of the cell
+A mixed | if two cells may never be mixed up
+A word | if a value does not fit into one atomic word
+0 the value is computed for each query
+3 `polars-038` a table with one place for each cell; a collision overwrites the old value
+1 {mixed} `bevy-050` a flat table with 4 places for each cell of a round and check values of 32 bits; three places are tried, entries get old, and without a free place the value is computed and not stored
+2 a hash map of the library with a fast hash; entries that were not used for four rounds are dropped
+6 the hash map behind one lock
+7 64 hash maps, each behind a lock
+5 {mixed word} `bevy-050` the flat table with atomic words and without a lock
+> threads: 1 | ^\d+ queries for a cell
+> threads: 4; use: a value costs less than a tenth of a microsecond | ^4 threads.* 40 rounds
+> threads: 4; use: a value costs a microsecond or more | ^4 threads.* 800 rounds
+N The point of view moved by one cell in each round and came back, so that old entries were asked for again.
+N A flat table that is too small for the cells in use computes again and again; give it room for all cells of the last rounds. Emptying and ageing a large table costs time in each round, too.
+X value-missing-in-a-shared-cache | if a missing value must be computed only once or the keys are few and fixed
+4 {mixed memory} `bevy-050` the same with 16 places for each cell of a round
+
+== values-counted-in-equal-bins
+P Count how many values fall into each of many bins of equal width.
+S within one bin: the version without a correction puts a value on or next to an edge into the neighbour now and then; all others count alike
+0 for each value a binary search in the list of edges, with a branch at each step
+1 `folly-044` the same search without a branch
+2 blocks of values are sorted; then the edges are searched in the sorted block
+3 `numpy-003` the bin is computed as `(x - low) * bins / width` and compared with the two true edges; a branch moves the value by one bin if it is wrong
+4 `numpy-003` the same, but the results of the two comparisons are added to the bin
+5 `numpy-003` the same without branches, in blocks: first the bins of 1,024 values, then the counting
+6 `numpy-003` `zstd-119` the bin is corrected by a branch; four tables of counters take turns and are added up at the end
+7 {approximate} the bin is computed and not corrected
+> size: about 10 bins; shape: values spread evenly, or often exactly on an edge | ^10 bins, (even|on the edges)$
+> size: about 10 bins; shape: most values in a few of the bins | ^10 bins, (bell|nearly all in one bin)$
+> size: 1,000 bins or more; shape: values seldom exactly on an edge | ^10{3,5} bins, (even|bell|nearly all in one bin)$
+> size: 1,000 bins or more; shape: many values exactly on an edge, such as whole numbers | ^10{3,5} bins, on the edges$
+> size: any; use: a value on an edge may be counted in the bin next to it | not exact$
+U share of values | the share is told in the notes
+N Without the correction 24 to 31 in 100 values were counted wrong when all of them lay on or next to an edge, and none in the other lists.
+N Take out NaN and values outside the range first. The upper edge belongs to the last bin.
+
+== values-in-few-registers
+P Turn straight code into code for few registers: when none is free, choose the value that leaves its register.
+S within the number of loads and stores in the code that is made; that code gives the same results
+0 the register that was filled first; its value is stored if memory has no copy yet, even if nobody needs it any more
+1 `luajit-031` the same, but a constant is never stored; it is made again
+2 `ppsspp-130` registers of values that are not needed any more are free; else the one filled first
+3 `ppsspp-130` `dolphin-066` free ones first, then the value whose last use is latest
+4 `ppsspp-130` `dolphin-330` free ones first, then a score: a value without a copy in memory costs more, and one that is used within the next 64 instructions too
+6 `ppsspp-130` `dolphin-066` free ones first, then the value whose next use is furthest away
+5 `ppsspp-130` `dolphin-330` `luajit-031` the score, and constants are made again
+7 `ppsspp-130` `dolphin-066` `luajit-031` the furthest next use, and constants are made again
+> size: 64 instructions, 8 registers; use: the code made should be cheap | ^64 instructions, 8 registers: assumed cost | @units
+> size: 64 instructions, 16 registers or more; use: the code made should be cheap | ^64 instructions, (16|32) registers: assumed cost | @units
+> size: 2,000 instructions; use: the code made should be cheap | ^2000 instructions, \d+ registers: assumed cost | @units
+> size: any; use: the pass itself should be fast | ns per instruction for the pass$
+U (loads|stores) in 1000$ | they are part of the cost
+N Loads and stores were counted. The cost of the code is a model: 3 units for a load, 1 for a store, 1 for a constant made again. The code that was made was not timed.
+N All but the first two need the last or the next use of each value, found by one walk from the end to the front. It is in the time of the pass.
+N This holds for code without branches.
+X values-stored-until-the-rest-fits | if the values to be stored are chosen for the whole program before registers are given out
+X registers-needed-by-straight-code | if the question is how many registers would be enough
+
+== values-needed-behind-a-block
+P Find out which values are still needed at the start and at the end of each block, by going through the blocks until nothing changes.
+S same
+0 all blocks from the first to the last, again and again; each word of a set is tested with a branch
+1 `zstd-079` the same order; the changes of all words are joined with OR and tested once
+2 `stockfish-023` all blocks from the last to the first; a branch for each word
+3 `stockfish-023` `zstd-079` from the last to the first; one test for each set
+4 `ffmpeg-022` `zstd-079` a list of the blocks that wait, newest first; a block whose set grew puts its predecessors into the list
+5 `curl-015` `zstd-079` the blocks that wait are bits of a set; the last one is taken first
+> size: up to 400 blocks | ^(20|400) blocks
+> size: 2,000 blocks, up to 128 values | ^2000 blocks, 2 words
+> size: 2,000 blocks, about 1,000 values | ^2000 blocks, 16 words
+N The numbers of the blocks followed the order of the source. If they do not, sort the blocks along the flow first.
+N Both lists of waiting blocks need the predecessors of each block. Making those was not in the time.
+X values-alive-at-each-block | if the sets take too much memory
+X facts-spread-over-a-flow-graph | if another kind of fact is spread along the flow
+X answers-spread-until-nothing-changes | if each entry has only yes or no, and yes spreads backwards from a few
+X nodes-visited-until-stable | if a node has one value instead of a set
+X functions-that-call-a-marked-function | if one mark travels along calls
+
+== values-of-a-query-with-percent-signs
+P Cut a query such as `a=x%20y&b=1+2` at the `&` and decode its values.
+S same
+A own | if the text of the query is still needed or may not be written to
+0 the next `&` is searched; then the value is read again and appended byte by byte, with branches for `%`, `+` and the kinds of hex digits
+1 `curl-090` the same with a table of 256 bytes for the hex digits
+2 `curl-090` `nginx-093` the part in front of the first `%` or `+` is copied at once
+3 `curl-090` `nginx-093` `redis-104` the search for the `&` also remembers the first `%` or `+`
+4 `sqlite-014` `curl-090` `nginx-093` one loop: a table marks `%`, `+` and `&`; the bytes between two marks are copied at once
+5 `sqlite-014` `curl-090` `nginx-093` `haproxy-086` the same, but the next mark is searched with words of 8 bytes
+6 {own} `envoy-011` `curl-090` the values are decoded over the query itself, with a place to read and a place to write
+> shape: nearly nothing is escaped | no escapes$
+> shape: about 1 byte in 20 is escaped | 1 byte in 20 escaped$
+> shape: 1 byte in 3 is escaped, as in text of another alphabet | 1 byte in 3 escaped$
+N A `%` without two hex digits stayed as it was in all versions. Check what your format wants.
+N The time of the version that writes over the query contains one copy of the query.
+X names-written-in-title-case | if letters change in place and the length stays
+X unescape-into-a-new-text | if the escapes begin with a backslash
+X far-letters-behind-percent-signs | if the question is only whether a byte above 127 is in the text
+
+== values-of-letters-in-a-secret-text
+P Turn each letter of a secret base64 text into its 6 bits without showing the letters through time or memory.
+S same
+A look | if nobody looks at the machine code after each change of the compiler
+A shuffle | if the processor cannot shuffle bytes in a register (SSSE3)
+0 letter by letter a chain of selects with masks; two comparisons for each range, and a barrier hides every mask from the compiler
+1 `sqlite-110` the same with one comparison for each range: `c - low <= high - low` without a sign
+2 the masked cases are joined with OR instead of selects; two comparisons, barriers
+3 `sqlite-110` joined with OR; one comparison, barriers
+4 {look} `boringssl-065` selects and two comparisons without a barrier, so that the compiler can use vectors
+5 {look} `boringssl-065` `sqlite-110` selects and one comparison without a barrier
+6 {look} `boringssl-065` joined with OR; two comparisons, no barrier
+7 {look} `boringssl-065` `sqlite-110` joined with OR; one comparison, no barrier
+8 {shuffle} `simdjson-037` 16 letters at once: the upper four bits of a letter choose its range and what is added from small tables in registers; the letters behind the last 16 go one by one, with barriers
+> size: a text of about 64 letters | ^64 letters
+> size: a text of 1,600 letters or more | ^(1600|65536) letters
+N Without barriers a compiler may turn a select into a branch. Look for branches in the machine code of each build that is shipped.
+N A table of 256 bytes shows through the cache which letters were read, so it is no version here. The versions without barriers were faster than it as well.
+X row-of-a-table-read-in-secret | if a secret number chooses a row of a table
+X characters-of-a-set-in-16-bit-text | if the text is not secret and the question is only whether each character belongs to a set
+
+== values-on-few-pages-filtered
+P Keep those addresses of a list that lie on a marked page.
+S same
+A map | if nobody can keep the map right when a page changes
+0 the header of the page is read for each address
+1 `duckdb-094` the last page that was not marked is remembered and passed over
+2 `duckdb-094` the last page and its answer are remembered
+3 `jemalloc-006` a table of 64 pages with their answers
+4 {map} `sqlite-061` one bit for each page number in one small map
+> size: a few dozen pages; order: up to 6 addresses in a row on the same page | ^30 pages, (1|6) in a row
+> size: tens of thousands of pages; order: up to 6 addresses in a row on the same page | ^30,000 pages, (1|6) in a row
+> size: tens of thousands of pages; order: about 100 addresses in a row on the same page | ^30,000 pages, 100 in a row
+N The versions that remember need that no page changes its mark during the walk.
+N To remember the last unmarked page was ahead of the map with a few dozen pages and about 100 addresses in a row on the same page, and with hardly any marked page also from 6 in a row on. With tens of thousands of pages it was ahead only with 100 in a row and hardly any marked page.
+X state-machines-over-a-text | if most of the work can be passed over by the kind of the item
+X class-of-an-item-asked-again | if the class of an item must be computed and not read
+> size: a few dozen pages; order: about 100 addresses in a row on the same page | ^30 pages, 100 in a row
+N With another page at each address, a few dozen pages and half of them marked, the times of the versions that remember the last page changed much from run to run. The map was ahead in each.
+
+== values-stored-until-the-rest-fits
+P Too many values are alive at once: choose values to be stored in memory, the one with the largest gain for its cost first, until the rest fits into the registers.
+S within the cost of the stored values: the start and the version that changes only counts choose alike, the groups choose a little worse
+A best | if the stored values must be as cheap as those the start chooses
+0 after each choice the gain of every value is computed anew
+1 {best} `zstd-041` four values are chosen, then the gains are computed anew
+2 {best} `zstd-041` sixteen values are chosen, then the gains are computed anew
+4 `faiss-015` after a choice only the counts along the stored value change, and with them the gains of the values alive there
+> size: about 300 values, 64 registers; use: time | ^300 values, 64 registers$
+> size: about 300 values with 16 registers, or 2,000 values; use: time | ^(300 values, 16 registers|2000 values, \d+ registers)$
+> size: 10,000 values; use: time | ^10000 values, 16 registers$
+> size: any; use: the stored values should be cheap | cost of the stored values$ | @cost
+U full computations$ | the number of full computations is part of the time
+N The groups choose dearer values than the start, and larger groups dearer ones than small groups. Groups of 64 were hardly faster than groups of 16 and chose worse.
+N The version that changes only counts needs a list of the values alive at each place. Making it is in the time.
+X values-in-few-registers | if the choice is made while the code is written, one instruction after the other
+
+== values-that-live-with-their-keys
+P Mark what is alive when the value of a pair lives only if its key lives, as in a table with weak keys.
+S same
+0 all pairs of all tables are looked at again and again until nothing changes
+1 `faiss-020` only pairs whose key was not alive in the last round are looked at again; two lists take turns
+2 `faiss-020` the same with one list that is made shorter in place
+3 `ffmpeg-022` a pair whose key is not alive yet is hung up at that key; when the key is marked, its pairs are done
+4 `faiss-020` `ffmpeg-022` four rounds with the short list, then the remaining pairs are hung up at their keys
+> shape: a value hardly ever leads to the key of another pair, or up to 4 times in a row among 100,000 pairs | ( 1 step,|^100,000 pairs, 4 steps)
+> shape: values lead to keys of other pairs, 50 times in a row or more, or 4 times among 1,000 pairs | (50|400) steps|^1,000 pairs, 4 steps
+N To hang pairs up at a key takes a number for each object and room for the pairs that wait.
+N The start needs up to one round more than there are steps in the longest chain.
+N What is alive from the roots was marked before. That is not in the times.
+
+== values-under-one-of-two-rules
+P Compute for each number of a list one of two formulas; a comparison decides which.
+S same
+A pure | if a side may trap, or does more than compute a number
+A alike | if the two formulas differ in more than their constants
+0 a branch for each number
+1 {pure} `duckdb-095` number by number: both sides are computed and joined by arithmetic with the comparison
+4 {avx2} `duckdb-021` first a list of the numbers for each side, then one loop with vectors for each list
+2 {avx2 pure} `duckdb-095` vectors: both sides are computed for all lanes, a mask picks the result
+3 {avx2 pure} `duckdb-095` `box2d-030` the same, but if all lanes agree only that side is computed
+5 {avx2 pure alike} `kfr-019` vectors: the mask picks the coefficients, and one formula is computed
+> use: both formulas take one step; hits: any | ^both cheap
+> use: both formulas are long; hits: both sides about equally often, at random | ^both costly, 1 of 2 at random
+> use: both formulas are long; hits: one side rare, or long runs of the same side | ^both costly, (1 of 100 at random|runs of about 100|one side only)
+> use: one formula takes one step, the other is long; hits: any | ^one costly
+N No version used a fused multiply-add, which would round in another way.
+N A side that is not picked is computed all the same: division by zero or a root of a negative number must do no harm there.
+X value-limited-in-a-loop | if the two sides are just two numbers
+N The versions with vectors were written with 8 lanes of AVX2. With 4 lanes they need less than that; this was not timed.
+N Without AVX2, if both formulas take one step and both sides come about equally often at random, joining by arithmetic was clearly ahead of the branch.
+
+== variables-stored-on-every-path
+P Find the reads of a variable that are certain to come after a store, on every path that leads to them.
+S within the number of reads that are proved: the version that follows only 64 variables proves fewer, the others the same
+A all | if with more than 64 variables every read that can be proved must be proved
+1 one walk over the graph for each variable
+3 `curl-015` one pass with a long set of bits for each block, one bit for each variable
+2 `cpython-001` `curl-015` one pass for each group of 64 variables; the state of a group is one word
+0 {all} `cpython-001` one pass for the first 64 variables; the others are followed only inside their block
+> size: about 10 variables, 12 blocks | ^12 blocks.*variables$
+> size: about 50 variables, 150 blocks | ^150 blocks.*variables$
+> size: hundreds of variables or more, 1,500 blocks or more | ^(1500|3000) blocks.*variables$
+U reads proved$ | the share is told in the notes
+N With 300 variables the short form proved about three quarters of all reads, with 2,000 about six in ten. Up to 64 variables both forms with one word are the same.
+X values-alive-at-each-block | if the question is which values are still needed later
+X facts-spread-over-a-flow-graph | if another kind of fact is spread along the flow
+
+== variance-of-array
+P Compute the variance of a column of floats.
+S within rounding; the errors are in the notes
+A twice | if the data can be read only once
+0 one loop that updates mean and sum with a division for each value
+1 `polars-058` mean and squares of blocks of 128 values; the blocks are merged with their counts
+2 {twice} two loops with vectors: first the mean, then the squares of the differences to it
+3 {approximate} `volk-020` one loop: sum and sum of squares
+4 {approximate} `volk-020` the same after the first value is taken off each value
+5 {approximate} `volk-020` the same after the mean of the first 256 values is taken off
+> size: about 100 numbers | ^100 numbers, .*[a-z]$
+> size: 20,000 numbers or more | ^(20,000|3,000,000|25,000,000) numbers, .*[a-z]$
+U , error$ | the errors are told in the notes
+N Sum and sum of squares fail when the mean is large against the spread: the result was wrong by more than its own size. Taking a value off helps only if it is near the mean; with a first value far away the error grew to 1 in 100 million.
+N Merged blocks and two loops were never off by more than 1 in a billion. The running update was the least exact of the three.
+N With 200 MB the order changed: in the plain build merged blocks were a little ahead of two loops, in the build with all instructions the sums of squares were ahead of both.
+X variance-of-whole-numbers | if the values are whole numbers
+
+== variance-of-whole-numbers
+P Compute the variance of a column of 32-bit whole numbers.
+S within rounding; the errors are in the notes
+A twice | if the data can be read only once
+A small | if the numbers may be large against their spread, such as dates or ids
+0 {twice} two loops over floats, one value after the other: mean, then squares of the differences
+1 {twice} the same two loops with vectors
+4 `polars-058` mean and squares of blocks of 128 values as floats; the blocks are merged
+5 {small} `volk-020` one loop: sum and sum of squares as floats
+6 `volk-020` the same after a guess of the mean is taken off each value
+2 `arrow-081` sum in 64 bits and sum of squares in 128 bits; only the end is computed with floats
+3 `arrow-081` the squares are cut into halves of 32 bits, and each half has a sum of 64 bits, so that vectors can be used
+> size: about 100 numbers | ^100 numbers, [^,]*$
+> size: 10,000 numbers or more | ^(10000|4000000) numbers, [^,]*$
+U , error$ | the errors are told in the notes
+N Both forms with whole sums are exact but for the last rounding. The sums of halves hold for fewer than 2^32 numbers.
+N The sum of squares as floats gave nonsense for numbers of 2 billion with a spread of 10, and was as exact as the others for small numbers.
+X variance-of-array | if the values are floats
+N The guess was the first number. It helps only if that is near the others.
+
+== vector-loop-tail
+P A loop with vectors over numbers of 32 bits leaves some items at the end that do not fill a vector.
+S same
+A again | if the operation may not be done twice on the same item
+0 a loop with one item at a time for the rest
+3 `opus-094` a vector of half the width, then a quarter, then single items
+4 {avx512 again} `ffmpeg-171` input and output are the same list: the vector that ends at the last item is computed first and stored last
+5 {again} `ffmpeg-171` the last vector is moved back so that it ends at the last item; it does some items a second time
+1 {avx512} `cmsisdsp-009` full vectors; the last step works with a mask of the lanes in use
+2 {avx512} `volk-051` every step has a mask for its lanes, so one loop does all
+6 {avx2} `cmsisdsp-025` full vectors, then one step whose loads and stores have a mask
+7 `cmsisdsp-025` the rest is copied into a cleared list of one vector, computed at full width and copied out
+> shape: the list is changed in place, the same length in every call; size: up to about 25 items, no multiple of the vector, vectors of 16 | ^(3|23) numbers$
+> shape: into another list, the same length in every call; size: 3 or 8 items, vectors of 8 | ^squares, (3|8) numbers$
+> shape: into another list, the same length in every call; size: 15 to 1,000 items, vectors of 8 | ^squares, (15|23|100|1001) numbers$
+> shape: into another list, another length in every call; size: up to 16 items, vectors of 8 | ^squares, 1 to 16 numbers$
+U ^(bytes|filter), | they have pages of their own
+N In place the vectors had 16 lanes in every version, also in the plain build. Into another list they had 8.
+N The vector that is moved back needs a list of at least one vector. Shorter lists went through the mask or the loop for single items.
+N From about 1,000 numbers on the rest in place hardly mattered; only a mask in every step cost time.
+X last-bytes-of-a-vector-loop | if the items are bytes
+X filter-length-that-fills-no-vector | if you choose the length of the list yourself
+> shape: the list is changed in place, the same length in every call; size: 100 items or more, vectors of 16 | ^(100|1000|100000) numbers$
+U ^squares, 9 to 40 numbers$ | two versions took turns at the front; a note names them
+N The lists changed in place took turns, so that no call read what the call before had just stored. If the same short list is changed again and again, compare anew.
+U ^16 numbers$ | the length fills the vector, so nothing is left at the end
+N Into another list, with another length of 9 to 40 items in every call: the last vector moved back was ahead when compiled for plain x86-64, the step with a mask with AVX-512 allowed. Both were far ahead of all other versions.
+
+== last-bytes-of-a-vector-loop
+M vector-loop-tail
+P A loop with vectors of 32 bytes over a text or a buffer leaves up to 31 bytes at the end.
+S same
+0 a loop with one byte at a time for the rest
+8 the same loop, which stops at the first hit
+3 `opus-094` steps of 16, 8, 4, 2 and 1 bytes
+5 `ffmpeg-171` the last vector is moved back so that it ends at the last byte; texts below 32 bytes take two smaller steps that overlap, or steps of 16, 8, 4, 2 and 1
+10 `ffmpeg-171` the last vector is moved back, and a mask from a table clears the bytes that were seen before; texts below 32 bytes go through the cleared buffer
+9 the rest is copied into a cleared buffer of 32 bytes and goes through the vector code
+6 {avx512} `cmsisdsp-025` the last step loads and stores with a mask for each byte
+> use: is any byte above 127, or another test with OR; size: up to 256 bytes; hits: none | ^bytes, any above 127, (1 to 32|33 to 64|1 to 256)$
+> use: a sum of all bytes, or another result that may not see a byte twice; size: up to 256 bytes | ^bytes, sum, (1 to 32|33 to 64|1 to 256)$
+> use: a changed copy into another buffer; size: 1 to 32 bytes | ^bytes, copy.*, 1 to 32$
+> use: a changed copy into another buffer; size: up to 256 bytes, many above 32 | ^bytes, copy.*, (33 to 64|1 to 256)$
+> use: any of the three; size: thousands of bytes | 1000 to 5000$
+U ^(\d+ numbers|squares,.*|filter,.*)$ | they have pages of their own
+N The length was another one in every call.
+N The mask for single bytes needs AVX-512BW with VL, for the vectors of 32 bytes too.
+N The moved vector must not read in front of the buffer: this is why short texts need a way of their own.
+X vector-loop-tail | if the items are numbers of 32 bits
+X ends-of-a-search-in-blocks | if a byte is searched and the search can stop at the first hit
+
+== filter-length-that-fills-no-vector
+M vector-loop-tail
+P Compute a filter whose number of taps is not a multiple of the vector width.
+S within rounding: the sums are added in another order
+0 full vectors, then a loop for the remaining taps one by one
+6 {avx2} `cmsisdsp-025` full vectors, then one step with a mask; compiled for plain x86-64 it is a full load with an AND, which also reads behind the end
+11 `speexdsp-039` the list of taps is filled up with zeros to a multiple of the vector width when it is made
+> size: 7 to 64 taps | ^filter, \d+ taps$
+U ^(\d+ numbers|squares,.*|bytes,.*)$ | they have pages of their own
+N The input must have room behind its end for the extra taps, or the last outputs would read past it. A NaN or an infinity there times zero is NaN.
+X vector-loop-tail | if the length is given and nothing may be read behind the end
+X short-filter-over-an-array | if the question is how to compute a short filter at all
+
+== vectors-of-almost-length-one
+P Bring directions that have drifted a little back to length 1.
+S within an error that depends on the drift; the notes name it
+A near | if a length can be off by more than about 1 in 100
+4 each vector is divided by its length
+7 {approximate} `ffx-019` one over the root is guessed from the bits of the float and corrected by one step
+5 {near} `wgn-010` the vector is multiplied by `(3 - q) / 2`, where q is its squared length
+6 {near} `wgn-010` the same with two constants that were fitted to the known range of q
+> size: 1,000 vectors in the cache, or one vector that is turned again and again; rate: lengths off by up to 1 in 100 | ^(1000 vectors, lengths off by up to 0.0(1|001)|one vector turned 1,000 times) \(ns\)$
+> size: a million vectors; rate: lengths off by up to 1 in 100 | ^1000000 vectors, lengths off by up to 0.0(1|001) \(ns\)$
+U off by up to 0.2 \(ns\)$ | the straight line is no replacement there: its error reached 4 to 6 in 100
+U millionths | the errors are told in the notes
+N Lengths off by 1 in 10,000: the straight line was as exact as the division. Off by 1 in 100: wrong by up to 0.15 thousandths, and half of that with fitted constants. The guess from the bits is wrong by up to 1.7 thousandths with every drift.
+N A vector of length 0 has no direction: test for it first where it can occur.
+N One vector that was turned 1,000 times and never brought back had drifted by less than a hundred thousandth. To bring it back after each turn is seldom needed.
+X one-over-the-root-of-many-numbers | if the numbers can have any size
+
+== version-numbers-in-order
+P Compare or sort versions that are lists of one to five numbers; a missing number counts as zero.
+S same
+0 the shorter list is thought to end in zeros; number by number
+1 lists of equal length take a loop of their own first
+2 the same with the comparison of the library for slices
+4 `duckdb-005` each version was turned into bytes once, with the high byte first and without zeros at the end; the bytes are compared
+3 `melonds-028` four numbers were packed into one word of 64 bits once; versions that do not fit take the general way
+5 `melonds-028` sorting: if all versions fit, a list of keys with their places is sorted; else the list is sorted with the comparison before
+6 `melonds-028` `highway-006` sorting: if all fit, key and place are one number of 128 bits; else as before
+> use: two versions are compared; rate: at most 1 in 100 does not fit into four numbers below 65,535 | ^pairs, (0% do not fit|1% do not fit|all of three parts)$
+> use: a list is sorted; rate: at most 1 in 100 does not fit into four numbers below 65,535 | ^sort \d+, (0% do not fit|1% do not fit|all of three parts)$
+> use: any; rate: about 3 in 10 do not fit into four numbers below 65,535 | 30% do not fit$
+N Packed words and bytes were made when the version was read; that is not in the times. They take room next to each version.
+N The key must keep 1.2 and 1.2.0 equal, and leave the largest value free as the sign for a version that does not fit.
+X version-texts-read | if the texts must be read first
+X sort-by-many-number-columns | if the parts lie in columns of whole numbers
+X sort-long-byte-keys | if the keys are long texts
+
+== version-texts-read
+P Turn a version text such as `1.2.3` or `2.0rc1` into numbers.
+S same
+A list | if the code behind it needs the parts as a list
+1 the end of the numbers is searched; then the text is cut at the dots into new texts, and each is parsed
+2 `ppsspp-236` the same, but the pieces are views into the text
+0 `netty-058` a general parser goes once through the text and collects the parts in a list
+3 `haproxy-088` the shape a.b.c with short numbers is tried first; all others go to the general parser
+4 {list} `haproxy-088` `melonds-028` the same shape, but its result is one packed word
+5 {list} `sqlite-123` `melonds-028` one parser that knows only digits, dots and up to four small numbers, and makes one word; the general parser is its way out
+6 {list} `haproxy-088` `sqlite-123` `melonds-028` the shape a.b.c first, then the narrow parser
+7 {list} `simdjson-089` `sqlite-123` `melonds-028` texts of up to 8 bytes at once in one word, then the narrow parser
+> shape: any | ^(mixed as in an index|all like 1.2.3|longer parts only)$
+N The versions that make one word give the parts packed, the others give a list.
+N The version that takes 8 bytes at once reads them from the start of the text: the buffer needs room behind its last text.
+N A number that does not fit into the packed word must go to the general parser, not lose bits.
+X version-numbers-in-order | if the versions are compared or sorted afterwards
+X version-written-as-text | for the way back
+
+== version-written-as-text
+P Append a version such as `1.26.4rc1` to a text that grows.
+S same
+0 each number becomes a text; the texts are collected, joined and appended
+1 everything is formatted into one new text, which is appended
+2 `netty-058` `haproxy-070` the formatter of the library writes each number straight into the target
+3 `netty-058` `haproxy-070` `pebble-058` the digits are appended to the bytes of the target; a number of one digit has a test of its own
+4 `netty-058` `haproxy-070` `haproxy-099` room for the longest version is reserved once; then two digits at a time are written from a table
+> size: small numbers as in an index | ^numbers as in an index$
+> size: numbers of all sizes, such as dates | ^numbers of all sizes$
+N The version with one reservation writes without checks: the room must hold the longest number for every part, and the suffix.
+X version-texts-read | for the way back
+
+== versions-ahead-and-behind
+P Count for each of many branches the versions that only the branch has and those that only the main line has.
+S same
+A stored | if no bitmaps can be stored next to the history
+2 two full sets for each branch, and their differences
+3 `git-020` `sqlite-050` for each branch one walk back from both ends, highest level first; it ends when every version that waits was reached from both sides
+4 `redis-010` one walk for all branches, highest level first; each version holds a bit for every branch that reaches it
+5 {stored} `git-103` `dolphin-173` for some versions a bitmap of everything behind them is stored; a walk ends at such a version; the open versions are taken from a stack
+6 {stored} `git-103` `dolphin-173` the same, but the version with the highest level is taken first
+10 {stored} `git-103` `dolphin-173` `croaring-001` the same; pieces of the bitmaps that are empty or full are only marked as such
+> size: 20,000 versions | ^20000 versions, branches
+> size: 400,000 versions; use: the branches left the main line lately | ^400000 versions, branches left lately$
+> size: 400,000 versions; use: the branches left the main line long ago | ^400000 versions, branches left long ago$
+U size of the bitmaps$ | the page about making the bitmaps has it
+N With branches that left the main line lately in the large history, bitmaps gained nothing sure over one walk for all branches: the plain build was a little slower with them, the build with all instructions faster. Do not store them for that case alone.
+N One word holds the marks of about 60 branches. More branches take more words or more walks.
+N Take the version with the highest level first. The same walk with a stack was many times slower.
+N A bitmap was stored for about every two hundredth part of the history. New versions are walked until the next bitmap.
+X bitmaps-of-chosen-versions | for how the bitmaps are made
+X versions-behind-one-start | if the question is which of some marked versions lie behind one branch
+X starts-that-reach-a-version | if the question is which branches contain a version
+X rejected-versions-of-a-package | if the versions are those of a package and not of a history
+X objects-behind-some-but-not-others | if the versions are to be listed for a few starting points
+
+== bitmaps-of-chosen-versions
+M versions-ahead-and-behind
+P Make for some versions of a history a bitmap of all versions behind them.
+S same
+7 a full walk for each of the chosen versions
+8 `box2d-001` the oldest chosen version comes first; a walk with a stack that meets a version whose bitmap is finished takes over all its bits and does not go further there
+0 `git-103` each bitmap is stored with all its bits
+1 `git-103` `croaring-001` pieces of 65,536 bits that are empty or full are stored as one mark
+> use: the bitmaps should be made fast; size: 300 bitmaps for 20,000 versions, or 40 for 400,000 | versions: making
+> size: 20,000 versions; use: room for the bitmaps | ^20000 versions: size of the bitmaps$ | @KB
+> size: 400,000 versions; use: room for the bitmaps | ^400000 versions: size of the bitmaps$ | @KB
+N Take the version with the highest level first here too. With a stack, to take over finished bitmaps gained nothing when only 40 were made.
+X versions-ahead-and-behind | for what the bitmaps are good for
+X objects-behind-some-but-not-others | for a question that uses them
+9 `box2d-001` the same, but each walk takes the version with the highest level first
+
+== versions-behind-one-start
+P Find out which of up to 64 marked versions lie behind a branch.
+S same
+0 a full search from the branch for each marked version
+1 `git-020` `meshopt-013` a search for each, which does not go below the level of the marked version; a mark is the number of the question
+2 `redis-010` `meshopt-013` one walk that ends when all of them are found
+3 `redis-010` `meshopt-013` `git-020` one walk that does not go below the lowest level of all marked versions
+4 `redis-010` `meshopt-013` `git-020` `git-024` the same; when the lowest one is found, the bound rises to the next
+5 `redis-010` `meshopt-013` `git-020` `git-024` the same, and the version with the highest level is taken first, from a heap
+6 {layout} `box2d-001` `redis-010` the versions lie in the order of their age; one loop goes from the branch back to the oldest marked version and passes a mark on to the parents
+> use: the marked versions are close to the branch, and all lie behind it | close and all behind it \(?|close and all behind it$
+> use: the marked versions are spread over the whole history | spread over all times$
+> use: one marked version is old and does not lie behind the branch | not behind it$
+U visited$ | the number of visited versions is part of the time
+N The numbers of the levels must be stored with the versions, and the number of the question can wrap around: clear the marks then.
+X versions-ahead-and-behind | if the versions behind a branch are to be counted
+X starts-that-reach-a-version | if one version is given and the branches are asked
+N With an old marked version that does not lie behind the branch, no walk with a stack was clearly ahead of another: each must see nearly everything.
+
+== versions-inside-rejected-ranges
+P Mark those of the sorted versions of a package that lie in a sorted list of separate ranges.
+S same
+0 for each version a binary search in the ranges
+1 `redis-018` one walk through both lists, version by version
+2 `netty-008` the range of the version before and the one after it are tried first, then a binary search
+3 `croaring-003` from the range of the version before in steps that double, then a binary search between the last two
+4 `pebble-008` for each range its first and last version by binary search
+5 `kafka-011` one walk range by range; a whole run of versions is marked at once
+> size: at most 1 range for 15 versions | ^(60 versions, [14] ranges|800 versions, (3|30) ranges), .*[a-z]$
+> size: many more ranges than versions, such as 200 for 5 | ^5 versions, 200 ranges, 
+N Ranges that touch or overlap must be merged first, and both lists must be sorted by the same comparison.
+X any-version-inside-rejected-ranges | if only yes or no is wanted
+X rejected-versions-of-a-package | if a search rejects one version after another and asks for the newest that is left
+X ranges-of-one-set-without-another | if both lists are ranges
+X take-excluded-ids-out | if both lists hold single numbers
+> size: more than 1 range for 15 versions, up to about as many ranges as versions | ^(8 versions, 2|60 versions, 40|800 versions, 200) ranges, .*[a-z]$
+
+== any-version-inside-rejected-ranges
+M versions-inside-rejected-ranges
+P Is any version of a sorted list inside one of the sorted, separate ranges?
+S same
+6 the list of all versions inside is made, by a binary search for each; then its length is looked at
+7 `redis-018` the list is made by one walk through both lists; then its length is looked at
+8 `nats-024` `redis-018` the walk makes no list and stops at the first hit
+9 `nats-024` `pebble-008` for each entry of the shorter list a binary search in the longer one, until the first hit
+> hits: there is a hit; shape: up to as many ranges as versions, spread over the same numbers | ^any inside\? (8 versions, 2|60 versions, 4|60 versions, 40) ranges, spread$
+> hits: there is no hit; size: any | ^any inside\? .* none inside$
+> hits: there is a hit; shape: a few ranges of which one is wide, or many more ranges than versions | ^any inside\? (.* one wide|5 versions, 200 ranges, spread)$
+X versions-inside-rejected-ranges | if the versions themselves are wanted
+
+== versions-stored-as-differences
+P Store hundreds of versions of a file, most of them as differences to another version, and rebuild any of them.
+S same
+0 {memory} every version is stored whole
+1 each version is a difference to the one before it, without a limit
+2 `git-001` the same with a full copy after 250 steps
+3 {memory} `git-001` a full copy after 50 steps
+4 {memory} `git-001` a full copy after 10 steps
+5 {memory} `git-001` the smallest difference to one of the ten versions before; at most 50 steps
+6 `git-001` `git-002` the same, but a base with many steps must save more to be chosen; at most 50 steps
+7 {memory} `git-001` the smallest of ten; at most 10 steps
+8 {memory} `git-001` `git-002` a deep base must save more; at most 10 steps
+9 {memory} `git-001` `git-002` the newest version is whole, the older ones are differences to one of the ten versions after them; a deep base must save more; at most 50 steps
+10 {memory} `git-001` `mesen2-103` every tenth version is whole; the others are differences to the last whole one
+11 {memory} `git-001` `mesen2-103` every fiftieth version is whole; the others are differences to it
+> use: versions are rebuilt | ^rebuild
+> use: the store should be small, versions are seldom rebuilt | : bytes$ | @MB
+U depth$ | the number of steps is part of the time of a read
+N No compressor worked behind the differences. In a real store all sizes are smaller.
+N With the newest version whole, a new version means that the one before it must be stored anew.
+N To read a version that is stored whole is one copy. That was not timed.
+
+== versions-that-changed-a-path
+P Find the versions of a folder tree in which a given path changed.
+S same
+A lists | if no list for every path can be made and kept up to date
+4 the path is looked up from the top folder in every version and in the one before; the two hashes are compared
+5 `polars-046` both walks go down together and stop at the first folder whose hash is equal
+6 `polars-046` `pebble-013` the same, and the folders of the older version are kept for the next step
+0 `rocksdb-036` a filter for each version with the changed files and the folders above them; only at "maybe" the folders are read
+7 `rocksdb-036` `git-036` the filter is also asked for the folders above the path; a single "no" is enough
+2 `mgba-197` a filter of a single word of 64 bits for each version
+8 `rocksdb-036` `tigerbeetle-067` all bits of a path lie in one block of 256 bits, and the block is tested at once
+9 `rocksdb-036` `tigerbeetle-067` `git-036` the same, and the folders above are asked too
+3 {lists} `meshopt-078` a table leads from each path, folders too, to the list of the versions that changed it
+> use: any path, also a folder or one that does not exist | ^(files that hardly change|files that change often|folders|paths that do not exist)$
+U folders read$ | the number of folders read is part of the time
+> use: room for the index | ^size of the index$ | @MB
+N Asking for the folders above needs a filter that holds them. A version with very many changes has no filter and is always looked at.
+N The hashes must be so wide that two different folders never have the same one.
+N The blocks took about twice the room of the filters.
+
+== vertical-filter-over-rows
+P Compute each 8-bit pixel of a line as the weighted sum of the pixels above and below it.
+S within 2 steps for each tap: the version with narrow weights rounds, all others give the same pixels
+A narrow | if a weight does not fit into 16 bits
+0 pixel by pixel: all taps of one pixel, then the next
+4 `cmsisdsp-007` eight neighbouring pixels at once, tap by tap
+1 `libvips-059` tap by tap over a whole line of sums
+2 `libvips-059` tap by tap over a block of 64 pixels, then the next block
+5 {narrow} `ffmpeg-176` `libvips-059` two lines at a time: their pixels are interleaved, and one instruction multiplies pairs and adds them
+6 {approximate} `libvips-060` `libvips-059` weights with 6 bits behind the point and sums of 16 bits; a test at the start decides whether they are good enough
+> size: 4 or 7 taps, or a line of 250 pixels | ^((4|7) taps, .*|16 taps, 250 wide, in cache)$
+> size: 16 taps and lines of 4,096 pixels | ^16 taps, 4096 wide
+N The last pixels of a line go through a block that overlaps the one before.
+N The narrow sums must not run over: the weights without their signs, added up and multiplied by 255, must stay below 32,768.
+X short-filter-over-an-array | if the filter goes along the line
+3 `libvips-059` `ffmpeg-114` the same blocks, but the rounding is the start value of the sums and is not added at the end
+N The rounding as the start value of the sums gained a little with AVX-512 allowed and nothing in the plain build. Do the work of one tap in a function of its own that gets the sums and the pixels as two references: written straight into the loop, the compiler tested at each tap whether they overlap and kept the sums in memory, which was by far slower.

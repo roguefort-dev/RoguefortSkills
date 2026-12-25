@@ -17,6 +17,7 @@ Problem: Many callers each load one key from a slow source that can also answer 
 
 ## Notes
 
+- See the path `when-to-flush-messages` if small messages go out and nobody waits for an answer.
 - Nothing was timed: a model counted this, with 500 us for a call and 2 us more for each key, four calls at a time and at most 100 keys in a call.
 - The model has 100, 5,000 and 50,000 loads a second, and 5,000 a second in bursts of 50. With 100 a second A answers as fast as C.
 - With 50,000 loads a second A cannot keep up with four connections: its queue grows as long as the load lasts.

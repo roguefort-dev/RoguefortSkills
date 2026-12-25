@@ -1,0 +1,10 @@
+{"versions":["git-103","croaring-001: empty, full or bits","start: two full sets for each branch","git-020 + sqlite-050, each branch","redis-010: all starts in one walk","git-103 (count: dolphin-173), any order","git-103, highest level first","start: a full walk for each","box2d-001: one sweep in topological order","the same, highest level first","the same with croaring-001: empty, full or bits"],"cases":{
+"20000 versions: size of the bitmaps":{"unit":"KB","base":{"0":761.2,"1":2491},"native":{"0":761.2,"1":2491}},
+"20000 versions, branches left lately":{"unit":"ns","base":{"2":41030000,"3":1461000,"4":173000,"5":202300,"6":36450},"native":{"2":40840000,"3":1496000,"4":174700,"5":163400,"6":22530}},
+"20000 versions, branches left long ago":{"unit":"ns","base":{"2":34860000,"3":10260000,"4":648900,"5":465500,"6":51700},"native":{"2":35410000,"3":10610000,"4":564600,"5":340800,"6":33530}},
+"20000 versions: making 304 bitmaps":{"unit":"ns","base":{"7":40510,"8":8852,"9":941.1},"native":{"7":38630,"8":8385,"9":919.7}},
+"400000 versions: size of the bitmaps":{"unit":"KB","base":{"0":15050,"1":8784},"native":{"0":15050,"1":8784}},
+"400000 versions, branches left lately":{"unit":"ns","base":{"3":7145000,"4":1057000,"5":224900000,"6":1159000,"10":1220000},"native":{"3":8111000,"4":1258000,"5":237900000,"6":965700,"10":1061000}},
+"400000 versions, branches left long ago":{"unit":"ns","base":{"3":217500000,"4":13900000,"5":96160000,"6":1287000,"10":1321000},"native":{"3":223600000,"4":14660000,"5":101800000,"6":1126000,"10":1196000}},
+"400000 versions: making 38 bitmaps":{"unit":"ns","base":{"7":2534000,"8":2565000,"9":248200},"native":{"7":2763000,"8":2841000,"9":264800}}
+}}

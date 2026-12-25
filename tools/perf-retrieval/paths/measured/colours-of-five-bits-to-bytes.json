@@ -1,0 +1,18 @@
+{"versions":["start: a division for each channel","dolphin-031 upper bits copied, channel by channel","dolphin-031 adapted: all channels in one word","a table of 32 bytes","mesen2-053 a table of all 32,768 colours","start: colour of each pixel converted","melonds-125 palette converted once for each picture","mgba-016 converted when written"],"cases":{
+"64 pixels, 64 different colours":{"unit":"ns","base":{"0":0.3498,"1":0.2977,"2":0.2383,"3":0.8339,"4":0.3183},"native":{"0":0.1364,"1":0.0948,"2":0.082,"3":0.7542,"4":0.3623}},
+"64 pixels, all colours":{"unit":"ns","base":{"0":0.3515,"1":0.2989,"2":0.2375,"3":0.8323,"4":0.3878},"native":{"0":0.1345,"1":0.0942,"2":0.0826,"3":0.7531,"4":0.4083}},
+"4096 pixels, 64 different colours":{"unit":"ns","base":{"0":0.2929,"1":0.2476,"2":0.1819,"3":0.7541,"4":0.2729},"native":{"0":0.1167,"1":0.0906,"2":0.0675,"3":0.6951,"4":0.2649}},
+"4096 pixels, all colours":{"unit":"ns","base":{"0":0.2933,"1":0.248,"2":0.183,"3":0.7591,"4":0.3386},"native":{"0":0.1157,"1":0.0898,"2":0.0665,"3":0.689,"4":0.344}},
+"4194304 pixels, 64 different colours":{"unit":"ns","base":{"0":0.2938,"1":0.2477,"2":0.1847,"3":0.7667,"4":0.2968},"native":{"0":0.1139,"1":0.0892,"2":0.0693,"3":0.6788,"4":0.2567}},
+"4194304 pixels, all colours":{"unit":"ns","base":{"0":0.2937,"1":0.2467,"2":0.1841,"3":0.7698,"4":0.3991},"native":{"0":0.114,"1":0.09,"2":0.0717,"3":0.6774,"4":0.3382}},
+"a picture of 64 pixels, palette of 16, 0 entries written":{"unit":"ns","base":{"5":0.4695,"6":0.319,"7":0.3004},"native":{"5":0.3981,"6":0.3596,"7":0.333}},
+"a picture of 64 pixels, palette of 16, 16 entries written":{"unit":"ns","base":{"5":0.5656,"6":0.4404,"7":0.7104},"native":{"5":0.428,"6":0.4294,"7":0.7505}},
+"a picture of 64 pixels, palette of 256, 0 entries written":{"unit":"ns","base":{"5":0.4695,"6":1.39,"7":0.2992},"native":{"5":0.3996,"6":0.7391,"7":0.3341}},
+"a picture of 64 pixels, palette of 256, 16 entries written":{"unit":"ns","base":{"5":0.5333,"6":1.501,"7":0.7047},"native":{"5":0.4292,"6":0.9234,"7":0.75}},
+"a picture of 64 pixels, palette of 256, 256 entries written":{"unit":"ns","base":{"5":1.311,"6":2.271,"7":6.765},"native":{"5":1.436,"6":1.813,"7":6.775}},
+"a picture of 1024 pixels, palette of 16, 0 entries written":{"unit":"ns","base":{"5":0.4229,"6":0.2181,"7":0.218},"native":{"5":0.3723,"6":0.2536,"7":0.2523}},
+"a picture of 1024 pixels, palette of 16, 16 entries written":{"unit":"ns","base":{"5":0.426,"6":0.2251,"7":0.2421},"native":{"5":0.374,"6":0.2592,"7":0.2775}},
+"a picture of 38400 pixels, palette of 256, 0 entries written":{"unit":"ns","base":{"5":0.4137,"6":0.2194,"7":0.2177},"native":{"5":0.3711,"6":0.2482,"7":0.2476}},
+"a picture of 38400 pixels, palette of 256, 16 entries written":{"unit":"ns","base":{"5":0.4161,"6":0.2201,"7":0.2197},"native":{"5":0.3708,"6":0.2488,"7":0.2483}},
+"a picture of 38400 pixels, palette of 256, 256 entries written":{"unit":"ns","base":{"5":0.4189,"6":0.2219,"7":0.2288},"native":{"5":0.3731,"6":0.2503,"7":0.2588}}
+}}

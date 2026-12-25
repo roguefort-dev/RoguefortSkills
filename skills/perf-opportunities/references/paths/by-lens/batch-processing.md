@@ -1,4 +1,4 @@
-# Problems: batch-processing (12)
+# Problems: batch-processing (13)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -14,5 +14,6 @@ Format: `page | problem`. The page is ../<page>.md.
 - sums-per-group-with-rare-gaps | Add a column to the sum of the group of each row and note which groups got a value; some values are missing, as a bitmap shows.
 - text-order-of-a-language | Compare or sort texts by the rules of a language: letters first, then accents, then upper and lower case.
 - units-called-for-small-blocks | Call many small units of a sound engine one after the other for blocks of samples; each multiplies its input by a gain that is either one number or a signal.
+- wide-letter-found-by-one-byte | Find a letter in a text with 16 bits for each letter.
 
 Pages in other lists that use a technique of this lens: chain-of-array-operations, copy-text-with-rare-escapes, encode-a-block-of-numbers, file-name-from-an-address, formula-over-boxed-numbers, group-numbers-with-a-text-in-the-key, interpreted-fold-of-a-list, is-the-text-plain-ascii, names-that-are-mostly-normal, next-of-a-few-special-bytes, owner-of-each-item-in-a-batch, presence-runs-of-a-column, quote-a-name, rows-picked-from-many-batches, sort-values-of-any-type, spread-values-over-present-rows, time-cut-to-a-unit, utf-8-bytes-to-the-narrowest-text, utf-8-test-of-a-text-column

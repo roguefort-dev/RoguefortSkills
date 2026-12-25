@@ -286,6 +286,7 @@ N The wheels must be called for every tick; if ticks were missed, go through the
 N C: entries pile up if deadlines move much more often than they run out.
 X take-expired-fields | if every item must be taken in exactly its millisecond
 X timeouts-by-coarse-ticks | if a coarse tick is enough and the timeouts fit into one byte
+X watched-objects-mostly-not-due | if each object comes round after a fixed interval of its own
 == connections-lent-to-many-requests
 P Lend a few connections to many requests; a request that finds none waits until one comes back.
 S within the order in which waiting requests get a connection
@@ -473,6 +474,7 @@ N All versions rely on a closing quote. If it may be missing, test for the end a
 X replace-one-character | if one byte is replaced by one other byte
 X signs-of-markup-written-as-names | if the signs are written as names, not read back
 X text-written-with-escapes | if the escapes are written, not read
+X wide-letter-found-by-one-byte | if one letter is looked for in a text with 16 bits for each
 == corner-of-a-transform
 P Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
 S within a few percent of the energy for C; the corner is the same in all

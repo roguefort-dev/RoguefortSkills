@@ -18,6 +18,8 @@ N Measured with 60 and 800 known versions. F reads all its words for a question 
 X packages-chosen-with-going-back | for the search itself
 N The time also holds one joining of the set with a second one at the end.
 X objects-behind-some-but-not-others | if you list what can be reached from one version and not from another
+X versions-ahead-and-behind | if the versions are those of a history with branches
+X versions-inside-rejected-ranges | if the rejected versions are given as ranges
 == relation-asked-by-all-threads
 P Many threads ask again and again whether one type is derived from another; types change seldom or never.
 S same
@@ -358,7 +360,7 @@ X text-column-in-one-piece | if letters change case
 X copy-text-with-rare-escapes | if two bytes become one, so that the length changes
 X next-of-a-few-special-bytes | if the places of several bytes are wanted and nothing is replaced
 N Test first whether the old and the new value are the same: then a plain copy is enough. Only C and D have this test here, and it can stand before each of the others.
-
+X wide-letter-found-by-one-byte | if one letter is looked for in a text with 16 bits for each
 == replies-built-whole-or-in-pieces
 P Write a nested reply as JSON and send it; most replies are small, and some may be a megabyte.
 S same

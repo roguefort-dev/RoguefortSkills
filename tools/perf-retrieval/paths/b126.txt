@@ -93,7 +93,7 @@ N The model has 100, 5,000 and 50,000 loads a second, and 5,000 a second in burs
 N With 50,000 loads a second A cannot keep up with four connections: its queue grows as long as the load lasts.
 N Limit the number of keys in a call, ask only once for a key that several callers want, and give each caller the error of its own key.
 N The source of the model answers four calls at a time as fast as one. If it gets slower with each running call, larger calls are worth more than here.
-
+X when-to-flush-messages | if small messages go out and nobody waits for an answer
 == six-bit-counters-merged
 P Merge sketches of 16,384 counters of 6 bits, packed without gaps, into an array of bytes that keeps the largest value of each counter.
 S same

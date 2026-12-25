@@ -20,6 +20,7 @@ Problem: Find for each address of an emulated machine the memory or the device t
 
 ## Notes
 
+- See the path `few-addresses-that-have-a-handler` if only a few single addresses have a handler and all others are plain memory.
 - D, E and F are right only if every range begins and ends at the border of a page. A page that is shared needs a handler that looks closer.
 - An access of several bytes that crosses the border of a page must be split in D, E and F.
 - Addresses above the end of the table must be cut off or tested first in C to F.

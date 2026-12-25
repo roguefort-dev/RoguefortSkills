@@ -23,6 +23,7 @@ Problem: Pack together the bits of a word that a mask selects, with another mask
 
 - See the path `bits-under-a-fixed-mask` if the mask is known when the program is compiled.
 - See the path `reach-along-the-lines-of-a-board` if the gathered bits are the place in a table of answers.
+- See the path `bits-in-another-fixed-order` if the plan is known when the program is written and the bits may change their order.
 - The extract instruction is very slow on AMD processors before Zen 3: take H there.
 - If word or mask is secret, only B, H and I are candidates: the others branch on the mask or read a table at a place that depends on it. On old AMD processors the time of I depends on the mask, too.
 - F as measured takes words of 30 bits: a word of 32 bits needs one step more.

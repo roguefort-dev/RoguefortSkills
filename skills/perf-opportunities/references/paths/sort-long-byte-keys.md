@@ -20,6 +20,7 @@ Problem: Sort entries of a key of 16 or 32 bytes and a row number; keys compare 
 
 - See the path `sort-by-many-number-columns` if the key is still a row of number columns.
 - See the path `sort-wide-records` if the key is a short number and the rest of the entry is large.
+- See the path `version-numbers-in-order` if the keys are version numbers.
 - If there is no memory for a second array, take C.
 - Without the row number in the key only A keeps the order of equal keys.
 - B goes as deep as the key is long. With longer keys limit the depth and hand the rest to the library.

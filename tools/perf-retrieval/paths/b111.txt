@@ -194,7 +194,6 @@ A passive | if a layer in between must react to the error
 > rate: half of the calls or more fail | (half of the calls|all calls) fail
 N If no call fails, A to D and F are equal; small differences come from the place of the code.
 N B stores only the addresses of the calls; turning them into text costs about 13 microseconds.
-
 == escape-time-picture
 P For every point of a picture count the rounds of a small loop until the point leaves a circle.
 S same

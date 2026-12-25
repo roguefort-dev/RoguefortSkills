@@ -575,7 +575,7 @@ X pieces-of-several-pictures-at-once | if several pictures are worked on at the 
 X threads-for-the-stages-of-a-pipeline | if the work goes through several stages
 X uneven-shares-of-threads | if the work is a long list of items and not a picture with costs at each cut
 N Nothing was timed: the times come from a model of a schedule. Assumed, in units of the mean work of one block: 0.05 to 2 to start a piece, and 0.005 to 0.15 for each block along a cut.
-
+X pieces-of-work-on-several-threads | if the pieces are given and the question is whether threads pay
 == pieces-of-several-pictures-at-once
 M pieces-for-a-pool-of-workers
 P Several pictures are in flight in a pool of threads; choose into how many pieces each one is cut.

@@ -1,0 +1,18 @@
+{"versions":["the format copied in each call","fmt-012 copied only if the call changes it","fmt-012 and fmt-013 a function without a format","the width beside the format, no copy"],"cases":{
+"numbers of 1 to 3 digits, format of 32 bytes, no format is given":{"unit":"ns","base":{"0":9.473,"1":9.314,"2":6.159,"3":10.07},"native":{"0":9.546,"1":9.423,"2":6.019,"3":9.336}},
+"numbers of 1 to 3 digits, format of 288 bytes, no format is given":{"unit":"ns","base":{"0":11.07,"1":8.613,"2":6.032,"3":8.692},"native":{"0":9.845,"1":9.314,"2":5.938,"3":9.691}},
+"numbers of 1 to 3 digits, format of 32 bytes, no width from the call":{"unit":"ns","base":{"0":17.2,"1":15.92,"2":15.94,"3":16.21},"native":{"0":17.28,"1":15.71,"2":16.03,"3":15.96}},
+"numbers of 1 to 3 digits, format of 288 bytes, no width from the call":{"unit":"ns","base":{"0":18.67,"1":15.11,"2":14.96,"3":15.23},"native":{"0":17.07,"1":15.04,"2":15.39,"3":15.29}},
+"numbers of 1 to 3 digits, format of 32 bytes, half without a format, 5% with a width from the call":{"unit":"ns","base":{"0":14.37,"1":13.37,"2":14.05,"3":13.49},"native":{"0":14.59,"1":13.86,"2":14.1,"3":13.65}},
+"numbers of 1 to 3 digits, format of 288 bytes, half without a format, 5% with a width from the call":{"unit":"ns","base":{"0":16.34,"1":13.2,"2":13.62,"3":12.96},"native":{"0":14.91,"1":13.46,"2":13.84,"3":13.51}},
+"numbers of 1 to 3 digits, format of 32 bytes, all widths from the call":{"unit":"ns","base":{"0":19.63,"1":19.09,"2":19.19,"3":18.32},"native":{"0":19.37,"1":19.32,"2":19.37,"3":18.23}},
+"numbers of 1 to 3 digits, format of 288 bytes, all widths from the call":{"unit":"ns","base":{"0":21.77,"1":21.78,"2":21.47,"3":18.01},"native":{"0":19.93,"1":19.76,"2":20.05,"3":17.61}},
+"numbers of all lengths, format of 32 bytes, no format is given":{"unit":"ns","base":{"0":19.14,"1":19.02,"2":13.54,"3":19.32},"native":{"0":16.88,"1":16.75,"2":13.82,"3":16.95}},
+"numbers of all lengths, format of 288 bytes, no format is given":{"unit":"ns","base":{"0":21.16,"1":19.41,"2":13.33,"3":19.33},"native":{"0":17.48,"1":16.85,"2":13.66,"3":17.2}},
+"numbers of all lengths, format of 32 bytes, no width from the call":{"unit":"ns","base":{"0":24.42,"1":23.35,"2":23.58,"3":23.93},"native":{"0":22.64,"1":21.62,"2":21.77,"3":22.36}},
+"numbers of all lengths, format of 288 bytes, no width from the call":{"unit":"ns","base":{"0":25.51,"1":23.56,"2":23.16,"3":23.55},"native":{"0":21.95,"1":20.77,"2":21.21,"3":21.51}},
+"numbers of all lengths, format of 32 bytes, half without a format, 5% with a width from the call":{"unit":"ns","base":{"0":21.64,"1":21.1,"2":20.62,"3":21.52},"native":{"0":19.48,"1":19.05,"2":19.98,"3":19.14}},
+"numbers of all lengths, format of 288 bytes, half without a format, 5% with a width from the call":{"unit":"ns","base":{"0":23.9,"1":22.06,"2":20.93,"3":21.54},"native":{"0":20.75,"1":19.73,"2":20.44,"3":19.79}},
+"numbers of all lengths, format of 32 bytes, all widths from the call":{"unit":"ns","base":{"0":25.49,"1":25.16,"2":25.32,"3":24.69},"native":{"0":24.12,"1":24.15,"2":24.08,"3":23.37}},
+"numbers of all lengths, format of 288 bytes, all widths from the call":{"unit":"ns","base":{"0":27.25,"1":27.36,"2":27.15,"3":24.63},"native":{"0":24.29,"1":24.14,"2":24.52,"3":22.74}}
+}}

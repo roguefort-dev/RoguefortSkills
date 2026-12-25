@@ -34,6 +34,7 @@ Problem: Each item has a time at which it ends. In every millisecond some items 
 - See the path `connection-timeouts` if the order of the timeouts or being late is the question.
 - See the path `earliest-timer-of-a-list` if a loop wants to know when the next timer fires.
 - See the path `timeouts-by-coarse-ticks` if a coarse tick is enough and the timeouts fit into one byte.
+- See the path `watched-objects-mostly-not-due` if each object is checked again and again at an interval of its own.
 - In each millisecond 200 items got a new time, and this work is part of the times. With far fewer changes the order of the versions can differ.
 - The wheels must be turned for every millisecond; if some were missed, go through them one by one.
 - Not exactly the same result: within the order of the items that end in the same millisecond.

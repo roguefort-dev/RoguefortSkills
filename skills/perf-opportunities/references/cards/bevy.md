@@ -196,7 +196,7 @@ Why it is faster: No tree and no pointers are needed, and memory is fixed. A loo
 Applies elsewhere: Web / backend: Cache map labels per tile and zoom. • Native / systems: Cache geocoding results by rounded coordinates. • Audio / DSP / graphics: Cache filter designs by rounded parameters. • Embedded: Cache calibration by rounded temperature.
 Watch out: Two cells with the same check value and index are confused; the chance is small but not zero. Freeing an entry can break a probe chain, which here only creates a duplicate. In parallel, a second reader may see an entry before its value is written.
 Seen in Bevy: 3f14e34860 2025-08-09 Adds such a cache for indirect light: cell size grows with distance from the camera, a cell lives 30 frames without a query, and a search tries three positions. There a new cell returns black until the next update pass fills it, and a failed search returns black as well.
-Where it doesn't help: on a single thread with many hits per cell: a growing map with a fast hash was up to 18x faster; the flat table won with 4 threads, where it needs no lock
+Where it doesn't help: on a single thread: with 4 places for each cell of a round the flat table ran at 0.09-0.86x of a growing map with a fast hash, with 16 places at 0.67-1.07x; it won with 4 threads, where it needs no lock
 
 ### bevy-051 — Keep the result of each subtree with the input it was computed for
 Lens: caching · Source: Bevy · Also: Git

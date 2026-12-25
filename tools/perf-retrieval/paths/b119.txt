@@ -482,6 +482,8 @@ N E can send an object again that the receiver has only from a version before th
 N The stored bits must be made for new versions. That is not part of the times.
 A ordered | if no number or date tells that a version is newer than all versions behind it
 X rejected-versions-of-a-package | if the set holds the rejected versions of one package
+X versions-ahead-and-behind | if versions are counted for many branches against one main line
+X bitmaps-of-chosen-versions | for how the stored bitmaps are made
 == objects-of-one-kind-in-a-set
 M objects-behind-some-but-not-others
 P List all objects of one kind out of a set of objects that is stored as bits.

@@ -1,0 +1,15 @@
+{"versions":["give the list away, begin an empty one","give the list away, new list of the known size","rayon-041 move the items out, keep the buffer","flycast-139 two lists that change places"],"cases":{
+"numbers of 8 bytes, batches of 0":{"unit":"ns","base":{"0":0.9647,"1":1.684,"2":0.7042,"3":1.441},"native":{"0":0.9603,"1":1.681,"2":0.7687,"3":1.436}},
+"numbers of 8 bytes, batches of 1":{"unit":"ns","base":{"0":24.28,"1":22.72,"2":1.766,"3":2.55},"native":{"0":26.07,"1":22.76,"2":1.715,"3":2.528}},
+"numbers of 8 bytes, batches of 4":{"unit":"ns","base":{"0":6.53,"1":6.084,"2":1.854,"3":1.936},"native":{"0":7.668,"1":6.327,"2":1.393,"3":1.524}},
+"numbers of 8 bytes, batches of 100":{"unit":"ns","base":{"0":2.457,"1":0.8317,"2":0.7397,"3":0.746},"native":{"0":2.593,"1":0.823,"2":0.7498,"3":0.7645}},
+"numbers of 8 bytes, batches of 10000":{"unit":"ns","base":{"0":2.451,"1":0.6388,"2":0.673,"3":0.7231},"native":{"0":2.341,"1":0.6234,"2":0.6733,"3":0.6891}},
+"numbers of 8 bytes, batches of 1000000":{"unit":"ns","base":{"0":2.4,"1":1.342,"2":0.6954,"3":0.7123},"native":{"0":2.381,"1":1.319,"2":0.6918,"3":0.6819}},
+"texts, batches of 1":{"unit":"ns","base":{"0":48.25,"1":45.7,"2":24.69,"3":25.31},"native":{"0":49.12,"1":46.62,"2":24.6,"3":26.32}},
+"texts, batches of 100":{"unit":"ns","base":{"0":27.43,"1":25.96,"2":24.57,"3":24.88},"native":{"0":27.47,"1":26.1,"2":25.12,"3":25.16}},
+"texts, batches of 10000":{"unit":"ns","base":{"0":38.63,"1":32.9,"2":28.26,"3":28.16},"native":{"0":36.85,"1":33.11,"2":28.25,"3":28.03}},
+"records of 200 bytes, batches of 1":{"unit":"ns","base":{"0":32.79,"1":28.32,"2":10.13,"3":12.3},"native":{"0":32.83,"1":27.86,"2":10.65,"3":13.01}},
+"records of 200 bytes, batches of 100":{"unit":"ns","base":{"0":15.04,"1":10.23,"2":8.991,"3":9.075},"native":{"0":15.5,"1":10.53,"2":5.03,"3":9.521}},
+"records of 200 bytes, batches of 10000":{"unit":"ns","base":{"0":50.14,"1":28.27,"2":9.12,"3":9.2},"native":{"0":69.32,"1":29.81,"2":5.425,"3":9.543}},
+"numbers of 8 bytes, one batch of a million, then batches of 10":{"unit":"KB held","base":{"0":0.125,"2":8192},"native":{"0":0.125,"2":8192}}
+}}

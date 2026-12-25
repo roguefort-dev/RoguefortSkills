@@ -327,7 +327,7 @@ Lens: memory-layout · Source: Flycast
 Principle: A filter that reads a pixel's upper and lower neighbors while walking down full image columns strides through memory and misses the cache constantly. Process narrow column blocks top to bottom instead. The rows above and below stay in cache across consecutive iterations.
 Why it is faster: —
 Applies elsewhere: separable blur and convolution, matrix transposition, and stencil computations in simulations.
-Watch out: —
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: for four short steps down the columns, whole rows were faster than strips of 32 columns: 1.24-1.39x step after step with 64 x 64 floats, 1.52-6.7x in one wave with larger pictures.
 Seen in Flycast: `deposterizeV` in `TexCache.cpp` loops `for xb in blocks of BLOCK_SIZE (32)`, then `for y`, then `for x` within the block, so the three rows it touches stay cache-resident. `deposterizeH` walks rows naturally. 31d8c1f09 2018-08 “Backport texture upscaling with xBRZ”
 
 ### flycast-079 — Load assets on a background thread and remember misses

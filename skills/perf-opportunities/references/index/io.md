@@ -39,7 +39,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - curl-130 | Rate-limit expensive tuning calls, per shared resource | Run syscalls that adjust or query OS state for tuning (buffer sizes, statistics) at most once per time interval. (also: ares)
 - curl-131 | Keep liveness probes cheap: zero timeout, only where needed, cached briefly | A "is the peer still there?" check should be a non-blocking zero-timeout probe, run only on paths that act on the answer.
 - curl-132 | Use poll() with a compact, deduplicated descriptor list instead of select() | Wait with `poll()` on exactly the descriptors of interest, one entry per descriptor with combined events, built in a single pass.
-- curl-136 | Block on readiness with a real timeout, never sleep-poll or zero-poll | When waiting for input or writability, block in `poll`/`select` with a meaningful timeout. (also: mGBA, DuckStation)
+- curl-136 | Block on readiness with a real timeout, never sleep-poll or zero-poll | When waiting for input or writability, block in `poll`/`select` with a meaningful timeout. (also: mGBA, DuckStation) [path: wait-for-next-item]
 - curl-138 | Keep exactly one buffering layer on file output | If the data already arrives in large blocks, write it with raw `write()` and skip stdio's buffer. (also: PostgreSQL, Stockfish)
 - curl-139 | Read and compute only what you will use | Bound reads from sources that might be huge or endless. (also: HAProxy)
 - datafusion-120 | Merge only as many files early as the last pass needs | When there are more sorted files than one merge can take, some must be merged first. (also: Velox) [path: files-merged-in-several-rounds, merge-width-under-a-memory-budget]
@@ -92,7 +92,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - faiss-099 | Copy through a pooled ring of pinned buffers | Direct transfers from ordinary memory make the driver stage the data itself or pin the caller's pages for each copy.
 - ffmpeg-231 | Remember what seeking has already discovered, and order reads to avoid seeks | Every timestamp/position pair found while scanning is a reusable index entry.
 - ffmpeg-233 | Shape I/O calls to what the underlying device makes cheap | Use large transfer units for bulk copies, satisfy short forward seeks by reading and discarding rather than issuing a real seek, and keep a local spool of data from sources that cannot seek backwards.
-- ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly. (also: Lucene)
+- ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly. (also: Lucene) [path: jumps-back-in-a-packed-stream]
 - ffmpeg-237 | Do not rewrite a growing index after every append when nobody reads it until the end | Regenerating the full manifest each time a segment is added makes total work quadratic in the number of segments.
 - flac-048 | Leave spare space in front of the bulk data so that edits stay in place | If a small header stands in front of large data, reserve some filler behind the header.
 - flycast-039 | Cache remote assets on local storage | Before fetching an asset over the network, look for a local copy keyed by its name. (also: esbuild)
@@ -162,7 +162,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - memcached-119 | Tier cold values to flash, keeping a tiny in-RAM pointer header | Keep keys and metadata in RAM, write cold values to SSD, and replace each in-memory object with a small header (page id, page version, offset).
 - memcached-120 | Write flash append-only through page buffers, and invalidate with page versions | Copy objects into a large in-RAM buffer for the active page and flush it sequentially.
 - memcached-121 | Place data in separate write streams by expected lifetime | Route writes into different pages by kind: short-TTL, compacted survivors, chunked, cold, old.
-- memcached-123 | Flush to the slower tier ahead of need, driven by a free-memory watermark | Keep a reserve of free memory and start demoting data to the slower tier whenever the reserve dips, instead of waiting until allocation fails. (also: ScyllaDB) [path: cleaning-paid-by-those-who-take]
+- memcached-123 | Flush to the slower tier ahead of need, driven by a free-memory watermark | Keep a reserve of free memory and start demoting data to the slower tier whenever the reserve dips, instead of waiting until allocation fails. (also: ScyllaDB) [path: writers-and-a-flush-of-memory, cleaning-paid-by-those-who-take]
 - memcached-124 | Drive devices independently instead of striping them | Give each storage device its own active pages and route writes per device, rather than putting them behind RAID striping.
 - mesa-148 | Test a stored total for plausibility and rebuild it if it is wrong | A cache that keeps its total size in a file relies on this number for every insertion. [path: cache-whose-stored-total-is-wrong]
 - mesen2-042 | Sort and truncate by cheap metadata before reading contents | To show the top N items of a large set, rank them by cheap filesystem metadata, keep N, and open only those.

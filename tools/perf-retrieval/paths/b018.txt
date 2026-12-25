@@ -500,7 +500,6 @@ A constant | if the number of ticks is not a constant at the place of the call
 > size: 8 ticks at a time | 8 ticks at a time
 X mode-known-by-the-caller | if there is one test and no loop
 A unseen | if something looks at the timer or changes its switches between two ticks of a group
-
 == handlers-of-a-block-in-a-row
 M mode-known-by-the-caller
 P Call the handlers of a block of instructions, one after the other.

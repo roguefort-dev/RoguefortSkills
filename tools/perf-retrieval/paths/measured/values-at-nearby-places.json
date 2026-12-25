@@ -1,0 +1,12 @@
+{"versions":["start: computed each time","bevy-050 flat table, check value, 3 places, ages","library map, fast hash, entries 4 rounds old dropped","polars-038 one place, overwritten","bevy-050 the same, 16 places for a cell","bevy-050 flat table without a lock","library map behind one lock","library maps behind 64 locks"],"cases":{
+"1 queries for a cell, 40 rounds of work a value":{"unit":"ns","base":{"0":72.46,"1":17.52,"2":13.86,"3":19.18,"4":20.56},"native":{"0":74.65,"1":18.4,"2":15.77,"3":20.16,"4":22.46}},
+"1 queries for a cell, 800 rounds of work a value":{"unit":"ns","base":{"0":1708,"1":124.7,"2":102.7,"3":184.5,"4":112.8},"native":{"0":1811,"1":132.3,"2":112.7,"3":187.8,"4":120.3}},
+"8 queries for a cell, 40 rounds of work a value":{"unit":"ns","base":{"0":72.12,"1":6.38,"2":5.064,"3":11.3,"4":4.937},"native":{"0":74.39,"1":6.368,"2":5.212,"3":11.77,"4":5.142}},
+"8 queries for a cell, 800 rounds of work a value":{"unit":"ns","base":{"0":1703,"1":34.52,"2":14.32,"3":178.7,"4":15.32},"native":{"0":1811,"1":37.04,"2":15.48,"3":189,"4":18.69}},
+"100 queries for a cell, 40 rounds of work a value":{"unit":"ns","base":{"0":72.11,"1":7.259,"2":3.339,"3":11.63,"4":4.431},"native":{"0":74.61,"1":7.681,"2":3.473,"3":12.08,"4":3.421}},
+"100 queries for a cell, 800 rounds of work a value":{"unit":"ns","base":{"0":1813,"1":59.09,"2":5.339,"3":205.6,"4":5.48},"native":{"0":1812,"1":60.75,"2":5.336,"3":208.6,"4":5.518}},
+"4 threads, 8 queries for a cell, 40 rounds of work a value":{"unit":"ns","base":{"0":19.44,"5":6.448,"6":99.12,"7":21.16},"native":{"0":19.77,"5":6.204,"6":93.64,"7":22.04}},
+"4 threads, 8 queries for a cell, 800 rounds of work a value":{"unit":"ns","base":{"0":449.9,"5":8.677,"6":98,"7":22.93},"native":{"0":445.5,"5":8.666,"6":88.89,"7":23.39}},
+"4 threads, 100 queries for a cell, 40 rounds of work a value":{"unit":"ns","base":{"0":19.78,"5":3.509,"6":96.87,"7":19.02},"native":{"0":19.31,"5":3.503,"6":86.53,"7":19.11}},
+"4 threads, 100 queries for a cell, 800 rounds of work a value":{"unit":"ns","base":{"0":455.7,"5":5.58,"6":95.97,"7":19.26},"native":{"0":455.6,"5":5.614,"6":88.66,"7":19.89}}
+}}

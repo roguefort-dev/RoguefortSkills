@@ -19,3 +19,4 @@ Problem: Bring short ASCII names to the form Content-Type in place: upper case a
 
 - See the path `lower-case-header-name` if all letters become lower case and illegal bytes must be found.
 - See the path `ascii-lowercase` if only the case changes and dashes mean nothing.
+- See the path `values-of-a-query-with-percent-signs` if percent signs are decoded and the text gets shorter.

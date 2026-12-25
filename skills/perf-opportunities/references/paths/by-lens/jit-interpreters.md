@@ -1,4 +1,4 @@
-# Problems: jit-interpreters (46)
+# Problems: jit-interpreters (48)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -47,6 +47,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - target-that-is-seldom-replaced | Many places in a program use the same routine, whose code is now and then replaced by another one.
 - trace-hook-in-translated-code | Keep a hook for tracing in translated code, although tracing is switched off nearly all the time.
 - translated-loop-in-machine-code | Run a program that was made for another processor by translating its blocks into machine code of this one, with loops that run often.
+- values-in-few-registers | Turn straight code into code for few registers: when none is free, choose the value that leaves its register.
 - values-in-registers-during-calls | Generated code keeps values in registers that a called helper may overwrite, and has to bring them through several calls.
+- write-to-translated-code | When a program writes into memory that also holds its code, throw away the translated blocks that are wrong now.
 
 Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, expressions-simplified-while-built, failures-in-a-column-of-texts, field-read-where-shapes-vary, global-names-of-a-running-program, inner-loop-with-modes, jumps-to-the-next-block, neighbours-of-listed-cells, operations-on-values-of-mixed-types, order-of-steps-with-few-registers, records-written-by-their-type, repeated-operations-in-straight-code, rules-with-optional-parts, running-state-behind-a-pointer, shader-graph-on-a-small-interpreter, sparse-table-of-states

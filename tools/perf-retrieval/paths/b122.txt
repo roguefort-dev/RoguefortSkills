@@ -203,7 +203,6 @@ N Signed numbers need other limits for each sign.
 N G falls back to D for each block with one large factor. If half of the products are too large, D costs a wrong guess for many pairs, so take F in its place there.
 N A to F take one pair after the other; the compiler was kept from turning them into vectors. A build that may do so can bring some of them closer to H.
 N Some compilers turn the test of A into the overflow flag of the multiplication when the limit is a constant, and A is then as fast as D. Here the limit was hidden, so A really divides.
-
 == programs-in-groups-of-lanes
 P Run many items, each with one of 64 programs, in an order that you can choose.
 S within the order in which the items run, so they must not depend on each other
@@ -431,7 +430,6 @@ X details-behind-a-list | if the second question depends on the answer to the fi
 N Nothing was timed: a clock is computed. Assumed: 30 ms from question to answer, a line of 20 MB/s, 20 KB for each answer, 0.05 ms for a test. E and F have at most 50 questions under way; G asks for the whole list whatever its length.
 N B wastes one answer, C seven, D forty-nine. E and F waste few if the item comes early, and at most about as many as were used.
 N E asks nothing in vain while the first five items decide, which is common in a good ranking.
-
 == reports-for-a-list-of-ids
 M questions-to-a-distant-source
 P Fetch the reports for 200 ids from a service far away, when only a few ids have one.

@@ -1,0 +1,12 @@
+{"versions":["all pairs again until nothing changes","faiss-020 queue only the undecided pairs","faiss-020 queue only the undecided pairs, one list","ffmpeg-022 adapted: pairs wait at their key","four rounds, then pairs wait at their key"],"cases":{
+"1,000 pairs, 1 step, most are decided at once":{"unit":"ns","base":{"0":6.667,"1":5.344,"2":5,"3":5.725,"4":5.18},"native":{"0":6.883,"1":5.214,"2":4.886,"3":6.175,"4":5.25}},
+"1,000 pairs, 1 step, most stay undecided":{"unit":"ns","base":{"0":5.338,"1":5.05,"2":4.51,"3":4.291,"4":4.8},"native":{"0":5.814,"1":4.91,"2":4.292,"3":4.127,"4":4.77}},
+"1,000 pairs, 4 steps, most stay undecided":{"unit":"ns","base":{"0":7.075,"1":8.283,"2":6.814,"3":4.82,"4":8.433},"native":{"0":9.375,"1":8.167,"2":6.612,"3":4.718,"4":8.567}},
+"1,000 pairs, 50 steps, most stay undecided":{"unit":"ns","base":{"0":31.3,"1":26.05,"2":20.53,"3":4.856,"4":9.283},"native":{"0":38.55,"1":25.13,"2":18.83,"3":4.844,"4":9.14}},
+"1,000 pairs, 400 steps, most stay undecided":{"unit":"ns","base":{"0":173.1,"1":147.2,"2":115.8,"3":5.245,"4":9.7},"native":{"0":178.9,"1":153.9,"2":108.3,"3":5.255,"4":9.8}},
+"100,000 pairs, 1 step, most are decided at once":{"unit":"ns","base":{"0":9.579,"1":6.83,"2":6.893,"3":8.414,"4":6.905},"native":{"0":9.307,"1":6.789,"2":6.676,"3":8.672,"4":6.808}},
+"100,000 pairs, 1 step, most stay undecided":{"unit":"ns","base":{"0":7.22,"1":6.241,"2":5.634,"3":6.633,"4":6.305},"native":{"0":7.52,"1":6.313,"2":5.429,"3":6.656,"4":6.267}},
+"100,000 pairs, 4 steps, most stay undecided":{"unit":"ns","base":{"0":17.35,"1":11.88,"2":10.2,"3":11.79,"4":12.67},"native":{"0":18.15,"1":11.87,"2":10.11,"3":11.93,"4":12.78}},
+"100,000 pairs, 50 steps, most stay undecided":{"unit":"ns","base":{"0":68.86,"1":36.49,"2":30.07,"3":14.58,"4":18.62},"native":{"0":78.97,"1":36.59,"2":29.59,"3":14.58,"4":18.61}},
+"100,000 pairs, 400 steps, most stay undecided":{"unit":"ns","base":{"0":313.2,"1":187.1,"2":146.3,"3":14.88,"4":19.28},"native":{"0":405.1,"1":186.5,"2":139.3,"3":14.67,"4":19.18}}
+}}

@@ -1,0 +1,5 @@
+{"versions":["requests overlap, one thread decodes","one request after the other","datafusion-108 each reply is a task for a pool","ffmpeg-210 eight workers wait and decode"],"cases":{
+"32 replies, 0.02 ms of work each":{"unit":"ms","base":{"0":20.35,"1":439.3,"2":20.47,"3":66.57},"native":{"0":20.43,"1":437.7,"2":20.18,"3":66.63}},
+"32 replies, 0.5 ms of work each":{"unit":"ms","base":{"0":25.95,"1":461.6,"2":20.79,"3":68.99},"native":{"0":25.07,"1":459,"2":20.74,"3":68.67}},
+"32 replies, 3 ms of work each":{"unit":"ms","base":{"0":113.7,"1":543.2,"2":23.84,"3":80.02},"native":{"0":96.18,"1":539.7,"2":23.4,"3":79.27}}
+}}

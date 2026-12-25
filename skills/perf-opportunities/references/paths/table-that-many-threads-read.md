@@ -25,6 +25,7 @@ Problem: Several threads look up keys in one shared table, and now and then one 
 
 - See the path `a-set-that-grows-while-threads-look` if most ids are tested once and missing ones are added at once.
 - See the path `keys-looked-up-while-the-table-grows` if one writer adds keys to a table with chains.
+- See the path `settings-read-by-all-threads` if nothing changes after the start of the program.
 - Every key that was looked up was there. In E a missing key also takes the lock while new keys wait to be joined.
 - In D, E and F old nodes and tables may be freed only when no reader uses them any more. Here they stayed until the end, so this work is not in the times.
 - With 4 and 8 threads the times of B differed much from run to run, but it was never near the fastest version there.

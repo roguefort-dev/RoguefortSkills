@@ -9,7 +9,7 @@ Why it is faster: One pass per variable makes the work grow with variables times
 Applies elsewhere: Web / backend: Permission or feature checks over many flags: one mask per user group. • Native / systems: Liveness, reachability from many sources, and dirty tracking in compilers and build tools. • Audio / DSP / graphics: Track which of up to 64 channels are silent with one word while walking the graph. • Embedded: Use the native word size and split the variables into groups of 32.
 Watch out: The example shows one block; the project carries the mask of the first 64 variables between blocks until nothing changes. The cheap fallback must be safe on its own. Block numbers must start at a value that no array entry has.
 Seen in CPython: 39bc70e267 2022-10-20 Replaced one traversal per local variable by a 64-bit mask per block; variables from number 64 on are only followed inside a block, with one array and a block number instead of clearing it.
-Where it doesn't help: with only about 10 variables: one walk for each variable ran 1.22-1.35x faster • for clearly more than 64 variables: the cheap analysis of the rest proved only 60-73% of the reads; groups of 64 proved all, at 1.29-2.81x over single walks
+Where it doesn't help: with only about 10 variables: one walk for each variable ran 1.27-1.44x faster • for clearly more than 64 variables: the cheap analysis of the rest proved only 62-76% of the reads; groups of 64 proved all, at 1.37-2.04x over single walks
 
 ### cpython-003 — Keep a list sorted by small counts with one remembered position per count
 Lens: algorithms · Source: CPython

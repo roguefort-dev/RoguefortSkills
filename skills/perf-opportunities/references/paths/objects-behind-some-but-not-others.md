@@ -23,6 +23,8 @@ Problem: List the objects that a receiver lacks: everything that can be reached 
 
 - See the path `objects-of-one-kind-in-a-set` if only the objects of one kind are wanted out of such a set.
 - See the path `rejected-versions-of-a-package` if the set holds the rejected versions of one package.
+- See the path `versions-ahead-and-behind` if versions are counted for many branches against one main line.
+- See the path `bitmaps-of-chosen-versions` for how the stored bitmaps are made.
 - E can send an object again that the receiver has only from a version before the border. That must do no harm.
 - The stored bits must be made for new versions. That is not part of the times.
 - Not exactly the same result: within objects that the receiver has already: only the last version may list some of them again.

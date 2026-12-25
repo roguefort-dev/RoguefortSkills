@@ -233,6 +233,7 @@ N Flow order: each node after all nodes that lead to it, except along the edges 
 N The result does not depend on the order only if joining facts can never go back and forth: a fact may change only towards "unknown".
 X functions-that-call-a-marked-function | if only one mark is passed on along the calls
 X nodes-visited-until-stable | if the nodes keep numbers that do not follow the flow
+X values-needed-behind-a-block | if the facts are sets of values that are still needed
 == facts-that-hold-along-branches
 P Follow facts about values through nested branches of a program; where two branches meet, keep only what holds in both.
 S same

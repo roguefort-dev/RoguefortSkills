@@ -1,0 +1,16 @@
+{"versions":["start: a division for each","quotients to an array, then the largest","opus-049 products with the best pair (ffmpeg-117)","divisions in 8 lanes","opus-049 products with the best pair","opus-049 adapted: products in 8 lanes"],"cases":{
+"whole numbers, 8 candidates, in any order":{"unit":"ns","base":{"0":0.8729,"1":2.087,"2":1.367},"native":{"0":0.8313,"1":2.191,"2":1.613}},
+"floats, 8 candidates, in any order":{"unit":"ns","base":{"0":0.5904,"1":1.994,"3":2.466,"4":2.429,"5":2.062},"native":{"0":0.5767,"1":2.181,"3":2.204,"4":1.021,"5":1.863}},
+"whole numbers, 8 candidates, each better than the one before":{"unit":"ns","base":{"0":0.8809,"1":1.044,"2":0.5341},"native":{"0":0.8419,"1":0.8638,"2":0.5911}},
+"floats, 8 candidates, each better than the one before":{"unit":"ns","base":{"0":0.5935,"1":0.7711,"3":0.6531,"4":0.65,"5":0.6818},"native":{"0":0.5826,"1":0.919,"3":0.6286,"4":1.03,"5":0.5594}},
+"whole numbers, 64 candidates, in any order":{"unit":"ns","base":{"0":0.877,"1":0.9235,"2":0.4367},"native":{"0":0.8538,"1":0.6318,"2":0.3997}},
+"floats, 64 candidates, in any order":{"unit":"ns","base":{"0":0.5783,"1":0.4074,"3":0.3992,"4":1.572,"5":0.3871},"native":{"0":0.5775,"1":0.3691,"3":0.2172,"4":2.808,"5":0.2001}},
+"whole numbers, 64 candidates, each better than the one before":{"unit":"ns","base":{"0":0.8568,"1":1.141,"2":0.4464},"native":{"0":0.8357,"1":0.9144,"2":0.4005}},
+"floats, 64 candidates, each better than the one before":{"unit":"ns","base":{"0":0.5738,"1":0.5324,"3":0.377,"4":1.231,"5":0.3491},"native":{"0":0.5742,"1":0.64,"3":0.2218,"4":2.795,"5":0.1951}},
+"whole numbers, 1024 candidates, in any order":{"unit":"ns","base":{"0":0.85,"1":1.034,"2":0.4162},"native":{"0":0.8146,"1":0.7935,"2":0.3815}},
+"floats, 1024 candidates, in any order":{"unit":"ns","base":{"0":0.5795,"1":0.3465,"3":0.3273,"4":1.42,"5":0.3202},"native":{"0":0.5803,"1":0.3508,"3":0.1505,"4":2.977,"5":0.1958}},
+"whole numbers, 1024 candidates, each better than the one before":{"unit":"ns","base":{"0":0.8447,"1":1.329,"2":0.4288},"native":{"0":0.8362,"1":1.088,"2":0.3723}},
+"floats, 1024 candidates, each better than the one before":{"unit":"ns","base":{"0":0.5734,"1":0.5379,"3":0.322,"4":1.39,"5":0.3147},"native":{"0":0.5744,"1":0.6401,"3":0.1502,"4":2.942,"5":0.1956}},
+"whole numbers, 1048576 candidates, in any order":{"unit":"ns","base":{"0":0.8602,"1":1.008,"2":0.3902},"native":{"0":0.8306,"1":0.7959,"2":0.3599}},
+"floats, 1048576 candidates, in any order":{"unit":"ns","base":{"0":0.5699,"1":0.3342,"3":0.3105,"4":1.383,"5":0.3046},"native":{"0":0.5839,"1":0.4601,"3":0.1511,"4":3.087,"5":0.1968}}
+}}

@@ -99,6 +99,9 @@ N A, D and F were measured with 20,000 versions only.
 N H holds at most 64 starts in one word.
 N Answers that stay in the versions (D to G) are for one wanted version only: clear them, or give each question a number of its own.
 X inputs-named-many-times | if every node that is reached has to be marked, and nodes name the same input several times
+X value-of-a-graph-with-shared-parts | if a value is computed from all nodes that can be reached
+X versions-ahead-and-behind | if the versions between two branches are to be counted
+X versions-behind-one-start | if one branch is given and many versions are asked
 == state-changed-and-put-back
 P A search changes a state on the way down and must have the old state again on the way back.
 S same
@@ -175,6 +178,7 @@ N If a machine changes the text, the summary of I to K must be made again or ext
 N The table for the classes takes 2 KB for each machine, stays from one text to the next, and pays only if numbers come back. With scattered numbers it costs time.
 N H needs at most 8 states for 8 bits each in a word of 64 bits.
 X names-through-a-chain-of-scopes | if a name is looked for in one scope after the other
+X values-on-few-pages-filtered | if addresses are kept or dropped by a mark of their page
 == state-made-for-each-message
 P Compute a keyed checksum of each message; the tables made from the key are the same for all messages of a session.
 S same

@@ -1,0 +1,6 @@
+{"versions":["start: a new block of bytes, then the hash","duckstation-244 look up before converting: hash from the units","abseil-107 adapted: bytes on the stack","new block, hash of 8 bytes at a time (abseil-061)","on the stack, 8 units at once, hash of abseil-061"],"cases":{
+"400 names, short":{"unit":"ns","base":{"0":37.38,"1":12.21,"2":15.48,"3":35.84,"4":13.81},"native":{"0":36.65,"1":12.13,"2":14.5,"3":35.56,"4":14.77}},
+"400 names, 40 to 90 letters":{"unit":"ns","base":{"0":81.6,"1":68.39,"2":58.31,"3":44.08,"4":19.98},"native":{"0":83.3,"1":68.33,"2":57.26,"3":46.12,"4":20.24}},
+"40,000 names, short":{"unit":"ns","base":{"0":42.94,"1":15.09,"2":17.77,"3":41.6,"4":19.7},"native":{"0":42.62,"1":15.18,"2":17.54,"3":41.21,"4":21.79}},
+"40,000 names, 40 to 90 letters":{"unit":"ns","base":{"0":100.1,"1":86.13,"2":65.77,"3":60.69,"4":32.48},"native":{"0":95.9,"1":84.81,"2":62.38,"3":56.95,"4":30.22}}
+}}

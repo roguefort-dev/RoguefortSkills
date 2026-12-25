@@ -1,4 +1,4 @@
-# Problems: platform (19)
+# Problems: platform (20)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -21,5 +21,6 @@ Format: `page | problem`. The page is ../<page>.md.
 - utf-8-to-utf-16-on-windows | Turn valid UTF-8 text into UTF-16.
 - variable-of-each-thread | Read and change a variable of which each thread has its own copy.
 - wide-result-of-a-helper | A helper returns a value of 16 bytes to generated code.
+- written-lines-pushed-out-of-the-cache | Bring a range of memory that was just written out of the caches, so that a device that does not look into them sees it.
 
-Pages in other lists that use a technique of this lens: bits-under-a-fixed-mask, bits-under-a-mask-from-outside, buffers-of-waiting-connections, buffers-shared-out-among-memories, comparisons-of-half-floats, data-read-back-from-uncached-memory, details-behind-a-list, drained-pages-given-back, floats-narrowed-to-half-floats, folder-trees-put-into-a-target, fractions-to-half-floats, guard-zones-between-regions, half-floats-to-and-from-wide-ones, instances-that-start-from-an-image, long-jump-out-of-generated-code, lookup-in-a-table-with-high-byte-first, many-files-checked-for-changes, many-multiples-of-one-point, memory-reset-between-requests, next-item-of-a-tagged-stream, none-one-or-several-members, pack-text-to-seven-bits, packed-bits-spread-to-bytes, random-flags-one-by-one, reach-along-the-lines-of-a-board, settings-tried-for-each-structure, slot-of-a-ring, state-used-by-one-thread, sum-of-floats, sum-of-whole-numbers-in-floats, tests-on-half-floats, unaligned-field-read, unpack-text-from-seven-bits
+Pages in other lists that use a technique of this lens: bits-in-another-fixed-order, bits-under-a-fixed-mask, bits-under-a-mask-from-outside, buffers-of-waiting-connections, buffers-shared-out-among-memories, comparisons-of-half-floats, data-read-back-from-uncached-memory, details-behind-a-list, drained-pages-given-back, even-or-odd-number-of-bits, floats-narrowed-to-half-floats, folder-trees-put-into-a-target, fractions-to-half-floats, guard-zones-between-regions, half-floats-to-and-from-wide-ones, instances-that-start-from-an-image, long-jump-out-of-generated-code, lookup-in-a-table-with-high-byte-first, many-files-checked-for-changes, many-multiples-of-one-point, memory-reset-between-requests, next-item-of-a-tagged-stream, none-one-or-several-members, pack-text-to-seven-bits, packed-bits-spread-to-bytes, random-flags-one-by-one, reach-along-the-lines-of-a-board, settings-tried-for-each-structure, slot-of-a-ring, state-used-by-one-thread, sum-of-floats, sum-of-whole-numbers-in-floats, tests-on-half-floats, unaligned-field-read, unpack-text-from-seven-bits

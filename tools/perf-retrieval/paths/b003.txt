@@ -60,6 +60,7 @@ S same
 > size: any | case
 X lower-case-header-name | if all letters become lower case and illegal bytes must be found
 X ascii-lowercase | if only the case changes and dashes mean nothing
+X values-of-a-query-with-percent-signs | if percent signs are decoded and the text gets shorter
 == nearest-surface-for-each-pixel
 P Several threads write points with a depth and a number into one picture; the nearest point of each pixel stays.
 S same
@@ -536,6 +537,7 @@ S same
 > order: rows rising, far apart; use: speed counts | every 1000th row, ns
 > use: the memory for the index counts | present, size | @bits
 N The versions that go on from the last place (B, C and F) need questions in rising order.
+X values-alive-at-each-block | if large sets with few members are joined
 == place-of-the-nth-character
 P Find the byte position of the n-th character of a UTF-8 text.
 S same

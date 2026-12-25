@@ -1,0 +1,5 @@
+{"versions":["start: angle, cosine and sine of the library","angle, cosine and sine by a polynomial in lanes","box2d-037 pair, small step added, length one","opus-072 adapted: pair, turned by the exact small step"],"cases":{
+"100 bodies":{"unit":"ns","base":{"0":7.564,"1":2.523,"2":1.72,"3":2.043},"native":{"0":7.53,"1":1.294,"2":1.033,"3":1.131}},
+"4000 bodies":{"unit":"ns","base":{"0":8.229,"1":2.462,"2":1.698,"3":1.982},"native":{"0":10.7,"1":1.202,"2":1.005,"3":1.047}},
+"400000 bodies":{"unit":"ns","base":{"0":11.31,"1":2.46,"2":1.72,"3":1.988},"native":{"0":14.01,"1":1.215,"2":1.017,"3":1.065}}
+}}

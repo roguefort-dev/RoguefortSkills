@@ -1,0 +1,18 @@
+{"versions":["cases of the signs","eigen-125 as whole numbers","upper halves first","sqlite-125 both patterns together","eigen-125 as whole numbers, one comparison for all three answers","eigen-125 as whole numbers, keys made once","eigen-125 as whole numbers, list of keys"],"cases":{
+"1024 pairs, answers written, all exponents: ns per pair":{"unit":"ns","base":{"0":3.599,"1":0.8222,"2":0.581,"3":2.002},"native":{"0":3.537,"1":1.123,"2":0.5641,"3":1.956}},
+"1024 pairs, answers counted, all exponents: ns per pair":{"unit":"ns","base":{"0":4.089,"1":0.907,"2":0.6291,"3":1.968},"native":{"0":3.762,"1":1.049,"2":0.6369,"3":1.85}},
+"1048576 pairs, answers written, all exponents: ns per pair":{"unit":"ns","base":{"0":3.647,"1":0.8108,"2":0.5692,"3":2.024},"native":{"0":3.571,"1":1.12,"2":0.5459,"3":1.94}},
+"1048576 pairs, answers counted, all exponents: ns per pair":{"unit":"ns","base":{"0":4.142,"1":0.8909,"2":0.6057,"3":1.956},"native":{"0":3.768,"1":1.032,"2":0.6123,"3":1.819}},
+"1000 numbers sorted, all exponents: ns per number":{"unit":"ns","base":{"0":32.66,"2":29.54,"3":19.52,"4":14.87,"5":12.72},"native":{"0":32.69,"2":29.54,"3":18.54,"4":15.29,"5":11.23}},
+"1000 numbers searched in 1000, all exponents: ns per search":{"unit":"ns","base":{"0":30.65,"1":32.44,"2":13.17,"3":30.8,"6":31.06},"native":{"0":31.22,"1":32.57,"2":13.56,"3":30.17,"6":29.36}},
+"100000 numbers sorted, all exponents: ns per number":{"unit":"ns","base":{"0":53.08,"2":49.77,"3":27.47,"4":20.66,"5":16.46},"native":{"0":52.91,"2":50.08,"3":26.91,"4":21.17,"5":15.15}},
+"1000 numbers searched in 100000, all exponents: ns per search":{"unit":"ns","base":{"0":68.94,"1":69.26,"2":40.84,"3":66.96,"6":64.8},"native":{"0":69.46,"1":69.14,"2":41.09,"3":67.36,"6":63.14}},
+"1024 pairs, answers written, between -2 and 2, upper halves often equal: ns per pair":{"unit":"ns","base":{"0":3.43,"1":0.828,"2":1.065,"3":2.394},"native":{"0":3.339,"1":1.123,"2":1.008,"3":2.347}},
+"1024 pairs, answers counted, between -2 and 2, upper halves often equal: ns per pair":{"unit":"ns","base":{"0":3.877,"1":0.9117,"2":1.122,"3":2.352},"native":{"0":3.631,"1":1.045,"2":1.074,"3":2.27}},
+"1048576 pairs, answers written, between -2 and 2, upper halves often equal: ns per pair":{"unit":"ns","base":{"0":3.435,"1":0.8148,"2":1.054,"3":2.409},"native":{"0":3.372,"1":1.12,"2":0.9924,"3":2.357}},
+"1048576 pairs, answers counted, between -2 and 2, upper halves often equal: ns per pair":{"unit":"ns","base":{"0":3.872,"1":0.8943,"2":1.053,"3":2.355},"native":{"0":3.601,"1":1.031,"2":1.058,"3":2.238}},
+"1000 numbers sorted, between -2 and 2, upper halves often equal: ns per number":{"unit":"ns","base":{"0":32.94,"2":39.69,"3":19.45,"4":14.82,"5":12.68},"native":{"0":32.54,"2":38.96,"3":18.52,"4":15.25,"5":11.18}},
+"1000 numbers searched in 1000, between -2 and 2, upper halves often equal: ns per search":{"unit":"ns","base":{"0":30.93,"1":32.32,"2":25.53,"3":30.61,"6":30.77},"native":{"0":31.5,"1":32.67,"2":25.36,"3":30.22,"6":29.09}},
+"100000 numbers sorted, between -2 and 2, upper halves often equal: ns per number":{"unit":"ns","base":{"0":52.93,"2":59.97,"3":27.41,"4":20.67,"5":16.47},"native":{"0":53.06,"2":59.47,"3":27.01,"4":21.12,"5":15.07}},
+"1000 numbers searched in 100000, between -2 and 2, upper halves often equal: ns per search":{"unit":"ns","base":{"0":69.18,"1":69.72,"2":67.78,"3":67.16,"6":64.96},"native":{"0":69.86,"1":69.28,"2":67.45,"3":67.42,"6":63.84}}
+}}

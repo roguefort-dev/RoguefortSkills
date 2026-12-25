@@ -1,0 +1,5 @@
+{"versions":["frame read again for each row","duckdb-014 state that slides","result kept while the frame is the same","datafusion-045 one result, repeated"],"cases":{
+"partitions of 10 rows":{"unit":"ns","base":{"0":4.38,"1":8.285,"2":1.66,"3":0.6102},"native":{"0":3.288,"1":7.64,"2":1.617,"3":0.5013}},
+"partitions of 1000 rows":{"unit":"ns","base":{"0":205.2,"1":8.512,"2":1.316,"3":0.3846},"native":{"0":39.23,"1":8.025,"2":1.334,"3":0.2359}},
+"partitions of 100000 rows":{"unit":"ns","base":{"1":8.463,"2":1.337,"3":0.3959},"native":{"1":8.17,"2":1.362,"3":0.2379}}
+}}

@@ -238,7 +238,7 @@ X start-of-a-pattern-of-classes | if a place of the pattern allows several bytes
 X closing-tag-in-a-string | if the only question is whether one short phrase occurs
 N If the rare byte comes first, D and E test the same two bytes as B.
 N D and E choose their two bytes in each call, also for the short texts. Who looks for one string in many texts needs to choose only once.
-
+X word-in-16-bit-text-any-case | if the text is stored in units of 16 bits and capitals do not matter
 == strings-of-a-column-equal-to-a-text
 M strings-equal-or-start-with
 P Find the strings of a column that are equal to a given text.

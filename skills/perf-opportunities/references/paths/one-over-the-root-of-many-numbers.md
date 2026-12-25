@@ -34,6 +34,7 @@ Problem: Compute 1/sqrt(x) for many positive floats when a small error is allowe
 
 - See the path `approximate-reciprocal` if there is no root, only 1/x.
 - See the path `approximate-square-root` if the root itself is wanted.
+- See the path `vectors-of-almost-length-one` if every number is close to 1.
 - With 0 the Newton step gives "not a number" (F), and the version with bits gives a large number instead of infinity.
 - The estimate differs a little between makers of processors: results are not the same on every machine.
 - Very small numbers (denormals) go wrong in all versions but A.

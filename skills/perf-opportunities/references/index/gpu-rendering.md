@@ -176,7 +176,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - mesa-158 | Discard small triangles that lie between the sample points | A pixel is drawn only if its centre lies in the triangle. [path: triangles-smaller-than-a-pixel]
 - mesa-159 | Clip only what exceeds the number range, and cut the rest per pixel | A triangle that crosses the edge of the picture need not be cut into new triangles. [path: triangles-that-leave-the-picture]
 - mesa-169 | Put as many items into a group as its resources allow | If groups of parallel work are started one at a time, compute the number of items per group from the limits: lanes, shared memory and output space.
-- mesa-170 | Choose the walking order by what the job writes | For three-dimensional work, decide for each job which axis runs fastest. (also: Cycles) [path: cells-and-repetitions-in-groups-of-lanes]
+- mesa-170 | Choose the walking order by what the job writes | For three-dimensional work, decide for each job which axis runs fastest. (also: Cycles) [path: cells-and-repetitions-in-groups-of-lanes, volume-filled-by-many-small-jobs]
 - mesa-172 | Skip lookups whose results only neighbour pixels would need | Pixel shaders run in blocks of 2 x 2, and pixels outside the triangle run as helpers so that slopes can be computed. [path: texture-lookups-for-pixels-nobody-sees]
 - mesen2-037 | Throttle and filter UI refresh notifications | A producer that can emit thousands of updates per second will swamp a UI thread that redraws on each one.
 - mesen2-038 | Use the renderer's native pixel format | If bitmaps are stored in a format other than the one the drawing backend composites in, every draw converts each pixel. (also: Snes9x, DuckStation, Flycast)
@@ -198,14 +198,14 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - mgba-191 | Let the platform's audio hardware or OS mixer do rate conversion | On weak CPUs, give dedicated DSPs or the system mixer data at your native rate and let them resample it, instead of doing the math on the CPU.
 - pcsx2-082 | Age out idle pooled resources | An object pool avoids the cost of creating objects, but without a limit it keeps every object ever made and pins memory (or VRAM) after a spike.
 - pcsx2-120 | Bind context-global resources once | Some bindings belong to the context rather than to the object you are drawing with.
-- pcsx2-124 | Index shared vertices instead of duplicating them | Expanding strips and fans into independent triangles copies each shared vertex up to three times. (also: DuckStation)
+- pcsx2-124 | Index shared vertices instead of duplicating them | Expanding strips and fans into independent triangles copies each shared vertex up to three times. (also: DuckStation) [path: vertices-named-by-a-scattered-index-list]
 - pcsx2-150 | Don't run a cheap pre-pass under an expensive exact pass | When an exact method already handles a case, a coarse pre-filter in front of it only adds work.
 - pcsx2-160 | Move work from a stage that needs a barrier into one that doesn't | If an exact result in a fixed-function stage needs the full feedback path (read back, then barrier), compute the hard part earlier, where it is cheap and exact, and leave the fixed unit only a simple…
 - pcsx2-163 | Declare only the bindings each program uses | Some drivers revalidate every active binding when any one of them changes.
 - pcsx2-164 | Emit one strip instead of separate primitives | A quad emitted as two separate triangles writes 6 vertices and ends two primitives.
 - pcsx2-220 | Read from the original instead of copying when nothing differs | If the copy would be identical to the source (same size, same format, no reinterpretation), let the consumer read the source directly and mark it as shared. (also: DuckStation)
 - pcsx2-221 | Do transfers where the data already is | When both the source and destination of a copy already exist in device memory, do the copy on the device. (also: DuckStation)
-- pcsx2-222 | Simplify blend math using known value ranges | If an operand's range is known per batch (alpha is exactly 0 or 1, or two terms are equal), rewrite `(A−B)·C + D` into a simpler equivalent and drop modes that turn out to be no-ops. (also: Faust)
+- pcsx2-222 | Simplify blend math using known value ranges | If an operand's range is known per batch (alpha is exactly 0 or 1, or two terms are equal), rewrite `(A−B)·C + D` into a simpler equivalent and drop modes that turn out to be no-ops. (also: Faust) [path: weight-that-is-only-0-or-1, one-of-two-signals-by-a-gate]
 - pcsx2-223 | Issue barriers only when a shader reads what it writes | GPU texture barriers serialise work and can split one draw into one draw per primitive.
 - pcsx2-224 | Use hardware modes when the emulated one is equivalent | If a general mode that needs shader emulation reduces, for the current parameters, to a mode the hardware supports natively, switch to the native mode.
 - pcsx2-225 | Pack scalar uniforms into vec4 padding | Uniform buffers are laid out in 16-byte slots, so a lone float in its own vec4 wastes 12 bytes and costs extra upload and comparison. (also: SPIRV-Tools)

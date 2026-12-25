@@ -333,7 +333,6 @@ N Measured with runs of 1 to 440 units.
 X longest-stretch-in-a-bit-mask | to find the longest run in one word or a small mask
 X free-place-for-several-registers | if the map is a few words
 X allocate-block-number | if single units are taken
-
 == run-small-instruction-set
 P Run programs of a small processor with 32-bit instructions and 16 registers, without making machine code.
 S same

@@ -154,7 +154,7 @@ N Without the row number in the key only A keeps the order of equal keys.
 N B goes as deep as the key is long. With longer keys limit the depth and hand the rest to the library.
 X sort-by-many-number-columns | if the key is still a row of number columns
 X sort-wide-records | if the key is a short number and the rest of the entry is large
-
+X version-numbers-in-order | if the keys are version numbers
 == sort-partly-ordered
 P Give the row numbers that sort a column of 32-bit keys which may already be partly in order. Equal keys keep the order of their rows.
 S same
@@ -199,7 +199,6 @@ S same
 N The stored form of B and C pays elsewhere: a file or tree can then compare keys of any fields as bytes. It is no gain for the sort itself.
 N F and G need an array for the keys, and at the end the records are copied into their order.
 X sort-by-several-columns | if there are more than two fields, or a text among them
-
 == sort-values-of-any-type
 P Sort a list of references to values whose type is only known at run time: whole numbers, floats, texts or pairs. Equal values keep their order.
 S same
@@ -639,7 +638,7 @@ N In C one thread often does many steps in a row while the others wait. The sum 
 N Without the count in the head a slow thread can take a head that came back for an unchanged one, and the list breaks.
 N The places must stay readable for ever: a slow thread may still read the link of a place that is already popped.
 N The best change is often to go to the shared stack less: a small list for each thread.
-
+X list-of-idle-workers | if the list holds idle workers and is touched seldom
 == stack-with-separate-pushers-and-poppers
 P Half of the threads push numbers of places onto one shared stack, the other half pops them.
 S same

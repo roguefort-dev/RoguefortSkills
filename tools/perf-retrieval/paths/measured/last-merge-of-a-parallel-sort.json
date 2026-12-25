@@ -1,0 +1,11 @@
+{"versions":["one thread merges","faiss-085 the first run in equal pieces","rayon-009 the longer run cut in half again and again","cuts along the diagonal, equal pieces of the output"],"cases":{
+"two runs of 500, 8 threads":{"unit":"ns","base":{"0":1.724,"1":1.109,"2":1.753,"3":1.169},"native":{"0":1.882,"1":1.209,"2":1.914,"3":1.183}},
+"two runs of 5,000, 8 threads":{"unit":"ns","base":{"0":1.732,"1":0.3315,"2":0.3433,"3":0.3291},"native":{"0":1.903,"1":0.3633,"2":0.3832,"3":0.3581}},
+"two runs of 50,000, 8 threads":{"unit":"ns","base":{"0":1.779,"1":0.2391,"2":0.2622,"3":0.2386},"native":{"0":1.94,"1":0.2609,"2":0.2884,"3":0.2602}},
+"two runs of 2,000,000, 8 threads":{"unit":"ns","base":{"0":1.797,"1":0.2266,"2":0.241,"3":0.2273},"native":{"0":1.913,"1":0.2436,"2":0.2536,"3":0.242}},
+"two runs of 2,000,000, 4 threads":{"unit":"ns","base":{"0":1.779,"1":0.4456,"2":0.4483,"3":0.445},"native":{"0":1.897,"1":0.4732,"2":0.4777,"3":0.4733}},
+"two runs of 2,000,000, one key is 9 of 10 items of the second, 8 threads":{"unit":"ns","base":{"0":1.792,"1":0.9221,"2":0.2549,"3":0.2364},"native":{"0":1.911,"1":0.9811,"2":0.2549,"3":0.2487}},
+"two runs of 2,000,000, 5 different keys, 8 threads":{"unit":"ns","base":{"0":1.653,"1":0.2767,"2":0.2381,"3":0.2007},"native":{"0":1.736,"1":0.2887,"2":0.228,"3":0.2118}},
+"a run of 1,000 into one of 1,000,000, 8 threads":{"unit":"ns","base":{"0":1.831,"1":0.2639,"2":0.2548,"3":0.2311},"native":{"0":1.977,"1":0.286,"2":0.261,"3":0.2463}},
+"a run of 1,000,000 before one of 1,000, 8 threads":{"unit":"ns","base":{"0":1.786,"1":0.226,"2":0.2322,"3":0.2249},"native":{"0":1.913,"1":0.244,"2":0.2477,"3":0.244}}
+}}

@@ -446,7 +446,7 @@ N The 8 threads lay on two groups of cores. A cap of 4 threads for work limited 
 X large-copy-on-threads | if the job is one large copy
 X short-job-for-a-waiting-team | if the question is how the team is woken and how it waits
 X parallel-loop-hand-out | if the question is how the pieces reach the threads
-
+X pieces-of-work-on-several-threads | if the work consists of separate pieces of uneven length
 == threads-for-short-runs
 P Run a few blocking tasks at once on threads, again and again, with pauses in which the threads have nothing to do.
 S same

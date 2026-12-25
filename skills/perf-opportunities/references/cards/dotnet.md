@@ -207,7 +207,7 @@ Why it is faster: Recovery usually means scanning large parts of the data again 
 Applies elsewhere: Web / backend: Pre-size queues of a crawler or job runner from the size of the last run. • Native / systems: Mark stacks, traversal stacks, undo buffers with a spill path. • Audio / DSP / graphics: Particle or contact lists that are sized between frames, not inside one. • Embedded: Choose the static size from the worst measured run, and count overflows in the field.
 Watch out: Growing inside the run would be no better than a normal growing array and may be forbidden there. Bound the growth, or one unusual input keeps the memory for good.
 Seen in .NET: c7596ea0e5 2021-04-14 Added a check at the end of a collection that enlarges the mark stack of the background collector in proportion to the heap once the heap has at least 4 GB, to avoid an overflow later. It does nothing after collections of only the youngest objects. The stack is only created when background collection can be used at all.
-Where it doesn't help: for a heap of a million objects: it ran at 0.83-1.06x of the best other form, so it gains no time there
+Where it doesn't help: against a stack that doubles during the run, one made of blocks or a large fixed one, where these are allowed: it ran at 0.65-1.03x of the best of them. Its gain over a small fixed stack (1.67-3.13x) needs data that overflow that stack again and again; with one or two passes it was 0.65-1.10x
 
 ### dotnet-208 — When a request does not fit, bypass the local buffer if much of it is left
 Lens: allocation · Source: .NET

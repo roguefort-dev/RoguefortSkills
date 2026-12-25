@@ -19,5 +19,6 @@ Problem: Files were removed; remove each folder that is empty now, and its paren
 
 ## Notes
 
+- See the path `value-of-a-graph-with-shared-parts` if a value is computed from all parts below a node.
 - D goes over all folders of the tree.
 - On a disk, use a call that removes only empty folders, in case a file is made after the test. A folder that is already gone counts as not empty.
