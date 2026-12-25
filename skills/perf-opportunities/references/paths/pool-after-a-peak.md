@@ -30,6 +30,7 @@ Problem: A pool keeps buffers that were given back, and must shrink again after 
 
 - See the path `buffers-of-mixed-sizes` if the buffers differ much in size.
 - See the path `slots-cleaned-before-the-next-use` if the memory of a slot must be empty again before its next use.
+- See the path `surplus-blocks-after-a-phase` if a program works in phases and holds blocks of about 1 MB.
 - A large buffer goes back to the operating system when it is freed, and every page of a new one is cleared at its first use.
 - The periods must fit your load: the measured waves were longer than a period, so a pool that shrinks had to make many buffers again.
 - The version without a pool holds nothing, so it is missing in the count of held buffers.

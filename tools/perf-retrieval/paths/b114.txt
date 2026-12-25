@@ -16,6 +16,7 @@ A signed | if a value can be 2^63 or more
 N G works for any limits, as long as no more than three limits lie strictly between two neighbouring powers of two. For more, compare more limits or take B.
 N A 32-bit float is not enough for F: it rounds a value just below a limit up. A 64-bit float does the same for limits above 2^53, and the logarithm in H fails even a little earlier.
 N If slots of equal width are good enough, `tigerbeetle-164`, a single shift finds the slot, but small and large values are not told apart equally well.
+X take-one-of-the-largest | if the slots are lists from which a large block is taken
 == holes-in-bucket-chains
 P Delete, insert and look up keys in a hash table whose buckets hold 7 keys and are chained when they are full.
 S same
@@ -104,7 +105,7 @@ S within the order in which the reads end
 N These numbers are counted in a model with one processor and a disk of fixed speed. Measure with your own disk.
 N Every read that runs holds memory. C, D and E hold as many as their limit allows when many reads wait. F holds few as long as the disk keeps up, but nearly all of them behind a slow disk, so give it an upper limit too.
 N If reads arrive faster than the limit lets them end, the queue grows for as long as that lasts. In the model this happens to B when half of the steps or more go to a disk that serves many requests at once, and to A as soon as one step in ten goes there. Their latency in these cases depends on the number of reads.
-
+X scattered-reads-past-the-file-cache | if the question is whether threads or one thread with many reads
 == how-often-each-position-is-covered
 P Work out how often each position of a range is covered by a list of smaller ranges.
 S same

@@ -19,4 +19,5 @@ Problem: Threads look up keys in a table with chains while one writer adds keys 
 ## Notes
 
 - See the path `a-set-that-grows-while-threads-look` if threads test and add ids and no single writer does it.
+- See the path `table-that-many-threads-read` if any thread may add a key and tables without chains can be used.
 - D and E may free an old array only when no reader uses it any more.

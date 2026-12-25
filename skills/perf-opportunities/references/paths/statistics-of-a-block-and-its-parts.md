@@ -16,6 +16,8 @@ Problem: For a block of samples: sums of products for the whole, for each part, 
 
 ## Notes
 
+- See the path `sums-of-parts-split-by-halving` if a block is halved again and again and only the sums of the parts are wanted.
+- See the path `sums-with-weights-and-their-complements` if each item has a weight w and the sums with 1-w are wanted too.
 - C, D and E are equally fast. D is the one that never subtracts: a quiet rest beside a loud part keeps its digits.
 - In B, C and E the last digits of a rest are lost with floats if a part is much larger than the rest. With whole numbers all versions are exact as long as no sum overflows.
 - The parts must cover the block without a gap and without overlap.

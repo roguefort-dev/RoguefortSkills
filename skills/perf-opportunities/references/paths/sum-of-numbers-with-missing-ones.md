@@ -20,4 +20,5 @@ Problem: Add up a list of 64-bit floats in which one special "not a number" patt
 
 - See the path `numbers-with-a-mark-for-missing` if the values are copied.
 - See the path `sum-under-a-mask-word` if bits tell which values count.
+- See the path `numbers-with-a-mark-added-up` if every NaN means missing and the order of adding may change.
 - All versions add in the same order, so the sum is the same to the last bit; only the bits of a "not a number" as the sum can differ. That order also keeps the sum itself out of vectors.

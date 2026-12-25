@@ -1,0 +1,20 @@
+{"versions":["bit by bit, two loops, state in memory","x264-094 shifted at once, bytes in groups","the same, volk-006 select the update instead of splitting the loop","the same, that update in lanes","x264-094 with dolphin-163 work on a local copy of the coder state","local copy and one loop with a selection","local copy and the update in lanes","two loops","volk-006 select the update instead of splitting the loop","the same in lanes","like any symbol, chance one half","opus-038 give the even chance symbol its own coder","the same without a branch on the bit","x264-054 up to 8 bits with one product"],"cases":{
+"3 symbols, skewed: ns per symbol":{"unit":"ns","base":{"0":7.686,"1":5.579,"2":5.573,"3":5.071,"4":5.427,"5":5.439,"6":5.08},"native":{"0":8.315,"1":5.75,"2":5.732,"3":4.945,"4":5.732,"5":5.758,"6":5.242}},
+"update alone, 3 symbols, skewed: ns per symbol":{"unit":"ns","base":{"7":3.779,"8":3.812,"9":1.047},"native":{"7":4.015,"8":4.093,"9":0.8508}},
+"3 symbols, even: ns per symbol":{"unit":"ns","base":{"0":8.34,"1":5.664,"2":5.75,"3":5.303,"4":5.626,"5":5.678,"6":5.093},"native":{"0":9.073,"1":5.929,"2":5.978,"3":4.896,"4":5.988,"5":5.903,"6":5.458}},
+"update alone, 3 symbols, even: ns per symbol":{"unit":"ns","base":{"7":3.892,"8":3.801,"9":1.046},"native":{"7":3.993,"8":4.108,"9":0.8464}},
+"8 symbols, skewed: ns per symbol":{"unit":"ns","base":{"0":11.04,"1":8.01,"2":8.12,"3":4.671,"4":7.678,"5":8.049,"6":4.657},"native":{"0":12.18,"1":7.986,"2":8.249,"3":4.476,"4":7.732,"5":8.306,"6":4.739}},
+"update alone, 8 symbols, skewed: ns per symbol":{"unit":"ns","base":{"7":5.877,"8":6.901,"9":1.065},"native":{"7":6.015,"8":6.883,"9":0.8467}},
+"8 symbols, even: ns per symbol":{"unit":"ns","base":{"0":13.03,"1":9.201,"2":9.146,"3":4.532,"4":9.148,"5":9.46,"6":4.558},"native":{"0":13.77,"1":9.07,"2":9.065,"3":4.232,"4":9.053,"5":9.29,"6":4.373}},
+"update alone, 8 symbols, even: ns per symbol":{"unit":"ns","base":{"7":6.614,"8":7.204,"9":1.089},"native":{"7":6.376,"8":7.317,"9":0.8345}},
+"16 symbols, skewed: ns per symbol":{"unit":"ns","base":{"0":14.08,"1":11.47,"2":8.65,"3":4.9,"4":10.21,"5":8.694,"6":4.851},"native":{"0":15.79,"1":10.37,"2":7.605,"3":4.503,"4":10.22,"5":7.69,"6":4.764}},
+"update alone, 16 symbols, skewed: ns per symbol":{"unit":"ns","base":{"7":8.291,"8":5.218,"9":1.094},"native":{"7":8.252,"8":5.02,"9":0.8429}},
+"16 symbols, even: ns per symbol":{"unit":"ns","base":{"0":18.9,"1":13.35,"2":10.93,"3":4.472,"4":12.71,"5":11.05,"6":4.527},"native":{"0":19.58,"1":12,"2":9.686,"3":4.034,"4":12.49,"5":9.885,"6":4.142}},
+"update alone, 16 symbols, even: ns per symbol":{"unit":"ns","base":{"7":10.05,"8":8.32,"9":1.095},"native":{"7":9.561,"8":7.39,"9":0.839}},
+"raw numbers of 1 to 14 bits: length":{"unit":"bits written per bit","base":{"10":1.001,"11":1.001,"12":1.001,"13":1.001},"native":{"10":1.001,"11":1.001,"12":1.001,"13":1.001}},
+"raw numbers of 1 to 14 bits: ns per number":{"unit":"ns","base":{"10":26,"11":17.65,"12":19.12,"13":5.024},"native":{"10":25.57,"11":15.7,"12":18.13,"13":4.645}},
+"raw numbers of 1 bit: length":{"unit":"bits written per bit","base":{"10":1.01,"11":1.01,"12":1.01,"13":1.012},"native":{"10":1.01,"11":1.01,"12":1.01,"13":1.012}},
+"raw numbers of 1 bit: ns per number":{"unit":"ns","base":{"10":3.509,"11":1.9,"12":2.105,"13":1.593},"native":{"10":3.501,"11":1.684,"12":1.941,"13":1.566}},
+"raw numbers of 1 to 4 bits: length":{"unit":"bits written per bit","base":{"10":1.004,"11":1.004,"12":1.004,"13":1.004},"native":{"10":1.004,"11":1.004,"12":1.004,"13":1.004}},
+"raw numbers of 1 to 4 bits: ns per number":{"unit":"ns","base":{"10":10.37,"11":6.498,"12":7.207,"13":2.201},"native":{"10":10.33,"11":5.949,"12":6.673,"13":2.122}}
+}}

@@ -25,7 +25,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - flycast-227 | Short-circuit hot guest system calls at a magic address | When a guest OS calls a known service through a fixed entry point, the emulator can intercept it at dispatch and compute the answer natively, skipping thousands of emulated instructions.
 - melonds-007 | Update each component only as often as its precision requires | Split periodic work into tiers by how fine-grained its observable effect is. [path: slow-units-in-lock-step]
 - melonds-054 | Do nothing when nothing is happening | Idle work burns CPU and battery and steals time from the threads that matter. (also: mGBA, Bevy)
-- melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin. (also: Bevy)
+- melonds-113 | Pace frames with a high-resolution clock and carried-over error | Frame limiters built on millisecond ticks and ad-hoc resyncs either oversleep (stutter) or busy-spin. (also: Bevy) [path: frames-at-an-even-pace]
 - melonds-119 | Make generated code visible to your profiler | Sampling profilers attribute time by mapping instruction addresses to symbols. (also: PCSX2)
 - melonds-131 | Check a cheap precondition before an expensive call that will fail | Some API calls are slow even when they fail: device enumeration, driver round trips, timeouts. (also: RE2, HarfBuzz) [path: chains-that-may-be-hostile]
 - mesen2-065 | Replace a general-purpose hook with a dedicated countdown | A generic instrumentation hook can force an interpreter onto a slower dispatch path for every instruction.

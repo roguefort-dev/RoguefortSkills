@@ -26,5 +26,6 @@ Problem: Copy a block of memory that may be many megabytes long.
 
 ## Notes
 
+- See the path `threads-for-a-small-job` if jobs of any size come and the number of threads is chosen for each.
 - The threads must wait in a pool; to start them for each copy costs more than a small copy. The two blocks must not overlap. E to G need one fence at the end of each part.
 - To wake sleeping threads takes longer than one thread needs for 64 KB.

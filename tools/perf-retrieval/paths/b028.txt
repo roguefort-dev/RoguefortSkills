@@ -313,7 +313,7 @@ N E saves the multiplication, and its entries are half as wide as those of D.
 N F gains only if many texts fail early: the texts here were read to their end.
 N Before a byte is used as an index, check that it is a byte: letters outside ASCII need an automaton over bytes, or a map from letters to classes.
 X rising-labels-in-the-ranges-of-a-state | if one state is asked for many letters in rising order
-
+X table-for-three-kinds-of-state | if the table has three axes
 == rising-labels-in-the-ranges-of-a-state
 M state-table-of-a-pattern
 P One state has a sorted list of ranges of letters: find the range for each letter of a rising list.
@@ -434,7 +434,8 @@ N C, D and E are equally fast. D is the one that never subtracts: a quiet rest b
 N In B, C and E the last digits of a rest are lost with floats if a part is much larger than the rest. With whole numbers all versions are exact as long as no sum overflows.
 N The parts must cover the block without a gap and without overlap.
 N Each product joins a sample with an earlier one. A product across a border counts for the part of the newer sample, in all versions.
-
+X sums-of-parts-split-by-halving | if a block is halved again and again and only the sums of the parts are wanted
+X sums-with-weights-and-their-complements | if each item has a weight w and the sums with 1-w are wanted too
 == step-repeated-between-two-buffers
 P Repeat a step that combines block x with a second block and mixes the result into another place, so that each step reads what the last one wrote.
 S same

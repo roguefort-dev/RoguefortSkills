@@ -281,6 +281,7 @@ S within rounding: the border between vector code and rest lies elsewhere, so th
 N The buffer of B and the ring of C must be made for the largest block that can arrive: a larger one overwrites samples in C that are still needed.
 N E reads the block of the caller while it writes: the output must not go to the same place. A to D copy the samples first.
 N E keeps the last samples itself: the block of the caller may be gone when the next one comes. A block may also be shorter than the filter; then the old samples only move up.
+X text-with-both-neighbours | if the whole text lies in memory and only its two ends are special
 == short-label-of-a-shared-graph
 P Give each node of a graph of expressions a name: its text with all parts written out, cut after a fixed number of bytes.
 S same

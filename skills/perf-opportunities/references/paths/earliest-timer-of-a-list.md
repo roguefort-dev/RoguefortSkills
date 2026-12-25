@@ -19,5 +19,6 @@ Problem: In each turn of a loop, tell when the next of many timers fires, while 
 
 ## Notes
 
+- See the path `take-expired-fields` if the due items themselves are taken in each millisecond.
 - With C the loop must accept a turn without work.
 - Not exactly the same result: within the order of timers that fire in the same turn; C may also wake the loop too early, when nothing is due.

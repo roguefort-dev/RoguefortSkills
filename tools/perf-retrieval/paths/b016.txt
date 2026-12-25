@@ -197,7 +197,7 @@ S same
 N The threads must wait in a pool; to start them for each copy costs more than a small copy. The two blocks must not overlap. E to G need one fence at the end of each part.
 > size: about 1 MB; use: into new memory | ^1024 KB into new memory
 N To wake sleeping threads takes longer than one thread needs for 64 KB.
-
+X threads-for-a-small-job | if jobs of any size come and the number of threads is chosen for each
 == large-form-made-from-a-seed
 P Use a key that is stored as a short seed but is needed in a large expanded form.
 S same
@@ -234,6 +234,7 @@ S same
 5 `rocksdb-082` a pointer to a fixed text of the program
 > size: any | ^message
 N The caller must not change or free the text.
+X texts-for-known-numbers | if there are hundreds of numbers that lie far apart
 == records-taken-from-a-queue
 M large-result-of-a-function
 P Take records of a fixed size out of a ring and read them.
@@ -458,6 +459,7 @@ S same
 N A caller that works while it waits can get a task of another group; it must not hold a lock that such a task needs.
 N In F and G a thread can still look at the counter when all tasks are done; the entry of the group must live until the last thread has left it.
 X parallel-loop-hand-out | if the tasks are pieces of one loop over an array
+X tasks-behind-a-blocked-worker | if a task on a worker waits for tasks that it made itself
 == layer-over-a-picture
 P Draw 8-bit pixels, already multiplied by their alpha, over the pixels of a picture.
 S same

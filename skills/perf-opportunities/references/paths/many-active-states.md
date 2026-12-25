@@ -19,5 +19,6 @@ Problem: Run a machine that can be in many states at once over a text.
 
 ## Notes
 
+- See the path `squares-attacked-by-a-set-of-pieces` if the bits are squares of a board.
 - The table made on the way must be emptied when it grows too large. With some machines it is soon complete, and each byte costs one load. With others new sets keep coming, the table is thrown away again and again, and it falls far behind the shifts.
 - B to E hold the states in one word of 64 bits. More states need several words, and the shifts must carry bits from one word to the next.

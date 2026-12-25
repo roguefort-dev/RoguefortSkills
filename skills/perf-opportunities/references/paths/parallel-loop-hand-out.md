@@ -16,6 +16,7 @@ Problem: Cut a loop over an array into pieces and hand them to threads that run 
 
 - See the path `launch-a-group-and-wait` if the tasks are different and not pieces of one loop.
 - See the path `blocks-of-uneven-size-as-tasks` if the question is how large the pieces should be.
+- See the path `threads-for-a-small-job` if the question is whether a loop is worth more than one thread.
 - The caller must wait until all threads are done with the body, also after an error.
 - With pieces of 16,000 items or more both ways take nearly the same time: there the change is not worth the work.
 - The threads looked for work without going to sleep. Waking threads costs time in both ways and is not measured.

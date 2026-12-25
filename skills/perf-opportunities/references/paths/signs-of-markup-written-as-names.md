@@ -22,6 +22,8 @@ Problem: Copy a text into a page and write the signs & < > and " as their names 
 ## Notes
 
 - See the path `copy-text-with-rare-escapes` if the other direction is wanted: signs with a backslash are turned back.
+- See the path `text-for-a-page-mostly-clean` if each text is handed on by itself, and most of them hold no sign.
+- See the path `text-written-with-escapes` if the text is written as JSON.
 - E writes up to 16 bytes behind the end of its output, so make room for them. The last bytes of the text are done one by one.
 - The flag of F was set when the text was read; that is not in the time. Every change of the text must clear it.
 - In B and C the sign & must be replaced first, or the names of the other signs are changed again.

@@ -593,7 +593,7 @@ N With five channels B is the general loop, since it has no loop for this count.
 N Decide once before the rows, not in each row.
 N The list of C needs room for eight times the number of channels.
 X channels-to-packed-bytes | for the opposite way
-
+X sums-for-each-channel | if the samples of each channel are added up
 == scale-of-decimal-floats
 P Choose for each block of floats that were decimal numbers the two powers of ten that turn most of them into small whole numbers.
 S within the size of the block: another pair can be chosen; every value comes back bit for bit
@@ -717,3 +717,4 @@ N If a few numbers make up most of the questions, test these first.
 N A had the most frequent numbers first. In another order it is slower.
 X property-of-a-character | if the numbers are characters
 X few-records-for-many-numbers | if many numbers share few targets
+X texts-for-known-numbers | if each number has a text

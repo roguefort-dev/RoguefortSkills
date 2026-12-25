@@ -19,6 +19,7 @@ Problem: Compress messages of many connections, where each message stands alone.
 
 ## Notes
 
+- See the path `table-cleared-for-every-input` if inputs of very different sizes use one table.
 - Both sides must have agreed that no message refers to an earlier one.
 - The number must move on by at least the length of the last message.
 - When the number comes near its largest value, clear the table once and begin at 0.

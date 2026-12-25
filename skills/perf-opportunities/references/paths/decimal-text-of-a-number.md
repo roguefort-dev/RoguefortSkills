@@ -28,5 +28,6 @@ Problem: Print unsigned whole numbers in decimal.
 
 ## Notes
 
+- See the path `text-of-a-number-with-few-decimals` if the numbers are floats with a fixed number of decimals.
 - F, G and H write 4 or 8 bytes at once, also for a short number: leave room behind the text.
 - Print the sign of a negative number first, then its magnitude as an unsigned number.

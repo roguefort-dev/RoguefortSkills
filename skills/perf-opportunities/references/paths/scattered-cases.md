@@ -28,6 +28,7 @@ Problem: Find the target for a number among some or thousands of known numbers t
 
 - See the path `property-of-a-character` if the numbers are characters.
 - See the path `few-records-for-many-numbers` if many numbers share few targets.
+- See the path `texts-for-known-numbers` if each number has a text.
 - No multiplier was found for 200 single numbers and none was looked for with thousands of runs, so D was not timed there.
 - The first level of E has an entry for each 64 numbers up to the largest one: limit the largest number, or use a third level.
 - With single numbers nearly each one gets a page of its own in E.

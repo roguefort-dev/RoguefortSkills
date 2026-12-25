@@ -1,0 +1,10 @@
+{"versions":["the general way for all","v8-087 handle common text and resume in the general code","duckdb-115 adapted: and equal beginnings 8 bytes at a time","sqlite-111 adapted: the short way only if all is ASCII"],"cases":{
+"ASCII, about 8 characters, all different, compare":{"unit":"ns","base":{"0":6.338,"1":2.1,"2":2.74,"3":4.867},"native":{"0":6.912,"1":2.625,"2":3.119,"3":5.45}},
+"ASCII, about 8, nearly equal pairs, compare":{"unit":"ns","base":{"0":30.25,"1":6.875,"2":6.063,"3":13.22},"native":{"0":31.35,"1":6.388,"2":6.575,"3":13.78}},
+"ASCII, about 60, nearly equal pairs, compare":{"unit":"ns","base":{"0":167.9,"1":43.45,"2":18.68,"3":52.65},"native":{"0":154.3,"1":44.73,"2":17.68,"3":54.65}},
+"about 60, 1 in 20 characters not ASCII, nearly equal pairs, compare":{"unit":"ns","base":{"0":198.1,"1":166.1,"2":158.8,"3":201.3},"native":{"0":206.5,"1":173,"2":171.9,"3":213.9}},
+"about 12, 1 in 20 not ASCII, all different, compare":{"unit":"ns","base":{"0":6.25,"1":2.855,"2":3.319,"3":8.287},"native":{"0":6.588,"1":3.169,"2":2.99,"3":8.6}},
+"Greek, about 12, compare":{"unit":"ns","base":{"0":12.68,"1":12.63,"2":12.9,"3":14.05},"native":{"0":12.36,"1":12.39,"2":12.8,"3":14.05}},
+"3,000 ASCII names, sort":{"unit":"ns","base":{"0":310.3,"1":100.7,"2":99.31,"3":227.1},"native":{"0":318.2,"1":107.5,"2":102.9,"3":230.2}},
+"3,000 names, 1 in 20 characters not ASCII, sort":{"unit":"ns","base":{"0":350,"1":189.6,"2":191.9,"3":401.8},"native":{"0":363.8,"1":196.3,"2":194.7,"3":410.8}}
+}}

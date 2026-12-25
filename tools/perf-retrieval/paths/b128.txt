@@ -90,7 +90,7 @@ A spread | if the first use of a tool must not take longer than the next ones
 > hits: a run uses all of them | ^50 tools made at the start, 100% used
 N With several threads the first use needs a once-function of the language.
 X table-made-at-first-use | if the question is how to see that a table is ready
-
+X table-of-functions-mostly-unread | if the entries of one table are addresses that follow from a plan
 == stop-a-running-job
 P Let other threads stop a job that works block by block, and let the job ask whether it should stop.
 S within the time until a stop is seen: E asks only every 16 blocks, the others before each block
@@ -216,7 +216,7 @@ A same-length | if a new value can be longer or shorter than the old one
 N The source must live as long as the lists that point into it, in all versions but A.
 N 1 in 50 to half of the tokens were calls.
 X rewrite-a-sequence-with-few-changes | if records are replaced instead of parts of a text
-
+X text-with-many-places-replaced | if the places are known and sorted beforehand
 == string-that-begins-with-a-run
 P Find every place of a string in a text, where the string holds a run of equal bytes, such as four blanks and a word.
 S same
@@ -368,7 +368,7 @@ N The announcement needs a full fence between writing "I will sleep" and looking
 N C, D and G looked for about 20 us. If the next task comes later, they sleep like the others; looking longer keeps a core busy.
 N The work that H, C, D and G take from other programs was not timed. Each thread had a core of its own.
 X short-job-for-a-waiting-team | if one job is cut into shares and the caller waits for all of them
-
+X threads-for-short-runs | if a few blocking tasks come now and then and threads can be started or kept
 == sum-as-value-and-address
 P Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added.
 S same
@@ -729,3 +729,4 @@ X aggregate-with-missing-values | if the bits tell which values are missing
 X sum-of-numbers-with-missing-ones | if a missing value is marked in the value itself
 X smallest-of-a-column-with-missing-values | if the smallest value is wanted
 > hits: half of the bits or more are set; shape: whole numbers of 64 bits | 64-bit numbers, words of 64, (half set|all but 1 in 100 set)$
+X sums-per-group-with-rare-gaps | if each group has a sum of its own

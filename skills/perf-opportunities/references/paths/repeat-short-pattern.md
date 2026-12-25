@@ -28,6 +28,7 @@ Problem: Fill a stretch of memory by repeating the 1 to 16 bytes just before it,
 
 ## Notes
 
+- See the path `text-that-refers-to-its-parts-twice` if the text is a tree of parts that are used several times.
 - All but A and B write up to 15 bytes behind the end, and some read there, so the last bytes of a buffer need one of these two.
 - A distance of 0 or one that reaches before the start of the output has to be refused before. Some of the loops would never end with distance 0.
 - C, F and G are for distances below 8; from 8 on they copy 8 bytes at a time here.

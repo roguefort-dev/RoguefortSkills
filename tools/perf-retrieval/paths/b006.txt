@@ -109,6 +109,8 @@ N The numbers behind missing places may be anything, also NaN: every version lea
 N The bits behind the end of the column must be zero in E: it reads past the end at each one that is set.
 X sum-of-a-list-of-whole-numbers | if no value is missing
 X sum-under-a-mask-word | if only the sum of the values with a set bit is wanted
+X numbers-with-a-mark-added-up | if a special value or NaN marks the missing numbers
+X sums-per-group-with-rare-gaps | if each group of rows gets a sum of its own
 == smallest-of-a-column-with-missing-values
 M aggregate-with-missing-values
 P Find the smallest value of a column in which a bitmap marks the missing ones.
@@ -128,6 +130,8 @@ N NaN is passed over by all versions. If both 0 and -0 are the smallest, the sig
 N The bits behind the end of the column must be zero in D: a set one makes it read past the end, and a last word with all bits set loses values.
 X sum-under-a-mask-word | if the values with a set bit are added up
 X sum-of-a-list-of-whole-numbers | if the sum is wanted and no value is missing
+X sums-per-group-with-rare-gaps | if each group of rows gets a sum of its own
+X smallest-number-beside-a-mark | if a special value marks the missing numbers
 == all-items-of-a-group-equal
 P Are all 32-bit numbers of a block equal?
 S same
@@ -215,6 +219,7 @@ U first level$ | about making one level, see the other page
 X picture-at-half-its-size | for the step from the full picture to the first level
 N The levels are the same only if they hold sums or enough bits: a level made from a rounded level carries its rounding on.
 N The width and the height were multiples of the smallest scale. Else a last row or column without a partner needs a rule of its own, and the versions may differ there.
+X sums-of-parts-split-by-halving | if a row of numbers is halved and exact sums are wanted
 == picture-at-half-its-size
 M all-smaller-levels-of-an-image
 P Make a picture of half the width and height, where each new pixel is the average of four.
@@ -686,6 +691,7 @@ X queue-with-threads-on-both-sides | if the items should leave in the order in w
 N With a list for each thread "nothing found" does not prove that the store is empty: another thread may be moving items. Count the open items to know when all work is done.
 N A full ring (E) makes the thread wait that puts an item in: if all threads put items in, nobody frees a place.
 N F as measured never frees its old rings: free one only when no thread can still be in it.
+X tasks-that-make-tasks | if the items are tasks that make new tasks
 == base64-text-decoded-over-itself
 P Decode a Base64 text into bytes and find wrong characters; the text itself is no longer needed.
 S same

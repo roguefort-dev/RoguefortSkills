@@ -26,6 +26,8 @@ Problem: Find the smallest value of a column in which a bitmap marks the missing
 - See the path `aggregate-with-missing-values` if the sum is wanted.
 - See the path `sum-under-a-mask-word` if the values with a set bit are added up.
 - See the path `sum-of-a-list-of-whole-numbers` if the sum is wanted and no value is missing.
+- See the path `sums-per-group-with-rare-gaps` if each group of rows gets a sum of its own.
+- See the path `smallest-number-beside-a-mark` if a special value marks the missing numbers.
 - If all values are missing, every version returns the largest number of the type (infinity for real numbers): count the set bits to tell that apart.
 - NaN is passed over by all versions. If both 0 and -0 are the smallest, the sign that comes out may differ.
 - The bits behind the end of the column must be zero in D: a set one makes it read past the end, and a last word with all bits set loses values.

@@ -27,6 +27,7 @@ Problem: Several threads put items into a common store and take any item out of 
 
 - See the path `one-queue-for-all-workers` if one thread hands out jobs and the order counts.
 - See the path `queue-with-threads-on-both-sides` if the items should leave in the order in which they came.
+- See the path `tasks-that-make-tasks` if the items are tasks that make new tasks.
 - With a list for each thread "nothing found" does not prove that the store is empty: another thread may be moving items. Count the open items to know when all work is done.
 - A full ring (E) makes the thread wait that puts an item in: if all threads put items in, nobody frees a place.
 - F as measured never frees its old rings: free one only when no thread can still be in it.

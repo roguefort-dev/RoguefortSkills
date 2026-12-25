@@ -1,4 +1,4 @@
-# Problems: jit-interpreters (38)
+# Problems: jit-interpreters (40)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -39,6 +39,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - size-of-generated-blocks | Generated code: each block sets 160 bytes of state to values that are known when the block is made.
 - small-machine-with-calls-and-fields | Run small programs with loops, calls and reads of object fields on a machine written in software.
 - spectrum-steps-that-need-two-forms | Apply a chain of steps to a spectrum. Some change only the size of each value and leave its angle, others multiply by a complex number.
+- sums-of-several-buffers | Work out sums of 2 to 8 buffers, some with a gain, that come from a description at run time.
+- target-that-is-seldom-replaced | Many places in a program use the same routine, whose code is now and then replaced by another one.
 - values-in-registers-during-calls | Generated code keeps values in registers that a called helper may overwrite, and has to bring them through several calls.
 
 Pages in other lists that use a technique of this lens: calls-with-details-until-hot, condition-asked-again-inside-its-branch, counts-for-small-batches-of-blocks, expressions-simplified-while-built, failures-in-a-column-of-texts, field-read-where-shapes-vary, global-names-of-a-running-program, inner-loop-with-modes, jumps-to-the-next-block, neighbours-of-listed-cells, operations-on-values-of-mixed-types, order-of-steps-with-few-registers, records-written-by-their-type, repeated-operations-in-straight-code, rules-with-optional-parts, running-state-behind-a-pointer, shader-graph-on-a-small-interpreter, sparse-table-of-states

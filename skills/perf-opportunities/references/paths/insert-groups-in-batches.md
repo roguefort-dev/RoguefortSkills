@@ -20,6 +20,7 @@ Problem: Give each key its group number from a hash table and insert the keys th
 ## Notes
 
 - See the path `probe-multi-column-keys` if keys are only looked up.
+- See the path `table-rows-found-then-added` if whole rows with known numbers are added up.
 - The keys must be hashed again after the table has grown. Test for room before each group of 64 keys.
 - The numbers follow the order in which new keys arrive in every version.
 - The key zero marks an empty slot here and needs a place of its own.

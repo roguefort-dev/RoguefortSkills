@@ -18,4 +18,5 @@ Problem: The largest number of a list of floats, where NaN stands for a missing 
 ## Notes
 
 - See the path `larger-of-two-with-missing-values` if two lists are compared pair by pair.
+- See the path `smallest-number-beside-a-mark` if the numbers are whole and the mark is the smallest number.
 - For a list of nothing but NaN the library (B) gives NaN, the others minus infinity.

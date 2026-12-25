@@ -13,4 +13,5 @@ Problem: Give the message that belongs to a result code.
 
 ## Notes
 
+- See the path `texts-for-known-numbers` if there are hundreds of numbers that lie far apart.
 - The caller must not change or free the text.

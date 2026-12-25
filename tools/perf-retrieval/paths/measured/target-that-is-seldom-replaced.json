@@ -1,0 +1,8 @@
+{"versions":["start: record, then code","duckstation-336 update every recorded pointer","duckstation-142 fixed code with a data slot adapted","sqlite-087: own copy with a version"],"cases":{
+"100 targets, 970 users, never replaced":{"unit":"ns","base":{"0":0.4058,"1":0.3687,"2":0.5672,"3":0.4749},"native":{"0":0.4143,"1":0.3711,"2":0.5226,"3":0.4596}},
+"100 targets, 970 users, one replaced after 2000 uses":{"unit":"ns","base":{"0":0.4043,"1":0.3721,"2":0.5308,"3":1.571},"native":{"0":0.411,"1":0.3765,"2":0.5012,"3":0.6692}},
+"100 targets, 970 users, one replaced after 50 uses":{"unit":"ns","base":{"0":0.4567,"1":0.4985,"2":0.5574,"3":1.598},"native":{"0":0.4558,"1":0.5159,"2":0.5335,"3":0.8404}},
+"50000 targets, 421502 users, never replaced":{"unit":"ns","base":{"0":3.473,"1":1.432,"2":3.322,"3":2.359},"native":{"0":3.276,"1":1.564,"2":3.312,"3":2.43}},
+"50000 targets, 421502 users, one replaced after 2000 uses":{"unit":"ns","base":{"0":3.487,"1":1.489,"2":3.399,"3":7.753},"native":{"0":3.347,"1":1.586,"2":3.315,"3":8.002}},
+"50000 targets, 421502 users, one replaced after 50 uses":{"unit":"ns","base":{"0":3.746,"1":2.319,"2":3.572,"3":8.243},"native":{"0":3.646,"1":2.429,"2":3.463,"3":8.324}}
+}}

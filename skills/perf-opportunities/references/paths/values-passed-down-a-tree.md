@@ -25,4 +25,5 @@ Problem: Values flow from parents to children (placement in the world, inherited
 
 - See the path `tree-after-items-moved` if values flow from the children to the parents.
 - See the path `heights-of-a-tree-measured-again` if a parent needs the heights of its children.
+- See the path `sums-along-a-walk-through-a-tree` if a search walks through the tree and each node differs from its parent by a few items.
 - The ranges need the nodes in depth-first order and the end of the range below each node; moving a node in the tree means moving its range.

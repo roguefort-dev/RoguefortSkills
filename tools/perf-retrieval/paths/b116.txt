@@ -312,7 +312,7 @@ S same
 > threads: 1; size: more records than the cache holds | ^1 threads, (100000|2000000) nodes
 > threads: 4 or more that change the same records in turn; size: all records in the caches | ^[48] threads, (2000|100000) nodes
 > threads: 4 or more that change the same records in turn; size: more records than the caches hold | ^[48] threads, 2000000 nodes
-
+X table-slot-known-before-the-work | if one slot is read after some work and its number is known before
 == linked-list-in-order
 P Sort a linked list of records by a number or a name, and leave the records where they are.
 S same

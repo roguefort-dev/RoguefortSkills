@@ -1,0 +1,18 @@
+{"versions":["five sums, one by one","astcenc-derive-complementary, one by one","faiss-017 colour sums known, one by one","five sums in lanes","astcenc-derive-complementary in lanes","faiss-017 colour sums known, in lanes","both models","astcenc-fit-only-the-model that is read"],"cases":{
+"40 items, any weights: largest distance":{"unit":"thousandths","base":{"0":0.0487,"1":0.0487,"2":0.0487,"3":0.0487,"4":0.0487,"5":0.0487},"native":{"0":0.0487,"1":0.0487,"2":0.0487,"3":0.0487,"4":0.0487,"5":0.0487}},
+"40 items, any weights: ns per item":{"unit":"ns","base":{"0":1.029,"1":0.7975,"2":0.7778,"3":0.6023,"4":0.5252,"5":0.3822},"native":{"0":0.9986,"1":0.9075,"2":0.7325,"3":0.5485,"4":0.5619,"5":0.3774}},
+"40 items, weights close to one: largest distance":{"unit":"thousandths","base":{"0":1.67,"1":1.67,"2":1.67,"3":1.67,"4":1.67,"5":1.67},"native":{"0":1.67,"1":1.67,"2":1.67,"3":1.67,"4":1.67,"5":1.67}},
+"40 items, weights close to one: ns per item":{"unit":"ns","base":{"0":1.038,"1":0.8008,"2":0.7828,"3":0.5981,"4":0.5201,"5":0.3751},"native":{"0":0.9995,"1":0.905,"2":0.7345,"3":0.5521,"4":0.563,"5":0.3772}},
+"144 items, any weights: largest distance":{"unit":"thousandths","base":{"0":0.0541,"1":0.0541,"2":0.0541,"3":0.0541,"4":0.0541,"5":0.0541},"native":{"0":0.0541,"1":0.0541,"2":0.0541,"3":0.0541,"4":0.0541,"5":0.0541}},
+"144 items, any weights: ns per item":{"unit":"ns","base":{"0":0.8194,"1":0.6273,"2":0.6051,"3":0.3899,"4":0.2761,"5":0.2226},"native":{"0":0.8049,"1":0.7079,"2":0.5998,"3":0.3077,"4":0.2821,"5":0.2229}},
+"144 items, weights close to one: largest distance":{"unit":"thousandths","base":{"0":1.511,"1":1.511,"2":1.511,"3":1.511,"4":1.511,"5":1.511},"native":{"0":1.511,"1":1.511,"2":1.511,"3":1.511,"4":1.511,"5":1.511}},
+"144 items, weights close to one: ns per item":{"unit":"ns","base":{"0":0.8236,"1":0.628,"2":0.6088,"3":0.3861,"4":0.2715,"5":0.2194},"native":{"0":0.8125,"1":0.7137,"2":0.6005,"3":0.3106,"4":0.2815,"5":0.2276}},
+"4096 items, any weights: largest distance":{"unit":"thousandths","base":{"0":0.9966,"1":0.8514,"2":0.8514,"3":0.0509,"4":0.0509,"5":0.0509},"native":{"0":0.9966,"1":0.8514,"2":0.8514,"3":0.0509,"4":0.0509,"5":0.0509}},
+"4096 items, any weights: ns per item":{"unit":"ns","base":{"0":0.7366,"1":0.5656,"2":0.5451,"3":0.3119,"4":0.16,"5":0.1521},"native":{"0":0.7348,"1":0.6359,"2":0.5457,"3":0.1655,"4":0.1536,"5":0.1512}},
+"4096 items, weights close to one: largest distance":{"unit":"thousandths","base":{"0":24.47,"1":778.4,"2":778.4,"3":1.314,"4":23.21,"5":23.21},"native":{"0":24.47,"1":778.4,"2":778.4,"3":1.314,"4":23.21,"5":23.21}},
+"4096 items, weights close to one: ns per item":{"unit":"ns","base":{"0":0.7371,"1":0.5671,"2":0.548,"3":0.3063,"4":0.1552,"5":0.1503},"native":{"0":0.7339,"1":0.6348,"2":0.5501,"3":0.1645,"4":0.1514,"5":0.1488}},
+"40 items, two models, the scale is read: ns per item":{"unit":"ns","base":{"6":1.189,"7":0.6153},"native":{"6":1.289,"7":0.6227}},
+"40 items, two models, the end points is read: ns per item":{"unit":"ns","base":{"6":1.201,"7":0.6539},"native":{"6":1.281,"7":0.7716}},
+"144 items, two models, the scale is read: ns per item":{"unit":"ns","base":{"6":1.154,"7":0.5623},"native":{"6":1.204,"7":0.5595}},
+"144 items, two models, the end points is read: ns per item":{"unit":"ns","base":{"6":1.137,"7":0.5863},"native":{"6":1.204,"7":0.6678}}
+}}

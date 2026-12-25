@@ -216,7 +216,7 @@ N A distance of 0 or one that reaches before the start of the output has to be r
 N C, F and G are for distances below 8; from 8 on they copy 8 bytes at a time here.
 N For a run of one value with a length that is known to the compiler, use the fill of the library with this constant: it was as fast as four stores of 16 bytes.
 N Without a byte shuffle and with about 600 bytes, F is ahead only at distances below 8. From 9 on it is far slower than B: choose by the distance.
-
+X text-that-refers-to-its-parts-twice | if the text is a tree of parts that are used several times
 == repeated-key-lookup
 P Look up many keys in a sorted table, where a key is often equal or close to the one before.
 S same

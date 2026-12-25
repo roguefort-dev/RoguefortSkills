@@ -1,0 +1,8 @@
+{"versions":["start: the whole block again for each split","libvips-002: finest parts first, then pairs added","brotli-017: running totals at the borders, then differences","libvips-002: coarser sums as soon as their parts are complete"],"cases":{
+"blocks of 4096, 4 splits":{"unit":"ns","base":{"0":0.3802,"1":0.0959,"2":0.097,"3":0.0988},"native":{"0":0.1141,"1":0.03,"2":0.0318,"3":0.0301}},
+"blocks of 4096, 6 splits":{"unit":"ns","base":{"0":0.576,"1":0.1021,"2":0.107,"3":0.1179},"native":{"0":0.1794,"1":0.0359,"2":0.0405,"3":0.0449}},
+"blocks of 4096, 9 splits":{"unit":"ns","base":{"0":0.9023,"1":0.1404,"2":0.1756,"3":0.2816},"native":{"0":0.3607,"1":0.1073,"2":0.1423,"3":0.2579}},
+"blocks of 16384, 9 splits":{"unit":"ns","base":{"0":0.8606,"1":0.1053,"2":0.1139,"3":0.1349},"native":{"0":0.2742,"1":0.0451,"2":0.0531,"3":0.0769}},
+"blocks of 576, 6 splits":{"unit":"ns","base":{"0":0.65,"1":0.1591,"2":0.1913,"3":0.2671},"native":{"0":0.324,"1":0.1211,"2":0.1548,"3":0.2523}},
+"blocks of 4096, 7 splits, 32 MB":{"unit":"ns","base":{"0":0.6761,"1":0.1063,"2":0.1149,"3":0.1365},"native":{"0":0.2329,"1":0.0525,"2":0.0615,"3":0.0773}}
+}}

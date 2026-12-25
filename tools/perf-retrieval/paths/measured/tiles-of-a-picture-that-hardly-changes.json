@@ -1,0 +1,14 @@
+{"versions":["start: every tile written","flycast-179, 64-bit sum","flycast-179, CRC-32C","dolphin-081 sum of 64 words of a tile","flycast-179 one sum for the picture","mesen2-107 compared with the stored tile"],"cases":{
+"0% of the tiles change: bytes written per tile":{"unit":"bytes","base":{"0":16380,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":16380,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"0% of the tiles change: wrong tiles in 1000":{"unit":"tiles","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0}},
+"0% of the tiles change: ns per tile":{"unit":"ns","base":{"0":694,"1":833,"2":393.5,"3":76.58,"4":973.8,"5":1080},"native":{"0":661.1,"1":789.1,"2":391.9,"3":78,"4":828,"5":1113}},
+"5% of the tiles change: bytes written per tile":{"unit":"bytes","base":{"0":16380,"1":888.8,"2":888.8,"3":803.1,"4":16380,"5":888.8},"native":{"0":16380,"1":888.8,"2":888.8,"3":803.1,"4":16380,"5":888.8}},
+"5% of the tiles change: wrong tiles in 1000":{"unit":"tiles","base":{"0":0,"1":0,"2":0,"3":6.536,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":6.536,"4":0,"5":0}},
+"5% of the tiles change: ns per tile":{"unit":"ns","base":{"0":738.4,"1":892.5,"2":449.4,"3":125.3,"4":1820,"5":1103},"native":{"0":642,"1":835.7,"2":436.9,"3":120.8,"4":1556,"5":1069}},
+"50% of the tiles change: bytes written per tile":{"unit":"bytes","base":{"0":16380,"1":8503,"2":8503,"3":7753,"4":16380,"5":8503},"native":{"0":16380,"1":8503,"2":8503,"3":7753,"4":16380,"5":8503}},
+"50% of the tiles change: wrong tiles in 1000":{"unit":"tiles","base":{"0":0,"1":0,"2":0,"3":47.55,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":47.55,"4":0,"5":0}},
+"50% of the tiles change: ns per tile":{"unit":"ns","base":{"0":745.6,"1":1257,"2":817.6,"3":457.3,"4":1820,"5":1044},"native":{"0":655.2,"1":1147,"2":761.8,"3":420.2,"4":1560,"5":965.1}},
+"100% of the tiles change: bytes written per tile":{"unit":"bytes","base":{"0":16380,"1":16380,"2":16380,"3":15180,"4":16380,"5":16380},"native":{"0":16380,"1":16380,"2":16380,"3":15180,"4":16380,"5":16380}},
+"100% of the tiles change: wrong tiles in 1000":{"unit":"tiles","base":{"0":0,"1":0,"2":0,"3":54.08,"4":0,"5":0},"native":{"0":0,"1":0,"2":0,"3":54.08,"4":0,"5":0}},
+"100% of the tiles change: ns per tile":{"unit":"ns","base":{"0":700.8,"1":1496,"2":1088,"3":703.2,"4":1769,"5":893.9},"native":{"0":672.1,"1":1399,"2":1034,"3":634,"4":1566,"5":839.1}}
+}}

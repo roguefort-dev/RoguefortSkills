@@ -22,5 +22,6 @@ Problem: Read pieces at random places of a file whose pages are mostly in memory
 ## Notes
 
 - See the path `random-pages-of-an-open-file` if whole pages are read and all are in memory.
+- See the path `scattered-reads-past-the-file-cache` if the blocks come from the disk.
 - Measured on Windows with all pages in memory and marked.
 - The system can drop a marked page again: clear the bitmap from time to time.

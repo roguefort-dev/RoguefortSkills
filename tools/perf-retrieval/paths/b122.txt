@@ -286,7 +286,7 @@ N A needs the most memory by far. C needs the least of the tables up to about 2,
 N B is right only if all inner cells are really equal. Compare it once with the full table.
 N In no order, small grids show no difference between A, B and C that is larger than between two runs.
 N D worked out two fields of a record. With more fields, or dear ones, it falls further behind.
-
+X table-for-three-kinds-of-state | if a result depends on three states
 == property-of-a-character
 P Look up a small property (a value of 4 bits) of a 21-bit character code; the characters that have one lie in 12 to 150 blocks.
 S same
@@ -549,7 +549,7 @@ N Items of 8 and of 32 bytes were measured. Larger ones should stay outside, wit
 N If a new number is often the smallest or near it, D, H and I stop after a few steps.
 N I takes a step for each item that leaves earlier than the new one, so it is slow for long queues.
 N If the new item is not known, B, F and G take nearly the same time with 1,000 to 30,000 items. For items of 32 bytes in a queue of 30,000, F was ahead of B in both runs, and G was too if new items could go anywhere in the queue.
-
+X take-the-smallest-items | if the set must also stay in order for other questions
 == items-taken-smallest-first-after-filling
 M queue-that-gives-the-smallest-first
 P Put all items into a queue, then take them out, the smallest first; all of them, or only the first few.
@@ -606,6 +606,7 @@ X quoted-length-of-a-text-column | if only the length of the quoted text is need
 N F and G leave about half of their memory unused. That does no harm if the result is soon written out; if it is kept, copy it to its exact size.
 N G stores up to 16 bytes at once, so the memory needs a few bytes more than twice the text.
 X unescape-into-a-new-text | for the way back, from the escaped text to the plain one
+X text-written-with-escapes | if the text is written as JSON
 == quotient-between-limits
 P Divide pairs of floats and keep the quotients that lie between two limits.
 S within the rounding of a quotient that lies right at a limit: it may be kept by one version and dropped by another

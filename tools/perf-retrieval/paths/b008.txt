@@ -451,6 +451,7 @@ N Upper bytes of a sample that does not fit are cut off in every version.
 N For samples of 3 bytes F stores 16 bytes of which 12 count: end the vector loop early enough that nothing is written behind the output.
 X packed-samples-to-channels | for the way back
 X scale-all-channels-alike | for the opposite way, with a factor for each channel
+X sums-for-each-channel | if the samples of each channel are added up
 == cheap-bound-before-exact-distance
 P Find the distance from a point to the nearest of many shapes.
 S same

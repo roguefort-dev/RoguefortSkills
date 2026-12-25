@@ -284,6 +284,7 @@ N E and F: a deadline that is not after the current tick must be reported at onc
 N G: a new deadline that is earlier than the old one must always be set, else the timer fires too late.
 N The wheels must be called for every tick; if ticks were missed, go through them one by one.
 N C: entries pile up if deadlines move much more often than they run out.
+X take-expired-fields | if every item must be taken in exactly its millisecond
 == connections-lent-to-many-requests
 P Lend a few connections to many requests; a request that finds none waits until one comes back.
 S within the order in which waiting requests get a connection
@@ -470,6 +471,7 @@ N F needs an output apart from the input: in place, it writes over bytes that we
 N All versions rely on a closing quote. If it may be missing, test for the end as well.
 X replace-one-character | if one byte is replaced by one other byte
 X signs-of-markup-written-as-names | if the signs are written as names, not read back
+X text-written-with-escapes | if the escapes are written, not read
 == corner-of-a-transform
 P Transform a block of samples, keep the corner with the low frequencies, and measure the energy of the part that is dropped.
 S within a few percent of the energy for C; the corner is the same in all

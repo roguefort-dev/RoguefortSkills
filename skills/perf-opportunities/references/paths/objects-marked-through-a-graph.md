@@ -22,5 +22,6 @@ Problem: Starting from a few roots, mark every object that can be reached throug
 ## Notes
 
 - See the path `items-reached-from-roots` if the records have small numbers and one step reads little besides the list of references.
+- See the path `table-rows-found-then-added` if all row numbers are known before the rows are read.
 - D and G visit the objects in another order. The set of marked objects is the same.
 - With B, every object that was not reached must be freed or repainted before the next round, and new objects get the present colour.

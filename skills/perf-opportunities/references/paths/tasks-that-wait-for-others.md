@@ -26,5 +26,6 @@ Problem: Run tasks of which each needs the results of one or two others, on seve
 
 - See the path `tasks-with-many-inputs` if each task needs dozens of others.
 - See the path `stages-that-wait-for-the-one-before` if the tasks are the stages of a few flows.
+- See the path `task-graph-run-for-every-block` if the same graph runs again for every block of data.
 - Measured with 4 and 8 threads that spin while they wait.
 - Not exactly the same result: within the order in which ready tasks run; each one starts after all its inputs.

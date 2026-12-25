@@ -97,6 +97,7 @@ N E and F read a packed value before they know if it is needed: the packed array
 N C, D and F need zero bits behind the last row in the last word of the bitmap.
 N E and F are fast only if the compiler keeps the selection free of a branch: look at the machine code.
 X present-values-appended-to-an-output | if the packed values are to be taken out of the rows, or missing rows get no place
+X numbers-with-a-mark-added-up | if a column with a special value for "missing" is added up
 == square-of-a-long-number
 P Work out the exact square of a number of 2 to 1,000 words of 64 bits.
 S same
@@ -422,6 +423,7 @@ S within the order in which ready tasks run; each one starts after all its input
 N Measured with 4 and 8 threads that spin while they wait.
 X tasks-with-many-inputs | if each task needs dozens of others
 X stages-that-wait-for-the-one-before | if the tasks are the stages of a few flows
+X task-graph-run-for-every-block | if the same graph runs again for every block of data
 == tasks-with-many-inputs
 P Run tasks of which most need the results of dozens of others, on several threads.
 S within the order in which ready tasks run; each one starts after all its inputs
@@ -434,6 +436,7 @@ S within the order in which ready tasks run; each one starts after all its input
 > shape: tasks of about the same length in layers, each needs the whole layer before | ^\d threads
 N Levels win because a layer has to end anyway before the next can start. If the lengths differ much and a task needs only a few others, they wait for the slowest one.
 X tasks-that-wait-for-others | if each task needs one or two others
+X task-graph-run-for-every-block | if the same graph runs again for every block of data and most tasks have one to three inputs
 == tests-on-half-floats
 P Count how many floats of 16 bits are not zero (both zeros count as zero, NaN does not).
 S same
@@ -905,6 +908,7 @@ A apart | if many changed nodes may lie below each other
 N The ranges need the nodes in depth-first order and the end of the range below each node; moving a node in the tree means moving its range.
 X tree-after-items-moved | if values flow from the children to the parents
 X heights-of-a-tree-measured-again | if a parent needs the heights of its children
+X sums-along-a-walk-through-a-tree | if a search walks through the tree and each node differs from its parent by a few items
 == vector-with-gaps-read-many-times
 P The rows of a matrix are multiplied by a vector whose items lie far apart in memory.
 S within rounding: the versions add in another order

@@ -228,6 +228,7 @@ X queue-between-two-threads | if one thread sends and one receives
 N With a fixed number for each worker (`folly-130`) a slow job does not hold the others up, but a worker cannot leave without taking its item.
 N With a ring for each worker (E, F) jobs wait behind a slow one even if another worker is free.
 X rows-sent-to-several-consumers | if each row belongs to one certain consumer
+X tasks-that-make-tasks | if the workers make most of the jobs themselves
 == one-ring-for-several-senders
 P Several threads send small messages through one ring.
 S within the order between messages of different senders; those of one sender stay in order

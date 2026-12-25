@@ -20,5 +20,6 @@ Problem: Threads test ids against one shared set and add those that it lacks.
 
 ## Notes
 
+- See the path `table-that-many-threads-read` if nearly all keys are there and a value is looked up.
 - Each merge of the pending set (`victoriametrics-076`) holds a second copy of the whole set for a moment.
 - C and D may free an old copy only when no reader uses it any more.

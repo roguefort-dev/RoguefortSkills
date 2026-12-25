@@ -21,6 +21,7 @@ Problem: Slow work belongs to a key, such as making a missing file, and two thre
 
 ## Notes
 
+- See the path `threads-share-computed-tiles` if each thread asks for several keys at once.
 - In D two keys can have the same lock. Work for one key that asks for a second one can then wait for itself for ever; the same holds for A.
 - In B, C and E every call takes the lock of the table for a moment, which is most of the time when the work is short.
 - The work was 0.2 or 15 microseconds of arithmetic, on at most 8 threads with a core each. Work that waits for a disk was not measured.

@@ -15,7 +15,7 @@ A repainted | if an object that was not reached can stay alive with its old mark
 X items-reached-from-roots | if the records have small numbers and one step reads little besides the list of references
 N D and G visit the objects in another order. The set of marked objects is the same.
 N With B, every object that was not reached must be freed or repainted before the next round, and new objects get the present colour.
-
+X table-rows-found-then-added | if all row numbers are known before the rows are read
 == objects-of-a-list-each-once
 P From a list of pointers with repeats, make the list of the different objects, in the order in which they first appear.
 S same

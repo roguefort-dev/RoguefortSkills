@@ -146,6 +146,7 @@ N G needs a shuffle of bytes by an index (SSSE3).
 X first-byte-of-a-class | if you go through a whole byte text from hit to hit
 X next-of-a-few-special-bytes | if you walk through a whole text from one special byte to the next
 X skip-characters-of-a-set | if the caller names the characters at run time
+X text-without-forbidden-bytes | if nearly all characters are allowed and a bad one is rare
 == end-of-header-value
 P Find the end of a header value and refuse control characters in it.
 S same
@@ -161,6 +162,8 @@ S same
 N D to H write a line break behind the text and read up to 16 bytes behind it, so the buffer must be writable and long enough.
 N All versions here refuse a tab too and let the byte 127 pass. HTTP allows a tab in a value and forbids the byte 127, so add both tests if you need them.
 X lower-case-header-name | if the letters of a name are made small
+X text-without-forbidden-bytes | if the end of the text is known
+X text-written-with-escapes | if the text is written out with escapes
 == end-of-nested-comments
 P Find the end of a comment that can hold other comments.
 S same
@@ -221,6 +224,7 @@ S same
 N Remembered steps must go when a table is removed.
 N The values are moved as plain bytes. A value that holds its own address needs a move of its own.
 N The last row of the old table fills the gap, so the order of its rows changes in all versions.
+X table-with-several-columns | if the question is how the columns of one table lie in memory
 == entries-hashed-again-on-growth
 P A hash table grows: every entry is put into a table of twice the size, and its hash is made from a key that lies elsewhere.
 S same

@@ -19,6 +19,7 @@ Problem: Copy a text up to the closing quote and decode the backslash escapes in
 
 - See the path `replace-one-character` if one byte is replaced by one other byte.
 - See the path `signs-of-markup-written-as-names` if the signs are written as names, not read back.
+- See the path `text-written-with-escapes` if the escapes are written, not read.
 - D, E and F read past the end of the text, and F also writes past the end of the output: keep at least 16 spare bytes behind both, or do the last bytes one by one.
 - F needs an output apart from the input: in place, it writes over bytes that were not read yet.
 - All versions rely on a closing quote. If it may be missing, test for the end as well.

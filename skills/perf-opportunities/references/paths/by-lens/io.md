@@ -1,4 +1,4 @@
-# Problems: io (46)
+# Problems: io (52)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -19,6 +19,7 @@ Format: `page | problem`. The page is ../<page>.md.
 - large-value-in-a-commit | Commit one large value: it must be safe, and in the end stand in its place in the data file.
 - lines-of-a-log-in-a-buffer | Write a short line to a log file for each event.
 - log-records-beside-the-main-write | Write a small record about each main write to a slower place, without holding up the main write.
+- many-buffers-in-mapped-files | A program opens 24 buffers of 64 KB as mapped files, touches them and closes them again.
 - many-inserts-in-one-commit | Make many small inserts durable, each of which also changes a running total.
 - merge-width-under-a-memory-budget | Merge many sorted files whose batches have different sizes, with a budget of memory for the batches that are held.
 - one-of-a-few-files-in-a-folder | Find which of a few possible file names exists in a folder, for example a file with settings.
@@ -38,14 +39,19 @@ Format: `page | problem`. The page is ../<page>.md.
 - record-with-one-busy-field | A record holds a field that is written in each round and an input that rarely changes; whoever sees a new change stamp has to pass the input on.
 - replies-that-wait-for-the-log | A server answers commands of many clients; the answer to a write may go out only after the log is on the disk.
 - samples-read-at-any-place-of-a-file | A program asks for single samples of a file by their position; a buffer holds a part of the file.
+- scattered-reads-past-the-file-cache | Read 2,048 blocks of 16 KB from scattered places of a file on a solid-state disk, past the cache of the system.
 - scratch-data | Write temporary data piece by piece and read it back once.
+- settings-for-another-part-of-the-program | Hand 20 settings to another part of the same program.
+- short-messages-between-two-processes | Send messages of 64 bytes from one side to another one on the same machine.
 - slots-cleaned-before-the-next-use | The slots of a pool are used by one user after the other; the pages of a slot must be empty again before the next user gets it.
 - small-files-read-whole | Read a whole file, already in the cache of the system, into memory of exactly its size.
 - small-files-that-live-briefly | Each flush of a store writes a small file, ten files of one size are merged into a larger one and deleted, and now and then all files must be safe on disk.
 - space-while-large-files-are-merged | Merge several large sorted files into one sorted result without running out of space on the disk.
 - start-of-a-file-asked-again | Answer questions about the first 16 bytes of a file, again and again.
+- state-kept-for-a-moment | A program saves its state of 8 MB in 2,000 pieces through one stream, to take it back later in the same run.
 - steps-of-a-file-on-a-helper-thread | A main loop must not wait: read and decode files in steps, on helper threads or in the loop itself.
 - steps-of-a-transaction-that-may-fail | Store many items in a database when a step can fail for a reason that passes, such as a lock that is held by somebody else.
+- surplus-blocks-after-a-phase | A program works in phases, each with its own need of memory in blocks of 1 MB; decide after each phase which free blocks go back to the system.
 - transfer-to-memory-or-a-register | Copy a block of 64 to 2,000 bytes to an address that is either plain memory or a register of a device.
 - writes-that-may-change-nothing | Writes mark elements as changed and a reader works on each marked one, but most writes bring the value that is there already.
 

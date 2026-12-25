@@ -23,5 +23,6 @@ Problem: Bring the state of a machine back to its start: all zero except some bi
 
 ## Notes
 
+- See the path `table-of-functions-mostly-unread` if a large table of addresses is made for each instance.
 - Guarded means that something else, such as a bit that is off, keeps the program from reading the word before it is written.
 - Not exactly the same result: within the words that are guarded: C and D leave old values in them.

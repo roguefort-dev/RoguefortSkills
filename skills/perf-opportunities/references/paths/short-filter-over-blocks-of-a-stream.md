@@ -20,6 +20,7 @@ Problem: Run a filter (a weighted sum of neighbouring samples) over a stream tha
 
 ## Notes
 
+- See the path `text-with-both-neighbours` if the whole text lies in memory and only its two ends are special.
 - The buffer of B and the ring of C must be made for the largest block that can arrive: a larger one overwrites samples in C that are still needed.
 - E reads the block of the caller while it writes: the output must not go to the same place. A to D copy the samples first.
 - E keeps the last samples itself: the block of the caller may be gone when the next one comes. A block may also be shorter than the filter; then the old samples only move up.

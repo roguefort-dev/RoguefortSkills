@@ -17,4 +17,5 @@ Problem: A program has 50 tools, each with a table of 256 numbers, and a run use
 ## Notes
 
 - See the path `table-made-at-first-use` if the question is how to see that a table is ready.
+- See the path `table-of-functions-mostly-unread` if the entries of one table are addresses that follow from a plan.
 - With several threads the first use needs a once-function of the language.

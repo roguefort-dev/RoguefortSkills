@@ -1,0 +1,10 @@
+{"versions":["visit every use of a part","the same with an own stack","v8-017 copy an equal half instead of visiting it","place of the first copy noted for each node","lz4-001 the text so far is doubled"],"cases":{
+"1 character about 16 times, about 15 bytes":{"unit":"ns","base":{"0":3.029,"1":4.183,"2":1.571,"3":2.021,"4":0.9608},"native":{"0":2.743,"1":4.026,"2":1.469,"3":1.895,"4":0.954}},
+"1 character about 1,000 times, about 1036 bytes":{"unit":"ns","base":{"0":2.81,"1":4.016,"2":0.1318,"3":0.0797,"4":0.0306},"native":{"0":2.849,"1":4.029,"2":0.1396,"3":0.0905,"4":0.0322}},
+"10 characters 1,024 times, about 10240 bytes":{"unit":"ns","base":{"0":0.3339,"1":0.4297,"2":0.0088,"3":0.0107,"4":0.0077},"native":{"0":0.2679,"1":0.4083,"2":0.0086,"3":0.0104,"4":0.0074}},
+"10 characters about 1,000 times, about 10212 bytes":{"unit":"ns","base":{"0":0.3341,"1":0.4272,"2":0.0186,"3":0.0126,"4":0.0078},"native":{"0":0.2836,"1":0.4284,"2":0.0187,"3":0.0132,"4":0.0077}},
+"40 characters 50,000 times, 2000000 bytes":{"unit":"ns","base":{"0":0.097,"1":0.1407,"2":0.0135,"3":0.0135,"4":0.0086},"native":{"0":0.0971,"1":0.1328,"2":0.0226,"3":0.0218,"4":0.0185}},
+"a third of the nodes have two equal halves, about 49937 bytes":{"unit":"ns","base":{"0":0.3657,"1":0.5427,"2":0.1055,"3":0.1562},"native":{"0":0.3822,"1":0.5347,"2":0.1058,"3":0.1537}},
+"all parts different, about 49200 bytes":{"unit":"ns","base":{"0":0.6486,"1":0.906,"2":0.6555,"3":0.8826},"native":{"0":0.6827,"1":0.8885,"2":0.6842,"3":0.8575}},
+"parts used again, but never as neighbours (Fibonacci), about 71831 bytes":{"unit":"ns","base":{"0":0.3348,"1":0.4462,"2":0.355,"3":0.0109},"native":{"0":0.3226,"1":0.4413,"2":0.3606,"3":0.0116}}
+}}

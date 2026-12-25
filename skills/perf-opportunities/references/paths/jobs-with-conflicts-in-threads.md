@@ -18,5 +18,6 @@ Problem: Run a set of jobs on several threads again and again; two jobs that use
 
 ## Notes
 
+- See the path `tasks-ordered-by-what-they-read-and-write` if the question is how to find out which jobs exclude each other.
 - Resources that a job uses must be known before the start for every version but the first.
 - Not exactly the same result: within the order of the jobs: conflicting ones never overlap, but which one goes first may differ.

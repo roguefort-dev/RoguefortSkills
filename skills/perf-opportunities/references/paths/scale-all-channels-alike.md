@@ -23,6 +23,7 @@ Problem: Turn bytes into floats with a factor and an offset for each channel, fo
 ## Notes
 
 - See the path `channels-to-packed-bytes` for the opposite way.
+- See the path `sums-for-each-channel` if the samples of each channel are added up.
 - D needs the rows without gaps between the pixels.
 - With five channels B is the general loop, since it has no loop for this count.
 - Decide once before the rows, not in each row.

@@ -20,5 +20,6 @@ Problem: Write a text again in which some calls get a new value and everything e
 ## Notes
 
 - See the path `rewrite-a-sequence-with-few-changes` if records are replaced instead of parts of a text.
+- See the path `text-with-many-places-replaced` if the places are known and sorted beforehand.
 - The source must live as long as the lists that point into it, in all versions but A.
 - 1 in 50 to half of the tokens were calls.

@@ -1,0 +1,542 @@
+# part b029-b: programs task-graph-run-for-every-block to tiles-of-a-picture-that-hardly-changes
+== task-graph-run-for-every-block
+P Run the same graph of small tasks again for every block of data, on a team of threads that waits between the blocks.
+S same
+2 `ripgrep-047` each thread has a queue with a lock and takes from the others if its own is empty; the first tasks all go to one thread; every ready task goes through a queue
+9 `ffmpeg-227` one queue with a lock for all threads; a thread runs one of the tasks that it made ready at once
+4 `ffmpeg-227` as A, but a thread runs one of the tasks that it made ready at once, and only further ones go to its queue
+3 `pebble-126` as A, but both ends of each queue stand in one atomic word instead of a lock
+10 `pebble-126` `ffmpeg-227` `highway-100` queues with both ends in one word, one ready task kept at hand, no counter for tasks with one input, and each thread takes its share of the first tasks itself
+> size: tasks of about 0.1 us; threads: 4 or 8 | tasks of 0\.1 us, [48] threads
+> size: tasks of about 1 us; threads: 8 | tasks of 1 us, 8 threads
+> size: tasks of about 1 us with 4 threads, or of about 5 us with 4 or 8 | tasks of (1 us, 4|5 us, [48]) threads
+> threads: 1; size: tasks of 0.1 and 1 us | 1 threads
+N Measured with graphs of about 300 to 800 tasks: chains, a tree that opens and closes, and a random graph. The 8 threads lay on two groups of cores with a cache each.
+N Three other changes were tried alone on top of A: joining chains into one task, sharing out the first tasks, and taking half of a queue. They helped only for chains of the smallest tasks with 8 threads.
+N Leaving out the counter for tasks with one input, or polling for a set time before a thread yields, gave no clear gain alone.
+X tasks-that-wait-for-others | if the tasks run once and not for every block
+X tasks-with-many-inputs | if most tasks need the results of dozens of others
+X tasks-that-make-tasks | if tasks make new tasks and do not wait for inputs
+N In D and E both ends of a queue are numbers of 16 bits in one word, so a queue can take at most 65,535 tasks in one round.
+
+== tasks-behind-a-blocked-worker
+P A task on a worker thread starts other tasks and then blocks, while the new tasks lie in the queue of that worker.
+S same
+A told | if the code cannot tell the pool before it blocks
+A free-wait | if the thread sleeps in a call of the system or of a library while it waits, so that it cannot run other tasks
+0 the queue stays with the blocked worker; nobody else looks into it
+3 `ripgrep-047` idle workers take tasks from the queues of others, but only after the shared queue of new tasks is empty
+2 `ripgrep-047` idle workers take tasks from the queues of others before they begin new ones from the shared queue
+1 {told} `tokio-019` before a task blocks, its worker hands its whole queue on, and all others look there before they begin new tasks
+4 {free-wait} `filament-060` the waiting worker runs tasks of its own queue until the wait is over
+6 {free-wait} `ripgrep-047` `filament-060` the same, and idle workers take from the queues of others
+> use: a task waits for tasks that it made itself, and these should end soon | waits for its children: (mean time of a child|slowest)
+> use: a task waits for tasks that it made itself, and it should end soon itself | waits for its children: mean time of a parent
+> use: a task waits for an answer from outside, and the tasks that it made should end soon | waits 500 us for an answer: (mean time of a child|slowest)
+U waits 500 us for an answer: mean time of a parent | the waiting task ends at about the same time in all versions
+N Nothing was timed: this is a counted model with 4 or 8 workers, busy for 40% or 80% of the time. It assumes 0.05 us for the own queue, 0.3 us for the shared queue, 1 us to take tasks from another worker, nothing for handing a queue on (D), and 20 us for each of the new tasks. A task that waits works 5 us before and 2 us after its wait.
+N In all versions a new worker thread may start 100 us after another one has been blocked.
+N With A, tasks that wait for their own children may never end: all workers wait, and the children stay in their queues.
+N With B the new tasks wait behind all other work. At 80% load they waited far longer than with C.
+N A worker that runs other tasks while it waits needs more stack, and its own wait can end late if it has just begun a long task.
+X launch-a-group-and-wait | if one thread starts a group of tasks and waits for all of them
+X tasks-that-make-tasks | if no task blocks
+
+== tasks-ordered-by-what-they-read-and-write
+P Each task names the things that it reads and writes; work out which tasks must wait for which, so that the others can run at the same time.
+S same
+1 each pair of tasks is compared, thing by thing
+2 `bevy-127` each pair of tasks is compared with sets of bits, one bit for each thing
+3 `entt-070` one pass over the tasks; a table over all things holds the last writer and the readers since then
+4 `entt-070` the same, with a hash table that holds only the things in use
+> size: about 20 tasks that use few of thousands of things | ^20 tasks, 4,000 things.*making the plan
+> size: about 20 tasks and 40 things | ^20 tasks, 40 things, making the plan
+> size: 200 tasks and more | ^2000? tasks.*making the plan
+> use: the plan is kept, and its size counts | dependencies stored | @for each task
+N All four give the same order. A and B store every pair that must not overlap, C and D only the direct ones.
+N In a model with 8 workers all four plans ended at the same time. Without a plan the tasks run one after the other, which took longer in every case but was not a version of this problem.
+N D was measured with a cheap hash of the number of a thing.
+N The table of C covers all things and is cleared for each plan.
+X jobs-with-conflicts-in-threads | if the question is how the threads run jobs whose conflicts are known
+
+== tasks-that-make-tasks
+P Worker threads run small tasks, and tasks make new ones for the same workers.
+S same
+0 one queue with a lock for all workers; new tasks go back into it
+2 `ripgrep-047` a queue for each worker; new tasks go to the own queue, an empty worker takes from the others; the shared queue only takes tasks from outside, and its lock is taken for each look
+1 `ripgrep-047` `tokio-008` the same, but the length of the shared queue stands in front of its lock, and an empty one is not locked
+5 `ripgrep-047` `tokio-011` as C, and a worker that takes from another one takes the older half of the queue
+> threads: 1 | ^1 workers
+> threads: 4; size: tasks of about 1 us | ^4 workers, (one task makes all others, )?work of 1 us
+> threads: 4; size: tasks with almost no work; shape: each task makes two new ones | ^4 workers, no work
+> threads: 12; shape: each task makes two new ones | ^12 workers, (no work|work of 1 us)
+N In B, C and D every queue still has a lock. Queues without locks were not timed here.
+N The 12 workers lay on two groups of cores with a cache each. The first tasks came from a thread that is no worker.
+X bag-of-items-for-several-threads | if the workers only store items and take any of them out
+X one-queue-for-all-workers | if one thread hands out all jobs
+X task-graph-run-for-every-block | if each task waits for the results of others
+X tasks-behind-a-blocked-worker | if a task blocks while its new tasks wait
+> threads: 4; size: tasks with almost no work; shape: one task makes all others | ^4 workers, one task makes all others, no work
+> threads: 12; shape: one task makes all others | ^12 workers, one task makes all others
+N If one task makes all others, they all lie in one queue, and the other workers must take them from there. With 12 workers it paid to take half of it and not one task.
+N With 12 workers the length in front of the shared lock helped with the smallest tasks if each made two. Where one task made all others, it was slower than taking the lock.
+N If each task made two, it made no difference which end the others take from; with the smallest tasks, owners should take the newest one.
+
+== template-filled-for-every-match
+P Fill a template such as "\2, \1" for each match in a text and append it to the result.
+S same
+A few-templates | if new templates arrive all the time, so that a table of prepared ones seldom holds the one that is asked for
+0 the template is read again for each match, its pieces are joined to a new text, and that is appended
+3 `curl-097` `duckdb-096` the template is taken apart once before the loop over the matches; its pieces are joined to a new text for each match
+1 {few-templates} `envoy-083` the prepared template is kept in a table by its text, and the table is emptied when it is full; its pieces are joined to a new text for each match
+5 the template is read again for each match, but each piece is appended to the result at once
+4 `curl-097` `duckdb-096` `pebble-058` taken apart once before the loop; the pieces are appended to the result at once
+2 {few-templates} `envoy-083` `pebble-058` the prepared template from the table; the pieces are appended to the result at once
+> size: 1 match in a text; shape: no reference or 2 in the template | ^(no reference|2 references), 1 matches
+> size: 1 match in a text; shape: 8 references in the template | ^8 references, 1 matches
+> size: 30 matches in a text and more | , (30|3000) matches
+N The table was measured with a cheap hash. With the safe hash of a library each look costs more, which counts if a text has only one match.
+N The table is asked once for each text, not for each match.
+N The templates here were ASCII. All versions but D read a template byte by byte; for other letters copy whole pieces.
+
+== text-behind-the-last-possible-end
+P A state machine reads a text and reports matches; every match ends with one of a few known bytes.
+S same
+0 the machine reads the whole text
+1 `harfbuzz-006` the text is searched for the end bytes first, and skipped if it has none
+2 `vectorscan-019` the last end byte is searched from behind, byte by byte; the machine stops there
+3 `vectorscan-019` the same, 16 bytes at a time
+> hits: no end byte in the text | no end byte
+> hits: the last end byte lies in the first half of the text | (last one at a tenth|at the middle)
+> hits: end bytes occur up to the last tenth of the text | (at nine tenths|to the end)
+N This holds only if the machine can report nothing without one of these bytes. Work out the set from the machine.
+N If the text goes on in a next piece, the state at the end of the text is needed, and the rest must be read after all.
+N Searching from behind byte by byte was often slower than reading the whole text.
+N Measured with texts of 40 bytes to 16 KB.
+
+== text-column-that-holds-numbers
+P Store a column of texts in blocks of 1,024 values, where the texts are often numbers, addresses or a few words, so that every text comes back exactly.
+S same
+0 always the texts and their lengths
+1 `duckdb-071` a dictionary with codes of one byte if a block has at most 255 different texts, else text
+2 `victoriametrics-066` one value for the whole block if all are equal; numbers of 1 to 8 bytes with the smallest and largest one; else text
+3 `victoriametrics-066` the same, and also a dictionary for up to 8 different texts and 4 bytes for network addresses
+4 `victoriametrics-066` `duckdb-071` all forms of D, and the dictionary of B before text is chosen
+> use: the stored size counts; shape: from 2 to 255 different texts in a block | ^(5 levels|status codes), size | @bytes per value
+> use: the stored size counts; shape: one text in a whole block, or whole numbers | ^(one value|numbers to 10 million), size | @bytes per value
+> use: the stored size counts; shape: network addresses | ^addresses, size | @bytes per value
+> use: the stored size counts; shape: free text, numbers with leading zeros, or a text among the numbers | ^(free texts|numbers with leading zeros|numbers, a text at the end), size | @bytes per value
+> use: rows with a number in a range are searched; shape: one text in a whole block, or whole numbers | ^(one value|status codes|numbers to 10 million), numbers in a range
+> use: rows with a number in a range are searched; shape: a few words or addresses, none of them a number | ^(5 levels|addresses), numbers in a range
+> use: rows with a number in a range are searched; shape: free text, numbers with leading zeros, or a text among the numbers | ^(free texts|numbers with leading zeros|numbers, a text at the end), numbers in a range
+> use: blocks are written, or read back as text | , (store|load)$
+N Storing and reading back as text take many times as long with every other form than with plain text. These forms pay if the column is seldom written and often searched, or if the size counts.
+N Numbers are stored as numbers only if they give back the same text; "007" stays text.
+N A block of numbers knows its smallest and largest value. About half of the blocks lay outside of the searched range here and were skipped.
+N The codes of B are not packed below one byte.
+N For free text all versions store and load the same bytes with the same code; differences between them there are chance.
+
+== text-for-a-page-mostly-clean
+P Replace the characters & < > " ' of a text by names such as &amp; and hand the text on; most texts hold none of them.
+S same
+A either | if the caller always needs a new text and cannot take the old one instead
+0 always a new text that grows character by character
+1 always a new text, with room for the length of the input from the start
+2 `postgresql-125` always a new text; the runs between two special characters are copied as blocks
+7 {either} a search for the first special character; if there is none, the text itself is returned, else as B from the start
+4 {either} `nginx-093` a first pass adds up the extra length with a table; 0 returns the text itself, else a second pass fills memory of the exact size
+5 {either} `nginx-093` the same, the first pass with 16 bytes at a time
+6 {either} `nginx-093` `postgresql-125` as F, and the second pass copies runs as blocks
+3 {either} `nats-065` `postgresql-125` one pass; a new text is begun only at the first special character, and runs are copied as blocks
+> size: 5 to 40 bytes | ^5 to 40 bytes
+> size: 150 bytes and more; hits: from none to a few special characters in each text | ^(150 to 250|20000 to 20001) bytes, (all clean|1 text in 10|every text)
+> size: 150 bytes and more; hits: 1 character in 8 is special | ^(150 to 250|20000 to 20001) bytes, 1 character in 8
+N Measured with texts of up to 20,000 bytes; every new text was freed again.
+X signs-of-markup-written-as-names | if the text is appended to a page and never handed on by itself
+X text-written-with-escapes | if the text is written as JSON
+N A version that can return the text itself needs a caller that keeps this text alive and unchanged as long as the result is used.
+
+== text-message-assembly
+P Build a text message from a status line, header fields and a body, and send it.
+S same
+A parts | if the send call takes only one buffer
+0 a formatting routine makes a text for each line; the lines are joined and copied into the send buffer
+1 `tigerbeetle-143` the formatting routine writes each line straight into the send buffer
+2 `envoy-150` constant pieces, names and values are copied one after the other into the send buffer, and numbers are converted by a small loop
+3 `envoy-150` the same, but the size of the whole message is added up first, and no copy tests for room
+4 {parts} `envoy-150` `netty-162` head as in C; the body stays where it is and is sent as a second part
+> size: no body | body of about 0 bytes
+> size: a body of about 500 bytes | body of about 500 bytes
+> size: a body of about 64 KB | body of about 65,536 bytes
+N Measured with 3, 12 and 40 fields. With more fields the head is a larger part of the time and the body counts less.
+N The send call itself was not timed. With E it gets two parts, and the body must stay unchanged until it has been sent.
+
+== text-of-a-number-with-few-decimals
+P Write 32-bit floats with a fixed number of decimals (at most 6) and without zeros at the end.
+S same
+A bounded | if a number may be 100 million or more, infinite or NaN, or if more than 6 decimals are wanted
+0 the general routine of the library makes a new text; the zeros at its end are cut and it is appended
+1 `pebble-058` the general routine writes straight into the output; the zeros at the end are cut there
+2 {bounded} `redis-114` the number times a power of ten becomes a whole number; its digits are made from the back, one division each
+5 {bounded} `redis-114` `fmt-048` the same whole number; the decimals are taken from the front of a fraction by multiplications
+3 {bounded} `redis-114` the same whole number is split at the point; both parts are written in pairs of digits from a table
+4 {bounded} `redis-114` `abseil-056` the same split; eight digits are made at once inside one 64-bit word
+> size: any | ns per number
+N Tested with values up to 100,000. A 64-bit float does not keep the exact product with a power of ten, so its last digit can differ.
+N The product must be rounded to even on a tie, as the library does.
+N If numbers can be out of these limits, test for that first and send them to the general routine.
+X decimal-text-of-a-number | if whole numbers are written
+N All versions write a small negative number that is rounded to zero as "0", without its sign.
+
+== text-order-of-a-language
+P Compare or sort texts by the rules of a language: letters first, then accents, then upper and lower case.
+S same
+0 the general way for every script looks up the weights of each character
+1 `v8-087` characters of a small table are compared in a short loop; at the first other character the general way goes on from there
+2 `v8-087` `duckdb-115` the same, and equal beginnings are passed over 8 bytes at a time before
+> size: about 8 to 12 characters; hits: ASCII, or 1 character in 20 outside of it | ^(?!Greek).*about (8|12)\b.*compare
+> size: about 60 characters; hits: the two texts are nearly equal | about 60, .*compare
+> hits: no letters of the small table, such as Greek text | Greek
+> use: a list of names is sorted | sort$
+N The rules were simplified: three weights for each character, and two characters that stand for two letters.
+N Stopping in the middle needs care: a difference in accent or case that was seen before the change to the general way must not be lost.
+N Testing both whole texts for ASCII before the short loop was slower than B in every case, and never faster than A for texts with other letters.
+N If the same texts are compared many times, a key made once for each text was not timed here.
+N If the language joins two characters to one letter, C must go back before the end of the equal beginning, or it can cut such a pair.
+
+== text-test-on-coded-rows
+P Find the rows of a column whose text contains a given piece; the texts are stored as codes into a dictionary.
+S same
+0 the text of each row is tested
+3 `duckdb-093` a text is tested when its code is met for the first time, and the answer is kept
+2 `duckdb-067` all texts of the dictionary are tested once for each batch of rows; the rows look up the answer
+1 `duckdb-093` all texts are tested once and the answers are kept for all batches with this dictionary
+4 `duckdb-093` the same, and each row number is written without a branch; the end of the list moves on by 0 or 1
+> size: no more texts than rows | ^(1000 rows in batches of 1000, (10|1000) texts|(131072|1000000) rows)
+> size: about 100 times as many texts as rows | ^1000 rows in batches of 1000, 100000 texts
+N Count texts against all rows that share the dictionary, not against one batch.
+N C to E also test texts that no row uses, so the test must not be able to fail.
+N E needs room for all rows of a batch in the list of results.
+X dictionary-rows-in-small-batches | if each row needs a value worked out from its text
+X counts-over-parts-with-own-dictionaries | if equal texts are counted over parts with different dictionaries
+N D and E must know that the dictionary is still the same, by a number or by holding it. A new one at the same address would get old answers.
+
+== text-that-refers-to-its-parts-twice
+P Write out a text that is stored as a tree of joined parts, in which the same part can be used several times.
+S same
+A whole | if the text is not one short part that is repeated from its beginning to its end
+0 every use of a part is visited, by a function that calls itself
+1 every use of a part is visited, with a stack of its own
+2 `v8-017` if both halves of a node are the same object, the second one is copied from the output
+3 {memory} the place in the output is noted for each node at its first use; each later use is copied from there
+4 {whole} `lz4-001` a text known as a repetition is written once, then what is there is copied again and again, up to 16 KB at a time
+> shape: the whole text is one part, repeated about 16 to 50,000 times | ^(1 character|10 characters|40 characters)
+> shape: some nodes have two equal halves (a third of them here) | ^a third of the nodes
+> shape: parts are used again, but never side by side | Fibonacci
+> shape: no part is used twice | ^all parts different
+N The test is for the same object, not for equal content.
+N D needs a table with an entry for each node, which is cleared for each text.
+N A small tree can stand for a text of enormous length. Work out the length first if the tree comes from outside.
+X repeat-short-pattern | if a few bytes are repeated behind themselves
+N A tree made by adding one part after another can be as deep as it has parts. A function that calls itself can then run out of stack; B cannot.
+
+== text-with-both-neighbours
+P Go over a text in a loop that needs the byte before and the byte behind each place, with 0 outside of the text.
+S same
+A own-buffer | if the bytes next to the text cannot be written, or another thread may read them
+0 each round tests for both ends of the text
+3 `lz4-051` a text of up to 1,022 bytes is copied as a whole between two zeros; longer ones as E
+2 `fmt-045` the first and last 16 bytes are done on padded copies, the middle in place
+4 {own-buffer} `duckstation-066` zeros are written next to the text for the run, and the old bytes are put back
+1 the first and the last byte are done by hand, the loop runs over the rest without a test
+> use: a state goes from byte to byte | ^state from byte to byte
+> use: a count that the compiler can put into lanes; size: 2 to 100 bytes | ^count in lanes, (2 to 32|33 to 100) bytes
+> use: a count that the compiler can put into lanes; size: 500 bytes and more | ^count in lanes, (500|16,000) bytes
+N For a state that goes from byte to byte the versions differ little from 33 bytes on.
+N Texts of 0 and 1 byte need a way of their own in E.
+X short-filter-over-blocks-of-a-stream | if the data come in blocks and the neighbours lie in the block before
+
+== text-with-many-places-replaced
+P Replace known, sorted places of a text by another text and give the result as a new text.
+S same
+0 every stretch between two places becomes a text of its own; at the end all are joined
+1 the text is copied byte by byte, with a test for the next place
+2 `luajit-112` a list of borrowed stretches is made, their lengths are added up, then they are joined
+3 `curl-088` the stretches are appended one by one to a text that grows
+4 `datafusion-090` the final size is worked out first; each stretch is copied straight from the source to its place
+5 `datafusion-090` the same, and a stretch of up to 16 bytes is copied with one load and one store of 16 bytes
+> size: any | places, gaps
+N Measured with 3 to 20,000 places and stretches of some bytes to 8,000 bytes. F is far ahead only if the stretches are short and the places are many; else it is equal to E or a little ahead.
+N The copy of 16 bytes is used only where source and target still have 16 bytes; near the end the exact length is copied.
+X stream-with-few-changed-places | if the places must first be found in the text
+N F also copies the new text with 16 bytes at a time, so it needs a copy of it with 16 bytes of room behind.
+
+== text-without-forbidden-bytes
+P Find the first control character (below 32, or 127) in a text, or tell that there is none.
+S same
+0 two comparisons for each byte
+1 `sqlite-100` a table with 256 entries is asked for each byte
+2 `haproxy-086` 8 bytes are tested in one word; after a hit and at the end the bytes are tested one by one
+6 `haproxy-086` `memchr-022` 8 bytes in one word; the place is taken from the lowest mark, and the last word overlaps the one before
+8 `memchr-022` 16 bytes at a time; the last 16 bytes overlap
+9 `memchr-022` `postgresql-126` as E, with one branch for each 32 bytes
+10 `memchr-022` `memchr-021` as E, with one branch for each 64 bytes
+> size: 8 to 120 bytes | ^(8 to 40|80 to 120) bytes
+> size: about 2,000 bytes | ^1,800 to 2,200 bytes
+N Texts below 16 bytes went through the 8-byte way in E to G, and those below 8 bytes byte by byte.
+N The short formula for marks in a word is right for the lowest mark only. The exact formula took about the same time here.
+N Measured with clean texts, and up to 120 bytes also with 1 text in 10 that has a bad byte.
+X end-of-header-value | if the end of the text must be found in the same pass
+X end-of-a-name-in-source-text | if the search ends at the first character that does not belong to a name
+N The tab counts as forbidden here. If it is allowed, take it out of the mask.
+
+== text-written-with-escapes
+P Write a text as JSON into an output buffer: quotes, backslashes and control characters get a backslash form, all other bytes are copied.
+S same
+A mark | if nothing is known about the text from an earlier pass
+0 each byte is tested and appended on its own
+1 {memory} room for six times the length is made once; each byte goes through a table and is stored without another test for room
+5 {memory} `jpegturbo-032` `haproxy-086` 8 bytes are tested as one word and stored at once if none is special; else byte by byte
+4 `envoy-077` the first special byte is searched, all before it is copied as a block, the rest goes byte by byte
+3 `postgresql-125` four bytes are tested one by one, then the next special byte is searched 16 bytes at a time and the run is copied
+2 `postgresql-125` the next special byte is searched 16 bytes at a time, and the run before it is copied as a block
+6 {memory} `simdjson-095` 16 bytes are stored at once and tested; after a special byte the next block starts right behind it
+7 {mark} `yyjson-010` `postgresql-125` a mark beside the text says that nothing in it is special, and it is copied as one block; else as F
+> size: about 8 bytes | ^about 8 bytes
+> size: about 40 bytes; hits: none, or special bytes in 5% of the texts | ^about 40 bytes, (nothing|5%)
+> size: about 40 bytes; hits: 1 special byte in 40, or more of them | ^about 40 bytes, one in
+> size: 500 bytes and more; hits: none, or special bytes in 5% of the texts | ^about (500|100000) bytes, (nothing|5%)
+> size: 500 bytes and more; hits: 1 special byte in 40, or more of them | ^about (500|100000) bytes, one in
+N The mark was given for free. A reader of the text has to set it, and every change of the text has to clear it.
+X text-handed-on-with-escapes | if a text without special bytes can be handed on as it is
+X quote-a-name | if only the quote is special, and it is doubled
+X end-of-header-value | if the end of a text and bad bytes in it are searched, and nothing is written
+X signs-of-markup-written-as-names | if the text goes into a page of HTML
+X copy-text-with-rare-escapes | if the escapes are read back
+
+== text-handed-on-with-escapes
+M text-written-with-escapes
+P Hand a text on in JSON form (quotes, backslashes and control characters with a backslash) to a caller that takes any buffer.
+S same
+8 a new text is always written, byte by byte
+9 `envoy-077` the first special byte is searched; if there is none, the text itself is handed on, else a new text is made: search the next special byte, copy the piece before it, again and again
+> hits: none, or special bytes in 5% of the texts | (nothing special|5% of the texts)
+> hits: 1 special byte in 4 | one in 4 bytes
+N The caller must be able to take the old text or a new one, and the old one must live long enough.
+N Measured with texts of 8 bytes to 100,000 bytes.
+X text-written-with-escapes | if the text goes into an output buffer in any case
+X text-for-a-page-mostly-clean | if the text goes into a page of HTML
+10 {memory} `envoy-077` `simdjson-095` the same search; if there is a special byte, the new text gets room for six times the length, and from there on 16 bytes are stored at once and tested
+> hits: 1 special byte in 40 | one in 40 bytes
+
+== texts-for-known-numbers
+P Give the text for one of about a thousand numbers, such as error numbers, that are all known when the program is built.
+S same
+0 a hash map is filled at every start of the program
+1 `curl-012` a constant table of numbers and pointers to the texts, sorted; binary search
+2 `curl-012` `ffmpeg-144` a sorted constant table; number and place of the text in one pool share a word of 32 bits
+3 `curl-012` `ffmpeg-144` the same, and the search always takes the same number of steps, without a branch
+4 `fmt-024` `ffmpeg-144` a constant hash table with open addressing and at least twice as many slots as numbers; places in the pool
+5 `haproxy-009` `ffmpeg-144` a constant table without collisions, found at build time: a first hash picks a seed, the second one the slot; places in the pool
+> use: many lookups in a program that runs on, tables in the cache | ^(a few numbers|any number|a tenth unknown), for each lookup
+> use: a whole run of a program with up to 10,000 lookups, its start included | ^a program with
+> use: the bytes in the program file count | ^bytes with | @bytes
+N Tables that are not in the cache were pushed out line by line before each round, and each lookup waited for the one before. B has the length of the text beside the pointer; the others must read it from the pool first.
+N From about 10,000 lookups on, the time to fill the hash map of A hardly counts any more.
+N The hash map of A was measured with a cheap hash; the safe hash of a library is slower.
+N Tables with pointers must be patched by the loader if the program can lie at any address; tables with places in a pool need nothing at the start.
+X scattered-cases | if each number leads to a piece of code and not to a text
+X text-for-a-result-code | if the numbers are few and lie close together
+> use: a lookup now and then, tables not in the cache | ^tables not in the cache
+N In the whole runs of a program the constant tables were in the cache.
+
+== texts-that-share-a-beginning
+P Unpack a list of texts that is stored as "this many bytes of the text before, then this rest", and give the place and length of each text.
+S same
+A alive | if the packed source may be freed or changed while the texts are in use
+A together | if single texts are freed while others are still in use
+0 each text is put together in memory of its own
+1 {alive} `folly-017` the same, but if one of the two parts is empty, the result points at the other part and nothing is copied
+2 {together} `simdjson-024` the sizes are added up first; all texts lie one after the other in one block
+3 {alive together} `simdjson-024` `folly-017` one block for the texts that have both parts; else the result points at the only part
+> shape: sorted paths, nearly every text shares a part with the one before | paths, sorted
+> shape: words that share nothing, or mostly such | (words, nothing shared|a mix)
+> shape: many equal texts in a row | equal texts in a row
+N Measured with 2,000 and 200,000 texts.
+N If the list comes from outside, test that no text asks for more bytes than the text before it has.
+N In B and D a text can point into the memory of the text before it, so that one must live as long.
+
+== texts-with-cleared-padding
+P Write texts one after the other so that each one begins at a multiple of 8 bytes, with zeros in the gap.
+S same
+A over-read | if up to 7 bytes behind a text must not be read
+0 the zeros are written byte by byte behind the text
+1 the zeros are written by one call that fills memory
+2 all the room is cleared first, then the texts are written
+3 `v8-089` the last 8 bytes of the room are cleared first, then the text is written over them
+4 `h2o-077` the text is written, then the last 8 bytes are loaded, masked and stored
+5 {over-read} the last word is loaded from the text, masked and stored; the rest is copied as whole words
+> size: 13 or 16 bytes in every text | ^1[36] bytes each
+> size: 0 to 40 bytes, mixed | ^0 to 40 bytes
+> size: 200 to 3,000 bytes | ^200 to 3,000 bytes
+N For long texts the versions differ by less than two runs of the same version can.
+N For an empty text D, E and F must not touch the 8 bytes before the room.
+
+== texts-with-one-of-several-related-parts
+P Tell whether a path must be cleaned: it contains "/./" or "/../", or ends in "/." or "/..".
+S same
+0 four searches, one after the other, each byte by byte
+1 four searches of the library
+2 `re2-025` "/." is part of all four, so it is searched first, byte by byte; the four searches run only if it is found
+3 `re2-025` the same first search, done by the library
+5 one loop goes from slash to slash and looks at what follows
+6 `haproxy-086` the pair "/." is searched with 8 bytes in a word; only at a hit the bytes behind it are looked at
+7 the same with 16 bytes at a time
+> size: 8 to 60 letters | ^8 to 60 letters
+> size: 100 to 400 letters; hits: "/." is absent, or only in the paths that need cleaning (20% of them) | ^100 to 400 letters, (clean|20%)
+> size: 100 to 400 letters; hits: "/." stands in every path but none needs cleaning, such as "/.git/" | ^100 to 400 letters, a hidden file
+N One letter is a poor first test here: "." stands in most file names.
+N The same idea fits any group of patterns that all contain one rare piece.
+
+== texture-lookups-for-pixels-nobody-sees
+P Shade the pixels of triangles in blocks of 2 x 2, where some pixels of a block lie outside of the triangle and each lookup in a texture costs time.
+S same
+A no-gradient | if a neighbour in the block needs the looked-up value, for example for the size of the step to the next pixel
+0 the texture is read for all four pixels of each block
+1 {no-gradient} `mesa-172` the texture is read only for the pixels that lie inside; one test for each pixel
+2 {no-gradient} `mesa-172` `dolphin-173` the same, going from set bit to set bit of the mask
+> size: triangles of 2 to 16 pixels | ^triangles of about (2|4|8|16) pixels$
+> size: triangles of 64 pixels and more | ^triangles of about (64|256) pixels$
+> use: the number of lookups counts, not the time of the loop | lookups for a drawn pixel$ | @lookups
+N This was a model on a processor. On a graphics chip the test itself costs nearly nothing, but it was not measured there.
+
+== thin-slanted-items-in-a-tree
+P Find the first of many thin slanted items (hair, cables) that a ray hits, with a tree of boxes.
+S within rounding at the rim of an item: with D a few rays in 10,000 hit another item or none
+0 a tree of upright boxes
+1 {memory} a node over at most 64 items gets a box turned along its items if that box has less than half of the surface of the upright one
+3 {memory} `embree-007` a tree of upright boxes; before the exact test the ray is tested against a box that lies along the item
+2 {approximate memory} `embree-018` each item is cut into 4 pieces, which are items of their own in the tree
+> size: the exact test takes about 10 ns | cheap test: ns per ray | D gives another answer for a few rays in 10,000
+> size: the exact test takes about 100 ns more, as for a curve; shape: items slanted in all directions | (tufts of 16|crossing at random), dear test: ns per ray
+> size: the exact test takes about 100 ns more, as for a curve; shape: items along the axes | along the axes, dear test: ns per ray | D gives another answer for a few rays in 10,000
+> use: the memory of the nodes counts | ^\d+ strands, [^:]*$ | @KB of nodes
+N Measured with 20,000 and 200,000 items. D makes the tree four times as large, and building it was not timed.
+N C needs a box with its three directions for each item.
+X curves-mostly-outside-the-view | if curves are cut into lines for drawing
+
+== threads-for-a-small-job
+P Jobs of any size, from 64 to 8 million items, come to a pool of 8 waiting threads; decide how many of them share a job.
+S same
+0 always all 8 threads
+1 always one thread
+6 `ppsspp-274` one thread below 256 KB, at most 4 above
+7 `kfr-049` pieces of at least 4,096 items, which the threads take from a counter
+8 `highway-104` `kfr-049` pieces of at least 4,096 items, at most one for each thread; a single piece runs on the calling thread
+5 `duckdb-140` as many threads as the estimated work feeds, and at most 4 if the work is limited by memory and does not fit into the cache
+4 `duckdb-140` as many threads as the estimated work (items times cost of an item) feeds
+> size: up to 10,000 items of cheap work (a copy, an addition), or 64 items with about 40 operations each | ^((y = a \+ b|copy), (64|1000|10000)|40 operations per item, 64) items
+> size: 100,000 items and more of cheap work | ^(y = a \+ b|copy), (100000|1000000|8000000) items
+> size: 1,000 items with about 40 operations each | ^40 operations per item, 1000 items
+> size: 10,000 items and more with about 40 operations each | ^40 operations per item, (10000|100000|1000000|8000000) items
+N One rule has to serve all sizes that can come. G picks the number of threads by itself at each size; A and B are right only at one end.
+N The limits were set for this machine and for threads that wait actively. Threads that sleep cost more to wake, and the limits must then be higher.
+N A limit in items alone (D, E) misses dear items: with 10,000 of them it used too few threads.
+N The 8 threads lay on two groups of cores. A cap of 4 threads for work limited by memory (C, F) lost at 8 million items here.
+X large-copy-on-threads | if the job is one large copy
+X short-job-for-a-waiting-team | if the question is how the team is woken and how it waits
+X parallel-loop-hand-out | if the question is how the pieces reach the threads
+
+== threads-for-short-runs
+P Run a few blocking tasks at once on threads, again and again, with pauses in which the threads have nothing to do.
+S same
+0 a new thread is started for each task
+1 `tokio-020` idle threads are kept for some time and take the next tasks; a new one starts only if more tasks wait than threads are idle
+2 `tokio-020` the same, and wakes that are already under way are counted, so that no thread is woken in vain
+3 `lz4-058` the same as B, but with at most 4 threads; further tasks wait in the queue
+> size: tasks of about 50 us, or one task of about 1 us at a time | ^(1 tasks at once|[48] tasks at once, 50 us)
+N With D 8 tasks of 50 us at once took longer, because only 4 of them can run at the same time. Set the limit by the number of tasks that may block together.
+X submit-tasks-to-sleeping-workers | if a fixed team of threads takes tasks from a shared queue
+> size: 4 or 8 tasks of about 1 us at once | ^[48] tasks at once, 1 us
+N The times are the middle of many rounds, since single rounds of the same version differed several times over.
+
+== threads-on-a-wide-or-square-product
+P Share out a matrix product among 8 waiting threads.
+S same
+0 each thread gets a strip of rows of the result
+1 each thread gets a strip of columns of the result
+2 `ppsspp-121` strips across the longer side of the result
+3 `openblas-078` a grid of pieces, with the pair of factors of the number of threads that gives the smallest sum of sides
+> shape: one side of the result is 8 times as long as the other or more | ^(24 x 4096|4096 x 24|384 x 3072|3072 x 384)
+> shape: a square result of 384 rows with 256 steps, or of 1,536 rows | ^(384 x 384, 256|1536 x 1536)
+U ^(96 x 96|384 x 384, 64) | with so little work the best cut differed between the two builds and between two runs
+N Where one side is much longer, the best grid is the same cut as the strips across the longer side.
+N For square results strips of columns and the grid were close to each other. The grid needs no knowledge of the shape beforehand. With 384 rows and only 64 steps this held in the plain build alone.
+N Each thread copied its parts of both factors to a buffer of its own. The matrices were stored by rows.
+
+== threads-share-computed-tiles
+P Several threads ask for tiles of a picture that take long to compute; each tile that is asked for has to be there once it is needed.
+S same
+0 a missing tile is computed while the lock of the store is held
+3 {memory} `nats-071` each thread has a store of its own and computes every tile that it needs
+1 `varnish-144` a missing tile is marked as "in work" and computed without the lock; who needs it meanwhile waits for it
+2 `varnish-144` `libvips-071` the same, but a thread looks at all of its tiles under one lock, first takes those that are ready or free, and waits for those in work of others only at the end
+> threads: 1 | ^1 threads
+N Measured with tiles that take 2 us and 50 us, with threads that want the same tiles and with threads that want tiles of their own.
+N D needs to know all tiles of a request beforehand, and must be able to use them in any order. Each request asked for 4 tiles here.
+X slow-work-for-one-key-at-a-time | if each thread asks for one key at a time
+N If the work of a thread fails in C or D, it must mark the tile as missing again and wake the others, or they wait for ever.
+> threads: 4; size: a tile takes about 2 us | ^4 threads, 2 us
+> threads: 8; size: a tile takes about 2 us | ^8 threads, 2 us
+> threads: 4 or 8; size: a tile takes about 50 us; hits: the threads want the same tiles | ^[48] threads, 50 us .*same tiles
+> threads: 4 or 8; size: a tile takes about 50 us; hits: each thread wants tiles of its own | ^[48] threads, 50 us .*own parts
+N B computes a tile again for each thread that wants it. The memory of all stores was there before the clock started.
+
+== threads-that-share-a-core
+P Choose the number of threads for a job on cores that offer two processors each.
+S same
+0 one thread for each processor that the system names, so two on each core
+1 `highway-106` one thread for each core
+N Measured on 4 cores that had nothing else to do, with work that keeps the vector units busy, walks along pointers, branches that cannot be foretold, a block of 22 or 637 KB for each thread, and a sum of 128 MB. Other work on the same cores was not timed.
+N Two threads on a core were never twice as fast as one. Do not count them as two cores when the speed of a job is foretold.
+> use: the work waits for memory again and again, or for branches that cannot be foretold | ^(pointer walk|jumps)
+> use: the work keeps the vector units busy, goes over a block of its own again and again, or adds up a long list | ^(vector units|own block|sum)
+N With a block of 637 KB for each thread, of which two do not fit into the cache of a core, the order of A and B changed between two runs.
+
+== three-steps-over-a-picture
+P Send a picture through three steps in a row (blur of 3 x 3, sharpen, tone curve), each of which needs the rows around a pixel.
+S same
+0 each step runs over the whole picture; the row is looked up for every sample
+1 `nginx-092` the same, with the pointers to the rows taken before the loop over a row
+2 each step runs over the whole picture, with a loop over a row that the compiler puts into lanes
+3 `dav1d-061` the steps follow each other row by row; the rows between them lie in a ring of four
+4 `dav1d-061` `jpegturbo-065` the same with three rows, whose pointers change places
+5 `ffmpeg-090` `libvips-019` a strip of 16 rows goes through one step, then the rows that are ready go through the next
+6 `ffmpeg-090` strips of 16 rows go through all steps on their own; each computes its margin again
+7 `jolt-052` tiles of 128 x 64 go through all steps on their own, each with a margin on all sides
+9 `ffmpeg-186` each step works in place and saves only the one old row that it still needs
+> size: up to 1920 x 1080 | ^(256 x 128|1920 x 1080): ns per sample
+> size: 8000 x 1000 | ^8000 x 1000: ns per sample
+> use: the memory between the steps counts | samples kept between the steps$ | @samples
+N The loops over a row were written plainly and put into lanes by the compiler.
+N Strips and tiles that compute their margin again do not depend on each other, so threads could share them. Only one thread was timed.
+N E keeps as few rows between the steps as I, and it was faster, so take E if a second picture for the result is there.
+N The time of I includes a copy of the input, because the measurement needs it again.
+N Up to 1920 x 1080 the time of D was that of C; what it saves there is memory. With 8000 x 1000 it was faster in the build with wide lanes, and equal in the other.
+
+== tiles-of-a-picture-that-hardly-changes
+P Finished tiles of a picture lie in a small fast buffer; bring them into the picture in main memory, where most tiles are the same as in the last picture.
+S within some changed tiles that B leaves as they were: about 5 to 15 of 100 changed tiles, those with small changes
+0 every tile is written
+3 {approximate} `dolphin-081` a checksum over 64 words of the tile is compared with the one of the last picture; an equal tile is not written
+5 `mesen2-107` the tile is compared with the stored one and written if they differ
+2 `flycast-179` a CRC-32C over the whole tile, made with the instruction for it, is compared with that of the last picture
+> hits: up to 5% of the tiles change | ^[05]% of the tiles change: ns per tile | B leaves some changed tiles with their old content; use it only where that may be seen
+> hits: half of the tiles change | ^50% of the tiles change: ns per tile | B leaves some changed tiles with their old content; use it only where that may be seen
+> use: writes to main memory are dear and are counted; hits: up to half of the tiles change | ^(0|5|50)% of the tiles change: bytes written | @bytes
+N A checksum made of 64-bit multiplications took longer than writing the tile, whatever the share of changed tiles.
+N Two different tiles can have the same checksum. With D this is very rare by accident, but it can be done on purpose.
+N If tiles change by single pixels or in small places, B misses many of them.
+N C reads the stored tile, so it saves the write but not the way to main memory.
+> hits: all tiles change | ^100% of the tiles change: ns per tile
+N The stored picture was pushed out of the caches before each new picture, so it lay in main memory.

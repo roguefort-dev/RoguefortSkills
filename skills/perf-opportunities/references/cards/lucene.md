@@ -151,7 +151,7 @@ Lens: algorithms · Source: Lucene
 Principle: Keep 64 slots and a word that marks the used ones. Put an entry at the slot given by the leading zeros of its weight, or at the next free one. The first used slot then holds an entry of nearly the largest weight.
 Why it is faster: Both operations are a few bit instructions and not a walk through a heap. An exact order is not needed when the goal is only to prefer large entries.
 Applies elsewhere: Web / backend: Prefer the fullest batch to send. • Native / systems: Pick a page with much free space. • Audio / DSP / graphics: Choose a large free block for textures. • Embedded: Pick a high priority class through one bit word.
-Watch out: The result is only roughly the largest: entries that move to a later slot because of a collision come out later. Weights must not change while an entry is inside. Measured for this catalogue on a Ryzen 9 7900X: if the entry can stay in place while it grows, a binary heap whose top is changed in place ran 1.19-2.1x faster
+Watch out: The result is only roughly the largest: entries that move to a later slot because of a collision come out later. Weights must not change while an entry is inside. Measured for this catalogue on a Ryzen 9 7900X: if the entry can stay in place while it grows, a binary heap whose top is changed in place ran 1.58-1.82x faster
 Seen in Lucene: 803d131fd0 2021-06-16 The pool of indexing buffers prefers large ones, so that they reach their limit first. The message reports about 4% fewer flushes on one data set and no clear change of the indexing rate.
 
 ### lucene-046 — Give similar records neighbouring numbers by repeated halving

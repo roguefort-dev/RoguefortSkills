@@ -1,4 +1,4 @@
-# Problems: platform (14)
+# Problems: platform (19)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -9,11 +9,16 @@ Format: `page | problem`. The page is ../<page>.md.
 - kernel-for-this-processor | Call the kernel that fits the instructions of the processor the program runs on.
 - larger-of-two-with-missing-values | The larger of two floats, pair by pair, where NaN stands for a missing value and the other number is wanted.
 - memory-shared-by-two-programs | Make a block of memory that two programs can map, use it and drop it.
+- number-of-the-parent-process | Find the number of the process that started this one, on Windows.
 - power-of-complex-numbers-in-decibels | Turn an array of complex numbers into their power in decibels.
 - product-of-two-64-bit-numbers | Multiply two 64-bit numbers and keep all 128 bits of the product.
 - recursive-filter-in-fixed-point | Run a recursive filter with 32-bit fixed-point numbers, in which each output needs the one before.
+- signal-to-one-waiting-thread | On Windows, one thread gives a signal to a waiting thread, which gives one back.
+- sleep-of-one-millisecond | A program on Windows sleeps for 1 ms again and again.
+- small-write-that-must-reach-the-file | Write 4 KB to a file on Windows and flush them, again and again.
 - structure-of-json-without-vectors | Find the brackets, commas, colons and starts of values in a JSON text on a machine without vector instructions.
 - table-read-by-generated-code | Generated code reads a table at a fixed address many times in each block.
+- utf-8-to-utf-16-on-windows | Turn valid UTF-8 text into UTF-16.
 - variable-of-each-thread | Read and change a variable of which each thread has its own copy.
 - wide-result-of-a-helper | A helper returns a value of 16 bytes to generated code.
 

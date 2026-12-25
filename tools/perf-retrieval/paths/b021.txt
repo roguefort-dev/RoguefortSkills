@@ -50,7 +50,7 @@ A sse41 | without SSE4.1
 > shape: 6 channels | ^6 channels,
 N The first two versions change the input in place.
 X channels-to-packed-bytes | for the way back
-
+X sums-for-each-channel | if the samples of each channel are added up
 == packed-times-compared-field-by-field
 P Say which of two packed values, such as a version with a major number, a minor number and a build, comes first.
 S same
@@ -301,7 +301,7 @@ X launch-a-group-and-wait | if the tasks are different and not pieces of one loo
 X blocks-of-uneven-size-as-tasks | if the question is how large the pieces should be
 N With pieces of 16,000 items or more both ways take nearly the same time: there the change is not worth the work.
 N The threads looked for work without going to sleep. Waking threads costs time in both ways and is not measured.
-
+X threads-for-a-small-job | if the question is whether a loop is worth more than one thread
 == parameter-by-name
 P Read a parameter by its name from a request whose address matched a pattern such as /users/:id/posts/:post.
 S same

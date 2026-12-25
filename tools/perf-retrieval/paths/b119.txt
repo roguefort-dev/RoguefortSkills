@@ -411,6 +411,7 @@ U , copied$ | another task: see numbers-with-a-mark-for-missing
 X numbers-with-a-mark-for-missing | if the values are copied
 N All versions add in the same order, so the sum is the same to the last bit; only the bits of a "not a number" as the sum can differ. That order also keeps the sum itself out of vectors.
 X sum-under-a-mask-word | if bits tell which values count
+X numbers-with-a-mark-added-up | if every NaN means missing and the order of adding may change
 == numbers-wrapped-in-objects
 P Hand each number of a stream to an interface that wants a pointer to an object with the number in it.
 S same

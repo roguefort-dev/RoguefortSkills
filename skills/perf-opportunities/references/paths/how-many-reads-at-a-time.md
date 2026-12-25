@@ -19,6 +19,7 @@ Problem: Decide how many reads, each with steps of work and waits for the disk, 
 
 ## Notes
 
+- See the path `scattered-reads-past-the-file-cache` if the question is whether threads or one thread with many reads.
 - These numbers are counted in a model with one processor and a disk of fixed speed. Measure with your own disk.
 - Every read that runs holds memory. C, D and E hold as many as their limit allows when many reads wait. F holds few as long as the disk keeps up, but nearly all of them behind a slow disk, so give it an upper limit too.
 - If reads arrive faster than the limit lets them end, the queue grows for as long as that lasts. In the model this happens to B when half of the steps or more go to a disk that serves many requests at once, and to A as soon as one step in ten goes there. Their latency in these cases depends on the number of reads.

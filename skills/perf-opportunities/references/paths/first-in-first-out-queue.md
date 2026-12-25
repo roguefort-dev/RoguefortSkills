@@ -34,6 +34,7 @@ Problem: Elements of 8 to 64 bytes are added at the end of a queue and taken fro
 ## Notes
 
 - See the path `queue-between-two-threads` if one thread adds and another one takes.
+- See the path `take-from-front-of-buffer` if bytes wait and each write takes some of them.
 - A ring that doubles copies all items at that moment; linked blocks never move an item.
 - The versions with links in one direction (B, C, D, E, F) cannot take from the end and were not measured as a stack.
 - At the limit, F and L must refuse the element or let the sender wait. Without this test a ring writes over elements that still wait.

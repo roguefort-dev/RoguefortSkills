@@ -1132,6 +1132,7 @@ A present | if pages may be missing from memory and the thread must not stand st
 N Measured on Windows with all pages in memory and marked.
 N The system can drop a marked page again: clear the bitmap from time to time.
 X random-pages-of-an-open-file | if whole pages are read and all are in memory
+X scattered-reads-past-the-file-cache | if the blocks come from the disk
 == call-as-the-last-step-of-a-function
 P An interpreter runs functions that end with a call of another function, and the frame of the caller waits only to hand the result on.
 S same

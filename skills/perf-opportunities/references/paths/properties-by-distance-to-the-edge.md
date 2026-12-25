@@ -19,6 +19,7 @@ Problem: Each cell of a grid has a record of properties that depends only on whe
 
 ## Notes
 
+- See the path `table-for-three-kinds-of-state` if a result depends on three states.
 - A needs the most memory by far. C needs the least of the tables up to about 2,000 cells, B needs the least above. D needs none.
 - B is right only if all inner cells are really equal. Compare it once with the full table.
 - In no order, small grids show no difference between A, B and C that is larger than between two runs.

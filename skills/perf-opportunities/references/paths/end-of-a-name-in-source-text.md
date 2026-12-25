@@ -28,5 +28,6 @@ Problem: Find where a name in source text ends.
 - See the path `first-byte-of-a-class` if you go through a whole byte text from hit to hit.
 - See the path `next-of-a-few-special-bytes` if you walk through a whole text from one special byte to the next.
 - See the path `skip-characters-of-a-set` if the caller names the characters at run time.
+- See the path `text-without-forbidden-bytes` if nearly all characters are allowed and a bad one is rare.
 - Here every byte above 127 ends the name.
 - G needs a shuffle of bytes by an index (SSSE3).

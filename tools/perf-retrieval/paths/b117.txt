@@ -24,7 +24,7 @@ S same
 > shape: long runs of the same byte | , runs$
 N The table made on the way must be emptied when it grows too large. With some machines it is soon complete, and each byte costs one load. With others new sets keep coming, the table is thrown away again and again, and it falls far behind the shifts.
 N B to E hold the states in one word of 64 bits. More states need several words, and the shifts must carry bits from one word to the next.
-
+X squares-attacked-by-a-set-of-pieces | if the bits are squares of a board
 == many-files-checked-for-changes
 P Find out which files of a tree have changed, when size and time of each file are known from before.
 S same
@@ -61,6 +61,7 @@ X formula-over-arrays | if a fixed formula over a few arrays is computed
 N Without any input the output must still be cleared.
 X scaled-output-plus-terms | if all lists share one factor and the output has its own
 X several-updates-of-one-triangle | if each input is scaled by factors that change with the column of a matrix
+X sums-of-several-buffers | if the sums come from a description at run time and some inputs have a gain
 == many-multiples-of-one-point
 P Multiply one point of a curve by many secret numbers.
 S same
@@ -477,7 +478,7 @@ S within the size of the output; each output decodes to the same bytes
 > use: size of the output; shape: text or records | ^(text|records), size$ | @percent
 N Random bytes, long runs and short periods give nearly the same size with every version.
 N Places of 16 bits in the tables hold for blocks of up to 64 KB.
-
+X table-of-recent-positions | if the question is what a slot of the table holds
 == matrices-with-structure
 P Solve equations whose matrix is a diagonal plus a product of two thin matrices.
 S within rounding

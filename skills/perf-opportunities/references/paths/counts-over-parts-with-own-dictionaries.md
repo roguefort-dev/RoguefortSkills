@@ -30,6 +30,7 @@ Problem: Count equal texts over many parts of a table, where each part stores co
 - See the path `dictionaries-merged-into-one` if the parts must end up with one common dictionary and new codes.
 - See the path `dictionary-rows-in-small-batches` if each row only needs a value worked out from its text.
 - See the path `join-codes-of-two-dictionaries` if two columns are joined, each with one dictionary of its own.
+- See the path `text-test-on-coded-rows` if rows are found by a test on their text.
 - E keeps a number of 32 bits for each text of each part, and the merged dictionary.
 - Merging as in D needs sorted dictionaries without repeated texts.
 - Not exactly the same result: within the order of the result: D and E find the texts in sorted order.

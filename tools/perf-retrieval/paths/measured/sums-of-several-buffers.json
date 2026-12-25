@@ -1,0 +1,8 @@
+{"versions":["start: a node for each operation","sqlite-129","kfr-009 adapted: one loop for all terms of a sum","interpreted in pieces of 64 samples (not in a card)"],"cases":{
+"2 to 8 plain terms, blocks of 64":{"unit":"ns","base":{"0":0.3206,"1":0.2369,"2":0.2703,"3":0.3643},"native":{"0":0.2215,"1":0.1766,"2":0.2071,"3":0.2846}},
+"2 to 8 plain terms, blocks of 4096":{"unit":"ns","base":{"0":0.1897,"1":0.1375,"2":0.1332,"3":0.36},"native":{"0":0.1464,"1":0.1297,"2":0.1208,"3":0.2623}},
+"2 to 4 plain terms, blocks of 64":{"unit":"ns","base":{"0":0.2321,"1":0.1839,"2":0.2268,"3":0.2751},"native":{"0":0.1626,"1":0.1346,"2":0.1883,"3":0.218}},
+"2 to 4 plain terms, blocks of 4096":{"unit":"ns","base":{"0":0.1151,"1":0.0913,"2":0.0936,"3":0.2349},"native":{"0":0.1072,"1":0.0947,"2":0.0947,"3":0.1893}},
+"2 to 8 terms, half with a gain, blocks of 64":{"unit":"ns","base":{"0":0.4387,"1":0.349,"2":0.2852,"3":0.5315},"native":{"0":0.2867,"1":0.245,"2":0.219,"3":0.3577}},
+"2 to 8 terms, half with a gain, blocks of 4096":{"unit":"ns","base":{"0":0.2559,"1":0.1843,"2":0.1259,"3":0.432},"native":{"0":0.1882,"1":0.1396,"2":0.1199,"3":0.3153}}
+}}

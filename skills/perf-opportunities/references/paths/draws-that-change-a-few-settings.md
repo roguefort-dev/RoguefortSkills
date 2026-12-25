@@ -26,5 +26,6 @@ Problem: Send the changed ones of 32 settings to a device before each draw.
 
 ## Notes
 
+- See the path `members-of-some-kinds-only` if the members of several sets are visited.
 - What a word costs the device was not measured. If the device or its driver is slow, the words count more than the time.
 - The copy must hold what the device has: fill it before the first draw, and make it invalid when somebody else changes the settings.

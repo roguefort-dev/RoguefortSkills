@@ -256,6 +256,7 @@ N The cycle counter must run at a constant rate and equally on all cores; ask th
 N The step of the coarse clock depends on the system: about 1 to 16 ms.
 N A system clock can be set back. For time spans use a steady one; most systems have a coarse form of it.
 N The time of D and G can step back a little when it is set again by the system clock.
+X one-reading-of-a-clock | if the question is which clock of Windows is read
 == present-time-for-many-threads
 M clock-for-each-item
 P Many threads need the present time at every step and read a clock now and then.
@@ -268,6 +269,7 @@ A late | if a time that is a millisecond late is not good enough
 U ^batches of | about reading the clock, see the other page
 X clock-for-each-item | for the choice of the clock itself
 N With C two threads can see different times. If the order of events between threads matters, use B.
+X one-reading-of-a-clock | if the question is which clock of Windows is read
 == close-objects-during-events
 P Handlers of a batch of events may close any object, also one that has further events in the same batch.
 S within the moment an object is freed: A frees it at once, B after the batch, C and D use its place again
@@ -462,6 +464,7 @@ N Both sides must have agreed that no message refers to an earlier one.
 N The number must move on by at least the length of the last message.
 N When the number comes near its largest value, clear the table once and begin at 0.
 N One compressor for a thread must finish a message before the next connection uses it.
+X table-cleared-for-every-input | if inputs of very different sizes use one table
 == codes-checked-in-batches
 P Translate codes through a table and report codes that lie outside of it.
 S within what is written before a mistake is reported

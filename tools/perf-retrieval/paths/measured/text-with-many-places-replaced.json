@@ -1,0 +1,10 @@
+{"versions":["an object for each piece, then join","one byte at a time","luajit-112 borrowed ranges, lengths added, then join","curl-088 runs into a growing buffer","datafusion-090 write results straight from source ranges","the same, 16 bytes at once for short pieces"],"cases":{
+"3 places, gaps of some bytes, 1 byte becomes 5":{"unit":"ns","base":{"0":30.43,"1":17.28,"2":17.05,"3":15.52,"4":11.08,"5":11.37},"native":{"0":31.47,"1":18.3,"2":17.68,"3":15.9,"4":11.02,"5":11.4}},
+"3 places, gaps of up to 200 bytes, 4 bytes taken out":{"unit":"ns","base":{"0":27.7,"1":57.03,"2":15.77,"3":15.42,"4":10.17,"5":7.667},"native":{"0":27.07,"1":58.83,"2":15.2,"3":15.3,"4":10.12,"5":8}},
+"3 places, gaps of up to 8,000 bytes, 4 bytes become 12":{"unit":"ns","base":{"0":57.11,"1":987.7,"2":33,"3":45.5,"4":25.44,"5":25.07},"native":{"0":57.89,"1":1048,"2":33.22,"3":45.83,"4":25.3,"5":24.63}},
+"300 places, gaps of some bytes, 1 byte becomes 5":{"unit":"ns","base":{"0":21.98,"1":9.133,"2":8.867,"3":7.058,"4":7.617,"5":1.236},"native":{"0":24.47,"1":10.48,"2":9.317,"3":7.15,"4":7.475,"5":1.279}},
+"300 places, gaps of up to 200 bytes, 4 bytes taken out":{"unit":"ns","base":{"0":15.17,"1":29.73,"2":7.033,"3":5.878,"4":6.844,"5":3.36},"native":{"0":15.15,"1":31.83,"2":6.967,"3":5.944,"4":6.533,"5":3.307}},
+"300 places, gaps of up to 8,000 bytes, 4 bytes become 12":{"unit":"ns","base":{"0":43.11,"1":635.3,"2":18.78,"3":35.67,"4":15.92,"5":14.83},"native":{"0":43.61,"1":710.9,"2":18.52,"3":34.72,"4":15.42,"5":14.78}},
+"20,000 places, gaps of some bytes, 1 byte becomes 5":{"unit":"ns","base":{"0":23.27,"1":9.235,"2":9.765,"3":7.645,"4":7.53,"5":1.098},"native":{"0":25.45,"1":10.72,"2":10.16,"3":7.645,"4":7.345,"5":1.16}},
+"20,000 places, gaps of up to 200 bytes, 4 bytes taken out":{"unit":"ns","base":{"0":19.98,"1":30.32,"2":9.58,"3":8.16,"4":8.735,"5":5.94},"native":{"0":21.02,"1":32.88,"2":9.525,"3":8.335,"4":8.655,"5":6.13}}
+}}

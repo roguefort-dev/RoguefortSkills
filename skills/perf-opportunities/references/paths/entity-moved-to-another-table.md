@@ -19,6 +19,7 @@ Problem: Move an entity with its components to the table for its new set of comp
 
 ## Notes
 
+- See the path `table-with-several-columns` if the question is how the columns of one table lie in memory.
 - Remembered steps must go when a table is removed.
 - The values are moved as plain bytes. A value that holds its own address needs a move of its own.
 - The last row of the old table fills the gap, so the order of its rows changes in all versions.

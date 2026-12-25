@@ -132,6 +132,7 @@ S same
 > size: far more than the cache; use: one word of each item, no further work | ^(200000|500000|2000000) items .*, one word$
 > size: far more than the cache; use: the whole item is read, or much work follows | ^(200000|500000|2000000) items .*(, all words|60 steps)$
 N F needs the masks and numbers of the next group before this group is done.
+X table-slot-known-before-the-work | if there is one slot in each step, and its number is known before longer work
 == items-picked-by-checked-places
 P Copy the items that a list of places names, where a place below zero counts from the end and a wrong place is an error.
 S same

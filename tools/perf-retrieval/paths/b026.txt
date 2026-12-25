@@ -285,6 +285,7 @@ N D and E looked for about 50 us before they slept, so after the longer pause th
 N D, E and F need a core for each thread. With more threads than cores a looking thread can hold up the one that has work.
 X launch-a-group-and-wait | for many small tasks instead of one share for each thread
 X submit-tasks-to-sleeping-workers | if single tasks go into a queue and nobody waits for them together
+X threads-for-a-small-job | if the question is whether a job is worth more than one thread
 == short-jobs-behind-long-ones
 P A few workers serve jobs of very different length, and short jobs should not wait behind long ones.
 S same
@@ -612,7 +613,7 @@ N F reads a message after a pause of 50 us about ten times later than the others
 N In a stream the times of C, D and E differ much between runs, as they depend on how often the reader catches up.
 N The times of messages 1 us or 50 us apart contain the pause itself, so they can hardly differ. The time of the sender in F lies below one step of the clock: read it as almost nothing.
 X partners-that-wake-each-other | if two tasks answer each other in turn
-
+X signal-to-one-waiting-thread | if the question is which object of Windows carries the signal
 == signed-bytes-added-to-wider-sums
 P Add rows of signed bytes to one row of 16-bit sums.
 S same

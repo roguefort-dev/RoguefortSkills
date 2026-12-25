@@ -15,5 +15,6 @@ Problem: Make all smaller levels of a picture (1/2, 1/4, 1/8 ...).
 ## Notes
 
 - See the path `picture-at-half-its-size` for the step from the full picture to the first level.
+- See the path `sums-of-parts-split-by-halving` if a row of numbers is halved and exact sums are wanted.
 - The levels are the same only if they hold sums or enough bits: a level made from a rounded level carries its rounding on.
 - The width and the height were multiples of the smallest scale. Else a last row or column without a partner needs a rule of its own, and the versions may differ there.

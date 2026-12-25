@@ -301,6 +301,7 @@ N Merging as in D needs sorted dictionaries without repeated texts.
 X dictionaries-merged-into-one | if the parts must end up with one common dictionary and new codes
 X dictionary-rows-in-small-batches | if each row only needs a value worked out from its text
 X join-codes-of-two-dictionaries | if two columns are joined, each with one dictionary of its own
+X text-test-on-coded-rows | if rows are found by a test on their text
 == counts-while-levels-are-written
 P Count how often each of a few small values (0 to 1, or 0 to 7) occurs in a list of 16-bit numbers.
 S same

@@ -247,7 +247,7 @@ Lens: gpu-rendering · Source: Mesa
 Principle: Pixel shaders run in blocks of 2 x 2, and pixels outside the triangle run as helpers so that slopes can be computed. Follow which values take part in a slope. A texture lookup that is not needed for one can be skipped for helpers.
 Why it is faster: At triangle edges many of the four pixels are helpers. Their lookup costs memory bandwidth, and its result is thrown away. Only values that lead to a slope computation must be right in the helpers.
 Applies elsewhere: Web / backend: Skip expensive columns for rows that serve only as context. • Native / systems: Halo cells in simulations: compute only the needed fields. • Audio / DSP / graphics: Texture reads for colour after the coordinates are final. • Embedded: Processing only valid samples in a padded block.
-Watch out: The lookup itself may need slopes of its coordinates to choose the detail level; the coordinates of helpers must stay valid. Operations between the pixels of a block also count as users. Measured for this catalogue on a Ryzen 9 7900X: gained little with triangles of 64 pixels or more, 0.89-1.23x, in a model on the processor
+Watch out: The lookup itself may need slopes of its coordinates to choose the detail level; the coordinates of helpers must stay valid. Operations between the pixels of a block also count as users. Measured for this catalogue on a Ryzen 9 7900X: gained little with triangles of 64 pixels or more, 0.88-1.21x, in a model on the processor
 Seen in Mesa: a65009e808 2025-02-12 NIR gets a pass that marks texture instructions whose results no helper pixel needs. The message says that Arm and NVIDIA hardware have a bit for this in the instruction.
 
 ### mesa-178 — Read uncached memory with streaming loads into a normal buffer

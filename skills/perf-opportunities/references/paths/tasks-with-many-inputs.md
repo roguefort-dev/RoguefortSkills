@@ -19,5 +19,6 @@ Problem: Run tasks of which most need the results of dozens of others, on severa
 ## Notes
 
 - See the path `tasks-that-wait-for-others` if each task needs one or two others.
+- See the path `task-graph-run-for-every-block` if the same graph runs again for every block of data and most tasks have one to three inputs.
 - Levels win because a layer has to end anyway before the next can start. If the lengths differ much and a task needs only a few others, they wait for the slowest one.
 - Not exactly the same result: within the order in which ready tasks run; each one starts after all its inputs.

@@ -27,5 +27,6 @@ Problem: Add up the values of a column whose bit is set; the bits stand in words
 - See the path `aggregate-with-missing-values` if the bits tell which values are missing.
 - See the path `sum-of-numbers-with-missing-ones` if a missing value is marked in the value itself.
 - See the path `smallest-of-a-column-with-missing-values` if the smallest value is wanted.
+- See the path `sums-per-group-with-rare-gaps` if each group has a sum of its own.
 - Bits behind the last value must be 0. The loops take whole words; a rest of values needs a loop of its own.
 - Not exactly the same result: within rounding for floats: D and E add in eight lanes; whole numbers are the same.

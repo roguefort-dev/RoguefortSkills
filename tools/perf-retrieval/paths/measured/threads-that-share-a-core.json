@@ -1,0 +1,10 @@
+{"versions":["a thread per processor","openblas a thread per core"],"cases":{
+"vector units, 2000000 steps a piece":{"unit":"ps","base":{"0":45.98,"1":48.89},"native":{"0":22.99,"1":22.99}},
+"vector units, 20000000 steps a piece":{"unit":"ps","base":{"0":46.64,"1":46.99},"native":{"0":23.24,"1":23.3}},
+"pointer walk in 32 KB":{"unit":"ps","base":{"0":121.3,"1":237},"native":{"0":121.2,"1":238.9}},
+"pointer walk in 16384 KB":{"unit":"ps","base":{"0":1930,"1":3216},"native":{"0":1922,"1":3198}},
+"own block of 22 KB a piece, again and again":{"unit":"ps","base":{"0":24.3,"1":24.68},"native":{"0":16.19,"1":17.11}},
+"own block of 637 KB a piece, again and again":{"unit":"ps","base":{"0":24.93,"1":25.54},"native":{"0":15.95,"1":14.08}},
+"sum of 128 MB":{"unit":"ps","base":{"0":105.2,"1":104.4},"native":{"0":105.9,"1":105.9}},
+"jumps at random":{"unit":"ps","base":{"0":489.6,"1":843.1},"native":{"0":486.6,"1":847.3}}
+}}

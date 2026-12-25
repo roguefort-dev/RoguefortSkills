@@ -1,0 +1,21 @@
+{"versions":["default steps of the system","steps of 1 ms asked for (duckstation-044)","whole milliseconds, each frame by itself","fine clock, error carried over (melonds-113)","asks for the stopped clock each time","only if one was ever stopped (tokio-111)","coarse system ticks","fine monotonic clock (curl-165)","heap of the process","a heap for each thread","a heap for each thread, without its lock (pcsx2-074)","a file and a map for each","one file, one map (aeron-122)","24 maps","one map (aeron-122)","everything, then the disk's cache","data of the file only, no disk cache (libuv-077)","file and its facts, no disk cache","pipe","ring in a mapped file, reader polls (aeron-114)","pipe, a call for each","lock and condition variable of the library","event object of the system (dolphin-184)","wait on an address (dolphin-184)","to a file, no flush to the disk","to memory (flycast-194)","through a file","by a call (flycast-040)","a file for each","one file and an index (nats-042)","a call through a table for each letter","function of the system, called twice (mesen2-102)","the loop without the calls, room for all letters at once (no card)","list of all processes","question about this one (libuv-071)","one thread, one at a time","32 threads that block","one thread, 32 under way (tokio-097, rocksdb-139)"],"cases":{
+"a sleep of 1 ms, median length":{"unit":"ms","base":{"0":16.02,"1":2},"native":{"0":16.17,"1":2}},
+"distance of the frame time from 4.167 ms":{"unit":"us","base":{"2":418.5,"3":4.03},"native":{"2":198.4,"3":3.894}},
+"now, with a clock that tests can stop":{"unit":"ns","base":{"4":24.29,"5":20.75},"native":{"4":29.52,"5":25.21}},
+"one reading of a clock":{"unit":"ns","base":{"6":0.8908,"7":20.75},"native":{"6":1.082,"7":25.21}},
+"small blocks from 1 threads":{"unit":"ns","base":{"8":17.95,"9":18.23,"10":47.46},"native":{"8":18.77,"9":18.32,"10":47.45}},
+"small blocks from 8 threads":{"unit":"ns","base":{"8":2.94,"9":2.527,"10":6.369},"native":{"8":2.945,"9":2.5,"10":6.286}},
+"24 buffers of 64 KB: open, map, touch, close":{"unit":"us","base":{"11":1755,"12":325.4},"native":{"11":1753,"12":319.9}},
+"reads from the 24 buffers":{"unit":"ns","base":{"13":1.192,"14":1.421},"native":{"13":1.413,"14":1.146}},
+"write 4 KB and flush, median":{"unit":"us","base":{"15":1813,"16":136.5,"17":80.3},"native":{"15":1800,"16":132.9,"17":72.2}},
+"message of 64 bytes, there and back":{"unit":"ns","base":{"18":8723,"19":62.85},"native":{"18":9251,"19":65.44}},
+"messages of 64 bytes, one way":{"unit":"ns","base":{"19":6.305,"20":600.3},"native":{"19":5.687,"20":612.8}},
+"signal to a waiting thread and back":{"unit":"ns","base":{"21":553.6,"22":7445,"23":704.2},"native":{"21":419.1,"22":7084,"23":465.6}},
+"save 8 MB of state through one stream":{"unit":"us","base":{"24":4298,"25":96.6},"native":{"24":4076,"25":65.1}},
+"hand 20 settings to another part":{"unit":"us","base":{"26":627.8,"27":0.0071},"native":{"26":627.3,"27":0.0071}},
+"300 small records: write, read, remove":{"unit":"us","base":{"28":171100,"29":1172},"native":{"28":169800,"29":1100}},
+"UTF-8 to UTF-16, path of 90 letters":{"unit":"ns","base":{"30":3.516,"31":0.6052,"32":0.8209},"native":{"30":3.532,"31":0.5917,"32":0.8023}},
+"UTF-8 to UTF-16, 40 KB, a third of it not ASCII":{"unit":"ns","base":{"30":1.272,"31":0.7537,"32":0.6195},"native":{"30":1.257,"31":0.7419,"32":0.6086}},
+"which process is my parent?":{"unit":"ns","base":{"33":3012000,"34":222.7},"native":{"33":3431000,"34":226.9}},
+"2,048 scattered reads of 16 KB from the disk":{"unit":"us","base":{"35":132100,"36":14230,"37":11960},"native":{"35":143700,"36":14570,"37":12300}}
+}}

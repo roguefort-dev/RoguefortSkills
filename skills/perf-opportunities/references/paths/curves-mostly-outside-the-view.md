@@ -18,4 +18,5 @@ Problem: Cut curves into lines that are flat enough, for a view that shows only 
 
 ## Notes
 
+- See the path `thin-slanted-items-in-a-tree` if rays are tested against many thin items.
 - Not exactly the same result: within the lines outside the view: what is seen is the same.

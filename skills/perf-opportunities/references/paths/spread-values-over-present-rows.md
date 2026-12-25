@@ -21,6 +21,7 @@ Problem: Spread packed values over the rows of a column, by a bitmap of the rows
 ## Notes
 
 - See the path `present-values-appended-to-an-output` if the packed values are to be taken out of the rows, or missing rows get no place.
+- See the path `numbers-with-a-mark-added-up` if a column with a special value for "missing" is added up.
 - E and F read a packed value before they know if it is needed: the packed array needs one more place at its end.
 - C, D and F need zero bits behind the last row in the last word of the bitmap.
 - E and F are fast only if the compiler keeps the selection free of a branch: look at the machine code.

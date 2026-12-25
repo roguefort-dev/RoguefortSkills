@@ -403,6 +403,7 @@ A known-slots | if it is not known which settings the current program reads
 > use: time for making the commands counts; size: all 32 settings between two draws | ^all set.*ns per draw
 N What a word costs the device was not measured. If the device or its driver is slow, the words count more than the time.
 N The copy must hold what the device has: fill it before the first draw, and make it invalid when somebody else changes the settings.
+X members-of-some-kinds-only | if the members of several sets are visited
 == draws-with-changing-pictures
 P Draw a list of rectangles that use different pictures, with few calls and few bindings.
 S same
@@ -502,6 +503,7 @@ S within the order of timers that fire in the same turn; C may also wake the loo
 > rate: a timer fires in every turn; size: up to about 4 timers | ^4 timers, the first fires
 > rate: a timer fires in every turn; size: 32 timers or more | ^(32|1000|10000) timers, the first fires
 N With C the loop must accept a turn without work.
+X take-expired-fields | if the due items themselves are taken in each millisecond
 == edge-between-two-nodes
 P Find the edge from one node to another in a graph that does not change.
 S same

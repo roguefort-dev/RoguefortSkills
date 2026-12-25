@@ -20,6 +20,7 @@ Problem: Run an automaton over a text: for each byte find the next state.
 ## Notes
 
 - See the path `rising-labels-in-the-ranges-of-a-state` if one state is asked for many letters in rising order.
+- See the path `table-for-three-kinds-of-state` if the table has three axes.
 - E saves the multiplication, and its entries are half as wide as those of D.
 - F gains only if many texts fail early: the texts here were read to their end.
 - Before a byte is used as an index, check that it is a byte: letters outside ASCII need an automaton over bytes, or a map from letters to classes.

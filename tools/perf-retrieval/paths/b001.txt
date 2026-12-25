@@ -12,6 +12,7 @@ S same
 > threads: 4 or more; hits: some ids are still new (one in 1,000 or more) | ^[48] threads, 1 of
 N Each merge of the pending set (`victoriametrics-076`) holds a second copy of the whole set for a moment.
 N C and D may free an old copy only when no reader uses it any more.
+X table-that-many-threads-read | if nearly all keys are there and a value is looked up
 == allocate-from-fixed-region
 P Hand out and take back blocks of many sizes from one fixed region of memory.
 S within the place of a block: every request is served while there is room, but each version puts it somewhere else and wastes another amount of room
@@ -661,6 +662,7 @@ S within the lines outside the view: what is seen is the same
 > hits: all curves in the view | all in the view, ns
 > hits: a part of the outline in the view, or some curves with control points far outside | (a tenth in the view|far outside), ns
 > hits: all curves outside the view | all outside, ns
+X thin-slanted-items-in-a-tree | if rays are tested against many thin items
 == data-of-each-thread-in-a-pool
 P A task finds the private data of the thread that runs it.
 S same

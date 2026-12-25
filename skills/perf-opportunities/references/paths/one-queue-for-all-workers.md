@@ -28,6 +28,7 @@ Problem: One thread hands jobs to several workers; each job is done by one of th
 - See the path `one-ring-for-several-senders` if several threads send and one receives.
 - See the path `queue-between-two-threads` if one thread sends and one receives.
 - See the path `rows-sent-to-several-consumers` if each row belongs to one certain consumer.
+- See the path `tasks-that-make-tasks` if the workers make most of the jobs themselves.
 - With a fixed number for each worker (`folly-130`) a slow job does not hold the others up, but a worker cannot leave without taking its item.
 - With a ring for each worker (E, F) jobs wait behind a slow one even if another worker is free.
 - Not exactly the same result: within the order in which the workers take the jobs.

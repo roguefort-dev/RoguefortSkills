@@ -121,6 +121,7 @@ A under-100-million | if a number can have nine digits or more
 > shape: 9 to 20 digits | ^64 bits, any
 N F, G and H write 4 or 8 bytes at once, also for a short number: leave room behind the text.
 N Print the sign of a negative number first, then its magnitude as an unsigned number.
+X text-of-a-number-with-few-decimals | if the numbers are floats with a fixed number of decimals
 == decimal-text-to-a-long-number
 P Turn a long decimal text into a binary number of any length.
 S same

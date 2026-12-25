@@ -31,6 +31,7 @@ Problem: Compare the time limits of many items with the present time.
 ## Notes
 
 - See the path `present-time-for-many-threads` if other threads need the time as well.
+- See the path `one-reading-of-a-clock` if the question is which clock of Windows is read.
 - The cycle counter must run at a constant rate and equally on all cores; ask the processor for that.
 - The step of the coarse clock depends on the system: about 1 to 16 ms.
 - A system clock can be set back. For time spans use a steady one; most systems have a coarse form of it.

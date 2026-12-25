@@ -32,7 +32,8 @@ X copy-text-with-rare-escapes | if the other direction is wanted: signs with a b
 N E writes up to 16 bytes behind the end of its output, so make room for them. The last bytes of the text are done one by one.
 N The flag of F was set when the text was read; that is not in the time. Every change of the text must clear it.
 N In B and C the sign & must be replaced first, or the names of the other signs are changed again.
-
+X text-for-a-page-mostly-clean | if each text is handed on by itself, and most of them hold no sign
+X text-written-with-escapes | if the text is written as JSON
 == sine-and-cosine-of-angles
 P The sine and the cosine of every angle of a list of 32-bit floats.
 S within the error of the method: E and F are right to about the last digit of a 32-bit float, D to five digits, C, G and H to two or three

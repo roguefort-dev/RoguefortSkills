@@ -1,0 +1,10 @@
+{"versions":["start: hash map made at the start","curl-012: numbers and pointers","the same with offsets, packed (ffmpeg-144)","the same, a fixed number of steps","fmt-024 open-addressed constant table, offsets","haproxy-009 perfect hash in two steps, offsets"],"cases":{
+"a few numbers, for each lookup":{"unit":"ns","base":{"0":2.199,"1":14.26,"2":14.36,"3":10.97,"4":4.582,"5":2.433},"native":{"0":2.245,"1":14.18,"2":14.39,"3":10.98,"4":4.599,"5":2.452}},
+"any number, for each lookup":{"unit":"ns","base":{"0":2.491,"1":28.24,"2":27.37,"3":11.04,"4":4.103,"5":2.489},"native":{"0":2.547,"1":28.22,"2":27.23,"3":11.01,"4":4.077,"5":2.517}},
+"a tenth unknown, for each lookup":{"unit":"ns","base":{"0":3.008,"1":24.77,"2":25.65,"3":12.27,"4":4.852,"5":3.17},"native":{"0":3.151,"1":24.62,"2":25.66,"3":12.12,"4":4.817,"5":3.19}},
+"tables not in the cache, for each lookup":{"unit":"ns","base":{"0":177,"1":112,"2":164.5,"3":361,"4":140,"5":205.5},"native":{"0":182,"1":110.5,"2":163.5,"3":359.5,"4":139.5,"5":203.5}},
+"a program with 1 lookups, whole run":{"unit":"ns","base":{"0":7915,"1":30.07,"2":28.97,"3":15.11,"4":8.546,"5":6.447},"native":{"0":3856,"1":30.43,"2":28.97,"3":15.05,"4":8.392,"5":6.447}},
+"a program with 100 lookups, whole run":{"unit":"ns","base":{"0":7493,"1":2617,"2":2559,"3":1233,"4":322.2,"5":301.6},"native":{"0":4171,"1":2603,"2":2571,"3":1222,"4":321.7,"5":302.7}},
+"a program with 10000 lookups, whole run":{"unit":"ns","base":{"0":31790,"1":243300,"2":253900,"3":122200,"4":43940,"5":30360},"native":{"0":31010,"1":241600,"2":255700,"3":121300,"4":44120,"5":30440}},
+"bytes with the texts and the entries for the loader":{"unit":"bytes","base":{"0":130100,"1":78910,"2":30990,"3":30990,"4":34830,"5":35340},"native":{"0":130100,"1":78910,"2":30990,"3":30990,"4":34830,"5":35340}}
+}}

@@ -21,4 +21,5 @@ Problem: Go through the set bits of small masks and work on the item that each b
 
 ## Notes
 
+- See the path `table-slot-known-before-the-work` if there is one slot in each step, and its number is known before longer work.
 - F needs the masks and numbers of the next group before this group is done.

@@ -26,6 +26,8 @@ Problem: Add up a column of numbers in which a bitmap marks the missing ones.
 - See the path `smallest-of-a-column-with-missing-values` if the smallest or largest value is wanted.
 - See the path `sum-of-a-list-of-whole-numbers` if no value is missing.
 - See the path `sum-under-a-mask-word` if only the sum of the values with a set bit is wanted.
+- See the path `numbers-with-a-mark-added-up` if a special value or NaN marks the missing numbers.
+- See the path `sums-per-group-with-rare-gaps` if each group of rows gets a sum of its own.
 - The numbers behind missing places may be anything, also NaN: every version leaves them out.
 - The bits behind the end of the column must be zero in E: it reads past the end at each one that is set.
 - Not exactly the same result: within rounding for real numbers, because the versions add in another order; whole numbers give the same sum.

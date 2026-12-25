@@ -249,6 +249,7 @@ N The numbers follow the order in which new keys arrive in every version.
 N The key zero marks an empty slot here and needs a place of its own.
 > size: the table fits the cache; hits: about half of the keys are new, in random order | ^table of 128 KB, half are new
 X probe-multi-column-keys | if keys are only looked up
+X table-rows-found-then-added | if whole rows with known numbers are added up
 == insert-while-the-table-grows
 P Insert new keys into a hash table that has to grow while it is in use, and look keys up afterwards.
 S same

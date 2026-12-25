@@ -18,7 +18,7 @@ U work done$ | a count, not a time
 N In D two keys can have the same lock. Work for one key that asks for a second one can then wait for itself for ever; the same holds for A.
 N In B, C and E every call takes the lock of the table for a moment, which is most of the time when the work is short.
 N The work was 0.2 or 15 microseconds of arithmetic, on at most 8 threads with a core each. Work that waits for a disk was not measured.
-
+X threads-share-computed-tiles | if each thread asks for several keys at once
 == small-batches-after-a-filter
 P A filter cuts batches of 1,024 rows down to the rows that pass and hands them to the next step.
 S same
@@ -254,7 +254,7 @@ N Records of B that lay spread over the heap instead of side by side were faster
 X one-ring-for-several-senders | if several threads send
 X queue-between-two-threads | if the messages are one word and the question is how the two sides tell their positions
 U ^64 bytes, 65536 slots, two | B, C and E changed places between two runs in the build without AVX-512
-
+X short-messages-between-two-processes | if the alternative is a pipe, or the sides are two processes
 == small-objects-from-a-block
 P Make many small nodes of 16 to 64 bytes that are all given up together.
 S same

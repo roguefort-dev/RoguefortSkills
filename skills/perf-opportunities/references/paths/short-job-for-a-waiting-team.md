@@ -22,5 +22,6 @@ Problem: A program cuts a job of some microseconds into one share for each threa
 
 - See the path `launch-a-group-and-wait` for many small tasks instead of one share for each thread.
 - See the path `submit-tasks-to-sleeping-workers` if single tasks go into a queue and nobody waits for them together.
+- See the path `threads-for-a-small-job` if the question is whether a job is worth more than one thread.
 - D and E looked for about 50 us before they slept, so after the longer pause they had to be woken. Looking longer than the usual pause makes them as fast as F, but keeps the cores busy.
 - D, E and F need a core for each thread. With more threads than cores a looking thread can hold up the one that has work.

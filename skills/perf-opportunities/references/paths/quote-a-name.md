@@ -26,5 +26,6 @@ Problem: Put quotes around a text and double each quote inside it; every result 
 
 - See the path `quoted-length-of-a-text-column` if only the length of the quoted text is needed.
 - See the path `unescape-into-a-new-text` for the way back, from the escaped text to the plain one.
+- See the path `text-written-with-escapes` if the text is written as JSON.
 - F and G leave about half of their memory unused. That does no harm if the result is soon written out; if it is kept, copy it to its exact size.
 - G stores up to 16 bytes at once, so the memory needs a few bytes more than twice the text.

@@ -142,7 +142,7 @@ A guarded | if any word may be read before it was written
 > size: 16 KB or more; use: at most one word in 20 can be read at once | ^(16384|262144) B, one word
 > size: 16 KB or more; use: a third of the words or more can be read at once | ^(16384|262144) B, (one in 3|all open)
 N Guarded means that something else, such as a bit that is off, keeps the program from reading the word before it is written.
-
+X table-of-functions-mostly-unread | if a large table of addresses is made for each instance
 == first-use-of-large-buffer
 P Give each job a large zeroed buffer.
 S same
@@ -547,6 +547,7 @@ N E is for operations that exist only as finished functions over arrays.
 N If the compiler may join a product and a sum into one operation with one rounding, D can differ from the others in the last bit.
 X many-inputs-mixed-into-one-buffer | if the formula is only the sum of many arrays
 X several-updates-of-one-triangle | if several rank-2 updates go to one triangle of a matrix
+X sums-of-several-buffers | if the sum is described only at run time
 == matrix-product-plus-a-list
 M formula-over-arrays
 P Compute y = max(m * x + b, 0) for a matrix and two lists.

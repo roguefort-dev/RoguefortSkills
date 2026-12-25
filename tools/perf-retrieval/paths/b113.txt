@@ -480,7 +480,7 @@ N Take the versions of all tables from one counter, or two tables can have the s
 N In B, D and E each thread needs its own stored places.
 N Put the comparison of the versions into the loop itself and the search into a function of its own: a call for each read costs more than the comparison.
 X is-this-message-wanted | if the question is whether a message of some level is wanted
-
+X target-that-is-seldom-replaced | if each place in the code knows its target and no name is looked up
 == glow-of-spots-on-a-row
 P Add soft spots with the shape of a bell curve to a row of samples.
 S within 1/512 for each spot

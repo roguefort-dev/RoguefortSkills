@@ -15,5 +15,6 @@ Problem: Many threads need the present time at every step and read a clock now a
 ## Notes
 
 - See the path `clock-for-each-item` for the choice of the clock itself.
+- See the path `one-reading-of-a-clock` if the question is which clock of Windows is read.
 - With C two threads can see different times. If the order of events between threads matters, use B.
 - Not exactly the same result: within the age of the time, and whether all threads see the same one.

@@ -26,6 +26,7 @@ N The versions with links in one direction (B, C, D, E, F) cannot take from the 
 N At the limit, F and L must refuse the element or let the sender wait. Without this test a ring writes over elements that still wait.
 N Without a spare block (G) a length that moves over the border of a block allocates and frees each time.
 N Blocks of 64 (G, H, J) take far more memory than the others only if the queues are short; so does a fixed ring (L) that is much larger than its usual content.
+X take-from-front-of-buffer | if bytes wait and each write takes some of them
 == constant-operand-in-a-batch
 P Add or multiply two columns of a batch, either of which may be a constant (one value for all rows).
 S same

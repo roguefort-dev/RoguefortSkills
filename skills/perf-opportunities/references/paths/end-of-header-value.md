@@ -20,5 +20,7 @@ Problem: Find the end of a header value and refuse control characters in it.
 ## Notes
 
 - See the path `lower-case-header-name` if the letters of a name are made small.
+- See the path `text-without-forbidden-bytes` if the end of the text is known.
+- See the path `text-written-with-escapes` if the text is written out with escapes.
 - D to H write a line break behind the text and read up to 16 bytes behind it, so the buffer must be writable and long enough.
 - All versions here refuse a tab too and let the byte 127 pass. HTTP allows a tab in a value and forbids the byte 127, so add both tests if you need them.

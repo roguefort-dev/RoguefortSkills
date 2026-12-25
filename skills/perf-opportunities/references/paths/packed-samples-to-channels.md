@@ -26,4 +26,5 @@ Problem: Turn packed samples of 24 bits, highest byte first, channels one after 
 ## Notes
 
 - See the path `channels-to-packed-bytes` for the way back.
+- See the path `sums-for-each-channel` if the samples of each channel are added up.
 - The first two versions change the input in place.

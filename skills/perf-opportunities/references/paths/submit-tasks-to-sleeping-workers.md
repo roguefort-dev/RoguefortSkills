@@ -28,6 +28,7 @@ Problem: One thread puts tasks into a shared queue, and seven workers wait for t
 ## Notes
 
 - See the path `short-job-for-a-waiting-team` if one job is cut into shares and the caller waits for all of them.
+- See the path `threads-for-short-runs` if a few blocking tasks come now and then and threads can be started or kept.
 - The announcement needs a full fence between writing "I will sleep" and looking at the queue, and the thread that submits needs one between the task and the look at the announcement. Without them a task can wait for ever.
 - C, D and G looked for about 20 us. If the next task comes later, they sleep like the others; looking longer keeps a core busy.
 - The work that H, C, D and G take from other programs was not timed. Each thread had a core of its own.
