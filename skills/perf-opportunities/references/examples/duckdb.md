@@ -2487,22 +2487,26 @@ function count_both(a, b, bits):     // the same flags packed in unsigned 64-bit
 ### Generic form
 Before:
 ```text
-function gather(src, width, rows):   // width known only at run time
-    out = []
-    for r in rows:
-        out.append(copy_bytes(src, r * width, width))          // library call, branches on size
-    return out
+function gather(src, pieces, width, out):   // width: length of all pieces, 0 if they differ
+    for p in pieces:                         // at least one piece
+        append_bytes(out, src, p.start, p.len)               // library call, branches on size
 ```
 After:
 ```text
-function gather(src, width, rows):   // choose once, outside the loop
-    if width == 4: return [load_le32(src, r * 4) for r in rows]
-    if width == 8: return [load_le64(src, r * 8) for r in rows]
-    if width == 16: return [load_fixed(src, r * 16, 16) for r in rows]
-    if width == 32: return [load_fixed(src, r * 32, 32) for r in rows]
-    return gather_general(src, width, rows)
-// 7-12x at 4 and 8 bytes, 4-7x at 16, 2.6-6x at 32
-// one loop per width: code grows, so list only the widths that occur
+function gather(src, pieces, width, out):   // same bytes in out
+    if width == 8: for p in pieces: append_fixed(out, src, p.start, 8)       // size known when compiled
+    else if width == 32: for p in pieces: append_fixed(out, src, p.start, 32)
+    else:                                    // other lengths: join neighbours
+        start = pieces[0].start; len = pieces[0].len
+        for p in pieces[1..]:
+            if p.start == start + len:
+                len += p.len                 // touches the piece before
+            else:
+                append_bytes(out, src, start, len)
+                start = p.start; len = p.len
+        append_bytes(out, src, start, len)
+// fixed length: 7-12x at 4 and 8 bytes, 4-7x at 16, 2.6-6x at 32; list only the widths that occur
+// joined: 1.73-2.42x for rows of 64 bytes without gaps; a loss once joined copies reach 2 MB (Windows C library)
 ```
 
 ## duckdb-103 — Accumulate in registers and write back once per run

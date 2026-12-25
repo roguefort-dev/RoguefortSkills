@@ -2610,8 +2610,10 @@ After:
 ### Generic form
 Before:
 ```text
-# h[t] == h[taps-1-t]
+# filter with h[t] == h[taps-1-t]
 for t in 0..taps: acc += x[i + t] * h[t]
+# Fourier transform of odd length p, w = 2*pi/p
+for k in 0..p: X[k] = sum(x[j] * (cos(w*j*k) - i*sin(w*j*k)) for j in 0..p)
 ```
 After:
 ```text
@@ -2619,6 +2621,13 @@ for t in 0..taps / 2:
     acc += (x[i + t] + x[i + taps-1-t]) * h[t]
 if taps is odd:
     acc += x[i + taps/2] * h[taps/2]
+# Fourier transform: h = (p-1)/2, factors from a table
+X[0] = sum(x)
+for j in 1..h+1: s[j] = x[j] + x[p-j];  d[j] = x[j] - x[p-j]
+for k in 1..h+1:
+    a = x[0] + sum(s[j] * cos(w*j*k) for j in 1..h+1)
+    b = sum(d[j] * sin(w*j*k) for j in 1..h+1)
+    X[k] = a - i*b;  X[p-k] = a + i*b
 ```
 
 ### Opus cc9f28c2 2012-10-24 · `celt/celt.c` · `comb_filter`

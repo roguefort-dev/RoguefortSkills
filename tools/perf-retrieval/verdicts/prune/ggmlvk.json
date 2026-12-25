@@ -1,0 +1,26 @@
+[
+ {
+  "drop": "ggmlvk-036",
+  "winner": "supercollider-068",
+  "start": "operations that are merged into groups after their buffers were assigned",
+  "result": "planning each group as one operation ran as fast (0.98-1.12x, 0.94x in one of 24 measurements), with fewer buffers (8.25 instead of 11.8) and less memory (4.89-21.1% of the sum of all results instead of 5.94-42.9%), and is right too"
+ },
+ {
+  "drop": "ggmlvk-027",
+  "winner": "original",
+  "start": "an integer sum that is converted to a float at its end",
+  "result": "on an RX 6800 XT 0.97-1.04x of the conversion, 1.02-1.11x in one case timed the careful way; the project itself took it back for one driver"
+ },
+ {
+  "drop": "ggmlvk-054",
+  "winner": "original",
+  "start": "every lane decodes the header of a packed block again",
+  "result": "on an RX 6800 XT shared memory once per block ran at 0.96-1.01x, one block ahead 0.98-0.99x, with a dear and a cheap header"
+ },
+ {
+  "drop": "ggmlvk-037",
+  "winner": "original",
+  "start": "the processor sleeps on the fence of a device job and wakes late",
+  "result": "on an RX 6800 XT the notice came 1.31-1.60x sooner, 6 us of 200 us and 12 us of 5 ms, but the whole run took 0.98-1.00x, with 2.5x and 31x the processor time"
+ }
+]

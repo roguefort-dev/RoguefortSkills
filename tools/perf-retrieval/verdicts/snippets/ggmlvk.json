@@ -1,0 +1,30 @@
+{
+ "kfr-053": {
+  "before": "for i in 0..n:\n    z[i] = complex(x[i], 0)\nZ = fft(z, n)                     # upper half is a mirror",
+  "after": "Z = fft(view_as_complex(x), n/2)    # even in re, odd in im\nfor k in 1..n/4 + 1:\n    a = Z[k]; b = conj(Z[n/2 - k])\n    even = a + b\n    odd  = (a - b) * twiddle[k]\n    X[k]         = (even + odd) / 2\n    X[n/2 - k]   = conj((even - odd) / 2)\nX[0] = Z[0].re + Z[0].im;  X[n/2] = Z[0].re - Z[0].im\n# or two signals x, y in one transform, for any n:\nZ = fft([complex(x[i], y[i]) for i in 0..n], n)\nfor k in 0..n/2 + 1:\n    a = Z[k]; b = conj(Z[(n - k) % n])\n    X[k] = (a + b) / 2;  Y[k] = (a - b) / 2i"
+ },
+ "ffmpeg-289": {
+  "before": "clear(coeffs, size * size)\ndecode coefficients into coeffs\nfor each column strip of 4: first_pass(strip)       # all strips\nfor each row: second_pass(row)                      # all rows\ndequant: for each c: c = (c + offset) >> shift      # even when shift == 0",
+  "after": "read last_x, last_y\nif only DC: decode it; fill block from it; return   # no clear needed\nclear(coeffs, size * size); decode coefficients into coeffs\nstrips = min(all, ceil(col_limit / 4))\nfor each of the first `strips` strips: first_pass(strip)\nif only one row non-zero: transform that row, replicate down\nelse: for each row that will be read later: second_pass(row)   # e.g. not the padding\nif shift == 0: return                               # identity dequant"
+ },
+ "opus-056": {
+  "before": "# filter with h[t] == h[taps-1-t]\nfor t in 0..taps: acc += x[i + t] * h[t]\n# Fourier transform of odd length p, w = 2*pi/p\nfor k in 0..p: X[k] = sum(x[j] * (cos(w*j*k) - i*sin(w*j*k)) for j in 0..p)",
+  "after": "for t in 0..taps / 2:\n    acc += (x[i + t] + x[i + taps-1-t]) * h[t]\nif taps is odd:\n    acc += x[i + taps/2] * h[taps/2]\n# Fourier transform: h = (p-1)/2, factors from a table\nX[0] = sum(x)\nfor j in 1..h+1: s[j] = x[j] + x[p-j];  d[j] = x[j] - x[p-j]\nfor k in 1..h+1:\n    a = x[0] + sum(s[j] * cos(w*j*k) for j in 1..h+1)\n    b = sum(d[j] * sin(w*j*k) for j in 1..h+1)\n    X[k] = a - i*b;  X[p-k] = a + i*b"
+ },
+ "duckdb-102": {
+  "before": "function gather(src, pieces, width, out):   // width: length of all pieces, 0 if they differ\n    for p in pieces:                         // at least one piece\n        append_bytes(out, src, p.start, p.len)               // library call, branches on size",
+  "after": "function gather(src, pieces, width, out):   // same bytes in out\n    if width == 8: for p in pieces: append_fixed(out, src, p.start, 8)       // size known when compiled\n    else if width == 32: for p in pieces: append_fixed(out, src, p.start, 32)\n    else:                                    // other lengths: join neighbours\n        start = pieces[0].start; len = pieces[0].len\n        for p in pieces[1..]:\n            if p.start == start + len:\n                len += p.len                 // touches the piece before\n            else:\n                append_bytes(out, src, start, len)\n                start = p.start; len = p.len\n        append_bytes(out, src, start, len)\n// fixed length: 7-12x at 4 and 8 bytes, 4-7x at 16, 2.6-6x at 32; list only the widths that occur\n// joined: 1.73-2.42x for rows of 64 bytes without gaps; a loss once joined copies reach 2 MB (Windows C library)"
+ },
+ "bevy-147": {
+  "before": "fn offsets(counts) {\n  let out = array(length(counts), 0), sum = 0\n  for i in 0..length(counts) { out[i] = sum; sum += counts[i] }\n  return out\n}",
+  "after": "fn offsets(counts) {\n  let n = length(counts), blocks = ceil(n / B), totals = array(blocks, 0), out = array(n, 0)\n  parallel for b in 0..blocks {                          // only add up, write no output yet\n    let sum = 0\n    for i in (b * B)..min((b + 1) * B, n) { sum += counts[i] }\n    totals[b] = sum\n  }\n  let before = scan(totals)                              // before[b] = sum of totals[0..b]\n  parallel for b in 0..blocks {                          // each output is written once\n    let sum = before[b]\n    for i in (b * B)..min((b + 1) * B, n) { out[i] = sum; sum += counts[i] }\n  }\n  return out\n}"
+ },
+ "ffmpeg-253": {
+  "before": "const big_table[...] declared inside the shader        # spilled to scratch per use\nstate accessed through a raw 64-bit buffer address\nbits_per_sample read from a push constant at run time\ntexture(sampler, coord)                                # bilinear path for a plain fetch",
+  "after": "# table of len entries, read many times by the lanes of a workgroup\nparallel(len, i => shared[i] = table[i])               # once for each workgroup\nbarrier()                                              # then all lanes read shared[]\nbind state as a regular storage buffer; mark lookup data uniform / readonly\nbits_per_sample is a specialisation constant\nimageLoad(image, integer_coord)                        # direct texel access"
+ },
+ "bevy-128": {
+  "before": "fn run(jobs) {\n  let first = true\n  for j in jobs {                  // one chain listed after another\n    if !first { barrier() }        // nearly every neighbour depends on the one before\n    dispatch(j); first = false\n  }\n}",
+  "after": "fn run(jobs) {                     // jobs are in topological order\n  let depth = array(length(jobs), 0), levels = []\n  for j in jobs {\n    for d in j.after {             // also write after read and write after write\n      depth[j.id] = max(depth[j.id], depth[d] + (jobs[d].needs_barrier ? 1 : 0))\n    }\n    while length(levels) <= depth[j.id] { levels.push([]) }\n    levels[depth[j.id]].push(j)    // keeps the order inside a level\n  }\n  for k in 0..length(levels) {\n    if k > 0 { barrier() }         // one for all edges between two levels\n    for j in levels[k] { dispatch(j) }\n  }\n}\n// 256 jobs of 4 KB in 8 chains: 31 barriers instead of 255"
+ }
+}

@@ -3298,7 +3298,9 @@ texture(sampler, coord)                                # bilinear path for a pla
 ```
 After:
 ```text
-copy the few tables needed into shared memory at shader start
+# table of len entries, read many times by the lanes of a workgroup
+parallel(len, i => shared[i] = table[i])               # once for each workgroup
+barrier()                                              # then all lanes read shared[]
 bind state as a regular storage buffer; mark lookup data uniform / readonly
 bits_per_sample is a specialisation constant
 imageLoad(image, integer_coord)                        # direct texel access
@@ -3930,7 +3932,7 @@ Before:
 clear(coeffs, size * size)
 decode coefficients into coeffs
 for each column strip of 4: first_pass(strip)       # all strips
-for each row: second_pass(row)
+for each row: second_pass(row)                      # all rows
 dequant: for each c: c = (c + offset) >> shift      # even when shift == 0
 ```
 After:
@@ -3941,6 +3943,7 @@ clear(coeffs, size * size); decode coefficients into coeffs
 strips = min(all, ceil(col_limit / 4))
 for each of the first `strips` strips: first_pass(strip)
 if only one row non-zero: transform that row, replicate down
+else: for each row that will be read later: second_pass(row)   # e.g. not the padding
 if shift == 0: return                               # identity dequant
 ```
 

@@ -433,6 +433,7 @@ Why it is faster: —
 Applies elsewhere: mixers skipping muted tracks; renderers skipping layers with zero opacity; skipping physics for sleeping rigid bodies.
 Watch out: Measured: walking a list of audible units for every sample ran at 0.1x to 0.4x of plain mixing.
 Seen in mGBA: `envelope.dead` went from a boolean to a tri-state: 1 means constant volume, 2 means volume 0. When `dead == 2`, the channel's waveform events are skipped, and envelope stepping is skipped whenever `dead` is non-zero. A modulo cap added in the same effort was later reverted as faulty, and a lost `stepTime == 0` case caused a regression that was then fixed. Today `GBAudioRun` still checks `dead != 2`. dd2fd9351 2016-02 “GB Audio: Re-optimize a bit”; af96ee708 2016-04 “GB Audio: Remove faulty optimization”; c662d779a 2016-12 “GB Audio: Fix performance regression”
+Where it doesn't help: when a unit has a long memory and pauses are shorter than it, such as a response of 48,000 samples: the whole unit is seldom silent; a flag for each past block ran 4.56-6.74x faster
 
 ### mgba-082 — Compare before storing so unchanged writes don't invalidate anything
 Lens: laziness · Source: mGBA · Also: PostgreSQL, Snes9x, PPSSPP, DuckStation

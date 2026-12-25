@@ -1,0 +1,44 @@
+[
+ {
+  "drop": "ncnnvk-023",
+  "winner": "varnish-071",
+  "start": "a pool of chunks for results of changing size",
+  "result": "with sizes that differ from run to run, places cut from blocks of 16 MB ran 1.52-4.10x faster with 1.90-3.96x less memory. With one size, or a large phase and then a small one, eviction held up to 2.16x less memory than the blocks (0.92-2.16x) at 0.67-1.13x of their speed, but there yyjson-059 held 1.28-2.15x less than eviction. Over a pool that keeps every chunk, eviction gave 0.91-1.11x and 1.07-1.40x less memory"
+ },
+ {
+  "drop": "ncnnvk-036",
+  "winner": "ggmlvk-059",
+  "start": "one workgroup of 64 lanes for each short column, with a tree in shared memory",
+  "result": "on an RX 6800 XT several columns in one workgroup gave 1.98-19.53x, one lane for each column 5.15-24.78x; one lane for each column was 1.27-5.17x faster than several in a workgroup, for columns of 4, 12 and 32"
+ },
+ {
+  "drop": "ncnnvk-019",
+  "winner": "cmsisdsp-007",
+  "start": "channels in planes, mixed at every pixel by a weighted sum",
+  "result": "on an RX 6800 XT planes read as vectors of four pixels, with four channels per lane, ran level with groups of four channels (groups 0.92-1.02x of it), need no other layout, and ran 1.88-5.39x faster than groups with conversion there and back"
+ },
+ {
+  "drop": "ncnnvk-018",
+  "winner": "original",
+  "start": "single numbers gathered from a list stored as vectors of four",
+  "result": "on an RX 6800 XT single numbers ran at 0.99-1.02x of whole vectors beyond the first cache, for scattered places and from rows to columns; in the first cache 1.20x for scattered places, 0.95x from rows to columns; for neighbours one vector for all four was as fast"
+ },
+ {
+  "drop": "ncnnvk-032",
+  "winner": "original",
+  "start": "matrix tiles pass through shared memory between two products",
+  "result": "not measurable here, no stated gain. Counted for a tile of R x C: 2RC writes, 3RC reads and 3 barriers less; needs matrix reductions that could not be run here"
+ },
+ {
+  "drop": "ncnnvk-043",
+  "winner": "original",
+  "start": "a shader is written for one fixed shape of cooperative matrix",
+  "result": "not measurable here, no stated gain: the driver lists one shape only. Counted work in a model, not measured time: with inner dimension 64 and sizes 33-128, 20% of padding with 16x16x16, 14% with the better of two shapes"
+ },
+ {
+  "drop": "ncnnvk-048",
+  "winner": "original",
+  "start": "an integrated graphics processor offers several device-local heaps",
+  "result": "not measurable here, no stated gain: each device here has one device-local heap, so the rule never chooses, and the source gives no figure"
+ }
+]

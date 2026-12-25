@@ -475,12 +475,13 @@ Watch out: —
 Seen in Flycast: Small Vulkan textures use linear tiling and are written directly, and only the others set `needsStaging`. In-flight tracking was turned off for normal textures, because destroying and recreating textures after a skipped frame caused more skipped frames. The swap chain was capped at 2 images. 171312471 2020-07 “vulkan: linear tiling for small texs. don't track in-flight texs”
 
 ### flycast-126 — Record uploads into one command buffer per frame
-Lens: gpu-rendering · Source: Flycast
+Lens: gpu-rendering · Source: Flycast · Also: ggml Vulkan
 Principle: Every command buffer has its own allocation, begin/end and submission cost. Record all of a frame's texture uploads into a single shared command buffer that is submitted with the frame, instead of one buffer per texture or overlay.
 Why it is faster: —
 Applies elsewhere: batching WebGPU `writeTexture` calls into one encoder; coalescing many small DMA requests into one descriptor chain.
-Watch out: —
-Seen in Flycast: Texture uploads first moved to a command buffer separate from rendering. Later, `texCommandPool.Allocate()` provides one buffer that all texture updates share for the frame, and `PrepareOverlay` returns one `vk::CommandBuffer` instead of a vector of unique buffers. 8f8f270cf 2019-10 “vulkan: use separate command buffer to upload tex...” · 4a8ce39bf 2021-04 “vk: use a single command buffer for all texture updates”
+Watch out: A copy behind a computation can join its submission after a barrier: 1.62x for 64 steps of 20 us on an RX 6800 XT.
+Seen in Flycast: Texture uploads first moved to a command buffer separate from rendering. Later, `texCommandPool.Allocate()` provides one buffer that all texture updates share for the frame, and `PrepareOverlay` returns one `vk::CommandBuffer` instead of a vector of unique buffers. 8f8f270cf 2019-10 “vulkan: use separate command buffer to upload tex...” · 4a8ce39bf 2021-04 “vk: use a single command buffer for all texture updates” • Also seen in ggml Vulkan (ggmlvk-042): dcbb091677 2026-11-02 Adds reductions across several GPUs. The message counts about 1500 submissions per token for a model of 64 layers on two GPUs, which were idle about 40% of the time. An intermediate version that folded the reduction into the compute submissions and no longer split small subgraphs raised token generation of a 27B model on RTX 4090 cards from 32.2 to 49.7 t/s with two GPUs, 20.9 to 40.0 with three and 15.0 to 27.6 with four. The final version replaces that design: each GPU writes its part to shared host memory, and adding up the parts of small reductions is recorded into the next graph's first submission.
+Where it doesn't help: on a graphics processor, for copies of 8 MB behind each computation: copies on the transfer queue, beside the next step, ran 1.53x faster than in the submission of the step
 
 ### flycast-128 — Pack per-element records into fewer bits
 Lens: memory-layout · Source: Flycast · Also: Cycles

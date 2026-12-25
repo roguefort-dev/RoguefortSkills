@@ -1,4 +1,4 @@
-# Lens: compiler-build (248 techniques)
+# Lens: compiler-build (250 techniques)
 
 Compiler flags, LTO/PGO, attributes, templates, constant folding, helping the optimiser.
 
@@ -90,7 +90,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ffmpeg-145 | Express a data conversion as a list of primitive operations and optimise the list before running it | Instead of hand-writing one routine per format pair, describe a conversion as a short program of primitive ops (read, convert type, linear transform, dither, clamp, swizzle, write) with per-component…
 - ffmpeg-146 | Enumerate every kernel variant the pipeline can request and generate exactly those | Rather than guessing which specialisations to hand-write, run the pipeline builder over all supported inputs, record the set of distinct kernel signatures, and generate one specialised kernel per signature…
 - ffmpeg-147 | Enable autovectorisation and feed the compiler the facts it needs | Turn the vectoriser on for the code base, then give it no-alias guarantees, alignment and value-range facts, and write reference kernels as simple loops over small fixed arrays.
-- fftw-020 | Generate straight-line kernels and simplify them symbolically | Write a small program that evaluates the algorithm on symbols, builds an expression graph, simplifies it and prints code.
+- fftw-020 | Generate straight-line kernels and simplify them symbolically | Write a small program that evaluates the algorithm on symbols, builds an expression graph, simplifies it and prints code. (also: VkFFT)
 - fftw-021 | Order straight-line code by cutting its dependency graph in halves | For long blocks without branches, split the dependency graph into an input half and an output half, order each half recursively and emit one after the other.
 - fftw-022 | Stop a compiler rewrite that makes generated code slower | If the compiler turns a kernel into something slower, block that one rewrite. (also: meshoptimizer, ScyllaDB, Stockfish)
 - filament-033 | Move rare paths out of line and stop unrolling loops that do not matter | Mark initialisation, error reporting and slow paths as separate non-inlined functions, and disable unrolling and vectorisation for loops with few iterations. (also: libdeflate, Bevy, DPDK)
@@ -111,6 +111,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - fmt-075 | Merge call sites that differ only in data | If several branches end in the same expensive generic call with different arguments, compute the arguments in the branches and call once at the end.
 - fmt-076 | Keep the names of generic instantiations short | Full type names, including all template parameters, end up in the symbol table.
 - fnl-014 | Mark tiny hot helpers for inlining and heavy bodies for full optimisation | In a runtime that compiles on the fly, hints tell the compiler to inline small leaf functions and to skip the quick low-quality tier for long numeric ones.
+- ggmlvk-029 | Write constant choices as expressions and drop the extra optimizer | If two compilers run one after the other, the first may be needed only to fold a few helpers.
 - golang-113 | Note pending clean-up steps in a bit mask instead of a list | If a function has a fixed small number of clean-up steps, each reached at most once, set one bit in a local variable when a step is registered. [path: clean-up-steps-that-are-registered]
 - hashbrown-034 | Give containers a loop of their own instead of only a next() step | An iterator that is asked for one item at a time must save and restore its state for each. (also: Bevy) [path: every-item-of-many-blocks, filled-slots-in-table-order]
 - hashbrown-036 | Keep element size a compile-time constant in small hot loops | When you split generic code to save size, leave iteration and element access specialised.
@@ -121,7 +122,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - hashbrown-041 | Depend on the smallest package that has the interface you need | Large libraries are often split into a core with the interfaces and extras such as code generators. (also: BLAKE3)
 - highway-060 | Share one compiled implementation among key types by mapping them to one unsigned form | Signed integers, enums and pointers can be mapped to unsigned integers in an order-preserving way: flip the sign bit, or do nothing.
 - highway-061 | Choose between a tree and a chain according to the number of registers | Tree-shaped reductions have low latency but keep many intermediate values alive. [path: polynomial-of-many-terms]
-- highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant. (also: astc-encoder, Velox, BoringSSL, Mesa, NumPy) [path: unpack-short-blocks-of-values, arrays-of-any-step-added, numbers-of-ten-or-twelve-bits, numbers-packed-into-ten-or-twelve-bits]
+- highway-063 | Compile an additional version in which a run-time size is a constant | If hardware or data has a size that varies in theory but takes one or two values in practice, build a separate version for them with the size as a compile-time constant. (also: astc-encoder, Velox, BoringSSL, Mesa, NumPy, ggml Vulkan, ncnn Vulkan) [path: unpack-short-blocks-of-values, arrays-of-any-step-added, numbers-of-ten-or-twelve-bits, numbers-packed-into-ten-or-twelve-bits]
 - highway-064 | Phrase the cold path differently so that the compiler does not move its work into the hot loop | If the rare branch recomputes an expression that the loop condition also uses, the compiler may compute it once, up front, and block a better combined instruction. (also: yyjson)
 - highway-065 | Let rarely called slow paths save registers themselves so that the fast path does not have to | Mark cold functions with a calling convention in which the callee saves nearly all registers. (also: Abseil)
 - highway-067 | State known ranges so that the compiler can drop code for impossible cases | If the caller guarantees something the compiler cannot see, such as "n is between 9 and 16" or "the pointer is aligned", express it as an assumption. (also: Abseil, fmt, libjxl, libsodium) [path: bytes-gathered-into-blocks]
@@ -234,6 +235,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - supercollider-061 | Compile literal blocks of control messages as jumps in the same function | If a language writes conditions and loops as calls with function arguments, look at the arguments during compilation. [path: conditions-written-as-function-arguments]
 - supercollider-063 | Reuse the frame of the caller for a call in tail position | If a call is the last thing a function does, nothing of its frame is needed afterwards. [path: call-as-the-last-step-of-a-function]
 - svtav1-067 | Serve the other axis through a transpose | If two families of kernels differ only by exchanging rows and columns, keep one and transpose its output for the other. [path: kernels-for-two-directions]
+- tan-008 | Compile a kernel per size so that lengths are constants | If a program uses a few fixed sizes, build one kernel variant for each and pass the size as a compile-time constant.
 - tantivy-060 | Override bulk operations in adapters and wrappers | An interface often has a slow default for iteration and range reads, built from single reads. (also: Cap'n Proto, Go) [path: bytes-passed-between-two-ends]
 - tokio-059 | Hoist type-independent logic out of generic code | Code that is duplicated for every type parameter should contain only the parts that actually depend on the type. (also: Folly, fmt, Rayon, EnTT, Apache Arrow, Oxc, .NET, Bun)
 - tokio-062 | De-genericize internals and compile out unused subsystems | Internal types that are generic only for flexibility nobody uses should be made concrete. (also: mGBA)

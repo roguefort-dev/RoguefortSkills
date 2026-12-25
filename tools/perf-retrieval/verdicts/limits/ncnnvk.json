@@ -1,0 +1,187 @@
+{
+ "ncnnvk-013": [
+  {
+   "when": "if the sums inside the transforms can be made in 32 bits",
+   "result": "counted work in a model, not measured time: the usual points then had about the same mean error, 3.79 against 3.60 and 1.93 against 1.97 thousandths"
+  },
+  {
+   "when": "for tiles of 6 with points built from the root of 2 in the same way",
+   "result": "counted work in a model, not measured time: the mean error was 3.11-3.13x larger than with the usual points"
+  },
+  {
+   "when": "if accuracy counts more than the number of products",
+   "result": "counted work in a model, not measured time: a tile of 2 had 2.26-3.15x smaller mean errors"
+  }
+ ],
+ "ncnnvk-037": [
+  {
+   "when": "for 16 outputs with long sums",
+   "use": "faiss-090",
+   "result": "tiles of 256 items and one merge ran 1.10-1.14x faster"
+  },
+  {
+   "when": "for about 1,000 outputs",
+   "use": "ggmlvk-057",
+   "result": "one wide workgroup for each output ran 1.29-1.30x faster, and 2.35x faster than rounds of 8 in place with 8,192 items for each output"
+  }
+ ],
+ "ncnnvk-045": [
+  {
+   "when": "for rows shorter than a subgroup",
+   "use": "mesa-169",
+   "result": "rounding up changed nothing, 1.00x; several rows in one workgroup ran 2.77-7.10x faster"
+  },
+  {
+   "when": "if several short rows share a workgroup and each is rounded up",
+   "result": "20 lanes for a row of 20 ran 1.24x faster than 32"
+  },
+  {
+   "when": "for input beyond the cache of the device",
+   "result": "0.99x"
+  }
+ ],
+ "ncnnvk-031": [
+  {
+   "when": "for so many outputs that they fill the device, such as 65,536 filters of 1,024 taps",
+   "use": "ggmlvk-059",
+   "result": "one lane for each output ran 2.01-7.30x faster"
+  },
+  {
+   "when": "for long sums, such as 32,768 terms",
+   "result": "it gained only 1.01-1.03x over halving in shared memory"
+  }
+ ],
+ "ncnnvk-035": [
+  {
+   "when": "for 4,096 rows of 1,024 that stay in cache",
+   "result": "statistics from one read and a second dispatch to apply them ran 1.15-1.49x faster"
+  },
+  {
+   "when": "for few long rows, such as 64 rows of 65,536",
+   "use": "faiss-090",
+   "result": "statistics for tiles, a merge and a third dispatch ran 5.40-5.41x faster"
+  }
+ ],
+ "ncnnvk-038": [
+  {
+   "when": "if there is memory for all scores",
+   "result": "scores with softmax in one dispatch and the weighted sums in a second ran 1.54-2.32x faster"
+  }
+ ],
+ "faiss-090": [
+  {
+   "when": "on a graphics processor, for a single sum over 8 million items",
+   "use": "ncnnvk-037",
+   "result": "rounds that each add 8 neighbours ran 1.40x faster than tiles of 4,096 and a merge"
+  }
+ ],
+ "ncnnvk-039": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the inner dimension is short, 32 steps, and each lane makes one result",
+   "use": "cmsisdsp-007",
+   "result": "4 by 4 results per lane without shared memory ran 1.93x faster than tiles of 16"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT) with small tiles, 8 by 8 and one result per lane",
+   "result": "it gained only 1.14-1.16x; tiles of 32 with 4 by 4 results per lane gave 2.69-3.08x"
+  }
+ ],
+ "ncnnvk-033": [
+  {
+   "when": "on a graphics processor (RX 6800 XT) with subgroups of 64 lanes",
+   "result": "shuffles ran at 0.26-0.73x of loading everything in each lane; with 32 lanes and 4 by 4 results per lane 1.49-3.36x"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the inner dimension is long, 512 steps or more",
+   "use": "ncnnvk-039",
+   "result": "tiles of 32 in shared memory, 4 by 4 results per lane, ran 1.32-2.05x faster than the best form with shuffles"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT) with one result per lane",
+   "result": "shuffles lost in every case, 0.26-0.65x"
+  }
+ ],
+ "ncnnvk-020": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), for a matrix product of 2,048 rows in which every lane loads for itself",
+   "use": "vkfft-021",
+   "result": "words ran at 0.69-0.71x of 32-bit storage; real 16-bit storage ran 1.61-1.64x faster than words"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), for a matrix product whose tiles are read once into shared memory",
+   "result": "it gained nothing, 0.96-0.99x of 32-bit storage"
+  }
+ ],
+ "ncnnvk-041": [
+  {
+   "when": "on a graphics processor (RX 6800 XT) with 32 channels or more and kernels of 3x3",
+   "use": "ncnnvk-003",
+   "result": "minimal filtering with blocks of 4x4 ran 3.29-3.52x faster"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT) with 8 channels",
+   "use": "ggmlvk-062",
+   "result": "the window loaded once into shared memory was a little faster, 1.09x"
+  }
+ ],
+ "ncnnvk-003": [
+  {
+   "when": "on a graphics processor (RX 6800 XT) with few channels, such as 8",
+   "use": "ncnnvk-041",
+   "result": "it hardly gained over the plain product without a gathering pass, 1.02-1.03x, and that product is simpler"
+  }
+ ],
+ "ncnnvk-042": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the padded passes do much work between them, such as a convolution with 64 channels",
+   "result": "it saved little, 1.03-1.04x; 1.14x with 32 channels"
+  }
+ ],
+ "ncnnvk-011": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if no input lies in the outer ranges",
+   "result": "it gained nothing, 0.98-0.99x of the branches"
+  }
+ ],
+ "ncnnvk-029": [
+  {
+   "when": "if the device may still be reading the buffer, on a graphics processor",
+   "use": "duckstation-172",
+   "result": "waiting for it held the host up for 386-402 us, a staged copy in the queue for 9-11 us"
+  },
+  {
+   "when": "for a few hundred bytes, on a graphics processor",
+   "result": "writing them into the command list was nearly as fast: the direct write ran only 1.11-1.15x faster than that or a copy in the same submission"
+  }
+ ],
+ "ncnnvk-028": [
+  {
+   "when": "if several threads are started to convert about a million values for the host",
+   "result": "one thread with vector instructions ran 2.02-2.35x faster; at 16 million values the threads won by only 1.09-1.10x"
+  }
+ ],
+ "ncnnvk-026": [
+  {
+   "when": "if the work on a layer takes much longer than its upload, such as 10 ms for 16 MB",
+   "result": "overlapping gained only 1.05-1.07x over one slot"
+  },
+  {
+   "when": "if all weights fit into device memory",
+   "result": "keeping them there ran 1.16x faster with 1 ms of work for each layer of 16 MB"
+  }
+ ],
+ "faiss-099": [
+  {
+   "when": "if the host can write into device memory and nothing in flight uses it, on a graphics processor",
+   "use": "ncnnvk-029",
+   "result": "writing straight into it ran 1.13-1.84x faster than two halves of staging memory in turn"
+  }
+ ],
+ "duckstation-008": [
+  {
+   "when": "if the conversion halves the data and a bus lies between host and device, such as 32-bit to 16-bit floats",
+   "use": "ncnnvk-028",
+   "result": "converting on the processor before the upload ran 1.66-2.34x faster"
+  }
+ ]
+}

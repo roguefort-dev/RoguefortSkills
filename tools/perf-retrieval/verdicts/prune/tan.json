@@ -1,0 +1,20 @@
+[
+ {
+  "drop": "tan-029",
+  "winner": "kfr-053",
+  "start": "cyclic convolution of two real signals through complex transforms with zero imaginary parts",
+  "result": "Hartley transforms 1.30-2.39x over complex ones, kfr-053 1.74-2.34x; kfr-053 over Hartley 1.29-1.38x at 128 samples, 1.14-1.15x at 1,024, 1.02-1.09x at 16,384 (0.87x in one of six measurements), 1.08-1.24x at 65,536, with the same memory"
+ },
+ {
+  "drop": "tan-019",
+  "winner": "original",
+  "start": "the first butterfly of each stage has a rule and a loop of its own",
+  "result": "RX 6800 XT, careful runs: one loop for all butterflies 1.03-1.07x over two loops, also where it needs fewer rounds (256 and 1,024 points, 64 to 256 lanes)"
+ },
+ {
+  "drop": "tan-015",
+  "winner": "original",
+  "start": "long jobs hold all compute units when an urgent job comes",
+  "result": "not measurable here, no stated gain: the pages of AMD on this feature that were opened give no figure with and without it"
+ }
+]

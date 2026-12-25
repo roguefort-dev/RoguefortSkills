@@ -1,0 +1,198 @@
+{
+ "vkfft-004": [
+  {
+   "when": "for a Fourier transform of a prime length p from 257 on, if p - 1 has only small factors",
+   "use": "liquiddsp-011",
+   "result": "the cyclic convolution of length p - 1, which needs no padding, ran 1.28-2.38x faster"
+  },
+  {
+   "when": "if the needed length lies just below a power of two, such as 2,017",
+   "result": "the measured choice only tied with the power of two, 0.98-1.03x; the next length with small factors, taken without measuring, ran at 0.65-0.77x"
+  },
+  {
+   "when": "for a Fourier transform of a prime length up to 61",
+   "use": "opus-056",
+   "result": "direct sums with both ends added first and a stored table ran 1.93-4.73x faster"
+  }
+ ],
+ "kfr-003": [
+  {
+   "when": "for a prime length p from 257 on, if p - 1 has only small factors",
+   "use": "liquiddsp-011",
+   "result": "the cyclic convolution of length p - 1, which needs no padding, ran 1.28-3.50x faster"
+  },
+  {
+   "when": "if the needed length 2n - 1 lies well below the next power of two, as 513 and 20,013 for n = 257 and 10,007",
+   "use": "vkfft-004",
+   "result": "padding to the length that was measured as fastest ran 1.32-1.56x faster"
+  },
+  {
+   "when": "for a prime length up to 61",
+   "use": "opus-056",
+   "result": "direct sums with both ends added first and a stored table ran 1.92-5.89x faster"
+  }
+ ],
+ "liquiddsp-011": [
+  {
+   "when": "for prime lengths up to 61",
+   "use": "opus-056",
+   "result": "direct sums with both ends added first and a stored table ran 1.41-3.55x faster"
+  },
+  {
+   "when": "if p - 1 has a large prime factor, as for 10,007, so that zeros must be added",
+   "use": "vkfft-004",
+   "result": "a chirp padded to the length measured as fastest ran 1.59-1.66x faster"
+  }
+ ],
+ "vkfft-027": [
+  {
+   "when": "for a block larger than shared memory that is kept in registers instead, such as 16,384 complex numbers",
+   "use": "vkfft-001",
+   "result": "two passes over device memory ran 2.27-2.66x faster in 32 MB; in 256 MB the registers won by 1.15-1.20x"
+  }
+ ],
+ "vkfft-001": [
+  {
+   "when": "if each workgroup takes a single column, for 2^16 or 2^20 complex numbers in 32 MB",
+   "use": "fftw-027",
+   "result": "4 or 16 neighbouring columns per workgroup ran 4.63-6.57x faster; with one column even a dispatch per stage was faster"
+  },
+  {
+   "when": "for 8,192 complex numbers, which fit into the registers of a workgroup",
+   "use": "vkfft-031",
+   "result": "one pass that keeps them there ran 1.60x faster in 32 MB and 1.98x in 256 MB"
+  }
+ ],
+ "vkfft-029": [
+  {
+   "when": "near the size where the choice tips, 2^20 complex numbers in 256 MB",
+   "result": "three wide passes ran only 1.05-1.06x faster than two narrow ones"
+  }
+ ],
+ "vkfft-022": [
+  {
+   "when": "for short transforms of 256 complex numbers, where device memory bounds the time",
+   "result": "radix 4 gained only 1.04-1.05x over radix 2, and radix 8 and 16 ran at 0.90-0.99x of it"
+  }
+ ],
+ "vkfft-031": [
+  {
+   "when": "if the exchange needs four rounds, as for 16,384 complex numbers with 32 KB of shared memory, and all data fits into the cache (32 MB)",
+   "use": "vkfft-001",
+   "result": "two passes over device memory ran 2.27-2.66x faster in 32 MB; in 256 MB the registers won by 1.15-1.20x"
+  }
+ ],
+ "vkfft-023": [
+  {
+   "when": "for transforms of 256 or 1,024 complex numbers",
+   "result": "it gained only 1.01-1.04x"
+  }
+ ],
+ "vkfft-020": [
+  {
+   "when": "for rows that lie one after another in device memory",
+   "result": "whole rows with neighbouring lanes on neighbouring points of one row ran 1.20-2.06x faster"
+  },
+  {
+   "when": "with only 4 columns of a matrix in a workgroup",
+   "result": "it gained only 1.01-1.02x"
+  }
+ ],
+ "vkfft-034": [
+  {
+   "when": "for 16 small items of which only 4 are active, if every item is started and tested",
+   "result": "a dispatch for each active item, all sharing one binding, ran 1.05-1.09x faster; a list of the active items avoids the loss"
+  }
+ ],
+ "fftw-027": [
+  {
+   "when": "on a graphics processor, with 32 or 64 columns of 8-byte items per workgroup instead of 16",
+   "use": "vkfft-029",
+   "result": "16 columns ran 1.06-1.11x faster"
+  }
+ ],
+ "kfr-002": [
+  {
+   "when": "on a graphics processor, if the product is followed at once by the inverse transform of the same block",
+   "use": "vkfft-030",
+   "result": "merging the forward pass as well ran 1.16-2.02x faster"
+  }
+ ],
+ "ffx-046": [
+  {
+   "when": "if the work for each item is cheap, such as 8 steps of arithmetic",
+   "result": "the list gained at most 1.10x, and with half of the items kept a test for each item ran 1.22x faster"
+  },
+  {
+   "when": "for 16 to 256 small items whose state the host knows",
+   "use": "vkfft-034",
+   "result": "a list written by the host ran 2.41-2.89x faster than one made by the device"
+  }
+ ],
+ "vkfft-010": [
+  {
+   "when": "for 32-bit factors from a small table that stays in cache",
+   "result": "table and computing were about level, table 0.91-0.97x"
+  },
+  {
+   "when": "for 64-bit factors with a table of 1,048,576 entries",
+   "use": "fftw-013",
+   "result": "two small tables ran 2.23x faster than computing and 3.19x faster than the one table"
+  }
+ ],
+ "fftw-013": [
+  {
+   "when": "on a graphics processor, for 32-bit sines and cosines",
+   "use": "vkfft-010",
+   "result": "computing them ran 1.44x faster with 4,194,304 entries and was level with 4,096"
+  }
+ ],
+ "fftw-014": [
+  {
+   "when": "on a graphics processor, for 32-bit factors of a radix-8 step",
+   "use": "vkfft-010",
+   "result": "computing all factors was level, 0.96-1.01x, and needs no table"
+  }
+ ],
+ "liquiddsp-028": [
+  {
+   "when": "on a graphics processor, for scattered 32-bit factors",
+   "use": "vkfft-010",
+   "result": "computing sine and cosine ran 1.45-6.74x faster than the table"
+  }
+ ],
+ "vkfft-021": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), for a matrix product whose tiles are read once into shared memory",
+   "use": "filament-091",
+   "result": "it gained nothing, 0.94-0.98x; sums in 16 bits too ran 1.33-1.66x faster, but with an error of 0.33-0.66% instead of 0.026%"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), for a short filter over data in the cache, if the driver splits 16-bit vectors into single loads",
+   "result": "it ran at 0.67x of 32-bit storage; two numbers per word ran 2.59-2.61x faster than 16-bit vectors"
+  }
+ ],
+ "filament-091": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), for sums and filters over lists already stored in 16 bits",
+   "use": "vkfft-021",
+   "result": "16-bit arithmetic gave 0.97-1.02x, at best 1.12x; its error in a sum was 0.035% instead of 0.0003%"
+  }
+ ],
+ "vkfft-012": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the row length is a literal in the kernel",
+   "result": "the driver removes most of the arithmetic, and a linear index gained only 1.06-1.16x; accesses unrolled at constant distances gave 3.19-3.31x"
+  }
+ ],
+ "vkfft-025": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if memory limits the kernel, as in sums over whole columns",
+   "result": "it gained nothing, 0.97-1.00x"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the data can be bound as a buffer instead of being read through an address",
+   "result": "the bound buffer ran 1.13x faster"
+  }
+ ]
+}

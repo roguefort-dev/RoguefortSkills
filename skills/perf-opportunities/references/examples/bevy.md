@@ -1488,29 +1488,31 @@ fn can_start(bits, running_bits, j) { return (bits[j] & running_bits) == 0 }
 ### Generic form
 Before:
 ```text
-fn barriers(jobs) {
-  let list = []
-  for j in jobs {
-    for d in j.after { if jobs[d].needs_barrier { list.push([d, j.id]) } }  // one for each edge
+fn run(jobs) {
+  let first = true
+  for j in jobs {                  // one chain listed after another
+    if !first { barrier() }        // nearly every neighbour depends on the one before
+    dispatch(j); first = false
   }
-  return length(list)
 }
 ```
 After:
 ```text
-fn barriers(jobs) {
-  // jobs are in topological order; differs by design: fewer, shared barriers
-  let depth = array(length(jobs), 0)
-  let deepest = 0
+fn run(jobs) {                     // jobs are in topological order
+  let depth = array(length(jobs), 0), levels = []
   for j in jobs {
-    for d in j.after {
+    for d in j.after {             // also write after read and write after write
       depth[j.id] = max(depth[j.id], depth[d] + (jobs[d].needs_barrier ? 1 : 0))
     }
-    deepest = max(deepest, depth[j.id])
+    while length(levels) <= depth[j.id] { levels.push([]) }
+    levels[depth[j.id]].push(j)    // keeps the order inside a level
   }
-  // barrier k runs after all jobs of depth < k and before those of depth >= k
-  return deepest
+  for k in 0..length(levels) {
+    if k > 0 { barrier() }         // one for all edges between two levels
+    for j in levels[k] { dispatch(j) }
+  }
 }
+// 256 jobs of 4 KB in 8 chains: 31 barriers instead of 255
 ```
 
 ## bevy-130 — Check for your own result before you help with other work
@@ -1669,14 +1671,17 @@ fn offsets(counts) {
 After:
 ```text
 fn offsets(counts) {
-  let blocks = ceil(length(counts) / B), totals = array(blocks, 0), out = array(length(counts), 0)
-  parallel for b in 0..blocks {                          // local scan
+  let n = length(counts), blocks = ceil(n / B), totals = array(blocks, 0), out = array(n, 0)
+  parallel for b in 0..blocks {                          // only add up, write no output yet
     let sum = 0
-    for i in (b * B)..min((b + 1) * B, length(counts)) { out[i] = sum; sum += counts[i] }
+    for i in (b * B)..min((b + 1) * B, n) { sum += counts[i] }
     totals[b] = sum
   }
-  let before = scan(totals)                              // few elements
-  parallel for i in 0..length(counts) { out[i] += before[floor(i / B)] }     // fan out
+  let before = scan(totals)                              // before[b] = sum of totals[0..b]
+  parallel for b in 0..blocks {                          // each output is written once
+    let sum = before[b]
+    for i in (b * B)..min((b + 1) * B, n) { out[i] = sum; sum += counts[i] }
+  }
   return out
 }
 ```

@@ -11,12 +11,12 @@ Watch out: Integer averages round once per level, so results differ from one lar
 Seen in libvips: 5494f610e2 2007-08-29 The TIFF pyramid writer of the first import already shrinks finished strips into the layer below. • be5052d0c3 2015-02-13 Wrote the base layer straight to the output and appended the smaller layers, instead of copying the base from a temporary file. The ChangeLog calls the rewritten writer about 3 - 4x faster at making pyramids. • 187a12987a 2015-02-14 Added one fast shrink by two for all pyramid writers. • e375f0ec66 2015-02-14 Used it in the deep zoom writer. • Also seen in FLAC (flac-003): d4e0ddbdca 2001-04-18 Summed the residual magnitudes only for the highest partition order and built the sums of each lower order by adding neighbours; the orders are then evaluated from fine to coarse. • 1109e7f808 2007-01-24 Removed the older path without precomputed sums and the separate array of magnitudes it needed.
 
 ### libvips-004 — Compute which grid cells a tile touches instead of testing them all
-Lens: algorithms · Source: libvips
+Lens: algorithms · Source: libvips · Also: ggml Vulkan
 Principle: In a regular grid the first and last cell under a rectangle follow from a division. Loop over that small block of cells, and create the state of a cell when it is first touched.
 Why it is faster: Testing every cell makes the cost of each tile grow with the grid, although a tile touches a few cells. Setting up all cells in every thread is worse still. The division costs the same for ten cells and for a million.
 Applies elsewhere: Web / backend: Compute the page numbers for a scroll position instead of testing every row. • Native / systems: Find the blocks of a fixed-size chunked file by division. • Audio / DSP / graphics: Compute the beats under a time range from the tempo. • Embedded: Find the touched key from the coordinates.
-Watch out: It needs cells of equal size and spacing. Cells smaller than their slot still need a test against their real bounds.
-Seen in libvips: feae09e9cd 2022-12-29 Computed the inputs a request touches from the cell size, and made input regions on demand. Before, each thread made a region on every input at the start, which was very expensive for large arrays.
+Watch out: It needs cells of equal size and spacing. Cells smaller than their slot still need a test against their real bounds. Overlapping windows work too; solving once for a tile of outputs ran 1.12-6.63x faster than solving for each output.
+Seen in libvips: feae09e9cd 2022-12-29 Computed the inputs a request touches from the cell size, and made input regions on demand. Before, each thread made a region on every input at the start, which was very expensive for large arrays. • Also seen in ggml Vulkan (ggmlvk-011): ad39ccaa19 2026-06-16 Adds the one-dimensional overlap-add; within the same change, a scan over the whole window with a remainder test was replaced by a loop over the contributing columns only. The message gives no figures.
 
 ### libvips-005 — Track the rectangle of real content instead of testing pixels
 Lens: algorithms · Source: libvips

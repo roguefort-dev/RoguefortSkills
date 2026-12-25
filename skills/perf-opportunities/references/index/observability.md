@@ -1,4 +1,4 @@
-# Lens: observability (169 techniques)
+# Lens: observability (170 techniques)
 
 Cheap instrumentation, counters, profiling hooks, benchmarks that guard performance.
 
@@ -56,6 +56,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - ffmpeg-300 | Measure small kernels with serialized timestamps, outlier-aware statistics and a per-function test bench | Read the cycle counter with a serializing instruction so out-of-order execution cannot move the measured code outside the window; record the distribution, not just a mean; and keep a tool that runs every… (also: x264)
 - ffmpeg-301 | Make generators, exhaustive tests and logging cheap enough to run constantly | Treat build-time generators and exhaustive test sweeps as code to optimise: run enumeration across threads, reuse expensive fixtures across test cases, skip generating data a test does not inspect, take the…
 - fftw-043 | Calibrate measurements with work like the work being measured | Find the shortest reliable interval by timing a kernel of the real type, not an artificial loop. (also: Skia, Go, Faust, SLEEF)
+- ggmlvk-065 | Measure overlapping operations as a group, at barriers that already exist | A profiler that isolates every operation changes what it measures.
 - golang-210 | Give each sampled event the weight of the events that it stands for | If short events are recorded only with a certain probability, count each recorded one as 1 divided by this probability. [path: allocations-picked-for-a-profile]
 - golang-211 | Choose the distance to the next sample at random and without memory | To record on average one event per given amount of bytes or time, draw the distance to the next sample from an exponential distribution. [path: allocations-picked-for-a-profile]
 - h2o-152 | Decide "trace this connection?" once, then check a cached bit | Make the sampling or filter decision once per connection (a random draw against a ratio, or an address/SNI match), store the verdict on the connection, and have every later event check that bit before doing…

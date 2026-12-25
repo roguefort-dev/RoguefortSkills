@@ -1,0 +1,14 @@
+[
+ {
+  "drop": "vkfft-026",
+  "winner": "highway-063",
+  "start": "a small transform in a local array whose loops take indices from variables",
+  "result": "RX 6800 XT: loops with constant bounds over the array ran 1.47-1.48x (8 values) and 2.90-2.91x (32 values) over a length at run time; separate variables were level with them, 0.99-1.00x"
+ },
+ {
+  "drop": "vkfft-013",
+  "winner": "original",
+  "start": "a transform divides by the radix in each stage",
+  "result": "on an RX 6800 XT 1.09-1.10x with arithmetic in registers, 0.86x with one transform for each load; the reciprocal alone 1.00x"
+ }
+]

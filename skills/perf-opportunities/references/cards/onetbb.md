@@ -9,6 +9,7 @@ Why it is faster: Total work ranges from n when no parallel help arrives to abou
 Applies elsewhere: Web / backend: Offsets for a batched export where later pages can start early. • Native / systems: Stream compaction, radix sort offsets, parallel parsing. • Audio / DSP / graphics: Summed-area tables and envelope followers over blocks. • Embedded: Running totals across two cores.
 Watch out: When a block ends with a final result but the next one had already started as "sum only", the next still needs its second pass. The snippet covers this because done[] decides, not known[].
 Seen in oneTBB: 51c0b2f7 2020-09-25 Source import. include/tbb/parallel_scan.h: a right part that was not stolen runs directly with final_scan_tag after its left neighbour; stolen parts run with pre_scan_tag and get a final_sum task later.
+Where it doesn't help: on a graphics processor, up to 4 million items: see the path `running-sum-on-threads`; only the first block knew its start; adding up all blocks first ran 1.21-1.23x faster
 
 ### onetbb-002 — Serve heap pops from freshly pushed items before sorting them in
 Lens: algorithms · Source: oneTBB

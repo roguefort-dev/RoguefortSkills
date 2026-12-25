@@ -1,4 +1,4 @@
-# Lens: io (309 techniques)
+# Lens: io (311 techniques)
 
 File and device I/O: syscalls, buffering, async and vectored I/O, mmap, read-ahead.
 
@@ -92,7 +92,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - faiss-095 | Let a container either own its memory or view a mapped file | Give array members a type that either owns a buffer or refers to external memory. (also: Lucene, BoringSSL)
 - faiss-096 | Keep a small filter in memory and full records on disk | If the data exceeds memory, keep a compact code per record in RAM that yields a lower bound.
 - faiss-097 | Wait for a completion instead of polling | In an asynchronous I/O loop, poll without waiting only while other useful work exists.
-- faiss-099 | Copy through a pooled ring of pinned buffers | Direct transfers from ordinary memory make the driver stage the data itself or pin the caller's pages for each copy.
+- faiss-099 | Copy through a pooled ring of pinned buffers | Direct transfers from ordinary memory make the driver stage the data itself or pin the caller's pages for each copy. (also: ncnn Vulkan)
 - ffmpeg-231 | Remember what seeking has already discovered, and order reads to avoid seeks | Every timestamp/position pair found while scanning is a reusable index entry.
 - ffmpeg-233 | Shape I/O calls to what the underlying device makes cheap | Use large transfer units for bulk copies, satisfy short forward seeks by reading and discarding rather than issuing a real seek, and keep a local spool of data from sources that cannot seek backwards.
 - ffmpeg-235 | Retain or refetch a window behind the read position so short backward seeks stay in memory | Readers that parse indexes or trailers seek backward by small amounts repeatedly. (also: Lucene) [path: jumps-back-in-a-packed-stream]
@@ -160,7 +160,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - lz4-067 | Keep buffer addresses and file positions equal modulo the page size | After reading a small header, the following large reads start at an odd file position.
 - lz4-068 | Map the input file so that workers read it in place | With a pool of workers, a central reader copies everything twice: into its buffer, then into the job's buffer. (also: x264, SVT-AV1, libjxl) [path: read-or-map-file]
 - melonds-129 | Serialise into a memory buffer, then write once | Thousands of small `fread`/`fwrite` calls each pay library locking and bookkeeping. (also: libjpeg-turbo)
-- melonds-139 | Cache compiled program binaries keyed by source hash, and compile incrementally | Shader compilation can take seconds. Hash the final source string and store the driver's program binary under that hash on disk. On the next run, load the binary instead of compiling. Programs that are… (also: Dolphin, DuckStation, x264)
+- melonds-139 | Cache compiled program binaries keyed by source hash, and compile incrementally | Shader compilation can take seconds. Hash the final source string and store the driver's program binary under that hash on disk. On the next run, load the binary instead of compiling. Programs that are… (also: Dolphin, DuckStation, x264, VkFFT, TrueAudio Next)
 - memcached-117 | Suspend a request on slow I/O, batch the submissions, resume on completion | When a request needs slow I/O (flash, an upstream server), reserve its response slot, queue the I/O, take the connection off the event loop and keep serving others. (also: QuestDB) [path: tiles-missing-in-a-batch]
 - memcached-119 | Tier cold values to flash, keeping a tiny in-RAM pointer header | Keep keys and metadata in RAM, write cold values to SSD, and replace each in-memory object with a small header (page id, page version, offset).
 - memcached-120 | Write flash append-only through page buffers, and invalidate with page versions | Copy objects into a large in-RAM buffer for the active page and flush it sequentially.
@@ -185,6 +185,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - mold-091 | Move the deletion of a large old file off the critical path | Unlinking a big file makes the file system free all its blocks and cached pages. [path: output-file-that-is-there-already]
 - mold-094 | Compare one final parallel write with writing ranges in the background | Writing finished ranges while others are still being computed looks like free overlap, but it competes for memory bandwidth and kernel locks.
 - mold-096 | Recognise the same file by device and inode before parsing it | The same file is often reached through several paths and links.
+- ncnnvk-028 | Convert to the narrow type on the side of the bus that lets the narrow data cross | When the GPU stores tensors in 16 bits and the host has 32-bit data, convert on the processor before an upload and after a download if a bus separates them.
+- ncnnvk-029 | Skip the staging copy when device memory is mapped, but only for data no pending GPU work can touch | On unified memory the processor can write a buffer directly instead of filling a staging buffer and recording a copy.
 - netty-138 | Mirror kernel state in user space and skip syscalls that change nothing | Keep a cheap user-space copy of state the kernel also tracks (interest mask, connection state, pending submissions) and make the syscall only when the desired state actually differs. (also: H2O, Folly, Cap'n Proto, uWebSockets, Seastar, fasthttp)
 - netty-140 | Bound queued output with water marks and stop reading when behind | Track bytes queued but not yet written; above a high water mark tell producers to pause (and stop reading input that would create more output), and resume below a lower mark. (also: H2O, libuv, HAProxy, Varnish, Apache Arrow) [path: reader-restarted-by-a-queue]
 - netty-141 | Copy small payloads, pass large ones by reference | Zero-copy paths (gathering writes, zero-copy send) have fixed per-segment costs; below a size threshold, copy into one contiguous buffer and send that, and use the zero-copy path only for large payloads. (also: H2O, Varnish, Seastar, Envoy, Folly, Redis, memcached, uWebSockets, Dragonfly, Valkey, fasthttp, Mesa, Bun, DPDK) [path: payloads-of-many-sizes-through-a-queue, data-that-travels-with-commands, send-a-reply-of-many-pieces]

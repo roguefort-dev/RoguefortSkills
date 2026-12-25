@@ -1,4 +1,4 @@
-# Lens: lookup-tables (182 techniques)
+# Lens: lookup-tables (183 techniques)
 
 Precomputed tables, decode tables, dispatch tables, table-driven logic.
 
@@ -69,7 +69,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - flycast-224 | Full-width opcode dispatch table and timeslice batching | With 16-bit opcodes, a 65,536-entry table of handler pointers decodes any instruction with one load.
 - fmt-018 | Fold a threshold comparison into one addition with carry | To compute a base value plus one when a number reaches a threshold, store `(base << 32) - threshold` style constants.
 - fmt-020 | Precompute complete encoded pieces for a small domain | When a value has only a few hundred possible outcomes, store the final bytes for each one, padded to a register width. [path: head-of-a-reply, doubles-that-are-mostly-whole-as-text]
-- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT, Brotli, Snappy, Mesa) [path: fields-of-a-tag-byte, next-item-of-a-tagged-stream]
+- fmt-021 | Store a tiny lookup table inside an integer constant | A table with up to 64 bits in total, such as 32 entries of two bits, fits in one integer. (also: LuaJIT, Brotli, Snappy, Mesa, ggml Vulkan) [path: fields-of-a-tag-byte, next-item-of-a-tagged-stream]
 - fmt-022 | Encode a sparse yes/no table as run lengths and exceptions | A predicate over a large domain is mostly long runs of equal answers with isolated exceptions.
 - fmt-024 | Build a sparse lookup table at compile time | When all keys are known at build time but sparse, generate an open-addressed hash table as constant data. [path: texts-for-known-numbers]
 - folly-040 | Convert several decimal digits per step with small tables | Produce two digits per division from a 200-byte table of "00" to "99". (also: yyjson, Velox, Go) [path: integer-with-its-length-in-front, log-line-from-its-parts, decimal-text-of-a-number]
@@ -177,6 +177,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - tantivy-048 | Look up the length class of a byte in a 16-entry table | When the leading bits of a byte determine a length, index a tiny table with its high four bits.
 - v8-083 | Combine a table with a short polynomial | Split the argument into a coarse part, looked up in a table, and a tiny rest, for which a few terms of a series are enough. (also: r8brain-free-src) [path: two-to-the-power-of-x, exponential-line-between-two-levels, exponential-of-array]
 - vectorscan-065 | Test membership in any set of bytes with small tables | Store the 256 membership bits as two tables of 16 bytes, one for each value of the top bit. [path: rare-16-bit-characters-of-any-script, first-byte-of-a-class]
+- vkfft-010 | Choose between a lookup table and direct computation for each device class and number format | Sines and similar factors can be computed in the kernel or loaded from a table made on the CPU.
 - x264-032 | Precompute a signed-delta cost table and shift its base by the prediction | If a cost depends only on the difference between a value and a prediction, tabulate it once for all differences. [path: best-split-of-a-list-by-a-costly-score]
 - x264-033 | Tabulate a run of state-machine steps as one step | When the same input is applied to a small state machine several times in a row, the total cost and the final state depend only on the start state and the run length. [path: cost-of-many-equal-decisions]
 - x264-034 | Fold a flag into the state index so that one table drives everything | Two small fields that are always used and updated together should be one number. [path: cost-of-many-equal-decisions]

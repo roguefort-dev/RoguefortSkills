@@ -1,0 +1,101 @@
+{
+ "tan-004": [
+  {
+   "when": "for two runs of nonzero values far apart, so that first and last place span nearly the whole length",
+   "result": "0.87-1.06x of the whole length; a list of the runs, found by testing blocks of 64 values, ran 1.46-21.80x faster"
+  },
+  {
+   "when": "for a run of half the length that is used for 64 outputs",
+   "use": "kfr-007",
+   "result": "1.01-1.04x, no real gain over searching the borders in each call, which needs nothing from the producer"
+  }
+ ],
+ "kfr-007": [
+  {
+   "when": "if the values change before each use, so that the borders must be searched every time, for a single output",
+   "use": "tan-004",
+   "result": "first and last place given by the producer ran 1.25-6.04x faster"
+  },
+  {
+   "when": "for two runs of nonzero values far apart",
+   "result": "0.83-1.08x of using the whole length; a list of the runs, found by testing blocks of 64 values, ran 1.54-21.66x faster"
+  }
+ ],
+ "tan-026": [
+  {
+   "when": "when every call has a deadline and the long block is computed in the call that completes it",
+   "use": "tigerbeetle-091",
+   "result": "sharing the work out over the next calls made the slowest block 3.60-10.7x shorter for long responses; the mean ran at 0.84-1.02x"
+  },
+  {
+   "when": "for medium responses with a deadline, such as 8,192 samples in blocks of 64",
+   "use": "speexdsp-060",
+   "result": "one block size had a slowest block 3.57-5.46x shorter than two sizes at once"
+  },
+  {
+   "when": "for short responses of 16 blocks",
+   "result": "it tied with one block size, 0.95-1.01x"
+  }
+ ],
+ "tan-028": [
+  {
+   "when": "when every stage of the chain differs",
+   "result": "it gained nothing, 0.98-1.00x"
+  },
+  {
+   "when": "when only a part of one long response differs",
+   "result": "sharing the transform and the past spectra gave mostly 1.14-1.35x; computing only the differing parts twice gave 1.26-1.97x"
+  }
+ ],
+ "tan-002": [
+  {
+   "when": "for very many late contributions whose mean number is known by a formula, such as 200,000 echoes",
+   "use": "cycles-022",
+   "result": "noise of the right strength, without looking at any echo, ran 1.19-1.69x faster with a similar error of the level"
+  },
+  {
+   "when": "when the samples themselves have to be right, not only their level",
+   "result": "the late part was unrelated to the full calculation, its level off by up to 0.99 dB"
+  }
+ ],
+ "speexdsp-060": [
+  {
+   "when": "for responses of 128 blocks and more, if the mean time counts",
+   "use": "tan-026",
+   "result": "long blocks for the later part ran 1.53-13.1x faster"
+  },
+  {
+   "when": "when the output must leave as soon as possible after the input",
+   "use": "kfr-054",
+   "result": "adding up the older blocks after the output had it ready 1.31-57.6x sooner"
+  }
+ ],
+ "tan-008": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the block fills the largest shared memory, such as 4,096 complex numbers",
+   "use": "highway-063",
+   "result": "only the constants helped, 1.26x; for blocks of 64 the exact shared memory gave 3.04-3.05x more"
+  }
+ ],
+ "tan-010": [
+  {
+   "when": "if many additions go to few cells, such as 64",
+   "result": "adding up within each workgroup first and then once for each cell ran 1.43-1.48x faster with 262,144 additions, 5.50-6.16x with a million"
+  }
+ ],
+ "csound-092": [
+  {
+   "when": "if the device has no atomic addition of floats, so that each lane loops over compare and swap",
+   "use": "tan-010",
+   "result": "integers scaled by a power of two ran 2.44-2.46x faster with 65,536 cells and 391-522x with 64"
+  },
+  {
+   "when": "when the output has only a few cells, such as 1 or 16",
+   "result": "counted: adding inside each group of threads first moved 4-61 times fewer words"
+  },
+  {
+   "when": "when the memory for a table of all parts is no concern",
+   "result": "counted: it moves as many words as the table and saves only memory"
+  }
+ ]
+}

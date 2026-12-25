@@ -706,6 +706,11 @@ for k in 1..n/4 + 1:
     X[k]         = (even + odd) / 2
     X[n/2 - k]   = conj((even - odd) / 2)
 X[0] = Z[0].re + Z[0].im;  X[n/2] = Z[0].re - Z[0].im
+# or two signals x, y in one transform, for any n:
+Z = fft([complex(x[i], y[i]) for i in 0..n], n)
+for k in 0..n/2 + 1:
+    a = Z[k]; b = conj(Z[(n - k) % n])
+    X[k] = (a + b) / 2;  Y[k] = (a - b) / 2i
 ```
 
 ## kfr-054 — Precompute the part of a sum that cannot change within the block

@@ -1,4 +1,4 @@
-# Lens: scheduling (239 techniques)
+# Lens: scheduling (243 techniques)
 
 Event scheduling, task queues, timers, pacing, latency and fairness.
 
@@ -6,7 +6,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 
 - astcenc-092 | Spend a smaller search budget on easy items | When an early result is already close to the target, cap the rest of the search. [path: settings-tried-for-each-structure]
 - bevy-127 | Work out job conflicts once and test one bit set at run time | If the resources a job may touch are known in advance, compare all pairs when the schedule is built and store a conflict bit set per job. [path: jobs-with-conflicts-in-threads, tasks-ordered-by-what-they-read-and-write]
-- bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it. (also: Mesa)
+- bevy-128 | Merge barriers that have the same depth in the job graph | If some edges of a job graph need a barrier, give each job a depth equal to the largest number of barriers on any path to it. (also: Mesa, ggml Vulkan)
 - bevy-130 | Check for your own result before you help with other work | A thread that waits for its tasks can execute other queued tasks in the meantime.
 - bevy-135 | Compile in the background and skip users until it is ready | Put the state "being created" into the cache. [path: slow-work-beside-a-loop]
 - boringssl-112 | Run attackable checks only after the sender has proved the data genuine | If one check has a cost that the sender can drive up and another one proves the origin of the data at fixed cost, do the proof first. [path: chains-that-may-be-hostile]
@@ -65,8 +65,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - esbuild-062 | Test for trivial work before starting a task | If a cheap check on the caller's side can show that a work item will do nothing, skip it there.
 - esbuild-063 | Poll a random slice each tick and always re-check recent changes | To watch many items by polling, shuffle them and check a fixed fraction each tick, so that a full cycle takes a bounded time.
 - faiss-088 | Pass the remaining work budget into the loop that spends it | If a request may scan at most N items, do not check the limit only between batches. (also: Faust) [path: short-label-of-a-shared-graph, graph-search-with-a-filter]
-- faiss-089 | Switch algorithms on total work, not on one dimension | A rule such as "use the heavy method from 20 items" ignores how large each item is. (also: OpenBLAS, OpenCV) [path: index-or-scan-for-a-small-part, graph-search-with-a-filter]
-- faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries.
+- faiss-089 | Switch algorithms on total work, not on one dimension | A rule such as "use the heavy method from 20 items" ignores how large each item is. (also: OpenBLAS, OpenCV, ggml Vulkan) [path: index-or-scan-for-a-small-part, graph-search-with-a-filter]
+- faiss-090 | Split work along the axis that has enough items | A loop over queries cannot use many threads when there are only a few queries. (also: ggml Vulkan, ncnn Vulkan)
 - faiss-091 | Replace a barrier per block by one long parallel region | If a loop runs over many blocks and starts a parallel region in each, invert the nesting.
 - faiss-092 | Look for serial steps between parallel ones | After the main computation has been parallelised, the remaining serial steps set the limit.
 - faiss-094 | Use shrinking chunks when task costs vary | If iterations take different time, equal static shares leave threads idle at the end, and handing out single items costs a synchronisation each. (also: libjxl, SLEEF, OpenCV) [path: one-job-on-unequal-devices, borders-between-tiles, share-out-last-tasks]
@@ -91,6 +91,9 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task. [path: submit-tasks-to-sleeping-workers]
 - folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more. (also: Caffeine) [path: single-loads-of-a-slow-source]
 - folly-146 | Run I/O threads on the memory node of their device | On machines with several memory nodes, bind the threads that process packets to the node where the network card delivers them.
+- ggmlvk-039 | Hand over the first small batch early, then let batches grow | When one processor prepares work and another executes it, submit a small first batch as soon as it is ready and make later batches larger.
+- ggmlvk-040 | Cut batches by estimated work, with a device limit, not by item count | Close a batch when the estimated cost of its items reaches a target, and clamp that target to what the device may run in one go.
+- ggmlvk-043 | Give every worker an equal range of work units, even across tile borders | Number all work units of all tiles in one line and give each worker the same amount.
 - golang-181 | Run the task that was just woken next, within the same time slice | When a running task wakes another one and then blocks itself, the two usually work as a pair, such as a request and its answer. [path: partners-that-wake-each-other]
 - golang-182 | Do not steal a task that its owner is about to run | An idle worker that finds only the one freshly woken task of a neighbour should wait for a few microseconds first, because the neighbour probably blocks soon and runs it itself. [path: partners-that-wake-each-other]
 - golang-184 | Hand the processor over when a release makes somebody else the owner | If the release of a lock already gives it to a certain waiter, everybody else stays blocked until that waiter runs. [path: lock-given-to-a-waiting-writer]
@@ -158,6 +161,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - mold-084 | Loop over unique entities, not over every reference to them | If a property belongs to a symbol, a user or a texture, compute it by walking the table of those entities.
 - mold-088 | Serialise memory-hungry processes with a system-wide lock | A build system starts jobs by core count and knows nothing about their memory use.
 - mold-089 | Move everything order-independent out of the serial loop | A loop that must be serial usually carries work that does not need to be. (also: esbuild, Valkey, Apache Arrow, V8) [path: columns-encoded-by-threads]
+- ncnnvk-026 | Upload the weights of the next operation while the current one computes | When weights do not fit in device memory, stream them in per operation.
 - netty-012 | Run inline when already on the owning thread; enqueue (fused) only when crossing threads | Before posting work to a single-threaded executor, check whether the caller already is that executor's thread. (also: Dolphin, memcached, Folly, Tokio, Dragonfly) [path: keys-of-a-request-on-other-threads]
 - netty-014 | Submit effect-free tasks without waking the loop | Some tasks only need to run in order before the next task that has a visible effect.
 - netty-015 | Hashed timing wheels for huge numbers of mostly-cancelled timeouts | When most timeouts are cancelled before they fire (I/O idle or read timeouts), hash them into buckets by tick for O(1) insert and cancel, trading exact timing for tick-level granularity. [path: entries-with-own-lifetimes, events-due-soon]
@@ -242,4 +246,4 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - victoriametrics-088 | Create the entries of the next period in advance, spread by a hash | When a new day or a new index starts, every active key needs a new entry at the same moment. [path: entries-of-a-new-period]
 - wasmtime-082 | Store with fast compression and improve entries that prove useful | Write new cache entries with a cheap setting and count how often they are read. [path: cache-entries-packed-by-use]
 - x264-086 | Run more workers than cores when workers wait on each other | If workers regularly block on dependencies, a pool the size of the core count leaves cores idle.
-- x264-087 | Deliver the result first and finish preparation for the next item afterwards | Work that only the next item needs should not delay the current result.
+- x264-087 | Deliver the result first and finish preparation for the next item afterwards | Work that only the next item needs should not delay the current result. (also: TrueAudio Next)

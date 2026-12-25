@@ -1,4 +1,4 @@
-# Lens: branching-fast-paths (286 techniques)
+# Lens: branching-fast-paths (287 techniques)
 
 Fast paths for the common case, branch removal, specialisation, predictable control flow.
 
@@ -184,6 +184,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - mgba-231 | Load packed sub-word data a word at a time and unpack with constant shifts | Fetch a whole row of packed elements in one memory access and extract each element in a fully unrolled sequence with constant shift amounts. (also: zstd, BoringSSL) [path: numbers-below-a-bound-from-a-byte-stream]
 - mimalloc-021 | Fold several rare conditions into the word you already compare | When the fast path compares an identifier for equality, store the flags of all rare cases in unused bits of the same word.
 - mimalloc-023 | Enlarge the table so the common range check becomes one shift | Size a lookup structure to cover the whole range that practically occurs, rounded to a power of two.
+- ncnnvk-011 | Replace per-lane range branches by one formula with a clamped argument | When special ranges of an activation only exist to avoid overflow or to use an asymptote, clamp the argument to where the general formula is already exact and evaluate it for the whole vector.
 - openblas-020 | Apply the output factor once, then only add | For a blocked update of the form c = beta * c + alpha * sum, scale the output in a first pass and let every block only add. [path: scaled-output-plus-terms]
 - openblas-023 | Copy the whole block and repair the few special items afterwards | When only a few items of a block need special values, copy the block without any tests.
 - opencv-063 | Compute the score directly instead of testing and scoring | If each candidate is first tested against a limit and hits then get a score, look for a formula that gives the score without the test. [path: corners-by-a-ring-of-pixels]
@@ -200,7 +201,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - pcsx2-252 | Inline a rare-case check as a branchless compare | Calling a helper only to test whether two inputs match a magic pair costs a call, argument setup and register saves on every execution.
 - pffft-006 | Give the "loop runs once" case its own code | Inner loops written for any count often run exactly once in one common configuration. (also: Embree, Csound) [path: units-called-for-small-blocks]
 - polars-049 | Move missing values aside before sorting | Separate the null entries first, sort only the valid part with a plain comparator, and attach the nulls at the requested end. (also: Stockfish, .NET) [path: short-lists-by-falling-score, sort-with-missing-values]
-- ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses.
+- ppsspp-016 | Specialize the loop for the common configuration | A general loop that applies offset, mask and shift per element pays for flexibility it rarely uses. (also: ggml Vulkan)
 - ppsspp-051 | Split a dispatcher into specialized variants chosen once | If a generic entry point tests flags and options on every call, but those flags are fixed per callee, pick the right specialized variant when the call is set up. (also: liquid-dsp)
 - ppsspp-086 | Detect identity or degenerate cases and take the trivial path | General transforms often get parameters that make them trivial: unity gain, contiguous rows, blending that copies the source, a full-screen fill. (also: NATS, Mesen2, DuckStation, jemalloc, Snes9x, mGBA, FFmpeg, PCSX2, Polars, SVT-AV1, Skia, SuperCollider, Faust) [path: voices-that-fade-after-their-release, weighted-sums-over-a-window-that-is-often-silent, soft-limit-on-loud-samples, steps-that-cancel-out, gains-that-are-mostly-neutral, filter-before-a-gain-of-zero, row-moved-by-an-offset]
 - ppsspp-096 | Inner loop for runs of the same command | If a command is usually followed by more of the same kind, the handler can peek ahead and consume the whole run itself. (also: yyjson)

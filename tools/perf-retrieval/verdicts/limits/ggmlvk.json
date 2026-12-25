@@ -1,0 +1,856 @@
+{
+ "opus-056": [
+  {
+   "when": "for a Fourier transform of a prime length from 257 on, if the length less one has only small factors",
+   "use": "liquiddsp-011",
+   "result": "the cyclic convolution ran 2.38-8.58x faster at 257 and 1,009"
+  },
+  {
+   "when": "for a Fourier transform of 7 numbers",
+   "result": "a full table of factors without adding the ends first ran 1.09-1.25x faster"
+  }
+ ],
+ "liquiddsp-006": [
+  {
+   "when": "for 16 numbers",
+   "result": "the defining sum with a stored table of n x n cosines, in vector lanes, ran 2.09-2.61x faster"
+  }
+ ],
+ "ffmpeg-289": [
+  {
+   "when": "for bounds passed into each one-dimensional transform when half of its numbers are used, if whole rows are left out already",
+   "result": "0.96-1.05x, no gain"
+  }
+ ],
+ "ggmlvk-010": [
+  {
+   "when": "when the matrix has to be tested at each call and there is one vector for it",
+   "result": "test and transform together ran at 0.27-0.79x of the dense product"
+  },
+  {
+   "when": "for 16 values and many vectors, one round at a time",
+   "use": "cmsisdsp-021",
+   "result": "the transform ran at 0.79-1.04x of the dense product; one input at a time to all outputs gave 0.98-1.39x"
+  },
+  {
+   "when": "for a single vector of 16 values, one round at a time",
+   "result": "it ran at 0.93-0.95x of the dense product; only three rounds at once gave 1.38-1.90x"
+  }
+ ],
+ "liquiddsp-007": [
+  {
+   "when": "when every short block has a deadline",
+   "use": "speexdsp-060",
+   "result": "one transform for everything falls into one call; equal parts of one block made the slowest block 13.8-80.1x shorter"
+  }
+ ],
+ "duckdb-146": [
+  {
+   "when": "for many small objects of which few change, such as one of 1,024 with 1 KB",
+   "use": "pebble-041",
+   "result": "whole versions with a bit for each stale object ran 24.6-26.8x faster, as the list of pointers is not copied"
+  },
+  {
+   "when": "when small objects of 1 KB are read much more often than changed",
+   "result": "reading them through pointers ran at 0.73-0.97x of reading one block"
+  }
+ ],
+ "fftw-012": [
+  {
+   "when": "when the tables are made rarely and only the time of the transforms counts",
+   "result": "one table for each direction instead of one for each of four plans tied at 0.85-1.03x; it saved memory and set-up"
+  }
+ ],
+ "mgba-080": [
+  {
+   "when": "when a unit has a long memory and pauses are shorter than it, such as a response of 48,000 samples",
+   "result": "the whole unit is seldom silent; a flag for each past block ran 4.56-6.74x faster"
+  }
+ ],
+ "r8brain-032": [
+  {
+   "when": "when the slowest call counts and not the mean, with short and long blocks together",
+   "result": "the ratio with the least work ran at 0.85-0.90x of a fixed ratio of 8 for blocks of 64 and 48,000 samples, and up to 1.52x behind the best"
+  },
+  {
+   "when": "when the fixed ratio already suits the length, such as blocks of 256 with 48,000 samples",
+   "result": "the formula picked the same ratio, 1.00x"
+  }
+ ],
+ "csound-016": [
+  {
+   "when": "when the window is never silent, or moves in long steps",
+   "result": "it gained nothing, 0.92-1.00x and 0.59-1.61x of updating always"
+  },
+  {
+   "when": "for signals with notes and pauses",
+   "use": "mgba-080",
+   "result": "a flag for each block gained 2.3-6.9x, counting values 1.00-4.17x"
+  },
+  {
+   "when": "when a unit has a long memory and pauses are shorter than it, such as a filter response of 48,000 samples",
+   "result": "the whole window is seldom silent; a flag for each past block ran 4.58-6.71x faster"
+  }
+ ],
+ "ggmlvk-034": [
+  {
+   "when": "for sizes that creep up with every run, if growing waits for a device",
+   "use": "redis-025",
+   "result": "exact growth waited 203-256 times in 200 runs, at least twice the old size 6.25-8.25 times (counted work in a model, not measured time)"
+  },
+  {
+   "when": "for runs of any size, if growing waits for a device",
+   "use": "redis-025",
+   "result": "exact growth waited 10.8-16.8 times in 200 runs, a sizing pass 7, at least twice the old size 4.25-6 (counted work in a model, not measured time)"
+  },
+  {
+   "when": "if the first run must not stall",
+   "result": "growing node by node waited 3.75-7.5 times before the buffer fitted, a sizing pass once (counted work in a model, not measured time)"
+  }
+ ],
+ "haproxy-077": [
+  {
+   "when": "for a device buffer whose need creeps up with every run",
+   "use": "redis-025",
+   "result": "steps of 16 MB waited 11-26 times in 200 runs, at least twice the old size 6.25-8.25 times (counted work in a model, not measured time)"
+  }
+ ],
+ "redis-025": [
+  {
+   "when": "for large device buffers, if memory counts more than waits",
+   "use": "haproxy-077",
+   "result": "doubling left 8.4-200 MB more than needed, steps of 16 MB 2.8-8.1 MB"
+  }
+ ],
+ "varnish-071": [
+  {
+   "when": "for sizes that repeat in each run and need far less than one large block, if memory counts",
+   "use": "yyjson-059",
+   "result": "blocks of 16 MB held 3.09-3.35x more memory, 16.8 instead of 5.0-5.4 MB"
+  },
+  {
+   "when": "if a large phase is followed by a long small one and memory counts, as whole blocks are kept",
+   "use": "yyjson-059",
+   "result": "blocks of 16 MB held 1.49-1.93x more memory, but ran 1.38-1.72x faster"
+  }
+ ],
+ "yyjson-059": [
+  {
+   "when": "for sizes that change from run to run, if time counts",
+   "use": "varnish-071",
+   "result": "places cut from blocks of 16 MB ran 1.69-5.95x faster, with about the same memory at the most"
+  }
+ ],
+ "filament-018": [
+  {
+   "when": "for sizes that change from run to run",
+   "use": "varnish-071",
+   "result": "places cut from blocks of 16 MB ran 1.83-4.34x faster"
+  }
+ ],
+ "melonds-141": [
+  {
+   "when": "for sizes that change from run to run",
+   "use": "varnish-071",
+   "result": "places cut from blocks of 16 MB ran 1.98-4.28x faster"
+  }
+ ],
+ "netty-048": [
+  {
+   "when": "for sizes that change from run to run, used by one thread",
+   "use": "varnish-071",
+   "result": "joining free neighbours ran 2.25-3.06x faster and took 3.79-4.47x less memory at the most"
+  }
+ ],
+ "melonds-139": [
+  {
+   "when": "for many small results of 4 KB that nearly all are needed at the start",
+   "use": "pcsx2-226",
+   "result": "one file for all, read whole, loaded 10.3-43.4x faster than a file for each on Windows"
+  },
+  {
+   "when": "if only some of the stored results are needed at a start",
+   "use": "pcsx2-226",
+   "result": "one file, its index read first and then only the entries in use, loaded 1.82-15.3x faster than a file for each on Windows"
+  }
+ ],
+ "pcsx2-226": [
+  {
+   "when": "if the one file is read whole although a start needs 1 in 10 of large functions, such as 64 KB",
+   "result": "reading the index first and then only the entries in use ran 4.52-9.23x faster; even a file for each function ran 2.35-2.94x faster"
+  },
+  {
+   "when": "if nearly all of many small entries are needed, such as 500 of 4 KB, and each is read by itself",
+   "result": "0.45-0.50x of reading the whole file at once"
+  }
+ ],
+ "duckstation-170": [
+  {
+   "when": "when several threads want different variants at once and the lock is held while building",
+   "use": "varnish-144",
+   "result": "marking the entry under the lock and building outside ran 3.32-5.23x faster with 6 threads"
+  }
+ ],
+ "rocksdb-158": [
+  {
+   "when": "when several threads want the same item that does not exist yet",
+   "use": "varnish-144",
+   "result": "building outside the lock without a mark did 1.78-6.00x as many builds; with a core for each thread the elapsed time was no worse, 0.79-1.08x"
+  }
+ ],
+ "ppsspp-179": [
+  {
+   "when": "when more threads than helpers need their results at once",
+   "use": "varnish-144",
+   "result": "6 threads that built their own variants themselves ran 1.60-2.79x faster than with two helpers"
+  }
+ ],
+ "supercollider-068": [
+  {
+   "when": "for up to 1,000 operations with small blocks, if only time counts",
+   "result": "running took about the same time, 0.84-1.23x, one disturbed time 0.61x, and planning costs 9 times and more of the plain way; the gain is memory"
+  },
+  {
+   "when": "when operations are merged into groups after the buffers were assigned",
+   "result": "merging without a look gave wrong results in 25-100% of the graphs; planning each group as one operation was right and needed no more buffers"
+  }
+ ],
+ "ggmlvk-004": [
+  {
+   "when": "in one thread of a processor, if an array for all scores is at hand",
+   "use": "speexdsp-052",
+   "result": "keeping the scores of the first pass ran 1.02-1.23x faster than one pass in blocks up to 1,024 keys, and level with 131,072"
+  },
+  {
+   "when": "if the sums are shrunk after single scores and not once for a block, up to 1,024 keys",
+   "result": "computing all scores twice ran 1.02-1.86x faster"
+  },
+  {
+   "when": "on a graphics processor, if a row of scores fits into shared memory, up to 2,048 keys tried",
+   "result": "keeping the row there and finding its maximum first ran 1.08-1.46x faster"
+  }
+ ],
+ "ggmlvk-024": [
+  {
+   "when": "if the compiler may use vectors",
+   "result": "a plain loop that subtracts from each byte ran at 0.91-1.05x of it"
+  },
+  {
+   "when": "if a byte may have its top bit set",
+   "result": "the result is wrong; a form that keeps the top bits apart is right and, without vectors, only 1.13-1.19x slower"
+  }
+ ],
+ "ggmlvk-043": [
+  {
+   "when": "with many tiles for each worker, 100 for six threads",
+   "use": "eigen-122",
+   "result": "equal numbers of whole tiles are simpler and ran at 0.98-1.02x of it"
+  },
+  {
+   "when": "with 7 or 9 tiles of many rows, 100,000 in all",
+   "result": "cutting every tile for all threads is simpler and ran as fast, 0.98-1.05x"
+  }
+ ],
+ "eigen-119": [
+  {
+   "when": "when there are hardly more tiles than threads, or one holds half of the work",
+   "use": "ggmlvk-043",
+   "result": "equal shares across the borders of tiles ran 1.18-1.71x faster, and 2.37-2.99x with one large tile"
+  },
+  {
+   "when": "when all rows have the same length",
+   "result": "it ties with equal numbers of rows"
+  },
+  {
+   "when": "when rows grow evenly, as in a triangle",
+   "result": "borders from a square root need no table of row starts and ran at 0.92-1.15x of it"
+  }
+ ],
+ "dolphin-307": [
+  {
+   "when": "for a constant taken from packed bytes whose top bit is free",
+   "use": "ggmlvk-024",
+   "result": "all four bytes in one subtraction ran 1.57-1.62x faster than two fields at a time"
+  }
+ ],
+ "duckdb-102": [
+  {
+   "when": "if joined pieces of 64 KB make one copy of 2 MB or more, with the Windows C library",
+   "result": "separate copies ran 1.98-2.23x faster"
+  },
+  {
+   "when": "for pieces of 1 to 4 KB, up to 64 KB in all",
+   "result": "joining them gained little or nothing, 0.92-1.11x"
+  }
+ ],
+ "polars-058": [
+  {
+   "when": "in one thread, up to 3 million numbers",
+   "result": "one pass for the mean and one for the deviations ran 1.03-1.73x faster"
+  },
+  {
+   "when": "with six threads, up to 4 million numbers",
+   "result": "two passes with a barrier between them ran 1.01-1.62x faster"
+  }
+ ],
+ "volk-024": [
+  {
+   "when": "for sums of products over a million pairs, more than the cache holds",
+   "result": "a plain loop ran as fast, 0.99-1.07x"
+  },
+  {
+   "when": "for numbers stored in pairs on x86",
+   "use": "cmsisdsp-027",
+   "result": "multiplying the pairs directly needs no splitting: a tie for one product, 0.87-1.12x, and 0.95-1.24x as fast for eight products added up"
+  }
+ ],
+ "opus-069": [
+  {
+   "when": "if the compiler may use AVX-512 and turns the test into a mask itself",
+   "result": "a plain test of each number ran 1.05-1.15x faster"
+  },
+  {
+   "when": "without vectors, if only 1 in 20 numbers is negative",
+   "result": "a jump is predicted well; the mask gained only 1.01-1.11x"
+  }
+ ],
+ "ffx-012": [
+  {
+   "when": "for an input with a single reader",
+   "use": "duckstation-003",
+   "result": "decoding 16-bit floats while computing ran 1.67-3.66x faster"
+  },
+  {
+   "when": "for a conversion of one vector instruction, such as 16-bit floats, with 2 to 8 readers",
+   "use": "duckstation-003",
+   "result": "decoding at every use still ran 1.10-2.38x faster"
+  }
+ ],
+ "duckstation-003": [
+  {
+   "when": "for a dear conversion, such as sums of differences, with 2 to 8 readers on a processor",
+   "use": "ffx-012",
+   "result": "converting once into a buffer ran 1.54-5.56x faster"
+  }
+ ],
+ "duckdb-094": [
+  {
+   "when": "if other inputs come in between, with a dear conversion",
+   "use": "ffx-012",
+   "result": "a buffer for each input ran 1.69-5.40x faster"
+  },
+  {
+   "when": "for day numbers, if the day changes in most rows",
+   "result": "a table with all dates ran 5.5-12x faster"
+  }
+ ],
+ "meshopt-078": [
+  {
+   "when": "for many items, such as 65,536, whose groups have little data, if results may be added in the order of the items",
+   "result": "taking the items in their own order ran 1.45-4.08x faster than one by one from the lists"
+  },
+  {
+   "when": "for 8 groups with much work for each item, one at a time",
+   "result": "a scan of all items for each group ran as fast, 0.99-1.06x"
+  }
+ ],
+ "pcsx2-293": [
+  {
+   "when": "if every sixth block is dear and six threads take single blocks in turn",
+   "result": "one range for each thread ran 3.3-5.3x faster"
+  },
+  {
+   "when": "for 100,000 short blocks of the same cost, in bands of 16",
+   "result": "one range for each thread ran 1.22-1.29x faster"
+  }
+ ],
+ "ffmpeg-222": [
+  {
+   "when": "if most jobs are empty and those with work lie side by side",
+   "use": "pcsx2-293",
+   "result": "bands dealt in turn, without a counter, ran 1.96-2.85x faster"
+  }
+ ],
+ "faiss-094": [
+  {
+   "when": "if most items are empty and those with work lie side by side",
+   "use": "pcsx2-293",
+   "result": "bands dealt in turn ran 1.26-1.83x faster"
+  }
+ ],
+ "ggmlvk-055": [
+  {
+   "when": "if a step goes over 32 lanes in a subgroup of 64, on an RX 6800 XT",
+   "result": "shared memory ran 4.55-5.83x faster; subgroups of 32, or that one step through shared memory, avoid it"
+  },
+  {
+   "when": "for Fourier transforms of 256 or 1,024 complex numbers",
+   "result": "radix 4 through shared memory ran 1.26-2.20x faster"
+  }
+ ],
+ "ggmlvk-031": [
+  {
+   "when": "if a tile of 32 by 32 items of 8 bytes is loaded, transposed once and stored",
+   "result": "device memory bounds the time, and the pad gained nothing, 0.99-1.01x"
+  }
+ ],
+ "fftw-029": [
+  {
+   "when": "on a processor, for square matrices of 1,000 rows and more whose rows do not begin near a multiple of 4 KB apart",
+   "use": "kfr-014",
+   "result": "tiles turned in registers ran 1.27-2.22x faster than the buffer"
+  },
+  {
+   "when": "on a graphics processor, for items of 16 bytes and matrices of 1024 by 1024 or 1000 by 3000",
+   "result": "the buffer gained nothing or little over groups of 8x8 that copy directly, 0.99-1.07x"
+  }
+ ],
+ "kfr-040": [
+  {
+   "when": "on a graphics processor, if all stages of a transform run inside one workgroup",
+   "use": "kfr-052",
+   "result": "sorting a little in every stage ran 1.21-1.66x faster"
+  },
+  {
+   "when": "on a graphics processor, for transforms of 2^20 complex numbers in 32 MB",
+   "result": "it gained only 1.09-1.11x over a transposition of its own"
+  }
+ ],
+ "ffx-039": [
+  {
+   "when": "for a pyramid of 32 by 32 numbers on an RX 6800 XT",
+   "result": "a dense layout ran as fast, or 1.04-1.06x faster when the shared memory steps were repeated 16 times"
+  }
+ ],
+ "ggmlvk-057": [
+  {
+   "when": "for 1 to 16 outputs with sums of 500,000 items or more",
+   "use": "faiss-090",
+   "result": "cutting each sum into tiles with a second dispatch to merge ran 1.96-38.26x faster"
+  },
+  {
+   "when": "for rows no longer than a subgroup, such as 64 items",
+   "result": "a workgroup of 64 lanes ran 1.97-1.99x faster than one of 128"
+  },
+  {
+   "when": "for input beyond the cache of the device, 256 MB",
+   "result": "1024 lanes ran at 0.94-1.06x of 64"
+  }
+ ],
+ "ggmlvk-059": [
+  {
+   "when": "for rows of 64 items next to each other in memory, the width of a subgroup",
+   "result": "a workgroup of one subgroup for each row ran 2.21-2.22x faster"
+  },
+  {
+   "when": "for 4,096 rows of 1,024 items",
+   "use": "ggmlvk-057",
+   "result": "a workgroup of 128 lanes for each row ran 12.70-13.27x faster"
+  },
+  {
+   "when": "for small transforms of 32 items",
+   "use": "mesa-169",
+   "result": "one lane for each item, eight jobs in a workgroup, ran 1.48x faster"
+  }
+ ],
+ "ggmlvk-060": [
+  {
+   "when": "for windows of 8 by 8 or less with many outputs",
+   "use": "ggmlvk-059",
+   "result": "one lane for each output ran 2.08-7.50x faster"
+  },
+  {
+   "when": "for only 256 outputs with windows of 256 by 256",
+   "result": "a workgroup of four subgroups for each output ran 3.88-3.94x faster"
+  }
+ ],
+ "ggmlvk-050": [
+  {
+   "when": "if the summed value is cheap to make, such as one addition",
+   "result": "making it twice ran 1.05-1.16x faster up to 4 million items"
+  },
+  {
+   "when": "for many rows, such as 1,024 of 4,096",
+   "result": "one workgroup that does all steps for its row ran 1.30-1.32x faster"
+  },
+  {
+   "when": "for one row beyond the cache, 33 million items",
+   "use": "faiss-090",
+   "result": "a pass of its own over tiles was level, 0.98-1.01x"
+  }
+ ],
+ "fmt-021": [
+  {
+   "when": "when a small byte table stays in cache",
+   "result": "it only tied with it, 0.98-1.13x"
+  },
+  {
+   "when": "for mostly ASCII text, where the class is easy to predict",
+   "result": "a predicted branch was 3.3-6x faster than either table"
+  },
+  {
+   "when": "on a graphics processor, with 512 look-ups in each lane",
+   "result": "a storage buffer ran 1.48-1.86x faster; with 8 look-ups one packed word gained 1.07-1.08x"
+  }
+ ],
+ "ffmpeg-253": [
+  {
+   "when": "on a graphics processor, for a table of a few entries with 512 look-ups in each lane",
+   "result": "reading the storage buffer ran 1.10-1.11x faster than a copy in shared memory"
+  }
+ ],
+ "mesa-169": [
+  {
+   "when": "on a graphics processor, for sums of rows of 4 to 16 items",
+   "use": "ggmlvk-059",
+   "result": "one lane for a whole row ran 2.05-4.07x faster than several rows in one workgroup"
+  },
+  {
+   "when": "on a graphics processor, for jobs of 32 items with data beyond the cache",
+   "result": "it gained nothing, 1.00x"
+  }
+ ],
+ "onetbb-001": [
+  {
+   "when": "on a graphics processor, up to 4 million items",
+   "use": "bevy-147",
+   "result": "only the first block knew its start; adding up all blocks first ran 1.21-1.23x faster"
+  }
+ ],
+ "ggmlvk-001": [
+  {
+   "when": "on a graphics processor (RX 6800 XT) with a single vector",
+   "result": "nothing is shared, and it gained only 1.11x; with 2 to 16 vectors 1.67-2.69x"
+  }
+ ],
+ "ggmlvk-061": [
+  {
+   "when": "on a graphics processor (RX 6800 XT) with 64 lanes, if the largest block takes 244 of 256 registers",
+   "result": "a block with 148 registers ran 1.14-1.19x faster, and with 64 MB of input one with 92 ran 1.97-2.08x faster"
+  }
+ ],
+ "eigen-048": [
+  {
+   "when": "for wide products, 1,000 columns or more, or from an inner dimension of 16 on",
+   "result": "filling the cache with rows changed little, 0.89-1.13x of the usual height"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT) with 4,096 rows or more, if every lane loads for itself",
+   "result": "only swapping the two loops ran as fast as groups of 4 panels and 1.40-1.78x faster than groups of 64"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), if a workgroup loads each number once into shared memory, up to 4,096 rows",
+   "result": "the order of the tiles changed little, 1.00-1.10x"
+  }
+ ],
+ "ggmlvk-062": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), for a matrix product over windows of 3x3 with 64 channels",
+   "result": "every lane loading for itself ran 1.07-1.10x faster than the window in shared memory"
+  }
+ ],
+ "ggmlvk-051": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the array is still indexed by the place of the best item and few places are used, 4 of 16",
+   "result": "the fixed bound ran at 0.55x; with the best score in a variable it gained 1.32-1.33x"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), if all lanes share a count that is known when the kernel is started",
+   "use": "highway-063",
+   "result": "a pipeline for the count ran 1.13-1.46x faster with 12 and 4 of 16 places used"
+  }
+ ],
+ "ffx-048": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), for 4 cheap steps of 3x3 over one number per pixel",
+   "use": "ggmlvk-062",
+   "result": "a pass for each step, each with its tile in shared memory, ran 1.47-1.62x faster"
+  }
+ ],
+ "spirv-072": [
+  {
+   "when": "if most groups of lanes need the value on neither side",
+   "use": "box2d-030",
+   "result": "leaving the value on both sides ran 1.06-2.84x faster; hoisting it behind a test whether any lane needs it won"
+  },
+  {
+   "when": "for cheap values, or if all lanes of a group take the same side",
+   "result": "little or no gain, 0.90-1.30x and 0.98-1.11x"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), for loads from shared memory, if all lanes take the same side",
+   "result": "loads in front ran 1.22-1.35x slower, as the kernel then took more registers"
+  }
+ ],
+ "mimalloc-028": [
+  {
+   "when": "with the 64-bit factor, for many 32-bit numbers that are divided side by side",
+   "result": "the form with a high half, an addition and two shifts ran 2.36-5.28x as fast"
+  },
+  {
+   "when": "for look-ups in a hash table with a million keys, out of the cache",
+   "result": "0.68-1.07x of the division, since loading the entries takes most of the time"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT), if each lane divides many numbers by the same divisor in a loop",
+   "result": "the driver made the reciprocal once itself; the prepared factor ran at 0.89-0.95x of the division"
+  }
+ ],
+ "kfr-024": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), for coordinates of 32 items per lane, stepped with a carry",
+   "result": "it gained nothing over division and remainder, 0.99-1.04x"
+  }
+ ],
+ "ppsspp-016": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if only the remainder of an index is saved in an element-wise sum",
+   "result": "one test for the shape gained nothing, 0.99-1.00x; a test for each item ran at 0.46-0.49x with 16 items per lane"
+  }
+ ],
+ "haproxy-088": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the general form only turns one number into a vector of four, as in rotating pairs by an angle",
+   "result": "a block or a pipeline of its own for the rare shape gained nothing, 0.99-1.01x"
+  }
+ ],
+ "luajit-031": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the kernel spills no registers",
+   "result": "forming shared sums again ran up to 1.59x slower, though it took fewer registers; at best it was level, 0.98-0.99x"
+  },
+  {
+   "when": "on a graphics processor (RX 6800 XT) in a kernel that spills",
+   "result": "forming each shared sum just before its use did as well, 1.29-1.65x against 1.28-1.62x"
+  }
+ ],
+ "fftw-020": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if a small kernel already has loops with constant bounds",
+   "use": "highway-063",
+   "result": "the driver unrolls them, and the generated text was no faster, 0.99-1.00x for transforms of 8 and 32 values and 1.10x for a filter of 5x5"
+  }
+ ],
+ "dolphin-161": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the sizes can be given as specialization constants",
+   "use": "highway-063",
+   "result": "text printed with literals ran no faster; only a window unrolled by the generator did, by 1.10x"
+  }
+ ],
+ "ggmlvk-056": [
+  {
+   "when": "if the list names one chain of dependent jobs after another, 256 jobs of 4 KB on an RX 6800 XT",
+   "use": "bevy-128",
+   "result": "sorting the jobs by depth ran 2.75-3.03x faster"
+  },
+  {
+   "when": "if every job needs the one before it",
+   "result": "a barrier behind each job that names the written buffer ran as fast, 1.00x"
+  },
+  {
+   "when": "if about a thousand independent jobs stand between two barriers",
+   "result": "comparing with all of them took 2.6-4.1 ms for 4,096 jobs on the processor, one state for each buffer 0.19 ms"
+  }
+ ],
+ "ggmlvk-065": [
+  {
+   "when": "for groups of a few microseconds, 8 jobs of 4 KB each on an RX 6800 XT",
+   "result": "the stamps cost time as well: the groups added up to 1.77x of the run without stamps inside"
+  }
+ ],
+ "ggmlvk-039": [
+  {
+   "when": "if steps are only recorded, with no other preparation, 1,000 steps on an RX 6800 XT",
+   "result": "one submission at the end was as fast, 0.99-1.00x"
+  },
+  {
+   "when": "if the device needs far longer than the preparation, 39 ms against 3 ms",
+   "result": "the gain over one submission was only 1.06-1.07x"
+  },
+  {
+   "when": "if batches of a fitting fixed size are handed over already",
+   "result": "growing batches ran only 1.04-1.08x faster"
+  }
+ ],
+ "ggmlvk-040": [
+  {
+   "when": "if all steps cost the same, 1,000 steps on an RX 6800 XT",
+   "use": "ggmlvk-039",
+   "result": "batches that grow by count ran 1.12x faster"
+  },
+  {
+   "when": "if only the total time counts, with 40 long steps among 1,000",
+   "result": "1.05x over one submission, against 1.07x for batches of 100; the gain is a longest submission of 2 instead of 19 ms"
+  }
+ ],
+ "bevy-128": [
+  {
+   "when": "on a graphics processor, if independent jobs of 1 MB already stand side by side in the list",
+   "use": "ggmlvk-056",
+   "result": "barriers only on real overlap keep the order and ran level, sorting by depth 1.01x faster"
+  }
+ ],
+ "flycast-126": [
+  {
+   "when": "on a graphics processor, for copies of 8 MB behind each computation",
+   "result": "copies on the transfer queue, beside the next step, ran 1.53x faster than in the submission of the step"
+  }
+ ],
+ "dolphin-236": [
+  {
+   "when": "on a graphics processor, if several small results are ready to be copied at the same time",
+   "use": "flycast-126",
+   "result": "recording all copies into one submission ran 2.3x faster than single submissions with one wait"
+  },
+  {
+   "when": "on a graphics processor, if each result is read at once and the host has nothing to prepare",
+   "result": "waiting at the read is no faster, 1.00x"
+  }
+ ],
+ "x264-087": [
+  {
+   "when": "on a graphics processor, with one queue in order, if the next urgent job comes before the later work has ended",
+   "use": "rocksdb-178",
+   "result": "the later work on a second queue cut the worst delay 10.4-12.1x further"
+  }
+ ],
+ "dolphin-083": [
+  {
+   "when": "on a graphics processor, if the list of commands differs in every run and neighbours are mostly equal",
+   "use": "dolphin-123",
+   "result": "recording again without the equal state reached the submission 3.2x sooner"
+  }
+ ],
+ "dolphin-123": [
+  {
+   "when": "on a graphics processor, if the same 5,000 dispatches are recorded in every run",
+   "use": "dolphin-083",
+   "result": "submitting the kept commands again reached the submission 17x sooner and finished 1.13x sooner"
+  }
+ ],
+ "kfr-009": [
+  {
+   "when": "on a graphics processor, if the same output of 64 MB is written again and again, so that it never leaves the cache of 128 MB",
+   "result": "two passes ran 1.41-1.47x faster than the merged one; with two such arrays in turn merging won by 1.16-1.32x"
+  }
+ ],
+ "duckstation-009": [
+  {
+   "when": "on a graphics processor, for small results, such as 2 channels of 128 numbers",
+   "result": "mixing on the device before the reading ran level with reading all, 0.93-1.07x"
+  }
+ ],
+ "melonds-053": [
+  {
+   "when": "on a graphics processor, if the host has only 20 us of other work and the device 4 ms",
+   "result": "handing the commands over earlier is no faster, 1.00-1.01x"
+  }
+ ],
+ "liquiddsp-036": [
+  {
+   "when": "on a graphics processor, for a divisor that stands in the shader as a constant",
+   "result": "the reciprocal ran as fast, 1.00x; for a value unknown to the compiler it gained only 1.07x"
+  }
+ ],
+ "ppsspp-005": [
+  {
+   "when": "on a graphics processor, for joining the constant divisions of three transform stages into one product",
+   "result": "at most 1.09-1.10x faster in registers, and 1.16x slower with one transform for each load"
+  }
+ ],
+ "ggmlvk-003": [
+  {
+   "when": "if half of the items or more are kept and many readers share the mask, on a graphics processor",
+   "use": "polars-116",
+   "result": "walking a mask packed into bits ran 1.11-1.20x faster at half, 2.32-2.35x if all are kept"
+  },
+  {
+   "when": "if the work for each item is cheap, such as 8 steps of arithmetic, on a graphics processor",
+   "result": "a test for each item ran 1.70-2.00x faster than a list in order, as the list costs more than the work"
+  },
+  {
+   "when": "if the order of the list does not matter and it is used once, on a graphics processor",
+   "use": "ffx-045",
+   "result": "one atomic for each subgroup needs one pass instead of two and ran 1.07-2.11x faster"
+  }
+ ],
+ "ggmlvk-006": [
+  {
+   "when": "for lists of millions of items",
+   "use": "ggmlvk-007",
+   "result": "counting digits over the whole list ran 3.06-4.67x faster for the 40 largest and 16.4x for the 1,000 largest"
+  },
+  {
+   "when": "if only the largest item is wanted",
+   "result": "a plain search for the maximum ran 14.8x faster"
+  }
+ ],
+ "ggmlvk-007": [
+  {
+   "when": "for lists of about 65,000 items, if the digits are counted over the whole list",
+   "use": "ggmlvk-006",
+   "result": "keeping the best of small blocks in rounds ran 1.96-1.97x faster, 2.99x with digits inside the blocks"
+  },
+  {
+   "when": "if only the largest item is wanted",
+   "result": "a plain search for the maximum ran 4.00-4.01x faster"
+  },
+  {
+   "when": "if the list lies in host memory",
+   "use": "tantivy-010",
+   "result": "selecting on the processor ran 2.49-2.50x faster than on the graphics processor"
+  }
+ ],
+ "ggmlvk-008": [
+  {
+   "when": "if the lists nearly fill the largest network, such as 700 items of 1,024",
+   "result": "the fitted size gained nothing (1.00x), and only keys that move along helped (1.45x)"
+  }
+ ],
+ "filament-101": [
+  {
+   "when": "for a mask that only says yes or no, read by several heads, on a graphics processor",
+   "use": "polars-116",
+   "result": "a mask packed into bits by one pass ran 1.26-5.71x faster than classified blocks of 64 x 64"
+  },
+  {
+   "when": "if hidden and visible items are scattered, so that every tile is mixed",
+   "use": "polars-116",
+   "result": "classified blocks were no faster than a test for each item; bits ran 9.12-18.9x faster than them"
+  }
+ ],
+ "polars-116": [
+  {
+   "when": "if many readers share a mask that keeps about 1% of the items, on a graphics processor",
+   "use": "ggmlvk-003",
+   "result": "a list of the kept positions, made once, ran 1.63-1.64x faster"
+  }
+ ],
+ "ffx-045": [
+  {
+   "when": "on a graphics processor (RX 6800 XT), if the kept items lie in long runs, such as 256 neighbours, so that whole groups of lanes are busy or idle",
+   "result": "a test for each item ran 1.05-1.06x faster than the list"
+  }
+ ],
+ "ffx-046": [
+  {
+   "when": "if the work for each item is cheap, such as 8 steps of arithmetic",
+   "result": "the list gained at most 1.10x, and with half of the items kept a test for each item ran 1.22x faster"
+  }
+ ],
+ "mesa-178": [
+  {
+   "when": "if the device can copy the data first, on a graphics processor",
+   "use": "ffmpeg-249",
+   "result": "a copy by the device into cached host memory ran 1.97-2.00x faster at 64 KB and 12.4-18.2x at 16 MB"
+  }
+ ],
+ "tantivy-010": [
+  {
+   "when": "if the list lies in the memory of a graphics processor",
+   "use": "ggmlvk-007",
+   "result": "selecting there and reading back 40 of 4 million items ran 1.52-1.56x faster than reading all back"
+  }
+ ]
+}

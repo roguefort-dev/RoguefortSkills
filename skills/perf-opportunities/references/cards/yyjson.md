@@ -233,6 +233,7 @@ Why it is faster: After a few rounds the set of blocks fits the workload, and no
 Applies elsewhere: Web / backend: Buffer reuse for each connection or worker. • Native / systems: Scratch memory for codecs, query operators. • Audio / DSP / graphics: Render-target or convolution buffers of varying size. • Embedded: Suits systems where the heap fragments easily.
 Watch out: Lists are searched linearly, so this suits a handful of blocks. Enlarging can copy old content that nobody needs. Release everything when load falls, and do not share it between threads.
 Seen in yyjson: fd4b51a1e4 2023-08-13 "Add dynamic allocator API": yyjson_alc_dyn_new keeps a sorted free list and a used list, with a minimum chunk size of 0x1000 bytes.
+Where it doesn't help: for sizes that change from run to run, if time counts: use `varnish-071` (Bucket free extents by size and coalesce neighbours); places cut from blocks of 16 MB ran 1.69-5.95x faster, with about the same memory at the most
 
 ### yyjson-060 — Tell the allocator the size the caller already knows
 Lens: allocation · Source: yyjson
