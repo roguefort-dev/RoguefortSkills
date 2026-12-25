@@ -13,4 +13,5 @@ Problem: A table of a checksum is made at the first use, and each call tests whe
 
 ## Notes
 
+- See the path `tools-made-at-the-start` if the question is whether to build many tables at the start or on demand.
 - With several threads the flag must be set after the table is written, with release and acquire, or by the once-function of the language.

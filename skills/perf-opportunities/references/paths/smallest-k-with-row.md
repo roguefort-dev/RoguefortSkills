@@ -30,5 +30,6 @@ Problem: Find the rows with the k smallest values, in order, and read a wide par
 ## Notes
 
 - See the path `best-hits-by-score-and-number` if only numbers are wanted and the best are the largest scores.
+- See the path `smallest-k-of-matches-with-an-index` if only rows that match a filter count.
 - Compare pairs of value and row number, not only values: else the rows with equal values may differ between the versions.
 - A k of 0, or a k larger than the number of rows, needs a test of its own. Real numbers need an order that also has a place for NaN.

@@ -284,7 +284,7 @@ A cores | if other work needs the cores while there is no job
 N D and E looked for about 50 us before they slept, so after the longer pause they had to be woken. Looking longer than the usual pause makes them as fast as F, but keeps the cores busy.
 N D, E and F need a core for each thread. With more threads than cores a looking thread can hold up the one that has work.
 X launch-a-group-and-wait | for many small tasks instead of one share for each thread
-
+X submit-tasks-to-sleeping-workers | if single tasks go into a queue and nobody waits for them together
 == short-jobs-behind-long-ones
 P A few workers serve jobs of very different length, and short jobs should not wait behind long ones.
 S same
@@ -334,6 +334,7 @@ N C to M are written for at most 64 records and need another way for longer list
 N K loses a record that has the lowest possible 32-bit score, because empty lanes hold that number.
 N The advantage of K for lists of 0 to 3 records is small and differs from run to run.
 N For scores of which none stands out as frequent the split of D and E is only extra work.
+X sort-few-small-items | if there are never more than 8 items, a float key and rising order
 X visit-hit-children | if the items are the hit children of a node and come with a mask
 == short-lists-of-short-values
 P Keep many short lists of byte strings of 1 to 20 bytes; append to them, read a value by its number and walk through them.

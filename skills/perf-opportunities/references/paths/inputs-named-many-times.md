@@ -20,5 +20,6 @@ Problem: Walk through a graph from its top and mark every node that is reached, 
 
 ## Notes
 
+- See the path `starts-that-reach-a-version` if you need to know which of several starts reach one node, not only what is reached.
 - D and E do the work of a node once. If the work must be done for each path (a sum over all paths), they are wrong; keep the result of the node and use it again.
 - E needs a small number of kinds. C is slow for nodes with very many inputs.

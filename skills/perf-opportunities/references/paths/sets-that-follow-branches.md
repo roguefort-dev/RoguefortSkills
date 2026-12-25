@@ -28,5 +28,6 @@ Problem: Follow a set for each variable through a program with branches: each ar
 
 - See the path `saves-around-each-item` if one state is saved and restored around each item, and nothing is joined.
 - See the path `change-element-of-shared-list` if one list is shared, not one for each variable.
+- See the path `state-of-a-search-that-branches` if branches are tried one after the other from the same state, and nothing is joined.
 - The reference counts were plain numbers, for one thread. Counts that several threads change cost more.
 - E notes each value that was really added and takes it out again in reverse order. That works only while sets grow; a removal must be noted too.

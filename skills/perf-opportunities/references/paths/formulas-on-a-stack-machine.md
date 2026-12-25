@@ -22,5 +22,6 @@ Problem: Run formulas that were translated into code for a small virtual machine
 
 - See the path `interpreted-sound-code-with-moves` if much of the code moves runs of cells by one place.
 - See the path `run-small-instruction-set` if the program is written for a processor with registers.
+- See the path `small-machine-with-calls-and-fields` if the code also has loops, calls and objects with fields.
 - I needs calls in last place that become jumps, or formulas short enough for the call stack; so do C, D and F where a language has no jump to a stored address.
 - Making the code for each machine is not part of the times; it counts if a formula runs only a few times.

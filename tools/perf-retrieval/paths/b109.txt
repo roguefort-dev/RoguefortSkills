@@ -125,6 +125,7 @@ N The times of the threads were taken with a pool of threads that is already wai
 N A key at or above the limit writes past the array (C leaves it out): test the largest key first if the input is not trusted.
 N E needs an array for each thread, F room for a second copy of the keys.
 X private-buffers-added-together | if numbers are added, not only counted
+X sum-per-small-code | if one thread adds up values
 == count-in-many-threads
 P Many threads count calls and add up times for a few commands; a report is asked for now and then.
 S within what a report sees while threads are counting: K shows counts late, by a clock tick or until the thread counts again; in all but A calls and time may be one event of each thread apart, in K a whole batch
@@ -425,6 +426,7 @@ N D, E and F write past the list if a later line has more cells, if the block en
 N No version handles a doubled quote inside a cell; the text columns need a second look for that.
 N A last line without a line break loses its last cell (A, B) or is left out (C), and D to F are not made for it: add the line break, or cut the block after the last full line.
 X separators-outside-quotes | if only the places of the separators are wanted
+X split-line-into-fields | if there are no quotes and only some fields are used
 == rows-of-a-csv-block
 M csv-block-to-columns
 P Count the rows in a block of text with cells, some of them in quotes.

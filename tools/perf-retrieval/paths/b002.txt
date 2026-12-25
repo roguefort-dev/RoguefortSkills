@@ -16,6 +16,7 @@ N Smoothsort does not keep the order of equal times by itself: compare the place
 N G needs times that are not negative, and no version can sort a time that is not a number.
 X linked-list-in-order | if the records are sorted by a name or a whole number and are not nearly in order
 X runs-of-uneven-length-merged | if the items stand in an array
+X sort-partly-ordered | if the keys stand in an array
 == factor-positive-definite-matrix
 P Compute the Cholesky factor of a symmetric matrix that is stored by rows.
 S within rounding: the subtractions happen in another order
@@ -239,6 +240,7 @@ N I needs calls in last place that become jumps, or formulas short enough for th
 N Making the code for each machine is not part of the times; it counts if a formula runs only a few times.
 X interpreted-sound-code-with-moves | if much of the code moves runs of cells by one place
 X run-small-instruction-set | if the program is written for a processor with registers
+X small-machine-with-calls-and-fields | if the code also has loops, calls and objects with fields
 == fractions-to-half-floats
 P Turn 16-bit whole numbers p, which mean p / 65536, into 16-bit floats, cut off and not rounded.
 S same
@@ -340,6 +342,7 @@ A ranges | if the smallest and largest value of both columns are not known in ad
 X group-numbers-with-a-text-in-the-key | if one of the key columns holds texts
 N D marks an empty slot with one value of the key: count the pair that gives this value apart.
 N E: if the product of the ranges does not fit in 64 bits, hash both columns instead of one joined number.
+X sum-per-small-code | if the group is one small whole number
 == groups-inside-sorted-batches
 P For each row of a stream that is sorted by group, give the largest value of its group; the rows come in batches.
 S same
@@ -630,6 +633,7 @@ S within the choice of the cut: F tries only the borders of 16 bins, its cut cos
 4 `highway-006` `entt-003` packed integers are sorted, and at the end each record moves once
 5 {approximate} `box2d-002` keys are counted in 16 bins, only the borders of the bins are tried, and the records are parted once
 > size: any | : ns per record$
+X sort-wide-records-in-place | if there is only one key to sort by
 == larger-of-two-with-missing-values
 P The larger of two floats, pair by pair, where NaN stands for a missing value and the other number is wanted.
 S same
@@ -947,6 +951,7 @@ S within a tiny chance: D and E test a random sum of all equations, and a wrong 
 N The times depend on the numbers: this is for checking public data, not for signing.
 N The weights must be random and unknown to the sender.
 N On a curve with a cofactor, such as Ed25519, multiply the equation by the cofactor in every version: otherwise errors of small order can cancel in the sum, and D and E accept what A refuses.
+X sum-of-multiples-of-points | if the sum of the multiples itself is wanted
 == memory-reserved-from-a-shared-pool
 P For each chunk of work, a thread reserves the memory it needs from a pool with a limit that all threads share.
 S within a few megabytes for each thread: C keeps some reserved memory that it does not use at the moment

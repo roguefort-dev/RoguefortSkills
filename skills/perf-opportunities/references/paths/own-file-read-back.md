@@ -24,4 +24,5 @@ Problem: A program reads a text file that it wrote itself in a fixed layout, but
 ## Notes
 
 - See the path `one-choice-from-a-long-index-reply` if only one record of a long reply is wanted.
+- See the path `split-line-into-fields` if only a line of plain fields is to be split.
 - The strict parser must refuse everything that it does not know, and never guess.

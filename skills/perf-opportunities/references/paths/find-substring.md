@@ -47,6 +47,8 @@ Problem: Find the first place of a short text in a longer one.
 ## Notes
 
 - See the path `closing-tag-in-a-string` if you look for a fixed phrase in any case that begins with a rare sign.
+- See the path `string-that-begins-with-a-run` if the string holds a run of equal bytes.
+- See the path `start-of-a-pattern-of-classes` if each place of the pattern allows a class of bytes, not one byte.
 - The time to prepare the needle is in the figures. If one needle is used for many texts, prepare it once.
 - The table of frequencies for E and P was made from the kind of text that was searched. With other text the choice is worse, not wrong.
 - Test for an empty needle first: most versions fail or never end with it.

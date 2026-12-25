@@ -441,6 +441,7 @@ A near-ties | if children at almost the same distance must keep their exact orde
 > size: 8 children, hundreds of nodes visited again and again | ^8 children.*, 500 nodes
 N B to G compare the bits of the distances: they must not be negative, -0 or NaN.
 N E and F write a place for every child: leave room for all of them on the stack.
+X sort-few-small-items | if a few items are only to be sorted
 X short-lists-by-falling-score | if a list of scores is to be sorted completely
 == voice-with-controls-that-settle
 P A smoothed control goes through a costly function (exponential, sine) for every sample.

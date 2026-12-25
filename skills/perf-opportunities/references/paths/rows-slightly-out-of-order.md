@@ -28,6 +28,7 @@ Problem: Keep rows sorted by time while they arrive in batches in which some row
 - See the path `rows-rewritten-by-late-rows` if the rows are kept in files and each rewritten row counts.
 - See the path `add-a-batch-to-a-sorted-list` if equal entries are kept once.
 - See the path `events-listed-nearly-in-time-order` to sort one list that is nearly in order.
+- See the path `sort-partly-ordered` if one whole column is to be sorted once.
 - Measured with 200,000 rows of 16 bytes in memory.
 - C moves every row that is later than the new one: a row from far back in a large table costs as much as a copy of the table.
 - D sorts everything at each read. If reads come between the batches, take B or C.

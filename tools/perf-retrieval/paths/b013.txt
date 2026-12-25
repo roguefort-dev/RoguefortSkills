@@ -102,7 +102,7 @@ A once | if an item can occur twice
 U ^\d+,?\d* runs of | a list of runs is another job
 X entry-at-a-position-in-runs | if the ranges are runs that follow each other without holes
 N Leave out ranges that end before they begin: B and F can fail on them.
-
+X stored-files-without-a-reader | if names are compared for being equal and there are no ranges
 == entry-at-a-position-in-runs
 M first-record-that-covers-each-item
 P A list of runs (first value and count) stands for one long list; find the entry at a position.

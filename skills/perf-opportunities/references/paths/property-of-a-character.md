@@ -27,6 +27,7 @@ Problem: Look up a small property (a value of 4 bits) of a 21-bit character code
 
 - See the path `loads-repeated-in-straight-code` if the keys are facts that come and go while you read.
 - See the path `scattered-cases` if the numbers are not characters.
+- See the path `sparse-table-of-states` if the table has two indices, such as state and character.
 - With 12 blocks the list of blocks is the smallest form, then the four levels; with 150 blocks the three levels are the smallest. J has more than a megabyte, all others stay below a hundred KB.
 - The tables lay in the cache. In a program with much other data J can lose, because each script touches lines of its own.
 - The tables are made when the program is built; that was not timed. F to J need a test that the code is below 0x110000.

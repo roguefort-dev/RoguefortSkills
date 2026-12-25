@@ -15,4 +15,5 @@ Problem: Multiply two arrays of complex numbers whose real and imaginary parts s
 ## Notes
 
 - See the path `complex-array-multiply` if the two parts of a number stand side by side.
+- See the path `sum-of-complex-products-with-parts-apart` if the products are added up.
 - The rest that does not fill a block needs the plain form.

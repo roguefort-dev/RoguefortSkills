@@ -18,4 +18,5 @@ Problem: Find the best place to cut a set of records in two, trying the order of
 
 ## Notes
 
+- See the path `sort-wide-records-in-place` if there is only one key to sort by.
 - Not exactly the same result: within the choice of the cut: F tries only the borders of 16 bins, its cut costs slightly more, and it leaves both sides unsorted.

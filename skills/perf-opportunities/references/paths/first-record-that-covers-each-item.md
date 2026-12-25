@@ -44,4 +44,5 @@ Problem: For each item find the first range in a list that covers it.
 ## Notes
 
 - See the path `entry-at-a-position-in-runs` if the ranges are runs that follow each other without holes.
+- See the path `stored-files-without-a-reader` if names are compared for being equal and there are no ranges.
 - Leave out ranges that end before they begin: B and F can fail on them.

@@ -309,6 +309,7 @@ N The tables are made when the program is built; that was not timed. F to J need
 X loads-repeated-in-straight-code | if the keys are facts that come and go while you read
 N Each look-up was made alone; the compiler was kept from turning the loop into vectors.
 X scattered-cases | if the numbers are not characters
+X sparse-table-of-states | if the table has two indices, such as state and character
 == purge-with-pinned-entries
 P After each step drop the oldest entries of a cache until it is at its limit; entries that are held by somebody cannot be dropped.
 S within the entries by which C can stay above the limit; the others drop the same entries
@@ -586,6 +587,7 @@ X numbers-whose-equals-look-the-same | if the choice is only between the sorts o
 N A takes quadratic time on sorted and on falling numbers, A and B on lists with few different numbers. For every fixed rule to choose a pivot there is an order that makes it quadratic; the sorts of the library guard against that.
 N E needs extra memory while it runs, up to the size of the list.
 N If items hang on the numbers, "same" holds only for E: the others may change the order of equal numbers.
+X sort-partly-ordered | if row numbers are wanted, or a cheap test for sorted input
 == quote-a-name
 P Put quotes around a text and double each quote inside it; every result gets memory of its own.
 S same

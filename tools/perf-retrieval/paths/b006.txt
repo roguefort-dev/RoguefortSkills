@@ -107,6 +107,8 @@ U ^min | about the smallest value, see the other page
 X smallest-of-a-column-with-missing-values | if the smallest or largest value is wanted
 N The numbers behind missing places may be anything, also NaN: every version leaves them out.
 N The bits behind the end of the column must be zero in E: it reads past the end at each one that is set.
+X sum-of-a-list-of-whole-numbers | if no value is missing
+X sum-under-a-mask-word | if only the sum of the values with a set bit is wanted
 == smallest-of-a-column-with-missing-values
 M aggregate-with-missing-values
 P Find the smallest value of a column in which a bitmap marks the missing ones.
@@ -124,6 +126,8 @@ X aggregate-with-missing-values | if the sum is wanted
 N If all values are missing, every version returns the largest number of the type (infinity for real numbers): count the set bits to tell that apart.
 N NaN is passed over by all versions. If both 0 and -0 are the smallest, the sign that comes out may differ.
 N The bits behind the end of the column must be zero in D: a set one makes it read past the end, and a last word with all bits set loses values.
+X sum-under-a-mask-word | if the values with a set bit are added up
+X sum-of-a-list-of-whole-numbers | if the sum is wanted and no value is missing
 == all-items-of-a-group-equal
 P Are all 32-bit numbers of a block equal?
 S same

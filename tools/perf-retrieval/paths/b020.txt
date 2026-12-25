@@ -252,6 +252,7 @@ N The time to add up the copies of D is not in the figures.
 N Give the copies of each thread cache lines of their own.
 N A plain load, add and store loses most counts when several threads raise one counter; it is right only with one writer.
 X one-counter-with-one-writer | if only one thread ever writes the counter
+X count-from-many-threads | if the total of a few counters is wanted and each thread can have a cache line of its own
 == one-frequent-case-among-many
 P Handle a list of items of a dozen kinds with a few instructions for each; one kind is more frequent than the others.
 S same
@@ -341,6 +342,7 @@ N A light hash can be driven into long searches by names that somebody chose for
 X pins-of-a-package | if a record must be found or added for a name and a version
 N In F, join the parts with a character that can stand in none of them, or different parts can give the same text.
 X names-through-a-chain-of-scopes | if one name is searched in several scopes, one after the other
+X stored-files-without-a-reader | if the entries are wanted to which nothing refers
 == one-of-many-lights-by-importance
 P For a point, choose one of many lights by chance, so that lights that matter more are chosen more often, and return the chance with it.
 S within the noise of an estimate: each version has the right mean, but another scatter
@@ -525,7 +527,7 @@ S same
 > shape: every opening has its closing mark, but for a single one | (well-formed|one without its end, at the end)$
 > shape: many openings have no closing mark, or the text comes from strangers | (no ends|ends only in the first half|ends of another kind)$
 N The time of A grows with the square of the length if closing marks are missing. For text from strangers that is a way to stop the program, so take the second case.
-
+X structure-of-json-text | if the structure of a JSON text is wanted
 == operand-computed-again-or-stored
 P An operand such as sqrt(a) / b is read several times in a larger expression; work it out at each read, or once into memory. It has no side effects.
 S same

@@ -1,0 +1,8 @@
+{"versions":["original: one load for each","one load for each, lanes if the compiler can, AVX2","gather, AVX2","libjxl-062 two byte shuffles, 4 lanes, SSSE3","libjxl-062 two byte shuffles, 8 lanes, AVX2","one permute of 8 floats, AVX2","libjxl-062 four byte shuffles and a select, AVX2","ispc-050 two permutes and a select, AVX2"],"cases":{
+"table of 8 floats, 16 at a time: ns per number":{"unit":"ns","base":{"0":0.5827,"1":0.4646,"2":0.3979,"3":0.3529,"4":0.2846,"5":0.205},"native":{"0":0.4721,"1":0.3852,"2":0.3873,"3":0.2731,"4":0.2392,"5":0.205}},
+"table of 8 floats, 64 at a time: ns per number":{"unit":"ns","base":{"0":0.2831,"1":0.2492,"2":0.3021,"3":0.1687,"4":0.1001,"5":0.0573},"native":{"0":0.2655,"1":0.2987,"2":0.2628,"3":0.1453,"4":0.087,"5":0.0601}},
+"table of 8 floats, 4096 at a time: ns per number":{"unit":"ns","base":{"0":0.2084,"1":0.1649,"2":0.2126,"3":0.1112,"4":0.0573,"5":0.0299},"native":{"0":0.2073,"1":0.2478,"2":0.208,"3":0.1084,"4":0.0562,"5":0.0297}},
+"table of 16 floats, 16 at a time: ns per number":{"unit":"ns","base":{"0":0.5517,"1":0.4313,"2":0.4021,"6":0.3333,"7":0.2069},"native":{"0":0.4492,"1":0.3908,"2":0.385,"6":0.2746,"7":0.2177}},
+"table of 16 floats, 64 at a time: ns per number":{"unit":"ns","base":{"0":0.2746,"1":0.2498,"2":0.3004,"6":0.1344,"7":0.0686},"native":{"0":0.2704,"1":0.2961,"2":0.2629,"6":0.1155,"7":0.0658}},
+"table of 16 floats, 4096 at a time: ns per number":{"unit":"ns","base":{"0":0.2088,"1":0.1655,"2":0.2129,"6":0.0971,"7":0.0362},"native":{"0":0.2086,"1":0.2499,"2":0.2087,"6":0.0938,"7":0.0329}}
+}}

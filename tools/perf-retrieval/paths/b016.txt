@@ -28,6 +28,7 @@ S within the order of equal keys
 U ^search | another job: keys-that-begin-alike
 X keys-that-begin-alike | if a key is searched in a block that is sorted already
 N B and D need a start that all keys share, and its length. C and D use 16 bytes more for each key while they sort.
+X sort-values-of-any-type | if the values can have several types
 == keys-that-match-a-pattern
 P Find all keys of a sorted list that match a pattern given as a table of states.
 S same

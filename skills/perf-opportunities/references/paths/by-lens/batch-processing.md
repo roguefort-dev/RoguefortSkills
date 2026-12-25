@@ -1,4 +1,4 @@
-# Problems: batch-processing (6)
+# Problems: batch-processing (8)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -7,6 +7,8 @@ Format: `page | problem`. The page is ../<page>.md.
 - quoted-length-of-a-text-column | The total length of all texts of a column, lying in one block of bytes, when each text is quoted and each quote in it doubled.
 - replace-one-character | Replace one byte value by another in a column of texts that lies in one block of bytes.
 - several-totals-per-group | Compute several totals (sums, smallest, largest) for each group of a table.
+- small-batches-after-a-filter | A filter cuts batches of 1,024 rows down to the rows that pass and hands them to the next step.
+- sparse-matrix-times-vector | Multiply a sparse matrix, stored by rows as lists of column and value, by a vector of 64-bit floats.
 - sum-of-number-objects | Add up a list of number objects, whole numbers of any size and floats.
 
-Pages in other lists that use a technique of this lens: chain-of-array-operations, copy-text-with-rare-escapes, encode-a-block-of-numbers, file-name-from-an-address, formula-over-boxed-numbers, group-numbers-with-a-text-in-the-key, interpreted-fold-of-a-list, is-the-text-plain-ascii, names-that-are-mostly-normal, next-of-a-few-special-bytes, owner-of-each-item-in-a-batch, presence-runs-of-a-column, quote-a-name, rows-picked-from-many-batches, spread-values-over-present-rows, utf-8-test-of-a-text-column
+Pages in other lists that use a technique of this lens: chain-of-array-operations, copy-text-with-rare-escapes, encode-a-block-of-numbers, file-name-from-an-address, formula-over-boxed-numbers, group-numbers-with-a-text-in-the-key, interpreted-fold-of-a-list, is-the-text-plain-ascii, names-that-are-mostly-normal, next-of-a-few-special-bytes, owner-of-each-item-in-a-batch, presence-runs-of-a-column, quote-a-name, rows-picked-from-many-batches, sort-values-of-any-type, spread-values-over-present-rows, utf-8-test-of-a-text-column

@@ -116,7 +116,7 @@ Why it is faster: The preparation was proportional to the whole data set for eac
 Applies elsewhere: Web / backend: Lay out only the visible part of a large graph with local indices. • Native / systems: Run a join on a small key range with dense local ids. • Audio / DSP / graphics: Process only the active channels with compact indices. • Embedded: Solve only the active part of a network with small arrays.
 Watch out: The map lookups cost more than they save once the subset holds a large part of the whole. Values that depend on the overall extent, such as relative errors, change their meaning.
 Seen in Bevy: 4cd188568a 2024-06-26 Switches the mesh simplification library to its sparse mode, which optimises for a subset that uses only part of the vertices. The message reports about 1.65 to about 0.45 s for one mesh in optimised builds. The renumbering itself is inside the library, and the error measure was changed to absolute units to keep the selection consistent.
-Where it doesn't help: for parts above about a tenth of the mesh: arrays for the whole mesh ran 3.85-25x faster • for many parts one after the other: keeping and clearing the map instead of making a new one was 1.15-2.13x faster
+Where it doesn't help: for parts above about a tenth of the mesh: arrays for the whole mesh ran 4.6-25x faster • for many parts one after the other: keeping and clearing the map instead of making a new one was 1.32-2.03x faster
 
 ### bevy-026 — Compare the generation first and leave before any other work
 Lens: laziness · Source: Bevy

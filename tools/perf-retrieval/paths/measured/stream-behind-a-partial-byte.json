@@ -1,0 +1,7 @@
+{"versions":["original: byte by byte","words, the rest carried","libjxl-110 words, the rest read again","highway-075 lanes, neighbour words from two registers","lanes, neighbour words from a second load","ffmpeg-260 block copy"],"cases":{
+"40 bytes behind 1 to 7 bits: ns per byte":{"unit":"ns","base":{"0":0.4908,"1":0.1666,"2":0.1689,"3":0.167,"4":0.4},"native":{"0":0.4692,"1":0.1745,"2":0.1859,"3":0.1734,"4":0.4093}},
+"300 bytes behind 1 to 7 bits: ns per byte":{"unit":"ns","base":{"0":0.3882,"1":0.0592,"2":0.0397,"3":0.0329,"4":0.0348},"native":{"0":0.3807,"1":0.0537,"2":0.0348,"3":0.0328,"4":0.0357}},
+"4096 bytes behind 1 to 7 bits: ns per byte":{"unit":"ns","base":{"0":0.374,"1":0.0436,"2":0.0209,"3":0.0157,"4":0.0164},"native":{"0":0.3688,"1":0.0334,"2":0.0151,"3":0.0147,"4":0.016}},
+"1048576 bytes behind 1 to 7 bits: ns per byte":{"unit":"ns","base":{"0":0.3628,"1":0.0427,"2":0.034,"3":0.0255,"4":0.0252},"native":{"0":0.3564,"1":0.0325,"2":0.0245,"3":0.0361,"4":0.0361}},
+"4096 bytes, the end is on a byte (ffmpeg-260 copies): ns per byte":{"unit":"ns","base":{"0":0.3649,"5":0.0123},"native":{"0":0.3568,"5":0.0121}}
+}}

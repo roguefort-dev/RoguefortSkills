@@ -1,4 +1,4 @@
-# Problems: networking (12)
+# Problems: networking (17)
 
 Format: `page | problem`. The page is ../<page>.md.
 
@@ -9,10 +9,15 @@ Format: `page | problem`. The page is ../<page>.md.
 - line-of-texts-and-numbers | Append a line made of a few texts and numbers to an output buffer.
 - next-symbol-of-a-prefix-code | Decode the symbols of a prefix code (Huffman code) with codes of up to 11 bits.
 - one-question-to-several-sources | Ask three distant services the same question.
+- one-way-stream-of-small-writes | Send a stream of small writes over a connection without waiting for answers.
 - pace-a-sender | Decide for each message whether a sender may send now, so that it keeps to a rate with short bursts.
 - parts-of-a-flight-that-get-lost | Send a group of packets and repeat what gets lost until the answer comes.
 - reads-for-a-server-with-an-empty-cache | Spread reads over servers that hold the same data, when one of them has just started and its cache is empty.
+- refused-connection-on-this-machine | Find out that nobody listens on a port of the same machine.
 - requests-allowed-by-several-copies | Several copies of the data each decide alone whether a request over the limit is accepted; work is wasted if only some of them accept it.
 - requests-allowed-per-key | Allow each key a given number of requests per second and reject the rest.
+- requests-over-kept-connections | Send many small requests to a service on the same machine and read the answers.
+- small-requests-over-tcp | Send a small request with a header and a body over a connection and wait for its answer.
+- split-line-into-fields | Split a line of text at its spaces and use the first two fields, or all of them.
 
-Pages in other lists that use a technique of this lens: attempts-that-may-never-succeed, bodies-that-may-not-shrink, buffers-of-waiting-connections, burst-flush-limit, chains-that-may-be-hostile, codes-of-zeros-and-low-bits-read, common-versions-over-a-network, constant-for-a-long-modulus, count-in-many-threads, csv-block-to-columns, equality-of-secret-bytes, expired-hot-key, files-below-a-remote-folder, first-loads-into-a-new-map, join-constant-and-column-texts, messages-cut-by-reads, messages-of-a-handshake-in-packets, messages-of-several-threads-on-one-connection, numbers-from-a-buffered-stream, one-small-file-of-a-remote-archive, own-file-read-back, parts-of-a-message-in-any-order, parts-of-a-remote-file-with-an-index, pool-for-each-request, record-behind-a-length-in-seven-bit-groups, record-behind-its-length, records-a-short-jump-apart, reply-with-its-length-in-front, send-a-reply-of-many-pieces, server-for-the-next-request, single-loads-of-a-slow-source
+Pages in other lists that use a technique of this lens: attempts-that-may-never-succeed, bodies-that-may-not-shrink, buffers-of-waiting-connections, burst-flush-limit, chains-that-may-be-hostile, codes-of-zeros-and-low-bits-read, common-versions-over-a-network, constant-for-a-long-modulus, count-in-many-threads, csv-block-to-columns, equality-of-secret-bytes, expired-hot-key, files-below-a-remote-folder, first-loads-into-a-new-map, join-constant-and-column-texts, messages-cut-by-reads, messages-of-a-handshake-in-packets, messages-of-several-threads-on-one-connection, numbers-from-a-buffered-stream, one-small-file-of-a-remote-archive, own-file-read-back, parts-of-a-message-in-any-order, parts-of-a-remote-file-with-an-index, pool-for-each-request, record-behind-a-length-in-seven-bit-groups, record-behind-its-length, records-a-short-jump-apart, reply-with-its-length-in-front, send-a-reply-of-many-pieces, server-for-the-next-request, single-loads-of-a-slow-source, small-machine-with-calls-and-fields

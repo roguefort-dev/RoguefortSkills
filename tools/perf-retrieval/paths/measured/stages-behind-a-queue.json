@@ -1,0 +1,6 @@
+{"versions":["one thread does both","handed over, answer awaited","mgba-211 queue with 1 place","pcsx2-051 queue with 3 places","pcsx2-035 queue with 32 places","pcsx2-035 queue with 1024 places","zstd-133 ring of 16 buffers, numbers passed"],"cases":{
+"two even stages of ~2 us, us per item":{"unit":"ns","base":{"0":3.572,"1":11.63,"2":1.919,"3":1.907,"4":1.897,"5":1.894,"6":1.869},"native":{"0":3.572,"1":11.49,"2":1.914,"3":1.903,"4":1.883,"5":1.909,"6":1.864}},
+"stages of ~2 us, uneven, us per item":{"unit":"ns","base":{"0":3.611,"1":11.86,"2":3.529,"3":2.577,"4":1.936,"5":1.915,"6":1.995},"native":{"0":3.572,"1":11.99,"2":3.238,"3":2.548,"4":1.94,"5":1.929,"6":2.011}},
+"bursts of 200 items of ~2 us, us per item":{"unit":"ns","base":{"0":3.787,"1":10.22,"2":3.695,"3":3.749,"4":3.497,"5":1.963,"6":3.686},"native":{"0":3.722,"1":11.65,"2":3.719,"3":3.73,"4":3.506,"5":1.95,"6":3.775}},
+"two even stages of ~20 us, 256 KB each, us per item":{"unit":"ns","base":{"0":39.88,"1":56.22,"2":28.51,"3":28.31,"4":28.32,"5":27.43,"6":21.05},"native":{"0":38.51,"1":54.6,"2":25.09,"3":24.87,"4":24.92,"5":24.67,"6":20.6}}
+}}

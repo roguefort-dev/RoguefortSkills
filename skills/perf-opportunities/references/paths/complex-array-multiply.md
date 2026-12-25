@@ -19,6 +19,7 @@ Problem: Multiply two arrays of complex numbers (real, imaginary, real, imaginar
 
 - See the path `complex-multiply-with-parts-in-two-arrays` if real and imaginary parts stand in arrays of their own.
 - See the path `product-of-complex-matrices` if whole matrices are multiplied.
+- See the path `sum-of-complex-products` if the products are added up.
 - C also needs the fused operations (FMA), which nearly all processors with AVX2 have.
 - The loops of B and C take four numbers at a time: the last one to three need the plain form.
 - If the products are only added up, B and C take the same time: the chain of additions sets it.

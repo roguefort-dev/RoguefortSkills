@@ -17,5 +17,6 @@ Problem: Give an order such as "stop" to a group of waiting threads and go on wh
 
 ## Notes
 
+- See the path `stop-a-running-job` if a job that is at work has to notice a request to stop.
 - One word of bits is enough for 64 threads. The word must be cleared before the next order is given.
 - If a thread can fail to finish, the wait needs a time limit; in E the bits that are missing say which thread it was.

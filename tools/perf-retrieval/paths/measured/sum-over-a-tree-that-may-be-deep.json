@@ -1,0 +1,6 @@
+{"versions":["start: a stack of open lists in the heap","curl-019 + bevy-110 adapted: one kept stack of parts","recurse and keep a plan: room left on the stack","the same, levels are counted","recursion without a check"],"cases":{
+"small documents":{"unit":"ns","base":{"0":5.369,"1":4.217,"2":4.323,"3":4.209,"4":4.163},"native":{"0":5.207,"1":4.224,"2":4.405,"3":4.304,"4":4.132}},
+"one large document":{"unit":"ns","base":{"0":3.58,"1":3.35,"2":3.561,"3":3.469,"4":3.463},"native":{"0":3.73,"1":3.293,"2":3.692,"3":3.55,"4":3.488}},
+"a chain nested 100,000 deep":{"unit":"ns","base":{"0":4.472,"1":3.989,"2":4.492,"3":4.458},"native":{"0":4.664,"1":3.738,"2":4.709,"3":4.663}},
+"small ones, 1 in 50 nested 20,000 deep":{"unit":"ns","base":{"0":4.595,"1":4.012,"2":4.627,"3":4.576},"native":{"0":4.761,"1":3.746,"2":4.687,"3":4.689}}
+}}

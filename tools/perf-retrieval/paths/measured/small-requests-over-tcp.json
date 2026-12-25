@@ -1,0 +1,11 @@
+{"versions":["two writes, delayed (Nagle)","two writes, no delay (curl-144)","one write, delayed","one write, no delay","a connection each","connection kept (nginx-125)","kept, 16 sent together (redis-163)","kept, 256 sent together (redis-163)","in the process, between two threads (nats-187)","in the process, a plain call","delayed (redis-173)","no delay","as it is","no repeated attempts (libuv-113)"],"cases":{
+"one request at a time, header and body":{"unit":"us","base":{"0":25.5,"1":23.8,"2":17.3,"3":17},"native":{"0":26,"1":24.1,"2":17.1,"3":17.1}},
+"per request":{"unit":"us","base":{"4":226.3,"5":17,"6":1.05,"7":0.0883,"8":1.2,"9":0.0097},"native":{"4":229.6,"5":16.6,"6":1.081,"7":0.0898,"8":1.2,"9":0.0104}},
+"stream of 20-byte writes":{"unit":"us","base":{"10":7.95,"11":7.938},"native":{"10":8.019,"11":8.086}},
+"stream of 20-byte writes, bytes per read":{"unit":"bytes","base":{"10":20.06,"11":20.06},"native":{"10":20.09,"11":20.07}},
+"stream of 100-byte writes":{"unit":"us","base":{"10":7.927,"11":7.961},"native":{"10":8.064,"11":8.073}},
+"stream of 100-byte writes, bytes per read":{"unit":"bytes","base":{"10":100.8,"11":100.3},"native":{"10":100.7,"11":100.2}},
+"stream of 1000-byte writes":{"unit":"us","base":{"10":8.054,"11":8.002},"native":{"10":8.044,"11":8.077}},
+"stream of 1000-byte writes, bytes per read":{"unit":"bytes","base":{"10":1003,"11":1003},"native":{"10":1003,"11":1003}},
+"connect to a port nobody listens on":{"unit":"ms","base":{"12":2053,"13":0.0594},"native":{"12":2049,"13":0.1101}}
+}}

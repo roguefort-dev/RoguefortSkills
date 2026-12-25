@@ -1,8 +1,9 @@
-# Problems: compiler-build (40)
+# Problems: compiler-build (50)
 
 Format: `page | problem`. The page is ../<page>.md.
 
 - arrays-of-any-step-added | Add two arrays into a third one, where each array has its own step between items (1, 2, -1, 0 for one repeated value, or any other).
+- asynchronous-result-that-may-be-ready | Hand a result to a caller that may have to wait for it, though it is often there at once.
 - await-ready-result | Tasks on a single-threaded event loop await operations that have already finished.
 - bytes-gathered-into-blocks | A hash takes data in pieces of any length and works on blocks of 64 bytes.
 - clamps-from-many-helpers | Remove clamps and absolute values that change nothing from an expression that was put together from small helpers.
@@ -13,16 +14,21 @@ Format: `page | problem`. The page is ../<page>.md.
 - curves-for-named-nodes | In every frame, each animation curve finds its node by a path of names and sets a number in it.
 - decimal-text-to-a-long-number | Turn a long decimal text into a binary number of any length.
 - empty-and-single-layers-in-a-list | Play back a recorded list of drawing commands with many layers that are empty or hold a single draw.
+- errors-through-asynchronous-layers | Pass an error of an asynchronous call through four levels to the one that handles it.
 - every-item-of-many-blocks | Go over all items that lie in many blocks that each have their own length, and combine them into one result.
 - factors-of-every-pass | Go through all passes of a fast Fourier transform; every item is multiplied by its factor.
 - functions-placed-for-the-start | Choose the order in which the functions of a program lie in the file.
+- handle-passed-to-a-call | Pass a shared object with a count of its users to a function that only uses it during the call.
 - handlers-of-a-block-in-a-row | Call the handlers of a block of instructions, one after the other.
 - inner-loop-with-modes | Draw spans of pixels when half a dozen mode flags decide what is done for each pixel, and the flags are the same for a whole span.
 - kernels-for-two-directions | Predict a block along a slant from the column at its left, when a kernel for the row above exists already.
 - large-result-of-a-function | Return a large record from a function that chooses between two ways to fill it.
 - limit-for-inlined-functions | Compile code that is made of many small functions in layers, so that few calls are left in the hot loops.
 - long-number-over-one-word | Divide a long number by one word.
+- loop-with-asynchronous-steps | Run a loop of a few hundred turns, some of which must wait for a result.
 - mode-known-by-the-caller | A function gets a mode as an argument and tests it at each call, though every caller passes a constant.
+- nested-asynchronous-calls | Await a function that awaits another one, five levels deep, when every result is ready at once.
+- numbers-from-a-coroutine | One part makes numbers in a loop of its own, and another one takes them.
 - numbers-of-ten-or-twelve-bits | Unpack numbers of 4 to 12 bits that lie in memory without gaps.
 - numbers-packed-into-ten-or-twelve-bits | Pack numbers of 4 to 12 bits into memory without gaps.
 - object-shared-by-all-calls | Let every call use an object that lives longer than all calls and that all threads share.
@@ -39,8 +45,12 @@ Format: `page | problem`. The page is ../<page>.md.
 - several-running-values-behind-a-pointer | For each sample a short inner loop updates four running values in an array behind a pointer.
 - shader-graph-on-a-small-interpreter | A graph of small operations (add, multiply, mix by a weight, noise) from an editor is turned into instructions, which an interpreter runs for every point.
 - short-compare-behind-a-pointer | Compare keys of 16 bytes with one wanted key inside a loop.
+- steps-over-parts-nobody-needs | Send the functions of a program through several costly steps; only those that can be reached from the start are wanted in the end.
+- steps-without-a-wait-between-them | Do four short steps after an asynchronous result, none of which waits for anything.
 - sums-of-lists-with-different-widths | Add a list of bytes and a list of 16-bit numbers place by place into a list of 32 bits, and sum up both lists.
 - timer-ticks-one-at-a-time | Advance a timer by several ticks, where switches tell what each tick has to do.
 - totals-in-a-struct | A loop writes a list and adds to totals that live in a struct behind a pointer.
+- value-through-asynchronous-layers | Pass a value of 32 to 512 bytes through four layers of a library to the function that uses it.
+- waker-that-fires-once | Wake a task when its event fires; the event keeps the handle by which the task is woken.
 
-Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, inner-program-that-gets-parameters, items-of-a-source-into-one-array, lexer-for-a-small-language, literals-and-copies-decoded, machine-with-events, method-called-on-an-object, move-a-few-overlapping-bytes, nearest-whole-number-of-doubles, packed-samples-to-channels, pointers-loaded-from-a-file, polynomial-of-many-terms, product-of-many-numbers, products-that-may-not-fit, quicksort-with-the-first-item-as-pivot, records-written-by-their-type, references-held-in-variables, registers-needed-by-straight-code, results-in-the-order-they-finish, rewrite-a-sequence-with-few-changes, row-of-a-table-read-in-secret, rows-added-to-and-taken-from-a-sum, running-state-behind-a-pointer, second-order-recursion-on-a-signal, signs-of-markup-written-as-names, small-groups-of-costly-terms, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values
+Pages in other lists that use a technique of this lens: bytes-passed-between-two-ends, call-as-the-last-step-of-a-function, code-for-nested-types, completion-to-object-and-kind, counter-with-one-writer, dates-in-a-given-pattern, dead-objects-swept-into-free-lists, equality-of-secret-bytes, errors-through-several-layers, filled-slots-in-table-order, floor-of-each-float, inner-program-that-gets-parameters, items-of-a-source-into-one-array, lexer-for-a-small-language, literals-and-copies-decoded, machine-with-events, method-called-on-an-object, move-a-few-overlapping-bytes, nearest-whole-number-of-doubles, packed-samples-to-channels, pointers-loaded-from-a-file, polynomial-of-many-terms, product-of-many-numbers, products-that-may-not-fit, quicksort-with-the-first-item-as-pivot, records-written-by-their-type, references-held-in-variables, registers-needed-by-straight-code, results-in-the-order-they-finish, rewrite-a-sequence-with-few-changes, row-of-a-table-read-in-secret, rows-added-to-and-taken-from-a-sum, running-state-behind-a-pointer, second-order-recursion-on-a-signal, signs-of-markup-written-as-names, small-groups-of-costly-terms, smaller-number-of-pairs-with-bad-ones, sum-of-4-to-200-terms, sum-that-may-overflow, transform-modulo-a-small-prime, unpack-short-blocks-of-values

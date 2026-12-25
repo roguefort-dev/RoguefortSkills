@@ -13,4 +13,5 @@ Problem: Find the brackets, commas, colons and starts of values in a JSON text o
 
 ## Notes
 
+- See the path `structure-of-json-text` if the processor has vector instructions.
 - The text must be valid JSON. For broken texts the two versions can give different lists.

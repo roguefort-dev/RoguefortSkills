@@ -24,5 +24,6 @@ Problem: A file name carries a few values for each of three parts; is any combin
 
 - See the path `pins-of-a-package` if a record must be found or added for a name and a version.
 - See the path `names-through-a-chain-of-scopes` if one name is searched in several scopes, one after the other.
+- See the path `stored-files-without-a-reader` if the entries are wanted to which nothing refers.
 - A light hash can be driven into long searches by names that somebody chose for it. Keep the hash of the library if the allowed list comes from others.
 - In F, join the parts with a character that can stand in none of them, or different parts can give the same text.

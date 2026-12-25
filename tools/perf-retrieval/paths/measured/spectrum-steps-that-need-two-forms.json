@@ -1,0 +1,18 @@
+{"versions":["start: there and back in each step on sizes","dolphin-197","dolphin-134 adapted: steps on parts moved to the end","factor of the size, no angle (not in a card)"],"cases":{
+"512 bins, one step on sizes and one on parts: largest error":{"unit":"of the largest bin","base":{"0":1.317e-7,"1":1.317e-7,"2":1.317e-7,"3":8.245e-8},"native":{"0":1.317e-7,"1":1.317e-7,"2":1.317e-7,"3":8.245e-8}},
+"512 bins, one step on sizes and one on parts":{"unit":"ns","base":{"0":7.742,"1":7.947,"2":7.392,"3":0.2969},"native":{"0":8.833,"1":8.699,"2":8.676,"3":0.1612}},
+"512 bins, 4 steps on sizes: largest error":{"unit":"of the largest bin","base":{"0":1.835e-7,"1":1.293e-7,"2":1.293e-7,"3":1.713e-7},"native":{"0":1.835e-7,"1":1.293e-7,"2":1.293e-7,"3":1.713e-7}},
+"512 bins, 4 steps on sizes":{"unit":"ns","base":{"0":13.2,"1":4.434,"2":4.383,"3":0.4586},"native":{"0":13.65,"1":4.89,"2":4.628,"3":0.2264}},
+"512 bins, 8 steps in turn: largest error":{"unit":"of the largest bin","base":{"0":2.762e-7,"1":2.762e-7,"2":1.885e-7,"3":2.067e-7},"native":{"0":2.762e-7,"1":2.762e-7,"2":1.885e-7,"3":2.067e-7}},
+"512 bins, 8 steps in turn":{"unit":"ns","base":{"0":8.511,"1":9.155,"2":2.416,"3":0.3038},"native":{"0":10.1,"1":10.47,"2":2.578,"3":0.1545}},
+"512 bins, 8 steps, 70% on sizes: largest error":{"unit":"of the largest bin","base":{"0":0.000002016,"1":0.000002016,"2":0.00000122,"3":9.479e-7},"native":{"0":0.000002016,"1":0.000002016,"2":0.00000122,"3":9.479e-7}},
+"512 bins, 8 steps, 70% on sizes":{"unit":"ns","base":{"0":10.34,"1":4.358,"2":2.041,"3":0.3799},"native":{"0":11.5,"1":4.739,"2":2.49,"3":0.1895}},
+"4096 bins, one step on sizes and one on parts: largest error":{"unit":"of the largest bin","base":{"0":1.331e-7,"1":1.331e-7,"2":1.331e-7,"3":6.63e-8},"native":{"0":1.331e-7,"1":1.331e-7,"2":1.331e-7,"3":6.63e-8}},
+"4096 bins, one step on sizes and one on parts":{"unit":"ns","base":{"0":8.533,"1":7.935,"2":8.588,"3":0.3211},"native":{"0":10.1,"1":9.906,"2":8.786,"3":0.1904}},
+"4096 bins, 4 steps on sizes: largest error":{"unit":"of the largest bin","base":{"0":2.362e-7,"1":1.4e-7,"2":1.4e-7,"3":1.177e-7},"native":{"0":2.362e-7,"1":1.4e-7,"2":1.4e-7,"3":1.177e-7}},
+"4096 bins, 4 steps on sizes":{"unit":"ns","base":{"0":13.58,"1":4,"2":4.335,"3":0.473},"native":{"0":12.01,"1":4.935,"2":4.962,"3":0.2349}},
+"4096 bins, 8 steps in turn: largest error":{"unit":"of the largest bin","base":{"0":2.434e-7,"1":2.434e-7,"2":2.015e-7,"3":1.767e-7},"native":{"0":2.434e-7,"1":2.434e-7,"2":2.015e-7,"3":1.767e-7}},
+"4096 bins, 8 steps in turn":{"unit":"ns","base":{"0":6.949,"1":6.94,"2":2.249,"3":0.3075},"native":{"0":8.014,"1":7.977,"2":2.53,"3":0.165}},
+"4096 bins, 8 steps, 70% on sizes: largest error":{"unit":"of the largest bin","base":{"0":0.000005323,"1":0.000005323,"2":0.000005323,"3":0.000005323},"native":{"0":0.000005323,"1":0.000005323,"2":0.000005323,"3":0.000005323}},
+"4096 bins, 8 steps, 70% on sizes":{"unit":"ns","base":{"0":9.6,"1":4.474,"2":2.413,"3":0.3613},"native":{"0":10.45,"1":5.292,"2":2.694,"3":0.1853}}
+}}

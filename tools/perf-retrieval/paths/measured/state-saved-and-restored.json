@@ -1,0 +1,20 @@
+{"versions":["start: all copied","mesa-026","jpegturbo-009 old values noted at the write","the same, fields known by the caller"],"cases":{
+"fields of 4 bytes, 5 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":8.5,"1":9.094,"2":7.865,"3":7.047},"native":{"0":8.272,"1":9.648,"2":7.997,"3":7.768}},
+"fields of 4 bytes, 20 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":8.776,"1":19.85,"2":8.055,"3":7.172},"native":{"0":8.198,"1":18.57,"2":8.086,"3":7.833}},
+"fields of 4 bytes, 64 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":8.978,"1":55.47,"2":8.044,"3":7.211},"native":{"0":8.388,"1":47,"2":8.112,"3":7.927}},
+"fields of 64 bytes, 5 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":51.37,"1":18.42,"2":32.39,"3":13.58},"native":{"0":49.52,"1":13.5,"2":28.69,"3":11.09}},
+"fields of 64 bytes, 20 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":50.63,"1":50.62,"2":31.91,"3":13.52},"native":{"0":49.75,"1":31.33,"2":28.41,"3":11.04}},
+"fields of 64 bytes, 64 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":50.43,"1":150.1,"2":31.9,"3":13.45},"native":{"0":49.68,"1":93.03,"2":28.37,"3":10.99}},
+"fields of 256 bytes, 5 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":211,"1":58.92,"2":51.46,"3":43.36},"native":{"0":205.7,"1":39.22,"2":52.46,"3":29.26}},
+"fields of 256 bytes, 20 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":216.1,"1":176.9,"2":51.33,"3":40.83},"native":{"0":209.9,"1":106,"2":53.07,"3":30.04}},
+"fields of 256 bytes, 64 of 64 ever changed, 4 writes in between: ns per round":{"unit":"ns","base":{"0":211.8,"1":524,"2":50.65,"3":42.51},"native":{"0":206.3,"1":317.1,"2":52.14,"3":28.99}},
+"fields of 4 bytes, 5 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":174.1,"1":192.9,"2":230,"3":172.8},"native":{"0":134,"1":197.1,"2":225.5,"3":169.2}},
+"fields of 4 bytes, 20 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":173.8,"1":203.9,"2":229.8,"3":171.9},"native":{"0":133.8,"1":208.1,"2":229.2,"3":172.5}},
+"fields of 4 bytes, 64 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":173.5,"1":239.8,"2":230,"3":172.7},"native":{"0":134.2,"1":236.6,"2":230.3,"3":173.1}},
+"fields of 64 bytes, 5 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":342.7,"1":325.8,"2":319.6,"3":305},"native":{"0":215.2,"1":252.5,"2":295.1,"3":181.9}},
+"fields of 64 bytes, 20 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":341.7,"1":354.1,"2":323.6,"3":299},"native":{"0":216.4,"1":272,"2":292.9,"3":182.9}},
+"fields of 64 bytes, 64 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":346,"1":460.4,"2":322.5,"3":306},"native":{"0":216.9,"1":336.5,"2":295.7,"3":186.2}},
+"fields of 256 bytes, 5 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":1350,"1":1197,"2":1186,"3":1179},"native":{"0":778.3,"1":676.8,"2":621.1,"3":602.1}},
+"fields of 256 bytes, 20 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":1336,"1":1306,"2":1179,"3":1171},"native":{"0":775,"1":750.2,"2":619.7,"3":593.9}},
+"fields of 256 bytes, 64 of 64 ever changed, 400 writes in between: ns per round":{"unit":"ns","base":{"0":1344,"1":1653,"2":1179,"3":1174},"native":{"0":774.3,"1":965.6,"2":626.2,"3":596.9}}
+}}

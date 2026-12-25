@@ -29,6 +29,7 @@ Problem: Choose, for a block of colours, the one of 256 ways to split it into tw
 
 - See the path `ranking-of-ways-that-are-all-tried` if a list of candidates is ranked and then cut to a number.
 - See the path `nearest-stored-line` if the candidates are stored lines and the points one small group.
+- See the path `best-of-a-list-by-a-costly-score` if the score has a cheap and an expensive part.
 - The loss of an approximate version depends on the picture. Largest rise of the error over the kinds of blocks tried: E 7 per cent, I 5, J 15, G 27, H 44 (an edge between two ramps), F 46 (smooth ramps). Measure it on your own pictures.
 - The bound must never lie above the error of the trial, also after rounding; take a little off.
 - Not exactly the same result: within the loss of fit of the versions that are marked as approximate; the others find the best one.

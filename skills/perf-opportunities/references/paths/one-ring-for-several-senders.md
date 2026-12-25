@@ -32,5 +32,6 @@ Problem: Several threads send small messages through one ring.
 - See the path `commands-of-several-threads-under-a-deadline` if the reader has a deadline.
 - See the path `one-queue-for-all-workers` if one thread sends and several take the messages.
 - See the path `queue-between-two-threads` if there is only one sender.
+- See the path `small-messages-through-a-ring` if there is one sender and the question is where the messages lie.
 - Look whether the ring is full before you claim a place with an atomic step (`libuv-044`): threads that are refused again and again otherwise slow each other down, and an addition that is taken back can hand out a place twice.
 - Not exactly the same result: within the order between messages of different senders; those of one sender stay in order.

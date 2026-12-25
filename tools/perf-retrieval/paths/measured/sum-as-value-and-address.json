@@ -1,0 +1,8 @@
+{"versions":["sum made again","wasmtime-044","plain Rust, sum made again","plain Rust, wasmtime-044","inputs and sum stored, sum made again","luajit-031 nothing stored, made again from the inputs in memory (adaptation)","sum with the offset"],"cases":{
+"value and load, enough registers, 4 KB of the table, per sum":{"unit":"ns","base":{"0":0.3986,"1":0.3687,"2":0.6285,"3":0.6295},"native":{"0":0.4015,"1":0.3657,"2":0.6531,"3":0.6522}},
+"value and load, values wait in memory, 4 KB of the table, per sum":{"unit":"ns","base":{"1":0.643,"4":0.8849,"5":0.684},"native":{"1":0.6609,"4":0.9015,"5":0.6773}},
+"sum used only for the load, 4 KB of the table, per sum":{"unit":"ns","base":{"1":0.3704,"6":0.3701},"native":{"1":0.3704,"6":0.3722}},
+"value and load, enough registers, 32 KB of the table, per sum":{"unit":"ns","base":{"0":0.4339,"1":0.3807,"2":0.6422,"3":0.6426},"native":{"0":0.4397,"1":0.3997,"2":0.6795,"3":0.6791}},
+"value and load, values wait in memory, 32 KB of the table, per sum":{"unit":"ns","base":{"1":0.6981,"4":0.9081,"5":0.7089},"native":{"1":0.7122,"4":0.921,"5":0.7065}},
+"sum used only for the load, 32 KB of the table, per sum":{"unit":"ns","base":{"1":0.3733,"6":0.381},"native":{"1":0.375,"6":0.3865}}
+}}

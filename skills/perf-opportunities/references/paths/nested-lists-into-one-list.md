@@ -20,4 +20,5 @@ Problem: Turn nested lists of numbers into one flat list.
 
 ## Notes
 
+- See the path `sum-over-a-tree-that-may-be-deep` if the tree is only walked and can be very deep.
 - A to F call themselves for each level, so very deep lists can overflow the call stack; G cannot.

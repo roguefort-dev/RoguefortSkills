@@ -18,5 +18,6 @@ Problem: Sort a block of texts that may all begin with the same bytes.
 ## Notes
 
 - See the path `keys-that-begin-alike` if a key is searched in a block that is sorted already.
+- See the path `sort-values-of-any-type` if the values can have several types.
 - B and D need a start that all keys share, and its length. C and D use 16 bytes more for each key while they sort.
 - Not exactly the same result: within the order of equal keys.

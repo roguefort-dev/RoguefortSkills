@@ -1,0 +1,13 @@
+{"versions":["lane by lane","through memory, spread again","highway-082 halves, then a broadcast","astcenc-reduce-to-the-same-value-in-all-lanes","through memory","highway-082 halves","mask lane by lane","astcenc-test-a-mask-by-its-extremes","bits of the mask","test instruction","one by one","three steps of halves","highway-082 one horizontal instruction"],"cases":{
+"minimum taken from all lanes, 256 vectors: ns per vector":{"unit":"ns","base":{"0":1.374,"1":0.8698,"2":0.5406,"3":0.5776},"native":{"0":1.122,"1":0.9023,"2":0.54,"3":0.5784}},
+"minimum as a number, 256 vectors: ns per vector":{"unit":"ns","base":{"3":0.5344,"4":0.7432,"5":0.5344},"native":{"3":0.5393,"4":0.8156,"5":0.5391}},
+"minimum taken from all lanes, 65536 vectors: ns per vector":{"unit":"ns","base":{"0":1.342,"1":0.8408,"2":0.5269,"3":0.5649},"native":{"0":1.116,"1":0.8845,"2":0.53,"3":0.5703}},
+"minimum as a number, 65536 vectors: ns per vector":{"unit":"ns","base":{"3":0.5432,"4":0.7241,"5":0.543},"native":{"3":0.5412,"4":0.7975,"5":0.54}},
+"any lane below a limit, after 2 on average: ns per vector":{"unit":"ns","base":{"6":4.225,"7":3.209,"8":3.19,"9":3.179},"native":{"6":4.186,"7":4.706,"8":3.753,"9":3.619}},
+"all lanes below a limit, after 2 on average: ns per vector":{"unit":"ns","base":{"6":4.989,"7":4.7,"8":3.771,"9":3.683},"native":{"6":5.015,"7":4.691,"8":4.199,"9":4.007}},
+"any lane below a limit, after 20 on average: ns per vector":{"unit":"ns","base":{"6":0.516,"7":0.3467,"8":0.3501,"9":0.3466},"native":{"6":0.62,"7":0.7894,"8":0.4491,"9":0.3488}},
+"all lanes below a limit, after 20 on average: ns per vector":{"unit":"ns","base":{"6":0.9294,"7":0.8018,"8":0.4408,"9":0.3498},"native":{"6":0.966,"7":0.79,"8":0.6189,"9":0.5411}},
+"any lane below a limit, never: ns per vector":{"unit":"ns","base":{"6":0.283,"7":0.2557,"8":0.2544,"9":0.2546},"native":{"6":0.3667,"7":0.4443,"8":0.2523,"9":0.2523}},
+"all lanes below a limit, never: ns per vector":{"unit":"ns","base":{"6":0.568,"7":0.4435,"8":0.2531,"9":0.253},"native":{"6":0.5737,"7":0.4571,"8":0.373,"9":0.259}},
+"minimum of eight 16-bit numbers: ns per vector":{"unit":"ns","base":{"10":1.46,"11":0.3587,"12":0.2794},"native":{"10":0.5984,"11":0.3247,"12":0.2753}}
+}}

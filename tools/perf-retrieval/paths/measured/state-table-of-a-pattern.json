@@ -1,0 +1,14 @@
+{"versions":["scan of the ranges","ranges by halves (lucene-search-sorted-arcs)","256 columns for each state","lucene-map-characters-to-classes, re2-041","classes, rows of a power of two in 16 bits","classes, re2-044 dead state tested for 8 bytes","scan from the first range","halves over all ranges","lucene-search-sorted-arcs-from-the-last-position","walk on from the last range","doubled steps from the last range"],"cases":{
+"3 kinds of letters, 3 states, texts of 20 bytes, ns per byte":{"unit":"ns","base":{"0":1.764,"1":3.402,"2":0.7769,"3":0.9966,"4":0.701,"5":0.9227},"native":{"0":1.711,"1":3.411,"2":0.7826,"3":1.007,"4":0.7127,"5":0.9256}},
+"3 kinds of letters, 3 states, texts of 4096 bytes, ns per byte":{"unit":"ns","base":{"0":2.183,"1":4.01,"2":1.241,"3":1.597,"4":1.07,"5":1.603},"native":{"0":2.132,"1":4.06,"2":1.249,"3":1.601,"4":1.071,"5":1.601}},
+"ranges that overlap, 12 states, texts of 20 bytes, ns per byte":{"unit":"ns","base":{"0":6.03,"1":8.191,"2":0.7781,"3":0.9996,"4":0.7029,"5":0.9245},"native":{"0":5.97,"1":8.174,"2":0.7814,"3":1.006,"4":0.7078,"5":0.9263}},
+"ranges that overlap, 12 states, texts of 4096 bytes, ns per byte":{"unit":"ns","base":{"0":5.751,"1":8.274,"2":1.246,"3":1.604,"4":1.071,"5":1.603},"native":{"0":5.619,"1":8.289,"2":1.249,"3":1.601,"4":1.072,"5":1.603}},
+"many states, 1536 states, texts of 20 bytes, ns per byte":{"unit":"ns","base":{"0":3.723,"1":6.864,"2":1.008,"3":1.013,"4":0.7098,"5":0.93},"native":{"0":3.767,"1":6.893,"2":0.9992,"3":1.014,"4":0.7159,"5":0.931}},
+"many states, 1536 states, texts of 4096 bytes, ns per byte":{"unit":"ns","base":{"0":3.421,"1":7.706,"2":1.46,"3":1.611,"4":1.072,"5":1.609},"native":{"0":3.47,"1":7.72,"2":1.46,"3":1.607,"4":1.074,"5":1.607}},
+"2 ranges, 20 rising labels, ns per label":{"unit":"ns","base":{"6":2.204,"7":2.352,"8":3.531,"9":1.486,"10":1.71},"native":{"6":2.062,"7":2.295,"8":3.604,"9":1.495,"10":1.723}},
+"10 ranges, 5 rising labels, ns per label":{"unit":"ns","base":{"6":9.058,"7":9.364,"8":10.83,"9":8.204,"10":9.1},"native":{"6":8.521,"7":9.236,"8":11.07,"9":8.2,"10":9.18}},
+"10 ranges, 200 rising labels, ns per label":{"unit":"ns","base":{"6":3.475,"7":3.339,"8":6.338,"9":1.017,"10":1.177},"native":{"6":3.624,"7":3.237,"8":6.777,"9":1.018,"10":1.178}},
+"500 ranges, 5 rising labels, ns per label":{"unit":"ns","base":{"6":119.6,"7":18.07,"8":26.99,"9":37.07,"10":24.66},"native":{"6":118.9,"7":17.76,"8":28.29,"9":37,"10":24.78}},
+"500 ranges, 60 rising labels, ns per label":{"unit":"ns","base":{"6":117.7,"7":13.19,"8":17.69,"9":9.227,"10":12.19},"native":{"6":118.1,"7":13.04,"8":19.45,"9":9.28,"10":12.28}},
+"500 ranges, 3000 rising labels, ns per label":{"unit":"ns","base":{"6":116.9,"7":10.52,"8":15.8,"9":1.755,"10":2.147},"native":{"6":116.5,"7":8.552,"8":17.25,"9":1.752,"10":2.147}}
+}}

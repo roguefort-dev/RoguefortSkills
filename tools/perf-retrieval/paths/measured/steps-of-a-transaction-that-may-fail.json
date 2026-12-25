@@ -1,0 +1,17 @@
+{"versions":["start: a transaction for each item","disruptor-048: batches of 1,000, the same batch again","disruptor-048: batches of 100","disruptor-048: batches of 10","disruptor-048: up to 1,000, halved after a failure, doubled after a success","sqlite-171: 1,000, after a failure one by one","sqlite-171: 100, after a failure one by one"],"cases":{
+"no failures: items not stored when the rule gave up":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0}},
+"no failures: time for 20,000 items":{"unit":"ms","base":{"0":4100,"1":104,"2":140,"3":500,"4":104,"5":104,"6":140},"native":{"0":4100,"1":104,"2":140,"3":500,"4":104,"5":104,"6":140}},
+"no failures: steps for each item":{"unit":"steps","base":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1,"6":1},"native":{"0":1,"1":1,"2":1,"3":1,"4":1,"5":1,"6":1}},
+"1 step in 10,000 fails: items not stored when the rule gave up":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0}},
+"1 step in 10,000 fails: time for 20,000 items":{"unit":"ms","base":{"0":4100,"1":110.4,"2":140.6,"3":500.1,"4":109.7,"5":549.9,"6":184.1},"native":{"0":4100,"1":110.4,"2":140.6,"3":500.1,"4":109.7,"5":549.9,"6":184.1}},
+"1 step in 10,000 fails: steps for each item":{"unit":"steps","base":{"0":1,"1":1.063,"2":1.005,"3":1.001,"4":1.053,"5":1.063,"6":1.005},"native":{"0":1,"1":1.063,"2":1.005,"3":1.001,"4":1.053,"5":1.063,"6":1.005}},
+"1 step in 1,000 fails: items not stored when the rule gave up":{"unit":"%","base":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0},"native":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0}},
+"1 step in 1,000 fails: time for 20,000 items":{"unit":"ms","base":{"0":4101,"1":187.7,"2":146.4,"3":501.1,"4":160.6,"5":2888,"6":569.8},"native":{"0":4101,"1":187.7,"2":146.4,"3":501.1,"4":160.6,"5":2888,"6":569.8}},
+"1 step in 1,000 fails: steps for each item":{"unit":"steps","base":{"0":1.001,"1":1.829,"2":1.059,"3":1.007,"4":1.518,"5":1.258,"6":1.056},"native":{"0":1.001,"1":1.829,"2":1.059,"3":1.007,"4":1.518,"5":1.258,"6":1.056}},
+"1 step in 100 fails: items not stored when the rule gave up":{"unit":"%","base":{"0":0,"1":97,"2":0,"3":0,"4":0,"5":0,"6":0},"native":{"0":0,"1":97,"2":0,"3":0,"4":0,"5":0,"6":0}},
+"1 step in 100 fails: time for 20,000 items":{"unit":"ms","base":{"0":4105,"2":222.1,"3":509.9,"4":253.1,"5":4115,"6":2664},"native":{"0":4105,"2":222.1,"3":509.9,"4":253.1,"5":4115,"6":2664}},
+"1 step in 100 fails: steps for each item":{"unit":"steps","base":{"0":1.01,"2":1.751,"3":1.057,"4":1.761,"5":1.108,"6":1.284},"native":{"0":1.01,"2":1.751,"3":1.057,"4":1.761,"5":1.108,"6":1.284}},
+"1 step in 10 fails: items not stored when the rule gave up":{"unit":"%","base":{"0":0,"1":100,"2":100,"3":0,"4":0,"5":0,"6":0},"native":{"0":0,"1":100,"2":100,"3":0,"4":0,"5":0,"6":0}},
+"1 step in 10 fails: time for 20,000 items":{"unit":"ms","base":{"0":4155,"3":662,"4":988.3,"5":4157,"6":4169},"native":{"0":4155,"3":662,"4":988.3,"5":4157,"6":4169}},
+"1 step in 10 fails: steps for each item":{"unit":"steps","base":{"0":1.11,"3":1.87,"4":1.839,"5":1.121,"6":1.21},"native":{"0":1.11,"3":1.87,"4":1.839,"5":1.121,"6":1.21}}
+}}

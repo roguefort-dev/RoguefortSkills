@@ -97,6 +97,7 @@ A together | if the threads must stop one after the other
 > threads: 2 to 8 in the group | threads, task of
 N One word of bits is enough for 64 threads. The word must be cleared before the next order is given.
 N If a thread can fail to finish, the wait needs a time limit; in E the bits that are missing say which thread it was.
+X stop-a-running-job | if a job that is at work has to notice a request to stop
 == groups-refined-by-a-key
 P Split a group of items into classes of items with an equal key.
 S within the order of the classes, and the order of the items in a class

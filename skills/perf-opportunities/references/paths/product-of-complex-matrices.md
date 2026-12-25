@@ -22,6 +22,7 @@ Problem: Multiply two square matrices of complex numbers in 64-bit floats.
 
 - See the path `multiply-large-matrices` if the numbers are real.
 - See the path `complex-array-multiply` if arrays are multiplied number by number.
+- See the path `sum-of-complex-products` if one sum of products of two lists is wanted.
 - Three products find the imaginary part as a difference of larger numbers. If it is much smaller than the real part, it loses digits.
 - The time to change between pairs and two matrices is not measured: with stored pairs the product on pairs needs no change, with two matrices the others need none.
 - With infinity, or with numbers close to the largest float, three products can give NaN or infinity where four give a number.

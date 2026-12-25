@@ -18,4 +18,5 @@ Problem: Go through a text with comments and similar parts: for each opening mar
 
 ## Notes
 
+- See the path `structure-of-json-text` if the structure of a JSON text is wanted.
 - The time of A grows with the square of the length if closing marks are missing. For text from strangers that is a way to stop the program, so take the second case.

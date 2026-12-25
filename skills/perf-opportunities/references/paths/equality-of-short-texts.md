@@ -17,4 +17,5 @@ Problem: Test whether two texts are equal that are kept as 16-byte views: a leng
 
 - See the path `order-of-short-texts` if the order is asked.
 - See the path `equal-texts-in-an-arena` if the texts are not kept as views.
+- See the path `strings-of-a-column-equal-to-a-text` if a whole column is compared with one text.
 - The bytes behind a short text must be zero in every view, or equal texts look different.

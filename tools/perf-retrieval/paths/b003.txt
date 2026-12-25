@@ -87,6 +87,7 @@ S same
 > size: about 30 numbers | about 30 numbers
 > size: thousands of numbers or more | about 3000+ numbers
 N A to F call themselves for each level, so very deep lists can overflow the call stack; G cannot.
+X sum-over-a-tree-that-may-be-deep | if the tree is only walked and can be very deep
 == new-keys-in-a-full-cache
 P A full cache gets a new key: does it go in, and which entry leaves for it?
 S within which keys stay in the cache: an answer from it is always right
@@ -250,6 +251,7 @@ X commands-of-several-threads-under-a-deadline | if the reader has a deadline
 X one-queue-for-all-workers | if one thread sends and several take the messages
 X queue-between-two-threads | if there is only one sender
 N Look whether the ring is full before you claim a place with an atomic step (`libuv-044`): threads that are refused again and again otherwise slow each other down, and an addition that is taken back can hand out a place twice.
+X small-messages-through-a-ring | if there is one sender and the question is where the messages lie
 == order-of-short-texts
 P Order texts that are kept as 16-byte views: a length, then up to 12 bytes, or 4 bytes and a place in a buffer.
 S same
@@ -277,6 +279,7 @@ S same
 X order-of-short-texts | if the order is asked
 N The bytes behind a short text must be zero in every view, or equal texts look different.
 X equal-texts-in-an-arena | if the texts are not kept as views
+X strings-of-a-column-equal-to-a-text | if a whole column is compared with one text
 == order-of-small-counts
 P Put candidates in the order of a small whole number (a count below 128 or 512), equal ones in table order; often only the first few are used.
 S same
@@ -728,6 +731,7 @@ S within rounding: the products are added in another order
 > size: about 16 rows | ^16 rows
 > size: 100 rows or more | ^(100|333|1000|4000) rows
 N With several threads the version that writes to two places (`eigen-003`) needs an output for each thread; full rows (`eigen-095`) do not.
+X symmetric-sparse-matrix-times-vector | if most items of the matrix are zero
 == queries-for-some-kinds-of-items
 P Find the items of a tree of boxes that touch a query box and are of a wanted kind.
 S within the order of the found items: E lists them kind by kind, all versions find the same ones
@@ -784,6 +788,7 @@ U on each side$ | several threads on each side: see the other page
 X queue-with-threads-on-both-sides | if several threads send or receive
 X one-ring-for-several-senders | if several threads send and one receives
 N If items are published in groups (`seastar-106`), publish the rest when the sender has nothing more to send, or the last items stay unseen.
+X small-messages-through-a-ring | if the items are larger than a word and the question is where they lie
 == queue-with-threads-on-both-sides
 M queue-between-two-threads
 P Several threads put items into one ring, and several take them out.

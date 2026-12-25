@@ -1,0 +1,16 @@
+{"versions":["start: the last 10 summed up","sqlite-050: sums kept up to date","v8-111 weigh measurements by their age","the same, box2d-035: a fraction for the power","kafka-037, nginx-012 adapted: 1/5 for each"],"cases":{
+"constant speed: error":{"unit":"%","base":{"0":4.497,"1":4.497,"2":3.851,"3":3.738,"4":4.766},"native":{"0":4.497,"1":4.497,"2":3.851,"3":3.738,"4":4.766}},
+"constant speed, asked after 1":{"unit":"ns","base":{"0":3.692,"1":2.142,"2":2.435,"3":1.684,"4":1.678},"native":{"0":3.568,"1":2.326,"2":2.332,"3":1.606,"4":1.915}},
+"constant speed, asked after 50":{"unit":"ns","base":{"0":0.9335,"1":2.178,"2":2.376,"3":1.584,"4":1.614},"native":{"0":0.9128,"1":2.414,"2":2.209,"3":1.591,"4":1.825}},
+"constant speed, irregular times: error":{"unit":"%","base":{"0":8.525,"1":8.525,"2":9.943,"3":8.315,"4":4.746},"native":{"0":8.525,"1":8.525,"2":9.943,"3":8.315,"4":4.746}},
+"constant speed, irregular times, asked after 1":{"unit":"ns","base":{"0":3.729,"1":2.161,"2":2.456,"3":1.7,"4":1.692},"native":{"0":3.571,"1":2.327,"2":2.339,"3":1.605,"4":1.911}},
+"constant speed, irregular times, asked after 50":{"unit":"ns","base":{"0":0.9296,"1":2.188,"2":2.349,"3":1.584,"4":1.614},"native":{"0":0.8991,"1":2.414,"2":2.202,"3":1.59,"4":1.833}},
+"a new speed every 2 s: error":{"unit":"%","base":{"0":7.338,"1":7.338,"2":7.924,"3":8.107,"4":7.157},"native":{"0":7.338,"1":7.338,"2":7.924,"3":8.107,"4":7.157}},
+"a new speed every 2 s, irregular times: error":{"unit":"%","base":{"0":15.89,"1":15.89,"2":12.28,"3":12.4,"4":13.21},"native":{"0":15.89,"1":15.89,"2":12.28,"3":12.4,"4":13.21}},
+"a new speed every 2 s, irregular times, asked after 1":{"unit":"ns","base":{"0":3.72,"1":2.161,"2":2.451,"3":1.694,"4":1.693},"native":{"0":3.581,"1":2.327,"2":2.335,"3":1.614,"4":1.922}},
+"a new speed every 2 s, irregular times, asked after 50":{"unit":"ns","base":{"0":0.9099,"1":2.188,"2":2.383,"3":1.593,"4":1.622},"native":{"0":0.8953,"1":2.425,"2":2.204,"3":1.591,"4":1.827}},
+"a new speed every 200 ms: error":{"unit":"%","base":{"0":28.32,"1":28.32,"2":33.65,"3":35.25,"4":24.1},"native":{"0":28.32,"1":28.32,"2":33.65,"3":35.25,"4":24.1}},
+"a new speed every 200 ms, irregular times: error":{"unit":"%","base":{"0":56.09,"1":56.09,"2":26.05,"3":36.08,"4":52.69},"native":{"0":56.09,"1":56.09,"2":26.05,"3":36.08,"4":52.69}},
+"a new speed every 200 ms, irregular times, asked after 1":{"unit":"ns","base":{"0":3.721,"1":2.153,"2":2.45,"3":1.701,"4":1.693},"native":{"0":3.574,"1":2.329,"2":2.369,"3":1.612,"4":1.92}},
+"a new speed every 200 ms, irregular times, asked after 50":{"unit":"ns","base":{"0":0.9151,"1":2.177,"2":2.364,"3":1.59,"4":1.622},"native":{"0":0.9002,"1":2.417,"2":2.254,"3":1.59,"4":1.839}}
+}}

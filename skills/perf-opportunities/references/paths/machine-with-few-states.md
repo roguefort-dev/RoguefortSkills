@@ -21,4 +21,5 @@ Problem: Run a small state machine over a text, one step for each byte.
 
 ## Notes
 
+- See the path `sparse-table-of-states` if there are hundreds of states and the table is mostly empty.
 - Only the state at the end is wanted here; a report after each step costs more.

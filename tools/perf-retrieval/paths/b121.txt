@@ -65,7 +65,7 @@ X nearest-stored-line | if the candidates are stored lines and the points one sm
 N The loss of an approximate version depends on the picture. Largest rise of the error over the kinds of blocks tried: E 7 per cent, I 5, J 15, G 27, H 44 (an edge between two ramps), F 46 (smooth ramps). Measure it on your own pictures.
 N The bound must never lie above the error of the trial, also after rounding; take a little off.
 A small-loss | if the error may rise by a few per cent at most
-
+X best-of-a-list-by-a-costly-score | if the score has a cheap and an expensive part
 == ranking-of-ways-that-are-all-tried
 M pattern-with-the-best-fit
 P Rank candidates by a cheap estimate, keep a fixed number of them and give each one a full trial.
@@ -501,7 +501,7 @@ N F marks more objects as soon as stores go into many containers, since all fiel
 N The buffer must be emptied before the marking can end, one for each thread.
 N C is right only if the reference that stands there already has been seen by the marking or will be; else an object in use can stay without a mark.
 N Timed with one thread. The atomic operation of A costs more when several threads mark at the same time.
-
+X stores-of-young-objects-into-old-ones | if the collector has to know which old objects refer to young ones
 == pointers-loaded-from-a-file
 P A file holds tables of pointers into the same file; after loading, the program needs them as addresses of this run.
 S same

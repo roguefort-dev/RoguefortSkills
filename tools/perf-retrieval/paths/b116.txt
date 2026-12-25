@@ -261,7 +261,7 @@ S same
 5 `x264-072` each node adds a record of its change with a link to the record before; a range is found by going back
 > size: any | .
 N A to D use the call stack for each level, so a damaged, very deep tree can overflow it; E and F do not.
-
+X state-changed-and-put-back | if one state is changed in place on the way down and must be restored on the way back
 == line-ends-before-a-changing-cut
 P Tell again and again how many lines end before a cut in a text, while the cut moves.
 S same

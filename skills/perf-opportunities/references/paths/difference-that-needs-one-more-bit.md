@@ -24,6 +24,7 @@ Problem: Compute the differences of two channels and tell whether all of them fi
 ## Notes
 
 - See the path `sum-of-magnitudes-with-a-limit` if numbers are summed and each one has a limit.
+- See the path `sum-of-many-long-numbers` if many long numbers are added up.
 - If a block does not fit, the output holds unusable values: throw it away.
 - The differences themselves must fit the type of the loop: 32-bit lanes for samples of up to 31 bits.
 - Not exactly the same result: within the case that a difference does not fit: G stores it with one more bit, the others report it.

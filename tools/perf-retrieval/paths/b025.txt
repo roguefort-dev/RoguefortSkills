@@ -46,6 +46,7 @@ N Where one batch in 50 had rows from anywhere, the other rows were late by up t
 X rows-rewritten-by-late-rows | if the rows are kept in files and each rewritten row counts
 X add-a-batch-to-a-sorted-list | if equal entries are kept once
 X events-listed-nearly-in-time-order | to sort one list that is nearly in order
+X sort-partly-ordered | if one whole column is to be sorted once
 == rows-rewritten-by-late-rows
 M rows-slightly-out-of-order
 P Sorted rows are kept in files while batches with some late rows arrive; write as few rows as possible a second time.
@@ -575,7 +576,7 @@ N If someone holds a state beyond its restore, only C and D fit, or a copy.
 X states-saved-before-each-block | if a state is saved only for the case that a try fails
 X facts-that-hold-along-branches | if many saved states stay alive for long
 X sets-that-follow-branches | if the states of several arms are joined afterwards
-
+X state-of-a-search-that-branches | if the state is a long list that each branch extends
 == scale-all-channels-alike
 P Turn bytes into floats with a factor and an offset for each channel, for pictures whose number of channels is known at run time.
 S same

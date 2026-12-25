@@ -1,0 +1,13 @@
+{"versions":["start: an array for each value","sqlite-059, one record for each path","the whole state in one record of 128 bytes","box2d-046 eight records turned into lanes","flycast-128, one word"],"cases":{
+"4096 paths, scattered: ns per path":{"unit":"ns","base":{"0":1.606,"1":0.6709,"2":0.6953,"3":0.6107},"native":{"0":1.58,"1":0.6339,"2":0.7153,"3":0.5942}},
+"4096 paths, rising with gaps: ns per path":{"unit":"ns","base":{"0":1.201,"1":0.6412,"2":0.6734,"3":0.616},"native":{"0":1.184,"1":0.6291,"2":0.673,"3":0.608}},
+"4096 paths, all one after the other: ns per path":{"unit":"ns","base":{"0":0.1786,"1":0.4183,"2":0.4813},"native":{"0":0.1407,"1":1.081,"2":2.29}},
+"4096 paths, scattered, small values: ns per path":{"unit":"ns","base":{"0":1.234,"1":1.059,"4":1.483},"native":{"0":1.16,"1":1.088,"4":1.365}},
+"4096 paths, rising with gaps, small values: ns per path":{"unit":"ns","base":{"0":1.202,"1":1.2,"4":1.494},"native":{"0":1.145,"1":1.131,"4":1.396}},
+"weight after 8 steps":{"unit":"largest error","base":{"4":0.0008031},"native":{"4":0.0008031}},
+"1048576 paths, scattered: ns per path":{"unit":"ns","base":{"0":15.48,"1":6.467,"2":7.071,"3":5.564},"native":{"0":15.6,"1":6.485,"2":7.057,"3":5.715}},
+"1048576 paths, rising with gaps: ns per path":{"unit":"ns","base":{"0":2.789,"1":2.988,"2":4.372,"3":2.318},"native":{"0":2.624,"1":2.76,"2":3.895,"3":2.204}},
+"1048576 paths, all one after the other: ns per path":{"unit":"ns","base":{"0":0.3902,"1":0.7481,"2":3.013},"native":{"0":0.3535,"1":1.073,"2":7.62}},
+"1048576 paths, scattered, small values: ns per path":{"unit":"ns","base":{"0":8.809,"1":5.019,"4":3.099},"native":{"0":8.891,"1":4.767,"4":4.374}},
+"1048576 paths, rising with gaps, small values: ns per path":{"unit":"ns","base":{"0":2.019,"1":1.526,"4":1.438},"native":{"0":2.02,"1":1.65,"4":1.35}}
+}}

@@ -20,4 +20,6 @@ Problem: Give the order of rows by several columns of whole numbers.
 
 ## Notes
 
+- See the path `sort-by-several-columns` if one of the columns is a float or a short text.
+- See the path `sort-long-byte-keys` if the key is already one long row of bytes.
 - Equal rows keep their order only if the sort is stable, or if the row number is the last thing compared, as in C to E.

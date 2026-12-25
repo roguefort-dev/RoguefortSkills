@@ -23,6 +23,8 @@ Problem: Multiply or raise numbers of 2 to 64 words of 64 bits modulo a long num
 - See the path `products-modulo-a-prime-in-a-chain` if the modulus fits into one word.
 - See the path `product-brought-below-a-long-modulus` if the modulus is 2^255 - 19.
 - See the path `transform-modulo-a-small-prime` if a transform is worked out modulo a prime of one word.
+- See the path `sum-of-products-modulo-a-prime` if the prime is small and products are added up.
+- See the path `sum-of-products-of-polynomials` if polynomials modulo a small prime are multiplied.
 - The gain in a power shrinks with the length of the number and is small at 64 words.
 - The change into the form and back is part of the time of a power. The constants for each modulus are made in front and are not timed; they need one long division.
 - No version takes the same time for all numbers. For a secret exponent or secret numbers all branches and table places that depend on them must go.

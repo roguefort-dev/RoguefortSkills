@@ -20,6 +20,7 @@ A minima | if the smallest value of each block is not stored
 N Compare pairs of value and row number, not only values: else the rows with equal values may differ between the versions.
 N A k of 0, or a k larger than the number of rows, needs a test of its own. Real numbers need an order that also has a place for NaN.
 X best-hits-by-score-and-number | if only numbers are wanted and the best are the largest scores
+X smallest-k-of-matches-with-an-index | if only rows that match a filter count
 == smooth-filter-inside-an-average
 P Average many samples of a picture for each pixel, each read through a smooth filter of 4 x 4 texels.
 S within the noise of the average: A, B and C differ by rounding only, D and E read one part of the filter at random, so single samples differ and the mean over many is right
@@ -63,6 +64,8 @@ S same
 > shape: each value of the first column stands in about 10 rows | ^1000 rows.*, 100 different
 > shape: each value of the first column stands in hundreds of rows or more | ^(1000 rows.*, 3 different|(30000|300000) rows.*, (100|3) different)
 N Equal rows keep their order only if the sort is stable, or if the row number is the last thing compared, as in C to E.
+X sort-by-several-columns | if one of the columns is a float or a short text
+X sort-long-byte-keys | if the key is already one long row of bytes
 == sorted-items-above-a-limit
 P Give all items at or above a limit, from large to small.
 S same
@@ -597,6 +600,7 @@ X mean-and-deviation-over-image-windows | if mean and deviation over a square ar
 X window-with-the-lowest-sum | if only the smallest of all sums is wanted
 X noise-from-rows-at-halving-rates | if each step replaces one of a few numbers, and not the oldest one
 X sliding-sum-with-bad-values | if some values are NaN or infinite
+X spectrum-after-each-new-sample | if the frequencies of the window are wanted
 == transform-modulo-a-small-prime
 P A number transform of 256 values modulo a small prime (3,329) in passes of products, sums and differences.
 S same
@@ -618,6 +622,8 @@ X differences-in-loose-words | if the numbers are long and lie in several words
 X chain-of-loose-differences | if a chain of sums and differences of long numbers is worked out
 X sum-of-loose-differences | if differences of long numbers are added up
 X power-modulo-a-long-number | if the modulus has several words
+X sum-of-products-modulo-a-prime | if products of two lists are added up
+X sum-of-products-of-polynomials | if products of polynomials are added up
 == tree-after-items-moved
 P Some or all items of a tree of boxes moved a little, none was added or removed, and the boxes of the tree must fit again.
 S within the shape of the tree: A makes a new one, the others keep the old one; all boxes are right, and a query finds the same items, perhaps in another order
@@ -651,6 +657,7 @@ S same
 > size: any; use: searches for a value | random searches
 > size: any; use: making the table | built, ns per row
 N Neither column may fall from one row to the next.
+X starts-of-packed-blocks | if there is one rising column of places in a file, and single entries are read
 == two-columns-with-missing-values
 P Two columns, each with a bitmap of the rows that have a value, are joined by an operation; a row without both values gets none.
 S same
@@ -923,6 +930,7 @@ A envelope | if the level of a voice can only be measured
 > hits: few voices sound | places, 5% busy
 > hits: half of the voices sound | places, 50% busy
 N The limit must lie well below what can be heard, also when many voices fade together. A voice with a pause in it must not be freed before its release; with C and E also not in a pause after it, so measure over at least one period of the sound.
+X sum-of-many-sine-components | if a sound is made of many sine waves
 == weighted-sums-over-a-window-that-is-often-silent
 P Some weighted sums over the last W samples follow each new sample by its difference to the oldest one, also while the whole window is silent.
 S within rounding: A, B and G keep a small rest in the sums after a silence, the others set them to zero

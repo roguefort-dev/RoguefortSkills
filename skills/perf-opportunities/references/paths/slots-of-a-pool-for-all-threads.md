@@ -21,6 +21,8 @@ Problem: Several threads take free slots from one pool and give them back; there
 
 - See the path `slots-of-a-small-pool-for-all-threads` if there are hardly more slots than the threads hold at once.
 - See the path `freed-numbers-shared-by-threads` if slots are taken and given back in long bursts, or taken by one thread and freed by another.
+- See the path `stack-shared-by-threads` if the shared list must be one stack, last in first out.
+- See the path `spare-object-pool` if objects with contents are kept for later use.
 - Each thread held up to 4 of 64 slots for each thread. The own list of C holds at most 12.
 - Give the lock, the shared list and each own list a cache line of its own.
 - Eight threads ran on two dies of the processor, two threads on one.

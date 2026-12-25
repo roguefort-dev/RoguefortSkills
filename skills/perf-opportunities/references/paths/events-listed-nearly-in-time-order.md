@@ -24,5 +24,6 @@ Problem: Sort a linked list of events by time; events of the same time keep thei
 
 - See the path `linked-list-in-order` if the records are sorted by a name or a whole number and are not nearly in order.
 - See the path `runs-of-uneven-length-merged` if the items stand in an array.
+- See the path `sort-partly-ordered` if the keys stand in an array.
 - Smoothsort does not keep the order of equal times by itself: compare the place in the list as well.
 - G needs times that are not negative, and no version can sort a time that is not a number.

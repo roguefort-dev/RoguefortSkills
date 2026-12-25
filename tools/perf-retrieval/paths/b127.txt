@@ -1,0 +1,657 @@
+== solve-triangular-system
+P Solve a lower triangular system of equations for one right side; the matrix is stored by rows in 64-bit floats.
+S within rounding: the products of a row are added in another order
+0 row by row; the products of a row are added up in one sum
+1 row by row; the sum is kept in several lanes, which are joined at the end of the row
+6 `eigen-010` the unknowns are solved in blocks of 16; after each block its effect on all later rows is subtracted as a plain product, four rows at a time
+8 `eigen-010` the same with blocks of 64
+> size: up to 16 unknowns | ^(4|16) unknowns, 1 right side$
+> size: 64 unknowns or more | ^(64|256|1024|2048) unknowns, 1 right side$
+X solve-triangular-system-for-many-right-sides | if the same matrix is solved for many right sides
+N No version looks for a zero on the diagonal. A zero there gives infinite or missing numbers.
+N The compiler does not make B out of A by itself, since that changes the rounding.
+
+== solve-triangular-system-for-many-right-sides
+M solve-triangular-system
+P Solve one lower triangular system of equations for 64 right sides, which are stored by rows (all values of one unknown side by side).
+S within rounding: D to F multiply by the inverse of the pivot, and the products are added in another order
+2 one right side after another; each step reads a column of the right sides
+3 one right side after another; it is copied to a row first, solved there with a sum in lanes, and copied back
+4 `ppsspp-240` 8 right sides at once, each lane another one; each row ends with a division
+5 `ppsspp-240` `pcsx2-101` the same; the pivot is inverted once for each group of 8, if its inverse is a normal number, and the row is multiplied by it
+7 `ppsspp-240` `pcsx2-101` `eigen-010` blocks of 16 unknowns are solved as in D; the effect on all later rows is subtracted as a product of matrices whose sums stay in registers
+9 `ppsspp-240` `pcsx2-101` `eigen-010` the same with blocks of 64 unknowns
+> size: up to 16 unknowns | ^(4|16) unknowns, 64 right sides$
+> size: 64 unknowns or more | ^(64|256|1024) unknowns, 64 right sides$
+X solve-triangular-system | if there is one right side
+N C to F are written for a number of right sides that can be divided by 8. The rest needs a loop of its own.
+N No version looks for a zero on the diagonal.
+
+== sort-a-column-in-parts
+P Give the row numbers of a column of 64-bit whole numbers in sorted order; the column lies in several parts of uneven length. Equal values keep the order of their rows.
+S same
+0 row numbers are sorted; each comparison walks over the parts to find both rows
+1 the same; each comparison finds the part with a binary search
+2 `netty-008` the same; each side of the comparison tries the part it used last, then the binary search
+3 `duckdb-096` the parts are joined to one array first; then the row numbers are sorted, and a comparison reads that array
+4 `highway-006` value and row number of all rows go into one number of 128 bits each, and these are sorted
+5 each part is sorted alone; then the parts are merged in pairs, round after round, with a binary search for each value that is read
+6 `netty-008` the same; the part used last is tried first
+7 the same; part and row are packed into one 32-bit number for the merge, so nothing is searched
+8 `sqlite-007` each part is sorted as numbers of 128 bits made of value and row; then all parts are merged at once with a heap of their first items
+> size: 20,000 rows | ^20000 rows
+> size: 300,000 rows or more; order: random | ^(300000|4000000) rows
+X lists-of-rows-from-a-column-in-parts | if the values of given rows are fetched and nothing is sorted
+N With one single part D copies nothing.
+N E needs 16 bytes for each row while it sorts, D a copy of the column. I needs the 16 bytes too.
+N H has room for 256 parts and about 16 million rows in a part.
+N With only 50 different values D is far ahead of E, since the library sort of D saves work on equal values and in E no two numbers are equal.
+
+== sort-by-a-costly-comparison
+P Sort row numbers by three fields of their records (two names, then a row of bytes); the records lie behind pointers, in no order.
+S within the order of rows that are equal in all fields, which A and E do not keep
+A nozero | if a name can hold a zero byte
+0 a quicksort; each comparison goes to both records and compares field after field
+1 `dotnet-043` a merge sort with the same comparison; two halves that are already in order are not merged
+2 `dotnet-043` the same, and parts of up to 6 rows are sorted by insertion
+3 the stable sort of the library with the same comparison
+4 the unstable sort of the library with the same comparison
+5 {nozero} `rayon-007` the fields of each record are joined to one row of bytes, all in one buffer, with a zero byte between them; the stable sort of the library compares these bytes
+6 `postgresql-011` the beginning that all first fields share is found; the 8 bytes behind it stand as a number beside each row, and the records are read only if two numbers are equal
+> size: 100 rows; order: random | ^100 rows, names (alike|differ early)$
+> size: 100 rows; order: sorted but for a few rows | ^100 rows, .*nearly in order$
+> size: 5,000 rows or more; order: random | ^(5000|200000) rows, names (alike|differ early)$
+> size: 5,000 rows; order: sorted but for a few rows | ^5000 rows, .*nearly in order$
+U comparisons$ | counts of comparisons, which explain the times but do not decide
+U cheap: plain numbers$ | another problem: a comparison of plain numbers costs next to nothing
+N A and E do not keep the order of rows that are equal in all fields. All rows were different here.
+N The quicksort of A is quadratic for some orders of the input. If strangers choose the rows, take another version.
+N F needs memory for all keys at once. The time to join them is in the measured time.
+N For plain numbers take the sort of the library: it was several times as fast as A and B there.
+X sort-by-several-columns | if all fields are short and lie in columns
+X order-by-score-then-name | if a number comes first and the name only decides ties
+
+== sort-by-several-columns
+P Sort the rows of a table by a small whole number, then a 32-bit float, then a text of at most 8 bytes without zero bytes; missing floats (NaN) come last. The result is a list of row numbers.
+S same
+0 row numbers are sorted; a comparison reads the columns one after the other until two values differ
+1 `postgresql-011` the first column stands beside the row number; the other columns are read only on a tie
+2 `duckdb-005` the three values of a row are written as 14 bytes that sort like the row, one column after the other; row numbers are sorted by comparing these bytes
+3 `duckdb-005` `kfr-012` the same bytes, written for 1,024 rows at a time
+4 `duckdb-005` `kfr-012` the same bytes, and they are moved together with the row number while sorting
+5 `duckdb-005` `postgresql-011` the first 8 bytes as one 64-bit number beside the row number; on a tie the text is read
+6 `dolphin-125` `meshopt-015` all three values in one number of 128 bits beside the row number
+7 `dolphin-125` `meshopt-015` `tigerbeetle-005` the same numbers, sorted by counting passes from the last byte; a byte that is the same in all rows gets no pass
+> size: 1,000 rows; shape: 3 different values in the first column | ^1,000 rows, 3 values
+> size: 1,000 rows; shape: 1,000 different values in the first column, or more | ^1,000 rows, (1,000|60,000) values
+> size: 50,000 rows or more; shape: 3 different values in the first column | ^(50,000|400,000) rows, 3 values
+> size: 50,000 rows; shape: 1,000 different values in the first column | ^50,000 rows, 1,000 values
+> size: 50,000 rows; shape: 60,000 different values in the first column | ^50,000 rows, 60,000 values
+X sort-by-many-number-columns | if all columns are whole numbers
+X sort-by-a-costly-comparison | if the fields lie in records behind pointers or are long
+N The row number is the last criterion in every version, so equal rows keep their order.
+N Longer texts do not fit into the keys of C to H. Then the text must be read on a tie.
+N The float is turned into a whole number that sorts the same way: all bits are flipped if it is negative, else only the first one. This puts -0 before 0. A missing float (NaN) gets the largest number.
+N H needs a second array of the same size.
+X order-by-score-then-name | if there is a score and a name of any length
+X search-by-score-then-name | if one row is looked up in the sorted list
+
+== sort-few-small-items
+P Sort groups of 2 to 8 items by a 32-bit float; each item also holds a 32-bit number.
+S within the order of items with equal keys, which only B keeps
+A positive | if a key can be negative or missing (NaN)
+0 the sort of the library is called for each group
+1 `dav1d-004` insertion sort
+2 `kfr-021` a fixed list of compare-and-exchange steps for each group size; key and number are exchanged with a mask made in plain code
+3 {positive} `kfr-021` key and number are packed into one 64-bit number, and the same steps are done with minimum and maximum
+4 {positive} `highway-006` the same packed numbers, sorted by insertion
+5 {approximate positive} `embree-044` `kfr-021` the last 3 bits of each key are replaced by the place of the item; the fixed steps sort these 32-bit numbers, then the items are fetched
+6 `kfr-021` as C, but all items of a group lie in vector registers, and the mask comes from a vector comparison (SSE2)
+> size: groups of 3; order: random | ^3 items, random
+> size: groups of 4; order: random | ^4 items, random
+> size: groups of 5 to 8, all of the same size; order: random | ^[568] items, random
+> size: groups of 2 to 8, sizes mixed; order: random | ^2 to 8 items, random
+> order: sorted, or two neighbours exchanged | nearly sorted
+N F takes keys that differ only in their last 3 bits as equal.
+N A mask in plain code, as in C, does not guarantee code without a branch: with 3 items C still took longer on random keys than on sorted ones in the plain build. Time it with keys in random order, for each size.
+N C, D, F and G need a list of steps for each size. A size without a list falls back to insertion with its branches.
+X short-lists-by-falling-score | if the lists are sorted by falling score and may have more than 8 items
+X visit-hit-children | if the items are the children of a tree node that a ray hits
+N With a missing number (NaN) as a key B, C and G give a wrong order; A puts it at the end, or at the start if its sign bit is set.
+
+== sort-keys-in-a-small-range
+P Sort 64-bit time stamps that often lie close together.
+S same
+A range | if smallest and largest stamp are not known before
+0 a radix sort with 8 passes of one byte; each pass reads all stamps first to count
+1 `tigerbeetle-005` the same; one scan before counts for all passes
+2 `tigerbeetle-005` the same, and a pass in which all stamps have the same byte is left out
+3 `questdb-001` smallest and largest stamp are found; the smallest is subtracted, and only the bytes that the difference can use get a pass
+4 `questdb-001` `tigerbeetle-005` the same with one scan that counts for these passes
+5 {range} `questdb-001` `tigerbeetle-005` the same, but the range is known before, for example from the file header
+6 the sort of the library
+> shape: all stamps within one hour | , one hour( over a border)?$
+> size: 1,000 stamps; shape: one stamp far away, or stamps over the whole range | ^1000 stamps, (one hour, one outlier|random in all bits)$
+> size: 65,000 stamps or more; shape: one stamp far away, or stamps over the whole range | ^(65536|3000000) stamps, (one hour, one outlier|random in all bits)$
+N All versions but G need a second array of the same size.
+N In F a stamp outside of the promised range gives a wrong order. Test for it if the range comes from a stranger.
+N Compute the difference without a sign, else it overflows.
+N All stamps equal: the difference is 0 and no pass is needed.
+
+== sort-long-byte-keys
+P Sort entries of a key of 16 or 32 bytes and a row number; keys compare byte by byte, equal keys by row number.
+S same
+0 `tigerbeetle-005` a radix sort from the last byte to the first with a second array; a byte that is the same in all entries gets no pass
+1 a radix sort from the first byte: entries are copied to their parts in a second array and back, each part goes on with its next byte; a byte that is the same in the whole part is skipped; parts below 64 entries go to the library sort
+2 `questdb-005` the same without a second array: entries are swapped into their parts in place
+3 as C, but bytes that are the same in the whole part are not skipped
+4 the sort of the library, which compares the bytes
+5 `duckdb-005` the sort of the library; keys are compared as whole 64-bit words with the first byte on top
+6 `highway-006` `rayon-007` 8 bytes from the first place where any two keys differ stand beside the position; these pairs are sorted, ties compare the entries, then each entry moves once
+> size: any | .
+N If there is no memory for a second array, take C.
+N Without the row number in the key only A keeps the order of equal keys.
+N B goes as deep as the key is long. With longer keys limit the depth and hand the rest to the library.
+X sort-by-many-number-columns | if the key is still a row of number columns
+X sort-wide-records | if the key is a short number and the rest of the entry is large
+
+== sort-partly-ordered
+P Give the row numbers that sort a column of 32-bit keys which may already be partly in order. Equal keys keep the order of their rows.
+S same
+0 always a radix sort of key and row number; a byte that is the same in all keys gets no pass
+1 the stable sort of the library on row numbers; it finds stretches that are in order
+2 the library sort on numbers of 64 bits made of key and row
+3 `onetbb-006` one pass over all keys asks whether they rise or strictly fall; the answer is then the row numbers up or down, else the radix sort
+4 `onetbb-006` `duckdb-004` the pass also counts the places where the keys fall; fewer than one in 100 rows go to the library sort
+5 `onetbb-006` the test for rising keys stops at the first place where they fall
+6 `highway-003` 32 keys spread over the column are looked at; only if at most one of them is out of order, or if they all fall, the whole column is tested
+7 `entt-007` an insertion sort that gives up after 8 moves for each row and then calls the radix sort
+8 `questdb-007` stretches in order are grown around a few places and merged; a short stretch leads to the radix sort
+9 `questdb-007` the same, and strictly falling stretches count too
+10 `rayon-010` every rising stretch is a run, and neighbours are merged in rounds
+11 `rayon-010` the same; stretches below 24 rows are first made longer by insertion
+> order: random, few different values, or falling with equal keys | , (random|few values|reversed with equal keys)$
+> order: sorted, all equal or strictly falling | , (sorted|all equal|reversed)$
+> order: one row in ten exchanged with its neighbour, or 1,000 rows with two pairs of rows exchanged at random places | , neighbours swapped$|^1000 rows, one row in 1000 misplaced$
+> size: 1,000 rows; order: sorted with 1% new rows at the end, or two sorted halves | ^1000 rows, (sorted, then 1% new|two sorted halves)$
+> size: 50,000 rows or more; order: sorted with 1% new rows at the end, or two sorted halves | ^(50000|400000) rows, (sorted, then 1% new|two sorted halves)$
+> size: 50,000 rows or more; order: one pair of rows in 1,000 exchanged, at random places | ^(50000|400000) rows, one row in 1000 misplaced$
+N If the order is not known, D and F lose next to nothing on random keys and win most on sorted ones.
+N One row out of order at the end makes the whole test of D or F useless. It then costs a pass over the keys.
+N The limit in H is needed: without it an unfavourable order takes quadratic time.
+X rows-slightly-out-of-order | if rows arrive in batches and must stay sorted
+X events-listed-nearly-in-time-order | if the items are a linked list
+X runs-of-uneven-length-merged | if the runs are known and only the order of the merges is open
+X quicksort-with-the-first-item-as-pivot | if the sort is a quicksort of your own that gets slow on sorted input
+
+== sort-records-by-two-numbers
+P Sort records of 16 bytes by a 4-byte group and then an 8-byte number, both stored low byte first. Equal records keep their order.
+S same
+0 the comparison decodes the groups of both records, and the numbers only if the groups are equal
+1 {layout} `redis-020` the numbers are stored high byte first, and the comparison calls the library to compare 12 bytes
+2 {layout} `redis-020` the same stored form; the 12 bytes are read as one number of 128 bits
+3 `jemalloc-081` both pairs are compared without a branch, and the results are joined as two times the first plus the second
+4 `jemalloc-081` group and number are joined to one number of 128 bits in each comparison
+5 `postgresql-011` the group stands beside the row number; the record is read only on a tie
+6 both numbers of all records are decoded once, into an array of keys with row numbers
+> shape: hardly two records with the same group | almost all groups differ$
+> shape: many records in each group, or a single group | , (100 groups|one group)$
+N The stored form of B and C pays elsewhere: a file or tree can then compare keys of any fields as bytes. It is no gain for the sort itself.
+N F and G need an array for the keys, and at the end the records are copied into their order.
+X sort-by-several-columns | if there are more than two fields, or a text among them
+
+== sort-values-of-any-type
+P Sort a list of references to values whose type is only known at run time: whole numbers, floats, texts or pairs. Equal values keep their order.
+S same
+0 the comparison looks at the types of both values each time
+1 `sqlite-113` one look over the list finds out whether all values have one type; then the comparison made for that type is used
+2 `postgresql-011` `pebble-047` 8 bytes that sort like the value stand beside each reference; the values are compared only if these are equal
+3 `duckdb-113` only the plain numbers and their places in the list are sorted, then the references are written in that order
+> size: up to 1,000 values; shape: all whole numbers, or all floats | ^(whole numbers|floats|whole numbers nearly in order), (10|1000)$
+> size: 100,000 values; shape: all whole numbers, or all floats; order: random | ^(whole numbers|floats), 100000$
+> shape: texts that mostly differ in their first 8 bytes | ^texts, 
+> shape: texts that share their first 8 bytes or more | ^texts that begin alike
+> shape: pairs of a number and a text | ^pairs
+> shape: whole numbers and floats mixed | ^whole numbers and floats, 
+N None of the versions can order a missing number (NaN). Decide where it goes before you sort.
+N D stands only for lists of plain numbers.
+N Whole numbers beyond 2^53 lose digits when they are compared with floats, in every version. The order can then depend on the version.
+N With texts that begin alike, find the shared beginning first and put the 8 bytes behind it beside the reference.
+X sort-keys-that-begin-alike | if all values are texts with a shared beginning
+> size: 100,000 values; shape: all whole numbers; order: rising but for one value in 20 | ^whole numbers nearly in order, 100000$
+
+== sort-wide-records
+P Put records of 32 to 512 bytes with a 32-bit key into a second array in sorted order.
+S within the order of records with equal keys, which only C keeps
+0 the records themselves are sorted, then copied
+1 `rayon-007` pairs of key and index are sorted, then each record is copied once
+2 `highway-006` key and index are packed into one 64-bit number; these are sorted, then each record is copied once
+3 only the index is sorted; each comparison reads the keys in two records
+> size: any | , into another array$
+U , in place$ | the result in the first array has its own page
+X sort-wide-records-in-place | if the records must end in the array they came from
+N All keys were different here.
+N The packed form has room for keys of 32 bits and an index of 32 bits. Longer keys need a number of 128 bits.
+X sort-long-byte-keys | if the key itself is 16 bytes long or more
+N Each time holds the making of a new input too, so the gains in sorting alone are larger, most of all with wide records.
+
+== sort-wide-records-in-place
+M sort-wide-records
+P Sort an array of records of 32 to 512 bytes by a 32-bit key; the result must stand in the same array.
+S within the order of records with equal keys, which C and D keep
+0 the sort of the library moves the records themselves
+4 `entt-003` only the index is sorted, by looking at the records; then each record moves once, along the cycles of the order
+5 `highway-006` `entt-003` key and index are packed into one 64-bit number and sorted; then each record moves once along the cycles
+6 `highway-006` the same packed numbers; the records are copied in order to a second array and back
+> shape: records of 32 bytes | records of 32 bytes, in place$
+> shape: records of 128 bytes or more | records of (128|512) bytes, in place$
+U , into another array$ | the result in a second array has its own page
+X sort-wide-records | if the result can go into another array
+X large-records-in-three-sort-orders | if several orders are tried and only the best one is kept
+N D needs a second array for all records, B and C only the index or the packed numbers.
+N All keys were different here.
+N Each time holds the making of a new input too, so the gains in sorting alone are larger, most of all with wide records.
+
+== sort-with-a-sorted-first-column
+P Sort rows by day and time; the rows already arrive in the order of their days.
+S within the order of rows with the same day and time, which only B keeps
+0 the library sort compares day, then time
+1 the stable sort of the library, which finds stretches in order, with the same comparison
+2 `postgresql-079` day and time are read as one 64-bit number, and the sort compares these
+3 `duckdb-046` `sqlite-019` the end of each day is found row by row, and each day is sorted alone by time
+4 `duckdb-046` `sqlite-019` the same; the end of a day is found with doubled steps and a binary search
+> shape: exactly one row for each day, so that all rows are in order already | ^all: .*, exactly 1 for each day$
+> shape: about 2 rows for each day or more | ^all: .*, (about (2|10|1000) for each day|one day)$
+X first-rows-when-the-first-column-is-sorted | if only the first rows of the result are wanted
+N D and E give a wrong order if a day comes back after another one. Test that the days rise if nothing guarantees it.
+N No time occurred twice within a day here. Only B keeps the order of rows that are equal.
+
+== first-rows-when-the-first-column-is-sorted
+M sort-with-a-sorted-first-column
+P Give the first 100 rows by day and time of a million rows that already arrive in the order of their days.
+S within the choice and the order among rows with the same day and time
+5 all rows are sorted, and the first 100 are kept
+6 a heap with the best 100 rows goes over all rows
+7 `pebble-015` `sqlite-019` the same heap; it stops at the end of a batch of 1,024 rows if the last row there belongs to a later day than all rows in the heap
+8 `sqlite-019` whole days are sorted one after the other until 100 rows are there
+> shape: up to 10 rows for each day | ^first 100: .*, (exactly 1|about (2|10)) for each day$
+> shape: 1,000 rows for each day or more, or a single day | ^first 100: .*, (about (1000|10000) for each day|one day)$
+X sort-with-a-sorted-first-column | if all rows are wanted
+X first-few-rows-of-each-group | if the first rows of every day are wanted
+N With one single day C reads everything, as B does. D then sorts everything.
+N The rows must rise by day over all batches. C and D never see a row that comes too late. No time occurred twice within a day here.
+N In a program that reads its rows from a file, C and D also save the reading of the rest. That is not in the times.
+
+== sort-with-missing-values
+P Sort a column of 64-bit whole numbers in which some are marked as missing; the missing ones come last.
+S same
+0 the comparison looks at the marks of both sides first, then at the values
+1 mark and value are joined to one number of 128 bits, and these are sorted
+2 `polars-049` the values that are there are moved together, sorted as plain numbers, and the missing ones are added at the end
+3 `highway-026` missing values are replaced by the largest number and all are sorted; the last ones are marked as missing by their count
+> order: sorted already; hits: no value is missing | , sorted, 0% missing$
+> order: any other, or some values are missing | ^(?!.*, sorted, 0% missing$)
+N The moving in C has no branch: each value is written, and the place moves on only if the value is there.
+N D is right also if the largest number occurs as a value: it then stands before the missing ones, and equal numbers look alike.
+N To sort row numbers instead of values, keep the missing rows in their order.
+
+== sorted-ids-in-few-bytes
+P Keep a sorted list of different 32-bit ids and read all of them in order.
+S same
+A ssse3 | if the processor has no byte shuffle (SSSE3)
+0 an array of 4-byte numbers
+1 `postgresql-019` the step from each id to the next in groups of seven bits; the eighth bit says that more follow
+2 `pebble-037` for each 128 ids the first one, and the distances of all from it in 1, 2 or 4 bytes
+3 `duckdb-070` for each 32 ids the steps in as many bits as the largest of them needs
+4 {ssse3} `folly-156` one byte with the lengths of four steps, then their bytes; a table and a byte shuffle unpack four at once
+5 `croaring-001` ids with the same upper 16 bits form a chunk: a list of the lower halves, or a bitmap if there are more than 4,096
+6 `lucene-145` `duckdb-070` for each 128 ids the steps in so few bits that at most 7 do not fit; the upper bits of those follow with their places
+7 `lucene-145` `duckdb-070` `croaring-001` the same, but a block whose ids lie close together is stored as one bit for each possible id
+> use: the time to read counts | ^read 
+> use: the time to write counts | ^write 
+> use: the size counts; shape: steps of about the same size | ^size of .*, steps about | @bytes per id
+> use: the size counts; shape: mostly neighbours, one step in 10 up to 1,000 | ^size of .*, mostly 1, some 500$ | @bytes per id
+> use: the size counts; shape: small steps, one in 40 up to 2,000 | ^size of .*, about 4, 1 in 40 to 2000$ | @bytes per id
+> use: the size counts; shape: two of three possible ids are present | ^size of .*, 2 of 3 ids present$ | @bytes per id
+U ^append | adding ids at the end has its own page
+X append-to-a-packed-list-of-ids | if ids are added at the end of a packed list
+X rising-time-stamps-in-packed-blocks | for 64-bit numbers of which single ones are read
+X add-many-ids-to-a-set | if ids are added in any order
+N These lists lay in memory. If they come from a disk or a network, or if they do not fit into memory otherwise, the size decides more than the time to unpack.
+N Among the packed forms C, E and F were the quick ones to read in the plain build, and C and F with AVX-512. D and G are the small ones; E lies between them in size.
+N Only whole lists are read and written here. To find a single id, keep the first id of each block beside its place.
+N All packed forms trust their bytes. For lists from strangers test each length before you read.
+X numbers-as-differences-in-blocks | if the numbers are not sorted
+
+== append-to-a-packed-list-of-ids
+M sorted-ids-in-few-bytes
+P Add ids at the end of a sorted list that is kept as steps in groups of seven bits.
+S same
+8 the last id is found by unpacking the whole list; then the step is appended
+9 `postgresql-019` the last id is kept beside the list; the step is appended at once
+> size: any | ^append
+U ^(read|write|size) | reading, writing and size of whole lists have their own page
+X sorted-ids-in-few-bytes | to choose the form of the list
+N B is as fast as an append to a plain array of ids.
+N When ids are removed from the end, set the kept id again.
+
+== space-while-large-files-are-merged
+P Merge several large sorted files into one sorted result without running out of space on the disk.
+S same
+0 the result is one new file; the inputs are deleted at the end
+1 `scylladb-098` the result is written in parts of fixed size; each input is a row of parts too, and a part is deleted as soon as the result has passed its last key
+2 `rocksdb-027` a slice of about 5% of the keys is merged at a time; a slice grows until no input part reaches over its end
+3 `rocksdb-027` slices of 5% that cut through the input parts; a part is deleted when its last slice is done
+> use: the free space counts; shape: the inputs are rows of parts | , (parts of \d+%|very uneven parts), (all rows stay|half of the rows old)$ | @% extra space
+> use: the free space counts; shape: each input is one file | , inputs of one file each, (all rows stay|half of the rows old)$ | @% extra space
+> use: the number of files counts | \(files\)$ | @files
+U \(% written\)$ | all versions write the same rows once
+N Nothing was timed: a model counted the space, the rows written and the files, for 4 or 16 inputs of equal size.
+N In C the parts of the inputs overlapped everywhere in the model, so a slice grew over all keys. C is for inputs whose parts often end at the same keys.
+N The largest part of the inputs decides how much space B needs. Keep the parts small and of even size.
+N After a crash in the middle some inputs are gone and the result is not whole. Write down which parts count before you delete anything, and keep deletion marks until the old rows they hide are gone.
+N A part that a reader still has open must stay, and its space is free only later.
+
+== spare-object-pool
+P Many threads take an object of 4 KB that is costly to make, use it for a short time and give it back.
+S same
+A long | if threads end after a few uses
+0 one list of spare objects under a lock
+1 `capnp-053` a slot for each processor core, emptied and filled with one atomic exchange; what finds no place goes to the locked list
+2 `mimalloc-018` eight slots that all threads share; a compare-and-swap takes an object out of a full slot or puts it into an empty one, then the locked list
+3 {long} each thread keeps up to two objects for itself
+4 no pool: each use makes a new object
+> threads: 1 | ^long-lived threads, 1 threads, \d+ words used$
+> threads: 4 to 8 that live long, each on its own core | ^long-lived threads, [48] threads, \d+ words used$
+> threads: 8 that live long and share two cores | ^two cores, 8 threads, \d+ words used$
+> threads: 4 to 8 that end after 20 uses, or more threads than cores; use: the number of objects made counts | ^(short-lived threads|two cores).*, objects made$ | @objects
+U ^(short-lived threads|two cores, short-lived).* words used$ | starting the threads takes nearly all of the time, so all versions tie
+U ^long-lived threads.*, objects made$ | every pool made one object for each thread
+X slots-of-a-pool-for-all-threads | if the threads take numbers of slots from a fixed pool
+X object-for-each-call | if the object costs no more than its memory
+N The objects in D are lost when their thread ends, and memory grows with the number of threads.
+N In B a thread can be moved to another core between the look and the exchange. That is harmless, since the exchange itself is atomic.
+N Limit the locked list, or the pool keeps the memory of its busiest moment.
+N An object from a pool still holds the data of its last user. Clear what must not be seen.
+
+== sparse-matrix-times-vector
+P Multiply a sparse matrix, stored by rows as lists of column and value, by a vector of 64-bit floats.
+S within rounding: D and E add the products of a row in another order
+0 an iterator goes over the items of a row; it asks at each step whether the rows are stored with gaps
+1 the same iterator behind a table of functions, so each step is several calls
+2 `duckdb-109` the storage form is asked once for each row; the loop reads the arrays of columns and values directly and adds up in one sum
+3 `duckdb-109` the same with two sums that take turns
+9 {avx2} `duckdb-109` the same with 4 lanes; the items of the vector are fetched with a gather instruction
+> size: any | ^\d+ rows of
+U ^(symmetric|groups of) | these forms of the matrix have their own pages
+X symmetric-sparse-matrix-times-vector | if the matrix is symmetric
+X sparse-columns-with-equal-rows-times-vector | if neighbouring columns have items in the same rows
+N The column numbers are trusted. If a matrix comes from a stranger, test them once when it is loaded.
+N With a million rows at random places A, D and E were close together, and C was clearly slower. The runs do not show why.
+
+== symmetric-sparse-matrix-times-vector
+M sparse-matrix-times-vector
+P Multiply a symmetric sparse matrix by a vector, often and with the same matrix.
+S within rounding: the products of a row are added in another order
+4 only one half is stored; each item is used for its own row and for the mirrored one, which is written at a far place
+5 {memory} `eigen-095` both halves are stored; each row is a sum of its own
+6 {threads memory} `eigen-095` the same, and 4 threads take a share of the rows each
+> size: up to 30,000 rows | ^symmetric, (1000|30000) rows
+> size: 300,000 rows or more | ^symmetric, (300000|1000000) rows
+U ^(\d+ rows|groups of) | other forms of the matrix have their own pages
+X sparse-matrix-times-vector | for the loop over the rows itself
+X product-with-symmetric-matrix | if the matrix is not sparse
+N The threads of C were running and waiting already. Starting threads for each product costs far more than a small product.
+N The time to make the second half is not in the times.
+N Threads cannot share the work of A without more, since two of them would write to the same place.
+
+== sparse-columns-with-equal-rows-times-vector
+M sparse-matrix-times-vector
+P Multiply a sparse matrix that is stored by columns with a vector; neighbouring columns have their items in the same rows, as in factors of sparse matrices.
+S within rounding: the products are added in another order
+7 one column after the other: each item is added to its place in the result
+8 `eigen-094` the rows of a group are stored once and its values as a dense block; the block is multiplied into a short buffer, which is then added to the places of the result
+> shape: groups of 1 or 2 columns | ^groups of [12] columns
+> shape: groups of 8 columns or more | ^groups of (8|32) columns
+U ^(\d+ rows|symmetric) | other forms of the matrix have their own pages
+X sparse-matrix-times-vector | if the matrix is stored by rows
+N Finding the groups is not in the times. It is done once for each pattern of items.
+
+== sparse-table-of-states
+P Look up the next state of a scanner in a table of 16-bit numbers for 365 states and 98 kinds of characters; most cells are 0 or repeat.
+S same
+0 a full table; the cells of one kind of character lie side by side
+1 a full table turned around; the cells of one state lie side by side
+2 `skia-057` for each state 2 bits for each kind of character, which choose among 0 and three stored values; states with more values keep a full row
+3 equal rows are stored once, with a list that names the row of each state
+4 `harfbuzz-081` each row is cut into blocks of 16 cells, equal blocks are stored once; a first table names the block
+5 `sqlite-146` the rows are laid over each other so that filled cells fall into holes; each cell names its state. A state keeps only the cells that differ from one common row, and that row answers for the others
+> use: the time for each character counts | , ns per character$
+> use: the size of the tables counts | bytes of the tables$ | @bytes
+X machine-with-few-states | if there are few states, or the text is long and the steps are all that counts
+N F is small here because most states are the beginnings of keywords and differ from the row for names in a few cells only. Without the common row the same table was larger than the full one.
+N The timed text ran through one table. In a program with many large tables the small forms leave more room in the cache. The times with other work between contain that work too.
+N Test every cell of a packed table against the full one when it is made.
+X property-of-a-character | if the table is indexed by one number, such as a character
+
+== sparse-word-packing
+P Store 8-byte words that contain many zero bytes in fewer bytes, and read them back.
+S same
+0 `highway-028` a byte for each word says which of its bytes are not zero; those follow. Each byte is written, and the place moves on only if it is not zero
+1 `capnp-074` `highway-028` the same; behind a word that is all zero stands a count of further zero words, and behind a word without a zero byte a count of further words that are copied whole
+> use: the time counts; shape: long stretches of zero words, or of words with hardly a zero byte | , (all zero|random bytes|half zero stretches), (encode|decode)$
+> use: the time counts; shape: zero bytes scattered over all words, or zero and full words by turns | , (small numbers|each byte zero by half|zero and full words by turns), (encode|decode)$
+> use: the size counts; shape: long stretches of zero words, or of words with hardly a zero byte | , (all zero|random bytes|half zero stretches), size$ | @of the original size
+> use: the size counts; shape: zero bytes scattered over all words, or zero and full words by turns | , (small numbers|each byte zero by half|zero and full words by turns), size$ | @of the original size
+N The two forms are not the same bytes. Writer and reader must agree.
+N Both readers trust their input and read one byte past its end. For data from strangers test counts and lengths, and leave room behind the input.
+
+== spectrum-after-each-new-sample
+P Know the spectrum of the last 64 to 1,024 samples while new samples arrive one by one.
+S within the error of 32-bit sums, which grows slowly in C and stays bounded in D; E is about one percent off by design
+5 the sum that defines each frequency is worked out anew for the whole window
+0 a fast transform of the whole window each time the spectrum is wanted
+1 `csound-095` `duckdb-014` for each sample, each frequency gets the new sample minus the one that leaves and is turned by a fixed angle
+2 `csound-095` `duckdb-014` `kfr-004` the same, and after each sample one frequency is worked out anew from the window
+3 {approximate} `csound-095` `duckdb-014` as C; each step also makes the old values a little smaller, so errors fade
+4 `csound-095` `duckdb-014` as C, with 64-bit floats
+> use: the spectrum is wanted after each sample, or after each 16 | wanted after each (1|16)$
+> use: the spectrum is wanted once for each quarter of a window of 256 samples or more | wanted after each (64|256)$
+U largest error$ | the errors after 100,000 samples are named in a note
+N In C, E and F an infinite or missing sample stays in the sums for ever. Test the samples, or start anew from a transform.
+N Errors in C were a few parts in a million of the window after 100,000 samples. For streams that never end, take F or start anew from a transform now and then.
+N The program does not turn the window into a softer shape. In C to F that is done afterwards, from neighbouring frequencies.
+X total-over-a-long-moving-window | if only the sum of the window is wanted
+N The fast transform of B is a plain one. A tuned library makes B quicker and moves the border towards it.
+
+== spectrum-steps-that-need-two-forms
+P Apply a chain of steps to a spectrum. Some change only the size of each value and leave its angle, others multiply by a complex number.
+S within rounding
+A unit | if a complex factor can have another size than 1
+0 each step on sizes turns the spectrum into size and angle and back into real and imaginary parts
+1 `dolphin-197` a mark says which of the two forms the spectrum has now; it is turned only if the next step needs the other form
+2 {unit} `dolphin-134` `dolphin-197` all steps on sizes are done first, in one group, then all complex factors
+3 the form is never changed: the size comes from a square root, and both parts are multiplied by new size divided by old size
+> size: any | (parts|sizes|in turn)$
+U largest error$ | all versions stay within the rounding of 32-bit floats
+N In D a value of size 0 has no angle and stays 0. A step that makes something out of 0 needs a rule for it.
+N D works if the step keeps the angle. A step that changes the angle itself needs the other form; then take B.
+N The square of a very large or very small 32-bit float overflows or becomes 0. Scale such spectra first.
+N The change of the form calls the functions for angle, sine and cosine once for each value. With vector forms of these functions the gains are smaller.
+
+== speed-from-measurements
+P Say how fast something runs at the moment, from measurements of an amount and the time since the last one, each off by up to 30%.
+S within what each version calls the present speed: A and B take the last 10 measurements, C and D weigh them by age, E gives each new one a fifth
+A even | if the times between measurements differ widely
+0 the last 10 measurements are kept in a list and added up for each question
+1 `sqlite-050` amount and time of the last 10 are kept as sums; the new one is added, the oldest is subtracted
+2 `v8-111` one number moves towards each new measurement; the old value keeps a weight of one half to the power of the time that has passed
+3 `v8-111` `box2d-035` the same; the weight is a fraction, one over one plus a multiple of the time, in place of the power
+4 {even} `kafka-037` `nginx-012` one number moves by a fifth towards each new measurement, whatever its time
+> use: the time counts, and the speed is asked after each measurement | , asked after 1$
+> use: the time counts, and the speed is asked after 50 measurements | , asked after 50$
+> use: the error counts; shape: even times between measurements | ^(constant speed|a new speed every (2 s|200 ms)): error$ | @%
+> use: the error counts; shape: times from 0.1 to 300 ms, and the speed changes | ^a new speed every (2 s|200 ms), irregular times: error$ | @%
+U ^constant speed, irregular times: error$ | nobody knows beforehand that a speed stays the same
+N The versions give different numbers by design. Choose limits anew when you change the version.
+N The sums of B collect rounding errors with floats. Add them up anew now and then, or use whole numbers.
+N C to E start from 0, so the first values are too low.
+N A measurement with a time of 0 must not divide: here its amount waits for the next one.
+N The errors depend on the chosen memory: 10 measurements, a half after 50 ms, or a fifth for each new one. Choose it for your own changes of speed.
+
+== split-line-into-fields
+P Split a line of text at its spaces and use the first two fields, or all of them.
+S same
+0 a new string is made for each field and put on a list
+1 a list with the place of each field in the line
+2 `netty-152` fields are found one by one, byte by byte, and the search ends when the last field that is used is found
+3 `memcached-129` start and end of each field go as 16-bit numbers into an array of fixed size; the whole line is read
+4 `netty-152` as C, but the next space is searched 8 bytes at a time in a 64-bit word
+5 `netty-152` a mask of the spaces for each 16 bytes, made with one vector comparison; it ends at the last field that is used
+> use: only the first two fields | , 2 used$
+> use: all fields | , (3|12|200) used$
+X csv-block-to-columns | if there are quotes, many rows or typed columns
+N D has room for 255 spaces, the rest stays in the last field, and for lines below 65,536 bytes.
+N Two spaces in a row give an empty field in every version.
+N F uses SSE2, which every x86-64 processor has. The last bytes of a line are done one by one.
+X own-file-read-back | if the file is one that the program wrote itself, and numbers are read from it
+
+== split-search-for-a-tree
+P Find the place where each node of a tree of boxes is split, while the tree is built.
+S within the quality of the tree: the trees differ, a query finds the same items in all of them
+0 `box2d-002` cheap: the items are counted in 16 bins along the widest axis, and the best border of a bin is taken
+1 `box2d-002` both searches at every node: the bins, and every position on all three axes with a sort for each; the better split is taken
+2 `box2d-002` `embree-010` the costly search runs only if the cheap split leaves more than 0.6 of the cost of the node
+3 `box2d-002` `embree-010` the costly search runs only if the cheap split leaves more than 0.8 of the cost
+> use: the time to build counts | , build, ns per item$
+> use: the time of the queries counts | , ns per query$
+U work queue | what waits in the queue has its own page
+X split-kept-in-a-work-queue | if nodes wait in a queue until they are split
+X question-that-splits-samples-best | if a tree of questions over data is built
+N Here the costly search made queries only a few percent faster. Long, thin or much overlapping items were not measured; try them with your own queries.
+N Take the cost of the cheap split from its bins. Working it out anew needs another pass over all items.
+N If the centres of all items are equal, no border of a bin divides them. Then cut the list in the middle.
+N The costly search sorts the items of each node anew. A version that sorts once at the start and keeps the order was not measured.
+
+== split-kept-in-a-work-queue
+M split-search-for-a-tree
+P Nodes of a tree wait in a queue until they are split. Decide what a waiting node carries with it.
+S same
+4 the split is searched when the node is put into the queue, and it waits there together with the bounds of all bins
+5 the same, but only for nodes that will be split; nodes that become leaves carry no split
+6 `embree-054` a waiting node holds only its range of items; the split is searched when the node is taken out
+> size: any | work queue
+U (build, ns per item|ns per query)$ | the search for the split has its own page
+X split-search-for-a-tree | to choose how the split is searched
+N If the queue is ordered by the quality of the split, the split must be known before. Then keep its value and its place, not the bins.
+N The gain grows with the number of nodes: it is small with 16 items in a leaf.
+
+== square-of-a-binary-polynomial
+P Square a polynomial of 128 bits over 0 and 1 (addition is XOR), modulo x^128 + x^7 + x^2 + x + 1.
+S same
+A clmul | if the processor has no instruction for products without carries (PCLMULQDQ)
+A ssse3 | if the processor has no byte shuffle (SSSE3)
+0 {clmul} a general product: three products without carries, one of them for both cross terms
+1 {clmul} a general product with four products without carries
+2 {clmul} only the two products of each half with itself; the cross terms cancel each other
+3 {clmul ssse3} `highway-024` the bits are spread with a table of 16 entries in a register, one look-up for each half of a byte
+4 the bits are spread with shifts and masks in 64-bit words
+5 {varies-time} `ffmpeg-069` the bits are spread with a table of 256 entries in memory, byte by byte
+> use: each square is the input of the next | ^chain
+> use: many squares that do not depend on each other | values
+N F shows the value through the places it reads. Do not use it for keys or secrets.
+N The byte order of the value must be the one of the reduction. Some formats turn the bits around.
+N A to D bring the 256 bits of the square back to 128 with two more products without carries. E and F do this with shifts, so only they run without that instruction.
+
+== square-root-of-64-bit-numbers
+P Compute the rounded-down square root of whole numbers of 64 bits.
+S same
+0 steps of Newton with a division each, from a power of two that is not below the root, until nothing changes
+1 one bit of the result for each step
+2 `cmsisdsp-002` shifted into a fixed range, a first estimate from a table of 192 bytes, two steps with a division, then one test and correction
+3 `cmsisdsp-002` the same with a table of the inverse root and steps without a division
+4 {memory} `ffmpeg-069` `cmsisdsp-002` a table of all results below 65,536; larger numbers as in C
+5 the root instruction for 64-bit floats, limited to 32 bits, then one test and correction
+6 the function for whole numbers of the standard library
+> size: numbers below 2^16 | ^numbers below 2\^16, 
+> size: numbers of 2^16 and more, or of all sizes; use: many roots that do not depend on each other | ^numbers (below 2\^40|all widths|near 2\^64), independent$
+> size: numbers of 2^16 and more; use: each number depends on the root before | ^numbers (below 2\^40|near 2\^64), each waits
+X integer-square-root | if the numbers have 32 bits
+N In F the largest inputs round up to 2^32 as a float. The limit before the test is needed, or the square overflows.
+N For numbers near 2^64 that depend on each other A is the quickest, since its first guess is already close there.
+N E needs a table of 64 KB, which was in the cache here.
+> size: numbers of all sizes, a quarter of them below 2^16; use: each number depends on the root before | ^numbers all widths, each waits
+
+== stack-of-halving-search
+P Halve an interval again and again, drop the halves that fail a test, and give the smallest pieces that are left, in order.
+S same
+0 a function calls itself for both halves
+1 `curl-019` `esbuild-005` a loop with a small array as its stack; only the right halves are pushed
+2 `embree-006` no stack: the place of the current piece is a whole number, and its lowest set bit says how far to go back up
+3 all pieces of one level are tested, and the ones that pass form the list for the next level
+> size: up to 10 levels; use: the test is one look into a table | ^table, .*, (6|10) levels
+> size: 16 levels; use: the test is one look into a table | ^table, .*, 16 levels
+> use: the test takes some calculation, such as the bound of a curve | ^curve
+N B has room for 32 levels in its array, C for 31 in a 32-bit number. Test the depth, or use a wider number.
+N D needs two lists as long as the most pieces of a level. If the search can end at the first piece it finds, take B or C.
+N C works because every step is an exact half. For uneven cuts take B.
+X sum-over-a-tree-that-may-be-deep | if the depth has no small limit
+== stack-of-rare-values
+P Walk through a tree and keep a value of 40 bytes for those open levels that need one.
+S same
+0 a stack with a full place for each level, empty or filled
+1 `clickhouse-070` a stack of flags, one for each level, and a second stack that holds only the values
+2 `clickhouse-070` `sqlite-103` the same with an entry at the bottom, so that reading the flag of the innermost level needs no test for an empty stack
+3 one stack that holds only the values, each with the number of its level
+> size: any | levels with a value$
+U top read | reading the top has its own page
+X top-of-a-stack-read-often | if a small state for each level is read all the time
+N The gain of B to D is memory: a level without a value takes a byte in B and C, nothing in D, and a full place in A. It is worth it for deep trees, or many stacks at once. With few values C and D took about the time of A; B was slower in deep trees.
+N C must still stop when a tree closes more levels than it opened. Here a test does that.
+
+== top-of-a-stack-read-often
+M stack-of-rare-values
+P Keep a small state for each open level of a tree; the state of the innermost level is read once or many times in each step.
+S same
+4 each read asks whether the stack is empty and takes a default value then
+5 `sqlite-103` the default value lies at the bottom of the stack, so a read needs no test
+6 the current state is kept in a variable beside the stack; a new level pushes the old state
+> use: the state is read once in each step | top read 1 times
+U levels with a value$ | which levels get a place has its own page
+X stack-of-rare-values | if the value of a level is large and mostly missing
+N The test in A nearly always has the same answer. Leaving it out, as in B, changed the time by a few percent only.
+N In B a level that closes too much would take the default away. Test it when a level is closed.
+> use: the state is read 8 times in each step | top read 8 times
+
+== stack-shared-by-threads
+P Threads push numbers of free places onto one shared stack and pop them again.
+S same
+1 a list under one lock
+0 `haproxy-127` a linked list without a lock; its head holds a count that changes with each step, and a thread that loses tries again at once
+2 `haproxy-127` `haproxy-124` the same; a thread that loses waits, and twice as long after each further loss
+3 `haproxy-127` `haproxy-124` a push that loses offers its number in one of 8 side slots for a short time, and a pop that loses looks there
+> threads: 1 | 1 threads$
+> threads: 4 to 8; use: the threads do nothing else | , no pause, [48] threads$
+> threads: 4 to 8; use: about 80 ns of work between two steps | , work between, [48] threads$
+X stack-with-separate-pushers-and-poppers | if some threads only push and others only pop
+X slots-of-a-pool-for-all-threads | if each thread can hold spare places of its own
+N In C one thread often does many steps in a row while the others wait. The sum is fast, a single thread can wait long.
+N Without the count in the head a slow thread can take a head that came back for an unchanged one, and the list breaks.
+N The places must stay readable for ever: a slow thread may still read the link of a place that is already popped.
+N The best change is often to go to the shared stack less: a small list for each thread.
+
+== stack-with-separate-pushers-and-poppers
+P Half of the threads push numbers of places onto one shared stack, the other half pops them.
+S same
+1 a list under one lock
+0 `haproxy-127` a linked list without a lock; its head holds a count that changes with each step, and a thread that loses tries again at once
+2 `haproxy-127` `haproxy-124` the same; a thread that loses waits, and twice as long after each further loss
+3 `haproxy-127` `haproxy-124` a push that loses offers its number in one of 8 side slots for a short time, and a pop that loses looks there
+4 `haproxy-127` `haproxy-124` the same, and the time in the side slot grows with each loss
+> use: the threads do nothing else, or only a little between two steps | , (no pause|little work between), 
+> threads: 2; use: about 80 ns of work between two steps | , work between, 2 threads$
+> threads: 4 to 8; use: about 80 ns of work between two steps | , work between, [48] threads$
+X stack-shared-by-threads | if every thread pushes and pops
+N In C one thread often does many steps in a row while the others wait.
+N Without the count in the head a slow thread can take a head that came back for an unchanged one, and the list breaks.
+N If the order does not matter, a list for each pair of threads avoids the shared head.

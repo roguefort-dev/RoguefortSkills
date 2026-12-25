@@ -505,7 +505,7 @@ N Storing a word each time takes at most 56 new bits for a write. Codes had up t
 N The lanes take the codes from a table of 16 bytes, so no code can be longer than 8 bits there.
 X codes-of-zeros-and-low-bits-written | if a code also counts the zeros before a value
 N The differences are numbers without a sign here. Turn the sign into the lowest bit before.
-
+X stream-behind-a-partial-byte | if whole bytes are appended behind a partly used one
 == response-replaced-while-the-sound-goes-on
 P Replace the long response of a convolution in blocks while sound runs through it, without a block that takes too long.
 S within the blocks right after the change: A and D switch from one block to the next, B and C play a mixture of the old and the new response for a while

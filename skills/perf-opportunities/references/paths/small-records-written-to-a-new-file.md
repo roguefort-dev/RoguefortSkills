@@ -18,5 +18,6 @@ Problem: Write many small records to a new file.
 ## Notes
 
 - See the path `records-a-short-jump-apart` if the small pieces are read.
+- See the path `small-records-to-file` if records of several kilobytes are among them.
 - Creating the file is part of the time and is most of it with 20 records: B, C and D are then the same. D holds the whole file in memory.
 - Write out the rest of the buffer at the end and look at the error of that call. What is still in the buffer is lost if the program dies.

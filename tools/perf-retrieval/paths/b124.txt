@@ -85,7 +85,7 @@ N With E and F the input is lost if the work is stopped halfway.
 N Records of 20 bytes were measured, in sequences of 30 to 200,000.
 N Write the replacements as single values, one after the other. When they went through a small array and a loop or a block copy, most versions took much longer with nearly all records passing, and A was then faster than B in the build with AVX-512.
 N With 1 in 5 records passing and 30 records in a sequence, the time of the same version differed by up to twice between two runs. E was among the fastest in all of them.
-
+X stream-with-few-changed-places | if some places of a text get new values
 == rewrite-a-tree-of-expressions
 P Run a rule over a tree that changes few of its nodes, where each new node computes facts about its children again.
 S same
@@ -146,6 +146,7 @@ N To read one value, C and D must add up to 127 differences; B and E compute it 
 N The values must rise, or the widths come out wrong.
 N 8 million values were measured, which is 64 MB in the plain form.
 N Packed values were taken out one at a time, not with vectors. Vectors would make reading all values faster in B to E.
+X sorted-ids-in-few-bytes | if the numbers are 32-bit ids and always read as a whole list
 == room-behind-the-slowest-reader
 P The sender of a ring waits until every reader has passed the place it wants to write.
 S same
@@ -458,6 +459,7 @@ X rows-gathered-from-parts | if the parts stay as they are, for all ways to find
 N The joined copy went to memory that was used before. Fresh memory from the system for each copy costs more.
 N Joining needs room for a second copy of the column.
 N Building the list of D was not timed. It needs two bytes for 256 rows.
+X sort-a-column-in-parts | if the rows are to be sorted
 == rows-in-range-through-a-value-tree
 P Return the rows whose value lies in a range, as a bitmap, from an index that is sorted by value and has the smallest and largest value of each block.
 S same

@@ -20,6 +20,7 @@ Problem: Run a small sound program with an interpreter once for each sample, whe
 ## Notes
 
 - See the path `formulas-on-a-stack-machine` if the code is made of formulas on a stack and holds no runs of moves.
+- See the path `small-machine-with-calls-and-fields` for general code with loops, calls and objects with fields.
 - Multiply and add must round twice, as the two instructions did. A fused instruction of the processor changes the last bit.
 - Join two instructions only if nothing jumps to the second one and nobody else reads the value between them.
 - Source and target of a joined move overlap: it must give the same as moves that begin at the last cell.

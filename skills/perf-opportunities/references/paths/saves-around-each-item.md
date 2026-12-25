@@ -23,6 +23,7 @@ Problem: Drawing commands save a state before each item and restore it behind it
 - See the path `states-saved-before-each-block` if a state is saved only for the case that a try fails.
 - See the path `facts-that-hold-along-branches` if many saved states stay alive for long.
 - See the path `sets-that-follow-branches` if the states of several arms are joined afterwards.
+- See the path `state-of-a-search-that-branches` if the state is a long list that each branch extends.
 - With hundreds of bytes and ten changes for each item A and E are equal.
 - E grows with the number of changes between save and restore. It can note each field once for each save.
 - The count of B needs a limit or a wide number if strangers write the commands: saves without a restore pile up in every version.

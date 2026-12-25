@@ -21,4 +21,5 @@ Problem: Count the rows of each 64-bit key with one hash table on one thread.
 
 - See the path `totals-by-a-short-key` if the key has 2, 4 or 8 bytes and values are added up.
 - See the path `count-keys-in-threads` if several threads count.
+- See the path `sum-per-hashed-key` if a value is added up for each key.
 - A slot with the key 0 counts as empty here: count the key 0 apart, or mark the used slots in another way.

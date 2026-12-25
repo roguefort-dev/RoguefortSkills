@@ -1,0 +1,11 @@
+{"versions":["start: the whole state","mesen2-063 copy only the part in use, two fixed sizes","mesen2-063 copy only the part in use, size as a number","in blocks of 64 bytes to the last used one, not in a card","duckdb-146 adapted: vectors shared until they change","ffmpeg-215 adapted: a type with the general part only"],"cases":{
+"64 states, any order, vectors in 0%":{"unit":"ns","base":{"0":16.32,"1":4.62,"2":5.064,"3":10.94,"4":4.05,"5":3.066},"native":{"0":16.05,"1":3.232,"2":5.407,"3":11.33,"4":3.957,"5":3.048}},
+"20,000 states in turn, vectors in 0%":{"unit":"ns","base":{"0":35.66,"1":8.822,"2":10.08,"3":19.58,"4":4.838,"5":3.087},"native":{"0":34.36,"1":7.955,"2":8.55,"3":23.08,"4":4.171,"5":2.546}},
+"a chain of copies, vectors in 0%":{"unit":"ns","base":{"0":11.6,"1":5.998,"2":6.247,"3":10.22,"4":5.653,"5":5.886},"native":{"0":11.34,"1":6.504,"2":6.051,"3":10.57,"4":6.219,"5":6.883}},
+"64 states, any order, vectors in 10%":{"unit":"ns","base":{"0":16.63,"1":5.58,"2":5.647,"3":14.81,"4":7.313},"native":{"0":16.53,"1":4.588,"2":5.869,"3":15.48,"4":7.893}},
+"20,000 states in turn, vectors in 10%":{"unit":"ns","base":{"0":33.38,"1":11.64,"2":12.68,"3":20.48,"4":21.75},"native":{"0":29.13,"1":9.871,"2":11.3,"3":24.18,"4":22.34}},
+"a chain of copies, vectors in 10%":{"unit":"ns","base":{"0":11.69,"1":6.614,"2":6.853,"3":14.9,"4":8.335},"native":{"0":11.43,"1":7.06,"2":6.673,"3":15.3,"4":9.03}},
+"64 states, any order, vectors in 100%":{"unit":"ns","base":{"0":16.78,"1":16.78,"2":17.22,"3":59.71,"4":50.51},"native":{"0":16.68,"1":16.69,"2":17.01,"3":59.17,"4":54.11}},
+"20,000 states in turn, vectors in 100%":{"unit":"ns","base":{"0":28.2,"1":23.07,"2":27.27,"3":63.65,"4":156.6},"native":{"0":24.38,"1":23.88,"2":22.68,"3":59.67,"4":153.2}},
+"a chain of copies, vectors in 100%":{"unit":"ns","base":{"0":11.8,"1":11.86,"2":11.8,"3":62.56,"4":32.23},"native":{"0":11.92,"1":11.82,"2":11.82,"3":58.38,"4":32.07}}
+}}

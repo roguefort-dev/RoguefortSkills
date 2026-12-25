@@ -1,0 +1,8 @@
+{"versions":["two threads, sleep and wake","two threads, waiting in a loop","fibers of the system","own register swap, stores then loads (ares-150)","own swap, store next to load, jump (ares-074)","one loop calls both (ares-043)","a switch for each number","16 numbers for each switch (seastar-100)","synchronised at every tick","every 8 ticks and when needed (pcsx2-061)","every 64 ticks and when needed (ares-087)","only when needed (pcsx2-279)"],"cases":{
+"two parts, one step each in turn":{"unit":"ns","base":{"0":423.5,"1":39.78,"2":40.35,"3":13.66,"4":6.455,"5":0.8867},"native":{"0":467.1,"1":41.77,"2":39.73,"3":14.01,"4":6.372,"5":0.8867}},
+"numbers from a coroutine, swap with stores then loads":{"unit":"ns","base":{"6":13.33,"7":0.995},"native":{"6":13.43,"7":1.022}},
+"numbers from a coroutine, swap with store next to load":{"unit":"ns","base":{"6":6.201,"7":0.5621},"native":{"6":6.189,"7":0.701}},
+"other part needed every 20 ticks on average":{"unit":"ns","base":{"8":7.467,"9":2.081,"10":1.269,"11":1.107},"native":{"8":7.87,"9":2.072,"10":1.27,"11":1.114}},
+"other part needed every 200 ticks on average":{"unit":"ns","base":{"8":7.36,"9":1.717,"10":0.9106,"11":0.9564},"native":{"8":7.764,"9":1.695,"10":0.9181,"11":0.9543}},
+"other part needed every 2000 ticks on average":{"unit":"ns","base":{"8":7.235,"9":1.653,"10":0.8687,"11":0.923},"native":{"8":7.83,"9":1.664,"10":0.8938,"11":0.9317}}
+}}

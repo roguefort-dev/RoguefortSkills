@@ -687,6 +687,7 @@ S same
 > size: short strings without escapes | ^strings from a text, short$
 > size: about 1 string in 5 is long | ^strings from a text, 1 in 5 long
 N B reads 24 bytes from the start of each string, so there must be readable bytes behind the input. Bytes behind the text stay in the string object; do not compare or hash them.
+X structure-of-json-text | if the brackets, commas and colons are wanted
 == structure-of-json-without-vectors
 M number-kernels-without-the-right-instruction
 P Find the brackets, commas, colons and starts of values in a JSON text on a machine without vector instructions.
@@ -695,3 +696,4 @@ S same
 25 `simdjson-083` one switch on the kind of the byte; strings, spaces and numbers are skipped in small inner loops
 > size: any | ^structure of a JSON text, no vector unit$
 N The text must be valid JSON. For broken texts the two versions can give different lists.
+X structure-of-json-text | if the processor has vector instructions

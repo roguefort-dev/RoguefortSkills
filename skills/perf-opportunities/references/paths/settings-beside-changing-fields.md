@@ -20,6 +20,7 @@ Problem: Several threads read settings that hardly ever change, while another th
 
 ## Notes
 
+- See the path `read-fields-beside-a-written-one` if a single structure has only one written field among those that are read.
 - Padding between the fields alone does not help in an array: the counters of one object share a line with the settings of the next.
 - With a store each microsecond there is little to gain. In an array of objects C was the slowest there, because its settings are spread over the most memory.
 - Measured with 1, 3 and 7 readers and one writer, each on a core of its own.

@@ -15,4 +15,5 @@ Problem: Decode strings from a JSON text into string objects that hold short tex
 
 ## Notes
 
+- See the path `structure-of-json-text` if the brackets, commas and colons are wanted.
 - B reads 24 bytes from the start of each string, so there must be readable bytes behind the input. Bytes behind the text stay in the string object; do not compare or hash them.

@@ -22,6 +22,7 @@ Problem: Keep a long column of rising time stamps of 64 bits in little memory an
 
 ## Notes
 
+- See the path `sorted-ids-in-few-bytes` if the numbers are 32-bit ids and always read as a whole list.
 - To read one value, C and D must add up to 127 differences; B and E compute it in one step.
 - The values must rise, or the widths come out wrong.
 - 8 million values were measured, which is 64 MB in the plain form.

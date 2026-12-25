@@ -1,0 +1,12 @@
+{"versions":["a load for each byte","faiss-103 one shuffle","the same shuffles, zero outside a piece, joined","byte permutation of AVX-512","ispc-050","a load for each number","gather","permutation of AVX-512"],"cases":{
+"table of 16 bytes, list of 1000: ns per byte":{"unit":"ns","base":{"0":0.2348,"1":0.0067,"2":0.007,"3":0.0073},"native":{"0":0.3777,"1":0.0066,"2":0.0068,"3":0.0079}},
+"table of 32 bytes, list of 1000: ns per byte":{"unit":"ns","base":{"0":0.2381,"2":0.0116,"3":0.0075,"4":0.0095},"native":{"0":0.3791,"2":0.0132,"3":0.0084,"4":0.0089}},
+"table of 64 bytes, list of 1000: ns per byte":{"unit":"ns","base":{"0":0.2361,"2":0.024,"3":0.0075,"4":0.0213},"native":{"0":0.3781,"2":0.023,"3":0.0078,"4":0.0165}},
+"table of 128 bytes, list of 1000: ns per byte":{"unit":"ns","base":{"0":0.2393,"2":0.0502,"3":0.0076,"4":0.0453},"native":{"0":0.3723,"2":0.0453,"3":0.0088,"4":0.0303}},
+"table of 16 numbers, list of 1000: ns per number":{"unit":"ns","base":{"4":0.0344,"5":0.2471,"6":0.2245,"7":0.0256},"native":{"4":0.031,"5":0.2457,"6":0.2148,"7":0.0278}},
+"table of 16 bytes, list of 100000: ns per byte":{"unit":"ns","base":{"0":0.2323,"1":0.0121,"2":0.0123,"3":0.0121},"native":{"0":0.3679,"1":0.0121,"2":0.0124,"3":0.0121}},
+"table of 32 bytes, list of 100000: ns per byte":{"unit":"ns","base":{"0":0.2299,"2":0.0126,"3":0.0125,"4":0.0124},"native":{"0":0.3694,"2":0.012,"3":0.0122,"4":0.0121}},
+"table of 64 bytes, list of 100000: ns per byte":{"unit":"ns","base":{"0":0.2315,"2":0.0226,"3":0.0122,"4":0.0205},"native":{"0":0.3696,"2":0.0213,"3":0.0121,"4":0.0157}},
+"table of 128 bytes, list of 100000: ns per byte":{"unit":"ns","base":{"0":0.2305,"2":0.0467,"3":0.0122,"4":0.0431},"native":{"0":0.3661,"2":0.0429,"3":0.0122,"4":0.0294}},
+"table of 16 numbers, list of 100000: ns per number":{"unit":"ns","base":{"4":0.0608,"5":0.2426,"6":0.2175,"7":0.0575},"native":{"4":0.0569,"5":0.2432,"6":0.2065,"7":0.0576}}
+}}

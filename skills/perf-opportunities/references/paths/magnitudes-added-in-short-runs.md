@@ -19,4 +19,5 @@ Problem: Add up the magnitudes of the 32-bit residuals of each part of a block; 
 
 ## Notes
 
+- See the path `sum-of-a-list-of-whole-numbers` if the bytes themselves are added.
 - B, C and D are wrong if a residual has more bits than was promised; A and E do not use the promise.

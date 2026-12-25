@@ -1,0 +1,11 @@
+{"versions":["start: haproxy-127 count beside the top, try again","one lock","haproxy-124 longer and longer pauses","push and pop meet","with longer and longer pauses"],"cases":{
+"half push, half pop, no pause, 2 threads":{"unit":"ns","base":{"0":18.34,"1":35.07,"2":2.641,"3":19.95,"4":2.569},"native":{"0":15.27,"1":35.32,"2":2.591,"3":22.08,"4":2.71}},
+"half push, half pop, no pause, 4 threads":{"unit":"ns","base":{"0":31.59,"1":71.75,"2":4.286,"3":48.55,"4":3.81},"native":{"0":38.13,"1":76.68,"2":4.205,"3":45.5,"4":4.935}},
+"half push, half pop, no pause, 8 threads":{"unit":"ns","base":{"0":104.2,"1":102.9,"2":11.38,"3":100.8,"4":13.03},"native":{"0":105.9,"1":110.8,"2":10.06,"3":97.92,"4":12.05}},
+"half push, half pop, little work between, 2 threads":{"unit":"ns","base":{"0":27.51,"1":40.33,"2":12.96,"3":32.97,"4":13.32},"native":{"0":27.66,"1":37.52,"2":13.67,"3":53.52,"4":14.07}},
+"half push, half pop, little work between, 4 threads":{"unit":"ns","base":{"0":37.34,"1":64.43,"2":11.32,"3":57.04,"4":13.79},"native":{"0":41.81,"1":62.43,"2":14.9,"3":55.5,"4":15.19}},
+"half push, half pop, little work between, 8 threads":{"unit":"ns","base":{"0":96.29,"1":138.6,"2":21.35,"3":105.5,"4":23.43},"native":{"0":104.5,"1":133.7,"2":25.37,"3":106.8,"4":29.75}},
+"half push, half pop, work between, 2 threads":{"unit":"ns","base":{"0":58.95,"1":54.15,"2":66.79,"3":57.85,"4":67.14},"native":{"0":57.34,"1":55.06,"2":64.48,"3":56.53,"4":66.64}},
+"half push, half pop, work between, 4 threads":{"unit":"ns","base":{"0":47.89,"1":65.93,"2":45.41,"3":47.14,"4":46.03},"native":{"0":48.33,"1":69.96,"2":45.52,"3":47.06,"4":45.91}},
+"half push, half pop, work between, 8 threads":{"unit":"ns","base":{"0":114.6,"1":198.9,"2":55.24,"3":141,"4":65.47},"native":{"0":124.2,"1":206.4,"2":56.41,"3":134.7,"4":59.25}}
+}}

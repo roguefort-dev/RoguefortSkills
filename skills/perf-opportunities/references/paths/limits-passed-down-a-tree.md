@@ -17,4 +17,5 @@ Problem: Walk down a tree where each node needs the range that is still possible
 
 ## Notes
 
+- See the path `state-changed-and-put-back` if one state is changed in place on the way down and must be restored on the way back.
 - A to D use the call stack for each level, so a damaged, very deep tree can overflow it; E and F do not.

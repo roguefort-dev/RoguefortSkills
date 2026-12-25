@@ -19,6 +19,7 @@ Problem: Fetch the values of one or several lists of rows from a column that lie
 ## Notes
 
 - See the path `rows-gathered-from-parts` if the parts stay as they are, for all ways to find the part of a row.
+- See the path `sort-a-column-in-parts` if the rows are to be sorted.
 - The joined copy went to memory that was used before. Fresh memory from the system for each copy costs more.
 - Joining needs room for a second copy of the column.
 - Building the list of D was not timed. It needs two bytes for 256 rows.

@@ -36,7 +36,7 @@ Why it is faster: Recursion saves registers and return addresses at each level, 
 Applies elsewhere: Web / backend: Walk a binary tree of time buckets with one counter, not with a list of pending ranges. • Native / systems: Traverse an implicit segment tree with the leaf position as the only state. • Audio / DSP / graphics: Subdivide a spline segment adaptively without recursion in the audio thread. • Embedded: Run an adaptive measurement search on a part with a tiny stack.
 Watch out: Each step must halve exactly, because unequal pieces need stored borders. Make sure the integer has one bit more than the number of levels. The formula here is a rewritten equivalent, not a copy of the project's line.
 Seen in Embree: 26bc44fe0a 2020-03-12 Took the recursion out of the round-curve solver. • d80b0d6fc3 2020-03-12 Gave the solver its own explicit stack; the message reports 1.8×, and the changelog for 3.9.0 gives up to 1.8× for round curves. Today's kernels/geometry/curve_intersector_sweep.h has a version that keeps the stack in the bits of one integer. • da3e2ebe2d 2015-05-12 Replaced the recursion in feature-adaptive evaluation by a loop.
-Where it doesn't help: when the test of each piece is costly: it gained nothing over a loop with a small stack of its own, 0.88-1.02x; cheap tests gained 1.1-1.5x
+Where it doesn't help: when the test of each piece is costly: it gained nothing over a loop with a small stack of its own, 0.90-1.02x; cheap tests gained 1.00-1.43x
 
 ### embree-007 — Reject with a cheap enclosing shape before the exact solver
 Lens: algorithms · Source: Embree · Also: HarfBuzz, Bevy, Stockfish
@@ -63,7 +63,7 @@ Why it is faster: In most places the cheap method is good enough, and the expens
 Applies elsewhere: Web / backend: Run the expensive ranking model only if the cheap one is not confident. • Native / systems: Try a stronger compression method only when the fast one achieves little. • Audio / DSP / graphics: Run the slow pitch detector only for frames where the quick one is unsure. • Embedded: Start the full self-calibration only when the quick check drifts.
 Watch out: Tune the threshold on real inputs and watch the quality as well as the time. A threshold relative to the whole job avoids effort on tiny parts. Log how often the costly path runs. The "before" side is the usual plain form, not an earlier state of the project.
 Seen in Embree: 481bb63633 2014-06-11 Tried spatial splits only if the two halves overlap by at least 0.2 of the node's area; the message reports almost twice the build speed for slightly slower rendering. • b428fadbd5 2016-08-23 Also compared the overlap with the area of the root, and required a minimum gain. • 4e8e73baea 2017-02-16 Tested strand splits only above 0.7 of the leaf cost: 25% faster build for 0.6% slower rendering. • 6eb1f39371 2017-02-13 Tested splits in time only if the split by objects still costs at least half as much as a leaf. • 93e7b7b73e 2014-04-28 Limited an expensive split method to sets of fewer than 100 items. • Also seen in Lucene (lucene-051): 6eb8834a57 2020-01-28 Compression of term suffixes with LZ4 is tried only if the average suffix is longer than 6 bytes, because the result counts only if it saves 25%. Statistics of terms that occur once are run-length coded without LZ4.
-Where it doesn't help: when the costly method rarely gives a much better result: cheap splits alone built up to 5x faster, and queries on the refined tree ran at 0.83-1.07x of theirs
+Where it doesn't help: when the costly method rarely gives a much better result: cheap splits alone built up to 5.6x faster, and queries on the refined tree were only 1.02-1.03x faster
 
 ### embree-012 — Move the items that cannot qualify aside before sorting
 Lens: algorithms · Source: Embree · Also: Stockfish, V8
@@ -225,7 +225,7 @@ Why it is faster: One array of integers is sorted, not pairs, so every step work
 Applies elsewhere: Web / backend: Pack a score and a small list index into one integer and sort plain numbers. • Native / systems: Sort record references by a key prefix with the slot number in the spare bits. • Audio / DSP / graphics: Order grains or voices by loudness with the voice number inside the key. • Embedded: Keep a timer list as single words: deadline in the high bits, timer number in the low bits.
 Watch out: Bit patterns of floats sort correctly as integers only when all values are non-negative and none is NaN. The order is approximate, which is fine where order affects only speed. If exact order matters, use keys that have real spare bits.
 Seen in Embree: 1d95130e59 2015-09-11 Sorted 8-wide children with the lane index placed in the low three bits of the distance. • cda4694b42 2018-03-08 Added specialised AVX-512 sorts on these combined values. • 187567d76c 2017-04-27 Cleaned up the AVX-512 sort of the packed keys, "a bit faster" by the message.
-Where it doesn't help: for eight children in cache: simpler ordering ran 1.11-2.5x faster • when only zero to two children are hit: see the path `visit-hit-children`; without short paths it was up to 15x slower; straight code for one and two hits gained 1.1-1.7x • for sorting up to 4 small items, or without 256-bit vectors: a network on packed keys ran 1.11-2.5x faster
+Where it doesn't help: for eight children in cache: simpler ordering ran 1.11-2.5x faster • when only zero to two children are hit: see the path `visit-hit-children`; without short paths it was up to 15x slower; straight code for one and two hits gained 1.1-1.7x • for sorting 3 or 4 small items: a network on packed keys ran 1.09-2.08x faster; with 5 to 8 items that network was as fast or up to 1.15x faster without 256-bit vectors, and this ran 1.29-1.56x faster with them
 
 ### embree-045 — Switch from batch steps to single steps when few members are still active
 Lens: simd · Source: Embree
@@ -270,7 +270,7 @@ Why it is faster: Records are copied when pushed, popped and sorted, so every ex
 Applies elsewhere: Web / backend: Queue the id of a job, not its rendered payload. • Native / systems: Keep key and offset in a sort record, and load the row when it is written. • Audio / DSP / graphics: Queue note events without the voice state that can be derived from them. • Embedded: Keep message-queue entries at one or two words, with an index to the data.
 Watch out: If the result decides the order of the queue, it must be there at push time. Then store only the one number that the order needs.
 Seen in Embree: 14a751647f 2017-02-16 Took the split out of the build record: 5% faster. • b4cc2f3677 2017-02-16 Removed a second copy of the item range from the records in the same series.
-Where it doesn't help: if parts that become leaves never get a stored result anyway: it gained only 1.02-1.45x
+Where it doesn't help: if parts that become leaves never get a stored result anyway: it gained only 1.01-1.27x
 
 ### embree-060 — Allocate the last block only as long as its content
 Lens: memory-layout · Source: Embree
@@ -297,7 +297,7 @@ Why it is faster: If the pool insists on whole blocks, the end of each large blo
 Applies elsewhere: Web / backend: Fill the last page of a result with what is left, not with a new query for full pages. • Native / systems: Let a log writer use the end of a segment for a shorter record batch. • Audio / DSP / graphics: Return a short read at the end of a ring buffer, not a wrapped copy. • Embedded: Accept a shorter transfer at the end of a flash page.
 Watch out: The caller has to ask again if the piece is too small for its object, so tiny remainders can cause extra trips. Keep the pieces aligned. The "before" side is the usual plain form, not an earlier state of the project.
 Seen in Embree: fee41b22d8 2014-10-24 A thread that needs room first accepts a partly filled block and asks for a full one only if the rest is too small. • d2fe938418 2017-03-10 Added an experimental mode that also hands out memory of the item array that the build no longer needs; 72f34eb379 moved it into the allocator.
-Where it doesn't help: if allocation should become faster: time stayed the same, 0.8-1.07x; it saves 4-14% of the memory • when all blocks have the same size: it saves nothing
+Where it doesn't help: if allocation should become faster: time stayed the same, 0.98-1.03x; it saves 4-14% of the memory • when all blocks have the same size: it saves nothing
 
 ### embree-068 — Write output into input memory that is no longer needed
 Lens: allocation · Source: Embree · Also: HarfBuzz, libjxl, .NET, BoringSSL

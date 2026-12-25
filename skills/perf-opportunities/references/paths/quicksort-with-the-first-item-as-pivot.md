@@ -19,6 +19,7 @@ Problem: Sort a list of 32-bit numbers in place.
 ## Notes
 
 - See the path `numbers-whose-equals-look-the-same` if the choice is only between the sorts of a library.
+- See the path `sort-partly-ordered` if row numbers are wanted, or a cheap test for sorted input.
 - A takes quadratic time on sorted and on falling numbers, A and B on lists with few different numbers. For every fixed rule to choose a pivot there is an order that makes it quadratic; the sorts of the library guard against that.
 - E needs extra memory while it runs, up to the size of the list.
 - If items hang on the numbers, "same" holds only for E: the others may change the order of equal numbers.

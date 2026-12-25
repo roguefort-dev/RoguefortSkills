@@ -1,0 +1,11 @@
+{"versions":["original: everything as it is","vectorscan-047 save only the live parts","vectorscan-097 store distances with a cap","vectorscan-117 store only bits that can differ","vectorscan-115 write only the valid blocks","re2-002 remember that a stream is over, lz4-015","all of them"],"cases":{
+"quiet streams, 64 in any order: store and load":{"unit":"ns","base":{"0":29.81,"1":19.98,"2":41.26,"3":56.54,"4":22.93,"5":30.37,"6":39.33},"native":{"0":29.63,"1":19.58,"2":39.66,"3":41.01,"4":23.47,"5":30.1,"6":25.02}},
+"quiet streams: size of a stored state":{"unit":"bytes","base":{"0":454,"1":206,"2":262,"3":407,"4":334,"5":455,"6":34},"native":{"0":454,"1":206,"2":262,"3":407,"4":334,"5":455,"6":34}},
+"quiet streams, 60000 in turn: store and load":{"unit":"ns","base":{"0":41.32,"1":34.07,"2":49.53,"3":68.13,"4":36.14,"5":43.04,"6":60.38},"native":{"0":43.2,"1":36.92,"2":53.84,"3":64.55,"4":37.48,"5":44.76,"6":45.85}},
+"half of the streams are over, 64 in any order: store and load":{"unit":"ns","base":{"0":32.89,"1":27.6,"2":44.42,"3":59.34,"4":29.7,"5":27.22,"6":36.2},"native":{"0":32.45,"1":26.36,"2":42.37,"3":44.08,"4":29.48,"5":26.29,"6":28.13}},
+"half of the streams are over: size of a stored state":{"unit":"bytes","base":{"0":454,"1":214.3,"2":262,"3":407,"4":338.2,"5":232.7,"6":29.07},"native":{"0":454,"1":214.3,"2":262,"3":407,"4":338.2,"5":232.7,"6":29.07}},
+"half of the streams are over, 60000 in turn: store and load":{"unit":"ns","base":{"0":39.68,"1":35.37,"2":53.44,"3":69.53,"4":38.6,"5":38.52,"6":43.79},"native":{"0":45.65,"1":38.67,"2":52.97,"3":63.78,"4":40.61,"5":39.58,"6":39.53}},
+"busy streams, 64 in any order: store and load":{"unit":"ns","base":{"0":65.43,"1":88.45,"2":76.15,"3":91.41,"4":78.66,"5":65.08,"6":136},"native":{"0":56.49,"1":74.88,"2":66.7,"3":68.86,"4":68.89,"5":56.94,"6":104.4}},
+"busy streams: size of a stored state":{"unit":"bytes","base":{"0":454,"1":420.8,"2":262,"3":407,"4":437.8,"5":455,"6":191.5},"native":{"0":454,"1":420.8,"2":262,"3":407,"4":437.8,"5":455,"6":191.5}},
+"busy streams, 60000 in turn: store and load":{"unit":"ns","base":{"0":79.81,"1":92.48,"2":84.31,"3":104.5,"4":83.63,"5":74.25,"6":140.5},"native":{"0":62.14,"1":83.22,"2":76.01,"3":82.47,"4":72.54,"5":61.67,"6":109.8}}
+}}

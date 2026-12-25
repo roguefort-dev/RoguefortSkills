@@ -1,0 +1,22 @@
+{"versions":["stockfish-021","meshopt-042, then stockfish-021","start: whole value, then compared","meshopt-042","the same, croaring-022, pebble-015, faiss-008","speexdsp-005","start: all computed","speexdsp-005: the 4 best by the cheap part computed"],"cases":{
+"wrong answers for 100, clear in 95%, rows in 256 KB":{"unit":"answers","base":{"0":0.02518,"1":0.02518},"native":{"0":0.02518,"1":0.02518}},
+"clear in 95%, rows in 256 KB":{"unit":"ns","base":{"0":8.858,"1":4.864,"2":64.16,"3":7.455,"4":5.008},"native":{"0":1.904,"1":4.112,"2":14.54,"3":5.138,"4":4.169}},
+"wrong answers for 100, clear in 50%, rows in 256 KB":{"unit":"answers","base":{"0":0.2457,"1":0.2457},"native":{"0":0.2457,"1":0.2457}},
+"clear in 50%, rows in 256 KB":{"unit":"ns","base":{"0":9.494,"1":9.778,"2":63.25,"3":36.24,"4":18.65},"native":{"0":2.145,"1":5.319,"2":14.56,"3":12.09,"4":10.91}},
+"wrong answers for 100, clear in 5%, rows in 256 KB":{"unit":"answers","base":{"0":0.47,"1":0.47},"native":{"0":0.47,"1":0.47}},
+"clear in 5%, rows in 256 KB":{"unit":"ns","base":{"0":10.19,"1":10.32,"2":63.49,"3":60.64,"4":31.43},"native":{"0":2.355,"1":2.82,"2":14.58,"3":14.4,"4":16.53}},
+"another one chosen, for 100, best of 32, cheap part says much, rows in 256 KB":{"unit":"lists","base":{"5":2.026},"native":{"5":2.026}},
+"best of 32, cheap part says much, rows in 256 KB":{"unit":"ns","base":{"6":63.9,"7":11.74},"native":{"6":14.95,"7":5.42}},
+"another one chosen, for 100, best of 32, cheap part says little, rows in 256 KB":{"unit":"lists","base":{"5":70.04},"native":{"5":70.04}},
+"best of 32, cheap part says little, rows in 256 KB":{"unit":"ns","base":{"6":63.95,"7":11.75},"native":{"6":14.88,"7":5.381}},
+"wrong answers for 100, clear in 95%, rows in 64 MB":{"unit":"answers","base":{"0":0.02212,"1":0.02212},"native":{"0":0.02212,"1":0.02212}},
+"clear in 95%, rows in 64 MB":{"unit":"ns","base":{"0":43.67,"1":6.671,"2":129.6,"3":9.85,"4":7.252},"native":{"0":11.2,"1":4.41,"2":57.61,"3":6.546,"4":6.123}},
+"wrong answers for 100, clear in 50%, rows in 64 MB":{"unit":"answers","base":{"0":0.2083,"1":0.2083},"native":{"0":0.2083,"1":0.2083}},
+"clear in 50%, rows in 64 MB":{"unit":"ns","base":{"0":43.87,"1":27.05,"2":128.9,"3":67.29,"4":42.48},"native":{"0":11.74,"1":8.55,"2":57.27,"3":33.68,"4":24.86}},
+"wrong answers for 100, clear in 5%, rows in 64 MB":{"unit":"answers","base":{"0":0.4738,"1":0.4738},"native":{"0":0.4738,"1":0.4738}},
+"clear in 5%, rows in 64 MB":{"unit":"ns","base":{"0":45.22,"1":42.82,"2":127.5,"3":121.5,"4":74.52},"native":{"0":12.02,"1":11.99,"2":57.3,"3":52.01,"4":39.81}},
+"another one chosen, for 100, best of 32, cheap part says much, rows in 64 MB":{"unit":"lists","base":{"5":2.417},"native":{"5":2.417}},
+"best of 32, cheap part says much, rows in 64 MB":{"unit":"ns","base":{"6":130.1,"7":19.6},"native":{"6":57.18,"7":10.85}},
+"another one chosen, for 100, best of 32, cheap part says little, rows in 64 MB":{"unit":"lists","base":{"5":70.31},"native":{"5":70.31}},
+"best of 32, cheap part says little, rows in 64 MB":{"unit":"ns","base":{"6":129.2,"7":19.51},"native":{"6":56.45,"7":10.66}}
+}}

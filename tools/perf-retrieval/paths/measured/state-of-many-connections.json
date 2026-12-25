@@ -1,0 +1,10 @@
+{"versions":["start: one record with everything","haproxy-050 sizes and order","the same, varnish-041 (haproxy-064)","the same, secrets on the heap","envoy-049 adapted: 64 busy bytes apart"],"cases":{
+"200 connections, an event":{"unit":"ns","base":{"0":1.441,"1":1.374,"2":1.361,"3":1.478,"4":1.165},"native":{"0":1.364,"1":1.28,"2":1.275,"3":1.473,"4":1.132}},
+"200 connections, a look at all times, for each":{"unit":"ns","base":{"0":0.1635,"1":0.1484,"2":0.1534,"3":0.1487,"4":0.1634},"native":{"0":0.2591,"1":0.2591,"2":0.2591,"3":0.2984,"4":0.2431}},
+"100000 connections, an event":{"unit":"ns","base":{"0":8.209,"1":8.207,"2":5.425,"3":10.15,"4":4.614},"native":{"0":8.48,"1":8.575,"2":5.508,"3":10.28,"4":4.579}},
+"100000 connections, a look at all times, for each":{"unit":"ns","base":{"0":3.549,"1":3.561,"2":3.395,"3":1.971,"4":1.087},"native":{"0":3.832,"1":4.047,"2":3.684,"3":3.374,"4":1.962}},
+"a connection made, used 10 times, closed":{"unit":"ns","base":{"0":30.23,"1":28.69,"2":51.77,"3":102.9,"4":55.27},"native":{"0":28.04,"1":27.79,"2":47.43,"3":94.41,"4":49.98}},
+"bytes a connection, none in the start phase":{"unit":"bytes","base":{"0":992,"1":808,"2":176,"3":232,"4":168},"native":{"0":992,"1":808,"2":176,"3":232,"4":168}},
+"bytes a connection, 3 in 100 in the start phase":{"unit":"bytes","base":{"0":992,"1":808,"2":195.7,"3":251.7,"4":187.7},"native":{"0":992,"1":808,"2":195.7,"3":251.7,"4":187.7}},
+"bytes a connection, all in the start phase":{"unit":"bytes","base":{"0":992,"1":808,"2":832,"3":888,"4":824},"native":{"0":992,"1":808,"2":832,"3":888,"4":824}}
+}}

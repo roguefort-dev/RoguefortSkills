@@ -1,0 +1,20 @@
+{"versions":["iterator asks at each step","iterator behind a table of functions","raw arrays, one sum","eigen raw arrays, two sums","half stored, two updates per item","eigen both halves stored, 1 thread","eigen both halves stored, 4 threads","column by column","eigen dense block, then one scatter","raw arrays, gather 4"],"cases":{
+"1000 rows of 4 at random":{"unit":"ps","base":{"0":512.3,"1":3742,"2":422.4,"3":333},"native":{"0":511.6,"1":3744,"2":559.9,"3":337.1,"9":428.8}},
+"1000 rows of 4 at random, gaps":{"unit":"ps","base":{"0":533.3,"1":3842,"2":436.4,"3":340.8},"native":{"0":534.6,"1":4082,"2":459,"3":323.9,"9":434.8}},
+"1000 rows of 30 at random":{"unit":"ps","base":{"0":408.3,"1":3834,"2":283.8,"3":231.2},"native":{"0":442.8,"1":3675,"2":290.5,"3":246.4,"9":315.7}},
+"1000 rows of 30 at random, gaps":{"unit":"ps","base":{"0":414.8,"1":3673,"2":283.8,"3":232.8},"native":{"0":447.4,"1":3869,"2":287.8,"3":233.3,"9":315.6}},
+"30000 rows of 60 near the diagonal":{"unit":"ps","base":{"0":484.9,"1":3876,"2":364.8,"3":288},"native":{"0":511.7,"1":3713,"2":363.1,"3":295.2,"9":373.7}},
+"30000 rows of 60 near the diagonal, gaps":{"unit":"ps","base":{"0":488.1,"1":3720,"2":367.8,"3":294.2},"native":{"0":505,"1":3911,"2":364,"3":297.6,"9":374.3}},
+"300000 rows of 6 at random":{"unit":"ps","base":{"0":749.9,"1":3965,"2":684.7,"3":559.8},"native":{"0":855.2,"1":3981,"2":771.8,"3":562.8,"9":721.4}},
+"300000 rows of 6 near the diagonal":{"unit":"ps","base":{"0":975.6,"1":4462,"2":820.3,"3":832.7},"native":{"0":974.3,"1":4488,"2":870.5,"3":830,"9":765.7}},
+"1000000 rows of 10 at random":{"unit":"ps","base":{"0":755.8,"1":4017,"2":1208,"3":834.1},"native":{"0":865,"1":4068,"2":1300,"3":833.9,"9":695.9}},
+"symmetric, 1000 rows of about 8 at random":{"unit":"ps","base":{"4":376.1,"5":340.2,"6":122},"native":{"4":428.7,"5":345.4,"6":122.6}},
+"symmetric, 30000 rows of about 30 near the diagonal":{"unit":"ps","base":{"4":519.8,"5":498.8,"6":67.92},"native":{"4":584.9,"5":496.4,"6":69.5}},
+"symmetric, 300000 rows of about 6 at random":{"unit":"ps","base":{"4":1079,"5":1389,"6":395.2},"native":{"4":1190,"5":1354,"6":384}},
+"symmetric, 1000000 rows of about 6 near the diagonal":{"unit":"ps","base":{"4":1184,"5":1494,"6":375.9},"native":{"4":1289,"5":1476,"6":369.1}},
+"groups of 1 columns with the same 30 rows":{"unit":"ps","base":{"7":569.2,"8":837.3},"native":{"7":580.8,"8":775.6}},
+"groups of 2 columns with the same 30 rows":{"unit":"ps","base":{"7":524.1,"8":553.1},"native":{"7":521.7,"8":505.4}},
+"groups of 8 columns with the same 30 rows":{"unit":"ps","base":{"7":474.5,"8":247.7},"native":{"7":469.3,"8":260.7}},
+"groups of 8 columns with the same 200 rows":{"unit":"ps","base":{"7":381.7,"8":186.9},"native":{"7":358.7,"8":144.9}},
+"groups of 32 columns with the same 200 rows":{"unit":"ps","base":{"7":368.4,"8":139.6},"native":{"7":345.6,"8":104.1}}
+}}

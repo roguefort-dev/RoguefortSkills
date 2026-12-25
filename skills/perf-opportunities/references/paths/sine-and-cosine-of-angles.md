@@ -29,6 +29,7 @@ Problem: The sine and the cosine of every angle of a list of 32-bit floats.
 
 - See the path `sine-and-cosine-of-every-angle` if the angles are 64-bit floats.
 - See the path `sine-and-cosine-of-small-angles` if nearly all angles are small and 64-bit floats.
+- See the path `sum-of-many-sine-components` if each angle grows by a fixed step.
 - The errors were checked for angles up to about 1,000 turns. E, F and G lose digits for far larger ones; infinite and missing numbers were not tested.
 - E, F and G also use fused multiply-add.
 - Without AVX2, C and D are the fast ways if their error is allowed.

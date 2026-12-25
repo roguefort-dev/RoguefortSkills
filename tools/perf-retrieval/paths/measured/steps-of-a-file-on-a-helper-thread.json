@@ -1,0 +1,18 @@
+{"versions":["start: a hand-over for each step of 8 KB","tokio-096: the whole file in one hand-over","tokio-096: 128 KB for each hand-over","uv-092: from 32 KB","all work in the loop"],"cases":{
+"files of 2 KB, 1 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":1.988,"4":1.988},"native":{"0":0,"1":0,"2":0,"3":1.988,"4":1.988}},
+"files of 2 KB, 16 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":1.988,"4":1.988},"native":{"0":0,"1":0,"2":0,"3":1.988,"4":1.988}},
+"files of 2 KB, 1 under way":{"unit":"ns","base":{"0":4469,"1":1754,"2":1752,"3":532,"4":515.3},"native":{"0":4645,"1":1762,"2":1743,"3":517,"4":516.1}},
+"files of 2 KB, 16 under way":{"unit":"ns","base":{"0":567.7,"1":367.8,"2":364.6,"3":555.4,"4":563.2},"native":{"0":579.4,"1":368.6,"2":367.1,"3":518,"4":517.7}},
+"files of 64 KB, 1 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":63.97,"4":63.97},"native":{"0":0,"1":0,"2":0,"3":63.97,"4":63.97}},
+"files of 64 KB, 16 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":63.87,"4":63.97},"native":{"0":0,"1":0,"2":0,"3":63.85,"4":63.97}},
+"files of 64 KB, 1 under way":{"unit":"ns","base":{"0":106600,"1":26350,"2":26330,"3":11250,"4":16510},"native":{"0":92410,"1":26290,"2":22950,"3":11350,"4":16740}},
+"files of 64 KB, 16 under way":{"unit":"ns","base":{"0":9305,"1":8796,"2":8783,"3":6181,"4":16610},"native":{"0":9406,"1":8784,"2":8885,"3":6315,"4":16500}},
+"files of 1 MB, 1 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":1002,"4":1022},"native":{"0":0,"1":0,"2":0,"3":1022,"4":1022}},
+"files of 1 MB, 16 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":1015,"4":1022},"native":{"0":0,"1":0,"2":0,"3":1015,"4":1022}},
+"files of 1 MB, 1 under way":{"unit":"ns","base":{"0":1337000,"1":274300,"2":339900,"3":159900,"4":271200},"native":{"0":1155000,"1":275400,"2":341800,"3":174800,"4":302000}},
+"files of 1 MB, 16 under way":{"unit":"ns","base":{"0":159300,"1":137900,"2":144100,"3":112700,"4":277800},"native":{"0":154600,"1":133700,"2":140000,"3":110100,"4":272200}},
+"9 of 10 files 2 KB, others 1 MB, 1 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":1006,"4":1018},"native":{"0":0,"1":0,"2":0,"3":1006,"4":1018}},
+"9 of 10 files 2 KB, others 1 MB, 16 under way: longest work of the loop":{"unit":"KB","base":{"0":0,"1":0,"2":0,"3":1.959,"4":1018},"native":{"0":0,"1":0,"2":0,"3":1.959,"4":1018}},
+"9 of 10 files 2 KB, others 1 MB, 1 under way":{"unit":"ns","base":{"0":44260,"1":12040,"2":13730,"3":8018,"4":25680},"native":{"0":49100,"1":17730,"2":19550,"3":8030,"4":27450}},
+"9 of 10 files 2 KB, others 1 MB, 16 under way":{"unit":"ns","base":{"0":18670,"1":8045,"2":9523,"3":8023,"4":25720},"native":{"0":19300,"1":7908,"2":9523,"3":7995,"4":25650}}
+}}

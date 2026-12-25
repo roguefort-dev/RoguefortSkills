@@ -1,0 +1,731 @@
+# part b028-b: programs steps-that-repeat to sum-under-a-mask-word
+== one-value-for-a-function-that-takes-a-list
+M steps-that-repeat
+P A function takes a list, and the caller has one value to pass.
+S same
+0 a list with room for one value is allocated for the call
+1 `seastar-054` the function gets a view (address and length 1) of the value itself
+> size: any | ^one value passed to a function for lists
+N The function must accept a view, and it must not keep it after the call.
+X value-behind-an-interface-for-one-call | if the function takes a value of any type instead of a list
+
+== value-behind-an-interface-for-one-call
+M steps-that-repeat
+P Pass a small value to a function that takes any type behind an interface (a table of functions).
+S same
+2 the value is copied into a block of its own on the heap, and the function gets that block
+3 `pebble-055` the function gets a pointer to the value where it lies
+> size: any | ^a value behind an interface
+N The value must live and stay in its place until the function has returned. If the function keeps it, the copy is needed.
+N Freed blocks were used again here. A slower memory manager makes A worse.
+X one-value-for-a-function-that-takes-a-list | if the function takes a list
+
+== message-through-stages-that-rarely-change-it
+M steps-that-repeat
+P A message goes through four stages; each one looks at some bytes, and one of them changes one message in ten.
+S same
+4 each stage makes its own copy of the message
+5 `nginx-059` the stages hand on a view of the message; it is copied only by the stage that changes it
+> size: 100 bytes to 64 KB | bytes through 4 stages
+N All stages must accept a view, and the original must live until the last stage is done.
+N If every message is changed, one copy remains for each message. That was not timed.
+
+== picture-stored-as-two-fields
+M steps-that-repeat
+P Copy an interlaced picture; the rows of both fields (even rows and odd rows) already lie in turn, without a gap, in one block of memory.
+S same
+6 the rows of the first field are copied one by one, then those of the second
+7 `flycast-130` the whole picture is copied as one block
+> size: 480 to 4,800 rows of 1,440 bytes | ^picture of two fields
+N With 480 rows the gain was small, with 4,800 rows it was clear.
+N This holds only if no gap lies between the rows. Two fields that stand in memory of their own were not timed.
+
+== variable-of-each-thread
+M steps-that-repeat
+P Read and change a variable of which each thread has its own copy.
+S same
+8 the system is asked for the address at each use, with the number of the slot
+9 `pcsx2-039` the variable is declared as local to the thread, so the compiler knows its place
+> size: any | ^a counter of each thread
+N Measured in one program file on Windows. In a library that is loaded later the second form can also need a call.
+
+== commands-with-a-common-run
+M steps-that-repeat
+P Carry out a list of commands in which the same run often comes back: twelve loads that fill a matrix, and the end of it.
+S same
+12 each command goes through the function for its kind
+13 `ppsspp-071` at a load the next commands are looked at; if the whole run is there, all twelve values are copied at once
+> hits: 3 of 4 commands belong to such a run | ^list of commands
+N The run must be compared in full before it is skipped. A list that ends inside a run takes the plain way.
+N Lists in which the run is rare were not timed; the look ahead is then wasted at each load.
+
+== inner-loop-that-stops-at-events
+M steps-that-repeat
+P A loop works step by step; every now and then an event comes, which has to be handled before the next step. The steps are counted.
+S same
+14 the inner loop ends at each event; the outer loop handles the event and starts the inner loop again
+15 `ppsspp-064` the event is handled and the new budget set inside the inner loop, which goes on
+> rate: an event about every 10 steps | ^inner loop, an event per ~10 steps
+> rate: an event about every 1,000 steps | ^inner loop, an event per ~1000 steps
+N The inner loop still needs a way out, for example when the program has to stop.
+
+== transfer-to-memory-or-a-register
+M steps-that-repeat
+P Copy a block of 64 to 2,000 bytes to an address that is either plain memory or a register of a device.
+S same
+18 the address is looked at for each byte, and the byte goes through the function for that range
+19 `snes9x-139` the range is tested once; then memory gets one copy, and a register a loop of its own
+> size: 64 to 2,000 bytes | ^transfers of 64 to 2000 bytes
+N If the block runs over the border of a range, the loop for each byte is still needed.
+N Writes that change what lies behind an address during the transfer need that loop too.
+
+== tools-made-at-the-start
+M steps-that-repeat
+P A program has 50 tools, each with a table of 256 numbers, and a run uses some of them.
+S same
+A spread | if the first use of a tool must not take longer than the next ones
+20 all tools are built at the start
+21 {spread} `dolphin-213` each tool is built when it is used for the first time
+> hits: a run uses few of the tools (1 of 50) | ^50 tools made at the start, 2% used
+> hits: a run uses all of them | ^50 tools made at the start, 100% used
+N With several threads the first use needs a once-function of the language.
+X table-made-at-first-use | if the question is how to see that a table is ready
+
+== stop-a-running-job
+P Let other threads stop a job that works block by block, and let the job ask whether it should stop.
+S within the time until a stop is seen: E asks only every 16 blocks, the others before each block
+A late-request | if a request to stop an old job can arrive after the next one has begun, or if several jobs run at once
+1 each job gets an object with a flag, which is entered into a table under a lock and taken out at the end
+2 {late-request} one state for all jobs behind a lock, cleared at each start and asked before each block
+3 {late-request} one flag for all jobs without a lock, cleared at each start
+4 `openblas-073` a number for each slot, even while a job runs; to stop it the lowest bit is set by compare-and-swap, only if the number is still that of the job; the job reads the number before each block
+5 `openblas-073` `faiss-080` the same number, read every 16 blocks
+> size: a job of one block of about 8 ns | ^1 blocks of about 8 ns$
+> size: longer jobs, from about 80 ns on | ^(10+ blocks of about|1 blocks of about 0\.7)
+N A stopped job leaves its output half finished.
+N Reading the number less often gave nothing here.
+N The time from the request to the end of the job is that of one block, with E of 16. It was not timed.
+X group-of-threads-told-to-stop | if threads that wait are told to end
+
+== stored-files-asked-for-again
+P A program needs the same files from servers in every run and keeps copies; decide when a copy has to be asked for again.
+S within the age of an answer: A to C use a copy without asking for the set time (10 minutes here), D for a day; after that a change on the server is seen
+A day-old | if a copy must not be up to a day older than the one on the server
+0 a copy is used for a set time, then the file is fetched again
+1 `nginx-076` when the time is over, the server is asked whether the file has changed
+2 `nginx-076` `uv-036` the same, but a file of which the server says that it never changes is not asked for again
+3 {day-old} `postgresql-114` every copy counts as fresh for one day, whatever the server says
+> hits: the servers can answer "not changed" | ^all servers answer 'not changed': ms$
+> hits: the servers cannot answer "not changed" for the files, only for the indexes | ^no file servers answer 'not changed': ms$
+> use: the number of requests counts | requests$ | @requests
+> use: the bytes count; hits: the servers can answer "not changed" | ^all servers.*: MB$ | @MB
+> use: the bytes count; hits: the servers cannot answer "not changed" for the files, only for the indexes | ^no file servers.*: MB$ | @MB
+N Nothing was timed: requests and bytes were counted, and the time was worked out from 30 ms for a round trip, 20 MB a second and 50 requests at once.
+N Counted for 60 runs in 30 days with 200 files of 2 KB to 5 MB and 20 indexes that change every few days.
+N C trusts the promise of the server. If a file is changed under the same name after all, the old copy stays.
+
+== stored-files-without-a-reader
+P Find the stored entries to which no link refers; the links are texts, and each names its target.
+S same
+A numbers | if the links do not carry the number of their target
+A trusted | if somebody else can choose the names
+0 for each entry all links are read and compared
+1 for each entry the links are read until the first one that names it
+2 `redis-003` the targets of all links go into a hash set with the safe hash of the library; then each entry is looked up
+3 {trusted} `redis-003` `envoy-015` the same with a cheap hash
+4 {trusted} `redis-003` `envoy-015` the entries asked for go into a hash map; each link strikes its target out, and the walk ends when the map is empty
+5 {trusted} `mgba-197` `redis-003` `envoy-015` the same, with a field of 4,096 bits that is tested before the map
+6 `kafka-011` entries and targets are sorted, then both lists are walked once
+7 {numbers} `kafka-044` `duckdb-001` each link sets a bit at the number of its target; the bits that stay 0 are the answer
+> size: 200 to 100,000 links; hits: about 5 entries are asked for | links, 5 entries asked$
+> size: 200 to 100,000 links; hits: all entries are asked for | links, all entries asked$
+N Whoever chooses the names can make them collide in a cheap hash, and the table then gets very slow.
+N The time to give the links their numbers is not in the time of H.
+N An entry must not be deleted if a link to it can be added between the search and the deletion.
+X first-record-that-covers-each-item | if each item has to be found in a list of ranges
+X one-of-many-allowed-combinations | if several parts of a name together must be in a list
+
+== stored-queries-for-each-document
+P Many queries are stored; tell for each new document which of them match. A query is a list of groups, some with a word that must not occur; a document matches if it holds a word of every group and not that word.
+S same
+A frequencies | if it is not known how often each word occurs
+0 every query is run on the document
+1 `re2-025` a set of 64 bits is made of the words of the document and compared with a set of 64 bits for each group; the query is run only if all fit
+2 `re2-025` an index leads from each word to the queries that have it in their first group; only these are run
+3 {frequencies} `re2-025` the same, but each query stands in the index under its rarest group
+4 `re2-026` the index holds all words of all groups; each word reports to its queries, and only a query of which all groups have reported is tested for the word that must not occur
+> size: documents of about 20 words | documents of 20 words, ns per query$
+> size: documents of about 300 words | documents of 300 words, ns per query$
+> use: running one query costs far more than a look-up | queries run in full$ | @per document
+N A query without a word that must occur has to be run on every document.
+N The index is built before; that time is not in the numbers.
+N With E a word that stands twice in a document must count once for a group.
+N With 300 words in a document nearly every bit of the set of B is 1, and it rejected hardly any query.
+N With 300 words and only 200 queries D was somewhat ahead of E in every run; with 5,000 queries or more the two were close in most runs, mostly with E in front.
+
+== stores-of-young-objects-into-old-ones
+P A garbage collector with generations has to know which old objects refer to young ones, so each store of a reference may have to mark its place.
+S within extra marks: E, F and H mark places that need no mark, which a later pass visits for nothing
+A extra-marks | if a visit to a place that needs no mark is expensive
+0 the place of the store and the target are both looked for in a list of address ranges, one after the other
+1 the same list, searched by halving
+2 `dotnet-088` a table with one byte for each region of 4 KB tells the generations of the place and of the target
+3 `duckstation-099` a table in two levels; the second level exists only for parts that need it
+4 {extra-marks} the mark is always written, without any question
+5 {extra-marks} `mgba-037` the mark is read, and written only if it is not set
+6 `aeron-082` `dotnet-088` the store and all of its questions are left out if the same reference stands there already; else as C
+7 {extra-marks} the table tells only that the target is not in the oldest generation; the place of the store is not looked up
+> size: a heap of 4 MB, or one of 256 MB; hits: with 256 MB half of the targets are young, or most stores write the reference that is there | ^4 MB, .*% young|^256 MB, .*(50% young|90% write what is there)
+N G is right only if the mark was made when the reference was first stored, and if marks are not cleared while the reference still leads to a young object.
+N Timed with one thread. When several threads write the same marks, F keeps the line of the cache shared; that was not timed.
+N The visits of the later pass are not in the times. A to D and G mark only places that are needed. Of the marks of E and F about 14 to 37 of 100 were needed when 5 of 100 targets were young, and up to 63 of 100 when half were.
+X pointer-stores-reported-while-marking | if the collector marks while the program runs
+X mark-set-by-many-threads | if many threads set the same few marks
+N G was not clearly ahead of C, not even when 9 of 10 stores wrote the reference that already stood there.
+U ^256 MB, (8|2000) ranges, 5% young$ | in the build without AVX2 the order of E and C changed between the runs
+N With 256 MB, few young targets and few repeated stores, E was ahead of C in the build with AVX-512; without AVX2 the two changed their order between runs.
+
+== stream-behind-a-partial-byte
+P Append a row of bytes to a bit stream whose last byte is only partly used, lowest bit first.
+S same
+0 byte by byte: each byte is shifted and split over two bytes of the output
+1 words of 64 bits; the bits that fall out of one word are kept in a register for the next
+2 `libjxl-110` words of 64 bits; the bits that fall out are read again from the input with an address that is not aligned
+3 {avx2} `highway-075` 32 bytes at a time; the bits from the word before come from the register before
+4 {avx2} 32 bytes at a time; the bits from the word before come from a second load 8 bytes earlier
+> size: about 40 bytes | ^40 bytes behind 1 to 7 bits
+> size: 300 bytes to 4 KB | ^(300|4096) bytes behind 1 to 7 bits
+N C needs at least 16 bytes of input, D 32 and E 48. Shorter rows take the way of B or A.
+N With 1 MB B to E were all far ahead of A; which of them is the best was not settled.
+N Test first whether the stream ends on a full byte: then one block copy (`ffmpeg-260`) does the job and was far ahead of byte by byte.
+N Not for streams that put the highest bit first; these need the bytes of each word turned.
+X residuals-into-a-bit-stream | if many short codes are written instead of a row of bytes
+U ^1048576 bytes behind | the times of B to E changed their order between three runs, so none of them can be named the best
+
+== stream-with-few-changed-places
+P Write a text again in which some calls get a new value and everything else stays the same.
+S same
+A same-length | if a new value can be longer or shorter than the old one
+0 the text is cut into tokens that own their bytes; all tokens are written
+1 the tokens point into the source; all tokens are written
+2 `harfbuzz-032` one pass makes a list of the calls and of the stretches between them; each stretch is copied as a block
+3 `curl-088` the text is parsed at each writing; what lies before a call is copied as a block
+4 {same-length} the places of the calls are kept; the whole text is copied, then the new values are written over the copy
+> use: each text is written once | , 1 written, ns per byte$
+> use: each text is written about ten times | , 10 written, ns per byte$
+N The source must live as long as the lists that point into it, in all versions but A.
+N 1 in 50 to half of the tokens were calls.
+X rewrite-a-sequence-with-few-changes | if records are replaced instead of parts of a text
+
+== string-that-begins-with-a-run
+P Find every place of a string in a text, where the string holds a run of equal bytes, such as four blanks and a word.
+S same
+0 the first two bytes are compared at one place after another, then the rest
+1 `memchr-001` the first two bytes are compared at 16 places at once, then the rest at each hit
+2 `memchr-001` the same with the first and the last byte
+3 `memchr-001` `memchr-002` the same with two unequal bytes of the string that are the rarest by a fixed table
+4 `memchr-001` `memchr-002` the same with the first two neighbours that are not equal
+5 `memchr-009` one bit for each place in the string, moved along with each byte of the text; strings of up to 64 bytes
+> size: a text of about 256 bytes | , 256 B$
+> size: 64 KB of text; order: the run stands at the start or inside the string, or the string has none | (then 'return'|then a word|8 blanks inside|no run in the string|8 zeros and a mark|aaaaaaab|aaab and 28 a), 65536 B$
+> size: 64 KB of text; order: the rare byte comes first, the run behind it | a mark and 8 zeros, 65536 B$
+> size: 64 KB of text; shape: text and string are one byte only | 40 of it, 65536 B$
+N B to E can take the time of text times string if most places pass the first test. If somebody else chooses text and string, F has a time that does not depend on them.
+N The string must have at least two bytes; one byte needs a plain byte search.
+N The table for D holds how often each byte occurs in usual texts and programs.
+X find-substring | if the string holds no run
+X start-of-a-pattern-of-classes | if a place of the pattern allows several bytes
+X closing-tag-in-a-string | if the only question is whether one short phrase occurs
+N If the rare byte comes first, D and E test the same two bytes as B.
+N D and E choose their two bytes in each call, also for the short texts. Who looks for one string in many texts needs to choose only once.
+
+== strings-of-a-column-equal-to-a-text
+M strings-equal-or-start-with
+P Find the strings of a column that are equal to a given text.
+S same
+A stored-hash | if no hash is stored with each string
+0 byte by byte until a difference
+1 the lengths are compared, then the bytes with the compare function of the library
+2 {layout} `duckdb-060` each string has an entry of 16 bytes with its length and first four bytes, which are compared as one number; up to 12 bytes stand in the entry as a whole
+3 {stored-hash} `curl-002` a stored hash of 32 bits is compared, then the text
+> order: most strings differ in their first four bytes; hits: about 1 string in 100 is equal | ^equal: .*differ early, 1% match
+> order: all strings begin with the same bytes | ^equal: .*same first 8 bytes
+N Equal hashes do not prove equal texts: D must compare the text too.
+N The hash of the given text is made once for each search; making the hashes of the column is not in the times.
+X strings-of-a-column-that-start-with-a-text | if only the beginning has to be equal
+X equality-of-short-texts | if two single texts are compared
+> order: most strings differ in their first four bytes; hits: about half of the strings are equal | ^equal: .*differ early, 50% match
+
+== strings-of-a-column-that-start-with-a-text
+M strings-equal-or-start-with
+P Find the strings of a column that begin with a given text.
+S same
+4 the bytes of each string are found through a list of positions and compared
+5 {layout} each string has an entry of 16 bytes; the bytes are compared where they lie, and the first four in the entry are not used
+2 {layout} `duckdb-060` the first four bytes in the entry are compared as one number under a mask; the rest only if they are equal
+> order: most strings differ in their first four bytes | ^starts with: .*differ early
+> order: all strings begin with the same bytes | ^starts with: .*same first 8 bytes
+N The mask leaves out the bytes behind the end of a text of less than four bytes.
+X strings-of-a-column-equal-to-a-text | if the whole string has to be equal
+N The given texts had 6 or 11 bytes.
+
+== strings-shared-out-among-buckets
+P A filter for many strings has eight buckets and looks at the last four bytes; share the strings out so that few places pass the filter by chance.
+S within the order of the reports at one place
+0 equal shares, in any order
+1 equal shares after sorting by length
+2 equal shares after sorting by the last bytes
+3 `vectorscan-003` sorted by the length that the filter sees (up to four bytes), then by the last bytes; the cuts are chosen by a cost that grows with the number of strings in a bucket and falls with the length of its shortest one
+> order: text; size: about 40 strings, some of one to three bytes | ^40 strings, lengths 1 to 12, text$
+> order: text; size: about 300 strings, or strings of four bytes or more | ^(40 strings, (lengths 4 to 12|all of 6 bytes)|300 strings, .*), text$
+> order: random bytes; shape: some strings have one to three bytes | lengths 1 to 12, random bytes$
+U (lengths 4 to 12|all of 6 bytes), random bytes$ | so few places pass the filter that all shares take the same time
+N In a text the last bytes of the strings decide, since the bytes of a text are not equally frequent. The cost of D knows only lengths and numbers.
+N Every version reports the same places; the shares change only the number of tests.
+X best-split-of-a-list-by-a-costly-score | if the search for the cuts itself takes too long
+X many-strings-in-a-text | if the way of searching is still open
+N If all strings have four bytes or more, D makes the same or nearly the same shares as C.
+
+== best-split-of-a-list-by-a-costly-score
+M strings-shared-out-among-buckets
+P Find the cuts of a sorted list into eight parts with the smallest total cost; the cost of a part holds powers of its size and of a length.
+S same
+4 the powers are worked out for each part that is tried
+5 `filament-022` the powers of all sizes and of all lengths stand in two tables
+6 {memory} `x264-032` the finished cost of every pair of size and length stands in one table
+> size: about 40 items | ^best split of 40 strings
+> size: about 300 items | ^best split of 300 strings
+N The tables were made before; that time is not in the numbers.
+X strings-shared-out-among-buckets | if the question is which split is good for a filter
+
+== strings-that-end-alike
+P A filter gives places in a text and the strings that may end there; test them when some strings are the ends of others.
+S within the order of the reports at one place
+0 each string is compared for itself
+1 after a match the strings that it contains are reported without a test
+2 `vectorscan-008` the length of the match with the longest string is found; it decides all strings that are ends of it
+3 {memory} `vectorscan-040` all strings stand in a tree that is read backwards from the place
+> shape: no string is the end of another, or only pairs | ^(no string inside another|pairs, 14 bytes)
+> shape: chains of eight strings, each the end of the next; size: up to 200 bytes, or about 2,000 bytes at places of which many match nothing | ^chains of 8, ((14|200) bytes|2000 bytes, (candidates|strings with))
+N A node of the tree has 256 places of four bytes, so it takes 1 KB.
+X many-strings-in-a-text | if the filter itself is still to be chosen
+> shape: chains of eight strings, each the end of the next; size: about 2,000 bytes, only places where a string does end | ^chains of 8, 2000 bytes, only places
+
+== strong-image-reduction
+P Reduce a picture to a quarter of its side or less with a good filter (Lanczos with three lobes).
+S within a small difference: A to E differ by one step of brightness at most, F by one step and G by four steps in the pictures of the test
+0 each new pixel is the sum over its whole window, and the weights are worked out each time
+1 `ares-140` the same, with the weights worked out once for each column and row
+2 `ares-140` `ffmpeg-015` for each new line the lines of the window are added into one line first; then the filter runs along it
+3 `ares-140` `ffmpeg-015` the filter runs along all lines first, and the whole result is kept; then down the columns
+4 `ares-140` `ffmpeg-015` `dav1d-061` the same, but only as many lines are kept as the window needs, in a ring
+5 {approximate} `melonds-108` as C, with weights for 64 places between two pixels, of which the nearest is taken
+6 {approximate} `libvips-086` whole blocks are averaged first until a factor of two to three is left; then as C
+> size: factors of 4 to 16 | ^\d+ x \d+ to \d+ x \d+$
+N Thin lines and fine patterns can differ more in F and G than in the pictures of the test: look at your own.
+N The border was added to the picture before; that time is not in the numbers.
+N G needs a factor of 4 or more, else no whole block is left. If the sides are no multiple of the block, the columns and lines left over need care.
+
+== structure-of-json-text
+P Visit the brackets, commas, colons and starts of values in a JSON text in order.
+S same
+0 byte by byte, with a branch on the kind of each byte
+1 the same, but the end of a string is looked for at 16 places at once
+2 `simdjson-001` `simdjson-002` `simdjson-046` a first pass writes the places of the whole text into a list in new memory
+3 {memory} `simdjson-001` `simdjson-002` `simdjson-046` the same, and the list is kept for the next text
+4 `simdjson-001` `simdjson-002` `simdjson-046` the list holds 8,192 places and is filled again when it is used up
+6 `simdjson-002` `simdjson-046` the bits for 64 bytes are used at once, without a list
+> shape: files with short strings, or mostly numbers | ^(package files|numbers), .*ns per KB$
+> shape: long strings; size: up to about 9 KB | ^long strings, (0\.3|9) KB, ns per KB$
+> shape: long strings; size: 1 MB or more | ^long strings, (1024|16384) KB, ns per KB$
+> use: a list is needed and its memory counts | memory of the list$ | @KB used
+N F holds no list at all. It fits only if the reader can take the places one after the other and does not go back.
+N The bits must leave out what stands inside strings, also behind a backslash and across the border of 64 bytes.
+X structure-of-json-without-vectors | if the processor has no vector instructions
+X openings-without-a-closing-mark | if texts can be broken on purpose
+X short-strings-out-of-json | if the strings themselves are wanted
+N The texts were valid JSON. For broken texts the versions were not compared.
+
+== submit-tasks-to-sleeping-workers
+P One thread puts tasks into a shared queue, and seven workers wait for them.
+S same
+A cores | if other work needs the cores while there is no task
+0 a signal is sent for each task
+1 `onetbb-042` a worker announces that it will sleep and looks at the queue once more; a signal is sent only if someone has announced it
+2 `rayon-064` `onetbb-042` the same, and one worker looks for about 20 us before it sleeps; it takes the task without a signal
+3 `tokio-015` up to half of the workers look for about 20 us before they sleep; nobody is woken while one looks, and the last one that looks wakes the next when it finds a task
+4 `tokio-016` a flag for each worker; only one that sleeps is woken, by its own signal
+5 `folly-140` only one worker at a time is being woken; it looks for a short time and wakes the next
+6 `rayon-064` every worker looks for about 20 us before it sleeps, and those that look are counted; a task put into an empty queue sends no signal while one looks, any other task sends one if someone sleeps
+7 {cores} `highway-103` all workers look all the time, and no signal is sent
+> size: thousands of tasks of 0.2 us at once | ^2000 tasks of 0\.2 us at once
+> size: one task of 20 us for each worker at once; use: the time until all are done counts | ^7 tasks of 20 us at once: until
+> size: one task of 20 us for each worker at once; use: the time of the thread that submits counts | ^7 tasks of 20 us at once: inside
+> rate: a short task every 30 us | ^1 task of 1 us, each 30 us
+> rate: a short task every 5 us | ^1 task of 1 us, each 5 us
+> rate: a steady stream, 2 us of work each us | ^stream, 2 us of work
+N The announcement needs a full fence between writing "I will sleep" and looking at the queue, and the thread that submits needs one between the task and the look at the announcement. Without them a task can wait for ever.
+N C, D and G looked for about 20 us. If the next task comes later, they sleep like the others; looking longer keeps a core busy.
+N The work that H, C, D and G take from other programs was not timed. Each thread had a core of its own.
+X short-job-for-a-waiting-team | if one job is cut into shares and the caller waits for all of them
+
+== sum-as-value-and-address
+P Generated code needs the sum of two numbers as a value and also for the address of a load, with a fixed distance added.
+S same
+0 the sum is made for the value, and a second one with the distance for the address
+1 `wasmtime-044` the load uses the register of the first sum, with the distance in its address; if the sum had to be stored, it is read back
+4 both inputs and the sum are stored for later, and the sum is made again for the address
+5 `luajit-031` nothing is stored; the sum is made again from the inputs, which stand in memory
+> shape: enough registers are free | ^value and load, enough registers
+> shape: the values have to wait in memory between sum and load | ^value and load, values wait in memory
+N D needs inputs that still stand unchanged in memory when the load comes.
+N This is for people who write a compiler or assembler. In plain Rust both ways to write it took the same time.
+N The address must be made with the same width and the same overflow as the value.
+
+== sum-of-a-column-in-any-form
+P Add up a column that can be stored as 64-bit or 32-bit floats or whole numbers, with either byte order and at any address.
+S within rounding: G adds in another order than the others, and F does so for the last few numbers
+0 1,024 numbers at a time are converted into a buffer of 64-bit floats, and the buffer is added up
+1 the same, but the bytes of a number with the high byte first are turned one by one
+2 the same as A with a buffer of 65,536 numbers
+3 `ppsspp-007` `curl-101` a column of 64-bit floats at an aligned address is added up where it lies; any other goes through the buffer of A
+4 {memory} the whole column is converted into new memory, then added up
+5 `curl-101` a loop for each kind of storage; the numbers are converted in the register, without a buffer
+6 the kind is asked for at each number
+> size: about 10 numbers | ^10 
+> size: 1,000 or more; shape: 64-bit floats at an aligned address | ^(1000|100000|8000000) 64-bit floats$
+> size: 1,000 or more; shape: any other form | ^(1000|100000|8000000) (32-bit.*|64-bit floats (at an odd address|, high byte first)|64-bit floats, high byte first)$
+N In the build without AVX2 the buffer was as fast as F for 32-bit whole numbers and for numbers at an odd address. With AVX-512 F was clearly ahead.
+N F has no way of its own for aligned 64-bit floats that adds them where they lie, as D does. The two together were not timed.
+N All versions but G keep eight running sums.
+
+== sum-of-a-list-of-whole-numbers
+M sum-of-a-list-of-bytes
+P Add up a long list of whole numbers: bytes with or without a sign, or numbers of 32 bits.
+S same
+A small-total | if the sum of a lane can pass 32 bits
+0 one after the other, in a loop that the compiler does not put into lanes
+1 `polars-070` a plain loop that widens each number to 64 bits
+2 {avx2} the bytes are widened to lanes of 32 bits, with four running vectors
+3 {avx2} `highway-073` bytes: sums in lanes of 16 bits, which are widened after 128 rounds at most
+4 {avx2} the bytes are multiplied by one and neighbours are added, twice, up to lanes of 32 bits
+5 {avx2} `ispc-052` bytes: the instruction for sums of absolute differences, against zero; for bytes with a sign the top bit is turned over first and the difference taken off at the end
+6 {avx2 small-total} numbers of 32 bits: one vector at a time; its lanes are added to one number in every round
+7 {avx2 small-total} `redis-116` numbers of 32 bits: one running vector with lanes of 32 bits; the lanes are joined at the end
+8 {avx2} numbers of 32 bits: four running vectors with lanes of 64 bits
+9 {avx2 small-total} `soundtouch-012` `redis-116` numbers of 32 bits: four running vectors with lanes of 32 bits
+> shape: bytes | ^\d+ bytes with(out)? a sign: ns per byte$
+> shape: numbers of 32 bits | ^\d+ numbers of 32 bits: ns per number$
+N Narrow lanes give a wrong sum without any sign of it when they overflow: join those of 16 and 32 bits in time. The numbers of 32 bits were below 1,000 here.
+X magnitudes-added-in-short-runs | if the absolute values are added
+X aggregate-with-missing-values | if some values are missing
+X smallest-of-a-column-with-missing-values | if the smallest value is wanted
+== sum-of-complex-products
+P Add up the products of two lists of complex numbers that are stored as pairs (real, imaginary) of 32-bit floats.
+S within rounding: the products are added in another order
+8 one by one: each product is formed and added to the sum
+9 `volk-022` a vector at a time: the parts of one number are doubled, the other is swapped, then an instruction or a sign change that subtracts and adds in turn; one running vector
+10 `volk-022` the same with four running vectors
+15 {avx2} `volk-023` as B, with the second product fused with that step
+16 {avx2} `volk-023` the same with four running vectors
+11 `liquiddsp-062` the products with the real and with the imaginary part go into two sums, which are joined after the loop; one pair of vectors
+12 `liquiddsp-062` the same with four pairs of vectors
+13 {layout} `liquiddsp-061` `liquiddsp-062` the same with four pairs, and the parts of one list are doubled beforehand
+14 {layout} `liquiddsp-061` `volk-022` as C, with the parts of one list doubled beforehand
+> size: about 16 numbers | ^pairs, 16$
+> size: 128 numbers or more | ^pairs, (128|2048|32768|1000000)$
+N In the build without AVX2 the form with one pair of vectors (F) was the fastest from 128 numbers on, in the build with AVX-512 that with four pairs (G). A build with AVX2 alone was not timed.
+N D and E need fused multiply-add and were timed only in the build that has it.
+N The time to double the parts beforehand is not in the numbers.
+X sum-of-complex-products-with-parts-apart | if real and imaginary parts stand in lists of their own
+X complex-array-multiply | if the products are stored and not added up
+X product-of-complex-matrices | if whole matrices are multiplied
+
+== sum-of-complex-products-with-parts-apart
+M sum-of-complex-products
+P Add up the products of two lists of complex numbers whose real and imaginary parts stand in lists of their own (32-bit floats).
+S within rounding: the products are added in another order
+0 one by one: each product is formed and added to the sum
+1 `volk-023` one by one; both parts of a product are added to the sum one after the other, so that both steps can be fused
+2 a vector at a time, each product formed first; one running vector for each sum
+3 `volk-023` a vector at a time, folded as in B; one running vector
+4 as C with two running vectors
+5 `volk-023` as D with two running vectors
+6 as C with four running vectors
+7 `volk-023` as D with four running vectors
+> size: about 16 numbers | ^parts apart, 16$
+N With one running vector the folded form (D) was far behind at 2,000 numbers in the build with AVX-512.
+N With fused multiply-add and lists in the caches H was the fastest, without it E.
+X sum-of-complex-products | if the numbers are stored as pairs
+X complex-multiply-with-parts-in-two-arrays | if the products are stored and not added up
+> size: 128 numbers or more | ^parts apart, (128|2048|32768|1000000)$
+N G and H take 32 numbers in each round and add the rest one by one, so with 16 numbers they were slower than A.
+
+== sum-of-many-long-numbers
+P Add up a list of whole numbers of 256 bits; the sum fits into 256 bits.
+S same
+0 four words of 64 bits; each carry is taken from an addition with 128 bits
+1 four words of 64 bits with the carry flag of the processor, by the function of the compiler for it
+2 `seastar-085` a sum of 128 bits for each column of words; the carries are settled at the end
+3 `seastar-085` each word is cut into halves, with a 64-bit sum for each column of halves
+4 {layout} `boringssl-059` the numbers are stored in five pieces of 51 bits; the pieces are added without a carry, which is settled after 4,096 numbers
+5 `boringssl-059` the same, but each number is cut into the pieces when it is added
+> size: any | ^\d+ numbers$
+N Leaving the carries for later was not clearly ahead of B in any size.
+X products-and-sums-for-curve25519 | if products are formed between the sums
+X difference-that-needs-one-more-bit | if long numbers are subtracted
+
+== products-and-sums-for-curve25519
+M sum-of-many-long-numbers
+P Work modulo 2^255 - 19, as signatures and key exchange do: products with some sums and differences between them.
+S same
+0 four words of 64 bits; each sum has its carries and is brought below the modulus
+6 {layout} `boringssl-059` five pieces of 51 bits; sums leave their carries to the next product
+> rate: one sum for each product | one sums for each$
+> rate: three sums for each product | three sums for each$
+> rate: nine sums for each product | nine sums for each$
+N In one of five runs of the build with AVX-512 B was slower in all three cases, and with three sums A was ahead there.
+N Only a few sums may follow each other before a product, or the pieces overflow.
+N Change to four words at the end and bring the number below the modulus before it is compared or stored.
+X products-modulo-a-prime-in-a-chain | if there are only products
+X sum-of-many-long-numbers | if there are only sums
+
+== sum-of-many-sine-components
+P Make a sound out of many sine waves with their own frequency and strength, block by block.
+S within the error of each way, which the program prints: C is the most exact; versions that leave out quiet waves lose at most their limit for each wave (1 of 10,000)
+A quiet | if quiet waves must not be left out
+0 the sine of the library for each wave and each value
+1 {quiet approximate} `faust-018` the same, but waves below the limit are left out in this block
+2 `kfr-027` eight values of a wave at a time; sine and cosine are turned by a fixed angle from step to step, and set anew at each block
+3 {quiet approximate} `kfr-027` `faust-018` the same without the waves below the limit
+4 {quiet approximate} `kfr-027` `haproxy-012` the same with a list of the waves above the limit, which is made anew every 8 blocks
+5 {approximate} `pffft-005` a table of 4,096 sines; the phase is a whole number whose top bits choose the entry
+6 {quiet approximate} `pffft-005` `faust-018` the same without the waves below the limit
+> size: blocks of 64 values | blocks of 64$
+> size: blocks of 512 values | blocks of 512$
+> use: the largest error counts | largest error$ | @of full scale
+N C, D and E need a frequency that stays the same within a block.
+N With E a wave that becomes loud is heard up to 8 blocks late.
+N The phase of a wave that is left out must still move on.
+X sine-and-cosine-of-angles | if the angles have no fixed step
+X voices-that-fade-after-their-release | if whole voices become silent for good
+N C, D and E take eight values at a time: the length of a block must be a multiple of eight. The sine and cosine of the fixed angle are kept, so make them anew when the frequency changes.
+
+== sum-of-multiples-of-points
+P Add up multiples of several points on a curve, with factors that everybody may know.
+S same
+A ready | if the points are new each time
+0 {varies-time} each multiple on its own, bit by bit, then the sum
+1 {varies-time} `boringssl-007` one row of doublings for all points, bit by bit
+2 {varies-time} `boringssl-008` each multiple on its own; the factor is written with few odd digits, plus and minus, and 4 odd multiples stand in a table
+3 {varies-time} `boringssl-008` the same with 8 odd multiples
+4 {varies-time} `boringssl-007` `boringssl-008` one row of doublings for all, sparse digits, 4 odd multiples of each point
+5 {varies-time} `boringssl-007` `boringssl-008` the same with 8 odd multiples
+6 {ready varies-time} `boringssl-007` `boringssl-008` the same, and the tables were made before
+> size: factors of about 252 bits | ^\d+ products, factors of 252 bits$
+> size: factors of about 64 bits | ^\d+ products, factors of 64 bits$
+> size: 252 bits, of which only 1 in 16 is set | 1 in 16 set$
+N None of these is for a secret factor: time and memory reads follow its bits.
+X many-equations-of-signatures | if many equations have to be tested
+X many-multiples-of-one-point | if the point is always the same or the factor is secret
+N Factors of 64 bits and those with 1 bit in 16 set were timed with 2 and 8 points only.
+
+== sum-of-products-modulo-a-prime
+P Add up the products of two lists of numbers modulo a prime of 12, 23 or 61 bits.
+S same
+0 {known} the remainder after each product; the compiler knows the prime
+1 the same, but the prime is known only when the program runs
+2 `jpegturbo-041` the remainder is found with a multiply-high by a stored inverse and one correction
+3 {layout} `golang-108` the second list is stored multiplied by a power of two, so that a remainder needs no division
+4 `h2o-075` products are added in 32 bits as long as the sum cannot overflow (387 of them with 12 bits), then one remainder
+5 `h2o-075` the same in 64 bits, with one remainder at the end (enough for 2^24 products of 12 bits)
+6 `h2o-075` the same in 64 bits for a prime of 23 bits, with a remainder after 2^18 products
+> size: about 4 pairs; shape: a prime of 12 bits | ^prime of 12 bits, 4 pairs$
+> size: about 4 pairs; shape: a prime of 23 bits | ^prime of 23 bits, 4 pairs$
+> size: 64 pairs or more; shape: a prime of 12 bits | ^prime of 12 bits, (64|380|4096|1048576) pairs$
+> size: 64 pairs or more; shape: a prime of 23 bits | ^prime of 23 bits, (64|380|4096|1048576) pairs$
+N Work out the number of products before a remainder from the largest product: the largest value of the sum divided by the square of the prime less one.
+N All numbers must be below the prime.
+X sum-of-products-of-polynomials | if polynomials are multiplied
+X transform-modulo-a-small-prime | if a transform is worked out modulo the prime
+X power-modulo-a-long-number | if the modulus has several words
+A known | if the prime is known only when the program runs
+7 for the prime 2^61 - 1: the remainder of a number of 128 bits after each product, by the library
+8 for the prime 2^61 - 1: after each product the upper bits are added to the lower ones by a shift
+9 `h2o-075` for the prime 2^61 - 1: 63 products are added in 128 bits, then one remainder by a shift
+10 `h2o-075` the same after 8 products
+> size: about 4 pairs; shape: the prime 2^61 - 1 | ^prime 2\^61 - 1, 4 pairs$
+> size: 64 pairs or more; shape: the prime 2^61 - 1 | ^prime 2\^61 - 1, (64|380|4096|1048576) pairs$
+N The shift works only for primes just below a power of two. At the end the sum must be brought below the prime.
+
+== sum-of-products-of-polynomials
+P Add up products of polynomials with 256 coefficients modulo 3,329, as in a product of a matrix and a vector; one factor of each product is given in transformed form.
+S same
+0 no transform: every coefficient is multiplied with every other one
+1 each product is made in transformed form and transformed back alone
+2 `ffmpeg-283` the products of a sum are added in transformed form, and the sum is transformed back once
+3 `ffmpeg-283` `h2o-075` the same with one remainder for the whole sum; the odd coefficients of the given factors are multiplied by their constant once before
+4 `ffmpeg-283` `h2o-075` `ffmpeg-111` the same, and the sums inside the transforms get no remainder; only products do
+5 `ffmpeg-283` `h2o-075` `ffmpeg-111` `golang-108` the same, and the factors of the transforms are stored in scaled form
+> size: any | sums of \d+ products, per product$
+N The limits hold for this prime: at most 128 products in a sum before a remainder, and all sums inside the transform below 2^32. Work them out again for another one.
+X transform-modulo-a-small-prime | if the transform itself is the question
+X sum-of-products-modulo-a-prime | if single numbers are multiplied
+X power-modulo-a-long-number | if the modulus has several words
+
+== sum-of-terms-with-products-as-weights
+P Work out many values, each a base plus some terms; a term belongs to one of 200 regions, and its weight is the product of one factor for each setting, as in fonts with variations.
+S same
+A steady | if the settings change after a few values
+0 all factors of the weight are multiplied for each term
+1 `croaring-025` the product stops at the first factor that is zero
+2 `croaring-025` `redis-130` the same, and four settings at a time are skipped if the region has no peak there (from 16 settings on)
+3 `croaring-025` `openblas-004` the same as B, beginning at the first setting with a peak
+4 `croaring-025` for each region only the settings with a peak are stored, as a list
+5 `croaring-025` `filament-086` the same list; whole numbers are tested for a zero factor before anything is divided
+6 {steady} `ppsspp-004` the weight of a region is worked out at its first use and kept
+7 {steady} `ppsspp-004` `pebble-106` the same, and a term whose weight is zero is skipped
+8 {steady} `ppsspp-004` the weights of all regions are worked out first
+9 {steady} `mesen2-119` `ppsspp-004` `pebble-106` as H, and if all settings are zero the base is the answer at once
+> hits: all settings are zero | ^\d+ settings, all settings 0, ns per term$
+> hits: some or all settings are not zero | ^\d+ settings, (1 setting in 6 set|all set), ns per term$
+N The kept weights must be thrown away when a setting changes.
+N J costs one test for each set of settings: use it before I as well.
+N J is right only if every region has a peak in some setting; a region without one has the weight one.
+U one weight alone | one weight without the terms: it has a page of its own
+X weight-as-a-product-with-many-ones | if only one weight is needed
+N Each region was used by about 16 terms. I also works out the regions that no term uses; lists that use few of them were not timed.
+
+== weight-as-a-product-with-many-ones
+M sum-of-terms-with-products-as-weights
+P Work out the weight of one region: a product with one factor for each setting, of which most are one and some are zero.
+S same
+0 all factors are multiplied
+1 `croaring-025` the product stops at the first factor that is zero
+2 `croaring-025` `redis-130` the same, and four settings at a time are skipped if the region has no peak there (from 16 settings on)
+3 `croaring-025` `openblas-004` as B, beginning at the first setting with a peak
+4 `croaring-025` only the settings with a peak are stored, as a list
+5 `croaring-025` `filament-086` the same list; whole numbers are tested for a zero factor before anything is divided
+> hits: all settings are zero | ^\d+ settings, all settings 0, one weight alone
+> hits: some or all settings are not zero | ^\d+ settings, (1 setting in 6 set|all set), one weight alone
+U settings, (all settings 0|1 setting in 6 set|all set), ns per term$ | whole values with all their terms: they have a page of their own
+N The list is made once for each region, before the time.
+X sum-of-terms-with-products-as-weights | if many terms use the same regions
+
+== sum-over-a-tree-that-may-be-deep
+P Add up all numbers in a tree of nested lists; an input can be nested so deeply that plain recursion runs out of stack.
+S same
+A any-order | if the children must be visited from first to last
+0 a stack of open lists on the heap, made new for each tree
+1 {any-order} `curl-019` `bevy-110` one stack that is kept between trees; all children of a list are pushed at once
+2 recursion that looks at the room left on the stack and goes on as A when it gets small
+3 recursion that counts its levels and goes on as A after 1,000 of them
+4 {unsafe} plain recursion without a test
+> shape: small trees that are not deep | ^small documents$
+> shape: large trees, or trees nested thousands of levels deep | ^(one large document|a chain nested|small ones, 1 in 50)
+N E was not run on the deep trees, since it ends the program there.
+N The kept stack of B stays as large as the largest tree has made it.
+N Work that must be done after the children of a list needs a mark on the stack in B.
+X nested-lists-into-one-list | if the numbers are written into one list
+X stack-of-halving-search | if the depth has a small known limit
+
+== sum-per-hashed-key
+P Add up a value for each 64-bit key with a hash table on one thread.
+S within the order of the groups; the sums are the same
+A trusted | if somebody else can choose the keys
+0 the map of the library with its safe hash
+1 {trusted} the map of the library with a cheap hash of one multiplication
+2 {trusted} a table of 32-bit group numbers; keys and sums stand in dense lists
+3 {trusted} `clickhouse-064` key and sum stand in the slot of the table
+4 {trusted} as C; the hashes of 256 rows are made first, and the slots are prefetched when the table is large
+5 {trusted} `duckdb-094` as C; the key before and its group are kept, and an equal key skips the table
+6 {memory trusted} `postgresql-038` the rows are split into 64 parts by their hash first; then each part has a table
+7 {memory trusted} `duckdb-040` a small table that fits the cache takes the frequent keys; what it pushes out is split into 64 parts
+8 {memory} the rows are sorted by key, then added up
+> size: about 10 keys | rows, 10 keys,
+> size: about 1,000 keys; order: some keys are far more frequent, or short runs of equal keys | rows, 1,000 keys, (skewed|short runs)$
+> size: about 1,000 keys; order: all keys about equally often | rows, 1,000 keys, all about equally often$
+> size: about 100,000 keys; order: equal keys seldom follow each other | rows, 100,000 keys, (all about equally often|skewed)$
+> size: about 100,000 keys; order: short runs of equal keys | rows, 100,000 keys, short runs$
+> size: about a million keys; order: all keys about equally often | rows, 1,000,000 keys, all about equally often$
+> size: about a million keys; order: some keys are far more frequent | rows, 1,000,000 keys, skewed$
+N Whoever chooses the keys can make them collide in a cheap hash, and the table then gets very slow.
+N D marks an empty slot with the key 0, so the key 0 is added up apart.
+X count-per-hashed-key | if rows are counted and nothing is added up
+X sum-per-small-code | if the keys are small numbers
+N All tables start small and grow. E prefetches only the slots, not the lists of keys and sums.
+N I was not timed with 2 million rows.
+
+== sum-per-small-code
+P Add up a value for each group, where the group is a small whole number (a code below a known limit).
+S within rounding for floats: C to G add in another order than A and B; whole numbers are the same
+0 the map of the library
+1 `duckdb-001` the code is the index into an array of sums
+2 `duckdb-001` `duckdb-094` `duckdb-103` the same, but the sum stays in a register while the code is the same
+3 `duckdb-001` `duckdb-094` the end of a run of equal codes is found first; then the run is added in eight lanes
+4 `duckdb-001` `zstd-119` several sums for each code, used in turn, at least 64 in all
+5 `duckdb-001` `zstd-119` four arrays of sums, chosen by the number of the row
+6 one pass over the rows for each code, with a select (up to 8 codes)
+> order: runs of hundreds of equal codes, as in a sorted column; size: up to 200 codes | values, (1 groups, random|6 groups, sorted)$|^200,000 .* values, 200 groups, sorted$
+> order: random, skewed, or runs of up to about 10; size: up to 200 codes | values, (6|200) groups, (random|skewed|runs of 4)$|^2,000 .* values, 200 groups, sorted$
+> size: about 60,000 codes; order: some codes are far more frequent | values, 60,000 groups, skewed$
+> size: about 60,000 codes; order: any other | values, 60,000 groups, (random|sorted|runs of 4)$
+N Every code must be below the size of the array: test this once for the whole block, or a wrong code writes outside.
+N For whole numbers in sorted order D was ahead only in the build without AVX2; with AVX-512 D, F and C took the same time. For floats it was far ahead in both.
+N The four arrays are joined at the end, which costs one step for each code. With many codes and few rows this can be more than the sums.
+X groups-by-two-small-keys | if the group comes from two columns
+X count-dense-keys-in-threads | if several threads count
+X sum-per-hashed-key | if the keys are not small numbers
+N F keeps four sums for each code and E at least 64 sums in all, which are cleared and joined in every call.
+
+== sum-that-is-compared-with-a-limit
+P Tell whether a sum of many terms is above a limit, where some terms are cheap and the others expensive.
+S within wrong answers: A to C are exact; D and E gave 0.02 to 0.47 wrong ones in 100
+A bound | if no proven bound for the expensive terms is known
+2 the whole sum is made, then compared
+3 {bound} `meshopt-042` the cheap terms are added first; the answer is given at once if the largest possible rest cannot change it
+4 {bound} `meshopt-042` `croaring-022` `pebble-015` `faiss-008` the same, and the expensive part is made in eight steps with a test after each, using the bound of what is left
+0 {approximate} `stockfish-021` the cheap terms are added first; if their sum is not close to the limit, only the first 64 of the 512 products are added, else all
+1 {approximate bound} `meshopt-042` `stockfish-021` as B; for the questions that the cheap terms do not decide as D
+> hits: the cheap terms decide nearly all questions (95 of 100); size: 256 KB of rows | ^clear in 95%, rows in 256 KB
+> hits: the cheap terms decide half of the questions or fewer; size: 256 KB of rows | ^clear in (50|5)%, rows in 256 KB
+> hits: the cheap terms decide half of the questions or more; size: 64 MB of rows | ^clear in (95|50)%, rows in 64 MB
+> hits: the cheap terms decide few questions (5 of 100); size: 64 MB of rows | ^clear in 5%, rows in 64 MB
+N With rows in the cache, the build with AVX-512 and few questions decided early, the tests cost C more than they saved.
+N The bound must hold for every input. With floats leave room for the rounding, or an answer close to the limit can be wrong.
+N NaN in a term makes each comparison false: test for it before if it can occur.
+N How often D and E are wrong depends on how well the short sum foretells the whole one. Count it on your own inputs before you use it.
+X best-of-a-list-by-a-costly-score | if the best of several is wanted
+X error-sum-with-a-limit | if the limit is the best sum so far
+
+== best-of-a-list-by-a-costly-score
+M sum-that-is-compared-with-a-limit
+P Choose the best of 32 candidates by a score that has a cheap and an expensive part.
+S within the choice: B can miss the best one
+6 the whole score of all candidates
+7 {approximate} `speexdsp-005` the cheap part of all; the expensive part only for the four that are best by it
+> hits: the cheap part says much about the whole score | ^best of 32, cheap part says much
+U ^best of 32, cheap part says little | B chose another one in about 70 of 100 lists there, so it does not do the job
+N Where the cheap part said much, B chose another one in about 2 of 100 lists. Count this on your own data first.
+X nearest-stored-line | if a proven bound can leave candidates out without a loss
+X pattern-with-the-best-fit | if the candidates are ways to split one block into two groups
+X sum-that-is-compared-with-a-limit | if one sum is compared with a fixed limit
+
+== sum-under-a-mask-word
+P Add up the values of a column whose bit is set; the bits stand in words of 32 or 64.
+S within rounding for floats: D and E add in eight lanes; whole numbers are the same
+0 for each value a mask is made from its bit by a shift with its number; the value is added under the mask
+1 the same, but the mask with one bit is moved on by one place for each value
+2 the same, but the word of bits is moved on
+3 `polars-070` eight running sums; the masks are made from the numbers of the values
+4 `polars-070` eight running sums; the masks are moved on
+5 `polars-116` the lowest set bit of the word is found and cleared until the word is empty; a full word is added as a block
+> hits: about half of the bits are set; shape: numbers of 32 bits | words of 32, half set$
+> hits: about 1 bit in 100 is set | , 1 in 100 set$
+> hits: nearly all bits are set; shape: floats of 32 bits | floats, words of 32, all but 1 in 100 set$
+> hits: nearly all bits are set; shape: whole numbers of 32 bits | 32-bit numbers, words of 32, all but 1 in 100 set$
+N Bits behind the last value must be 0. The loops take whole words; a rest of values needs a loop of its own.
+X aggregate-with-missing-values | if the bits tell which values are missing
+X sum-of-numbers-with-missing-ones | if a missing value is marked in the value itself
+X smallest-of-a-column-with-missing-values | if the smallest value is wanted
+> hits: half of the bits or more are set; shape: whole numbers of 64 bits | 64-bit numbers, words of 64, (half set|all but 1 in 100 set)$

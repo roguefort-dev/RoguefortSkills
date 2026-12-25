@@ -497,7 +497,7 @@ X saves-around-each-item | if one state is saved and restored around each item, 
 X change-element-of-shared-list | if one list is shared, not one for each variable
 N The reference counts were plain numbers, for one thread. Counts that several threads change cost more.
 N E notes each value that was really added and takes it out again in reverse order. That works only while sets grow; a removal must be noted too.
-
+X state-of-a-search-that-branches | if branches are tried one after the other from the same state, and nothing is joined
 == settings-beside-changing-fields
 P Several threads read settings that hardly ever change, while another thread keeps writing to counters of the same object.
 S same
@@ -513,6 +513,7 @@ S same
 N Padding between the fields alone does not help in an array: the counters of one object share a line with the settings of the next.
 N With a store each microsecond there is little to gain. In an array of objects C was the slowest there, because its settings are spread over the most memory.
 N Measured with 1, 3 and 7 readers and one writer, each on a core of its own.
+X read-fields-beside-a-written-one | if a single structure has only one written field among those that are read
 
 == settings-tried-for-each-structure
 P For each block, try every structure with every precision and keep the pair with the smallest error.

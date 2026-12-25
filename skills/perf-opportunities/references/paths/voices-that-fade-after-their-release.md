@@ -21,5 +21,6 @@ Problem: Voices that were released fade out, and all places of the pool are work
 
 ## Notes
 
+- See the path `sum-of-many-sine-components` if a sound is made of many sine waves.
 - The limit must lie well below what can be heard, also when many voices fade together. A voice with a pause in it must not be freed before its release; with C and E also not in a pause after it, so measure over at least one period of the sound.
 - Not exactly the same result: within what a voice adds below the limit (0.00003 of its full level) and rounding: E and F add in another order.

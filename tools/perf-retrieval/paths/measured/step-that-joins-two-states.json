@@ -1,0 +1,9 @@
+{"versions":["start: every step compared with all","earlier hashes sorted","mgba-197: filter in front","stockfish-018","start: searched at each question","sqlite-082: searched at the first question, then kept","rocksdb-088"],"cases":{
+"one step to one of 4 earlier states":{"unit":"ns","base":{"0":74.97,"1":76.59,"2":60.05,"3":5.95},"native":{"0":75.47,"1":75.57,"2":56.72,"3":5.818}},
+"one step to one of 12 earlier states":{"unit":"ns","base":{"0":106.6,"1":150.7,"2":76.16,"3":13.36},"native":{"0":78.33,"1":145.5,"2":71.5,"3":13.12}},
+"one step to one of 50 earlier states":{"unit":"ns","base":{"0":253,"1":289.1,"2":166.1,"3":41.16},"native":{"0":125.7,"1":291.9,"2":124.6,"3":39.3}},
+"seen before, asked 1 times, window around 6":{"unit":"ns","base":{"4":2.228,"5":2.69,"6":2.537},"native":{"4":2.023,"5":2.447,"6":2.264}},
+"seen before, asked 6 times, window around 6":{"unit":"ns","base":{"4":11.8,"5":5.125,"6":4.544},"native":{"4":11.46,"5":5.013,"6":4.982}},
+"seen before, asked 1 times, window around 60":{"unit":"ns","base":{"4":12.15,"5":12.72,"6":12.18},"native":{"4":11.64,"5":11.58,"6":11.79}},
+"seen before, asked 6 times, window around 60":{"unit":"ns","base":{"4":57.35,"5":13.74,"6":13.79},"native":{"4":66.41,"5":15.81,"6":15.4}}
+}}

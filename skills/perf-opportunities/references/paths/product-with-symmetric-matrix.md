@@ -22,5 +22,6 @@ Problem: Multiply a symmetric matrix, of which only the lower half is stored, by
 
 ## Notes
 
+- See the path `symmetric-sparse-matrix-times-vector` if most items of the matrix are zero.
 - With several threads the version that writes to two places (`eigen-003`) needs an output for each thread; full rows (`eigen-095`) do not.
 - Not exactly the same result: within rounding: the products are added in another order.

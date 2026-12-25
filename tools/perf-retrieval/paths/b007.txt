@@ -484,7 +484,7 @@ S same
 U ^checksum of 4096 bytes | the work on 4 KB hides the test of the flag: both take the same time
 U ^(a counter|four units|the key|an item|a call|divide) | another job in the same program: it has a page of its own
 N With several threads the flag must be set after the table is written, with release and acquire, or by the once-function of the language.
-
+X tools-made-at-the-start | if the question is whether to build many tables at the start or on demand
 == key-without-its-text
 M bookkeeping-in-a-hot-loop
 P A generator makes a text and the key of that text, and most callers need only the key.

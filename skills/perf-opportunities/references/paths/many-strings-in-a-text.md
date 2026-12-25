@@ -38,6 +38,8 @@ Problem: Report every place in a text where one of a set of strings ends.
 
 ## Notes
 
+- See the path `strings-shared-out-among-buckets` if a filter with eight buckets is used and lets too many places pass.
+- See the path `strings-that-end-alike` if some of the strings are the ends of others.
 - The table for the last two bytes needs strings of two bytes or more.
 - How often the first three bytes of a string occur in the text counts as much as the number of strings: on text the 16-entry tables lead up to about 16 strings, on random bytes with 128 too.
 - Not exactly the same result: within the order of the reports.

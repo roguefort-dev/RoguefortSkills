@@ -21,6 +21,7 @@ Problem: While a garbage collector marks, every store of a reference must tell i
 
 ## Notes
 
+- See the path `stores-of-young-objects-into-old-ones` if the collector has to know which old objects refer to young ones.
 - A read of the field before each store costs more than it saves, even if half of the stores write what is there already.
 - F marks more objects as soon as stores go into many containers, since all fields of these are followed.
 - The buffer must be emptied before the marking can end, one for each thread.

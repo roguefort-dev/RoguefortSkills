@@ -21,5 +21,6 @@ Problem: Get memory for an object at the start of a call and give it back soon a
 ## Notes
 
 - See the path `context-for-each-request` if the object owns several other objects.
+- See the path `spare-object-pool` if the object is costly to make, not only to allocate.
 - `haproxy-063` is the step from D back to A. With one thread D was faster than the allocator used here, with eight threads it was far slower.
 - In E an object that is given back by another thread goes into the list of that thread. The memory is never given back to the system, and the list of a thread that ends is lost unless another thread takes it over.

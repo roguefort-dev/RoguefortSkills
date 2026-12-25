@@ -26,4 +26,5 @@ Problem: One thread hands small items to one other thread.
 
 - See the path `queue-with-threads-on-both-sides` if several threads send or receive.
 - See the path `one-ring-for-several-senders` if several threads send and one receives.
+- See the path `small-messages-through-a-ring` if the items are larger than a word and the question is where they lie.
 - If items are published in groups (`seastar-106`), publish the rest when the sender has nothing more to send, or the last items stay unseen.

@@ -1,0 +1,20 @@
+{"versions":["plain tags","run counts"],"cases":{
+"131,072 words of 8 bytes, all zero, encode":{"unit":"ns per word","base":{"0":3.475,"1":0.309},"native":{"0":3.291,"1":0.2647}},
+"131,072 words of 8 bytes, all zero, decode":{"unit":"ns per word","base":{"0":4.485,"1":0.0641},"native":{"0":4.578,"1":0.0641}},
+"131,072 words of 8 bytes, all zero, size":{"unit":"of the original size","base":{"0":0.125,"1":0.001},"native":{"0":0.125,"1":0.001}},
+"131,072 words of 8 bytes, random bytes, encode":{"unit":"ns per word","base":{"0":3.525,"1":2.372},"native":{"0":3.334,"1":1.023}},
+"131,072 words of 8 bytes, random bytes, decode":{"unit":"ns per word","base":{"0":4.555,"1":0.148},"native":{"0":4.668,"1":0.1526}},
+"131,072 words of 8 bytes, random bytes, size":{"unit":"of the original size","base":{"0":1.121,"1":1.001},"native":{"0":1.121,"1":1.001}},
+"131,072 words of 8 bytes, small numbers, encode":{"unit":"ns per word","base":{"0":3.509,"1":4.335},"native":{"0":3.32,"1":4.362}},
+"131,072 words of 8 bytes, small numbers, decode":{"unit":"ns per word","base":{"0":4.517,"1":4.477},"native":{"0":4.644,"1":4.492}},
+"131,072 words of 8 bytes, small numbers, size":{"unit":"of the original size","base":{"0":0.3592,"1":0.3639},"native":{"0":0.3592,"1":0.3639}},
+"131,072 words of 8 bytes, each byte zero by half, encode":{"unit":"ns per word","base":{"0":3.498,"1":4.276},"native":{"0":3.349,"1":4.284}},
+"131,072 words of 8 bytes, each byte zero by half, decode":{"unit":"ns per word","base":{"0":4.546,"1":4.291},"native":{"0":4.627,"1":4.305}},
+"131,072 words of 8 bytes, each byte zero by half, size":{"unit":"of the original size","base":{"0":0.623,"1":0.624},"native":{"0":0.623,"1":0.624}},
+"131,072 words of 8 bytes, half zero stretches, encode":{"unit":"ns per word","base":{"0":3.497,"1":2.792},"native":{"0":3.323,"1":2.665}},
+"131,072 words of 8 bytes, half zero stretches, decode":{"unit":"ns per word","base":{"0":4.515,"1":2.536},"native":{"0":4.838,"1":2.721}},
+"131,072 words of 8 bytes, half zero stretches, size":{"unit":"of the original size","base":{"0":0.4909,"1":0.4365},"native":{"0":0.4909,"1":0.4365}},
+"131,072 words of 8 bytes, zero and full words by turns, encode":{"unit":"ns per word","base":{"0":3.487,"1":5.402},"native":{"0":3.306,"1":5.063}},
+"131,072 words of 8 bytes, zero and full words by turns, decode":{"unit":"ns per word","base":{"0":4.512,"1":4.896},"native":{"0":4.649,"1":4.956}},
+"131,072 words of 8 bytes, zero and full words by turns, size":{"unit":"of the original size","base":{"0":0.625,"1":0.75},"native":{"0":0.625,"1":0.75}}
+}}

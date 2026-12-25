@@ -1,0 +1,18 @@
+{"versions":["a list made for one element","seastar-054 view of the element","copied into a box","pebble-055 pointer to the value","each stage makes its own copy","nginx-059 descriptors, copy when it is changed","one field after the other","flycast-130 all rows in one pass","call of the system for each use","pcsx2-039 variable of the thread","two forms of the same number","mgba-179 one expression for both","command by command","ppsspp-071 run recognised, done at once","left for the scheduler at each event","ppsspp-064 new budget inside the loop","all at every step","melonds-007 coarse ones once per 64 steps","address looked at for each byte","snes9x-139 a loop for each destination","all built at once","dolphin-213 built at the first use"],"cases":{
+"one value passed to a function for lists, ns per call":{"unit":"ns","base":{"0":1.801,"1":0.907},"native":{"0":1.644,"1":0.9146}},
+"a value behind an interface, ns per call":{"unit":"ns","base":{"2":1.793,"3":0.8989},"native":{"2":1.661,"3":0.911}},
+"100 bytes through 4 stages, ns per message":{"unit":"ns","base":{"4":19.33,"5":4.189},"native":{"4":19.13,"5":4.144}},
+"4096 bytes through 4 stages, ns per message":{"unit":"ns","base":{"4":102.7,"5":7.379},"native":{"4":103.5,"5":7.582}},
+"65536 bytes through 4 stages, ns per message":{"unit":"ns","base":{"4":3248,"5":101.7},"native":{"4":3267,"5":102.3}},
+"picture of two fields, 480 rows, ns per row":{"unit":"ns","base":{"6":21.26,"7":20.25},"native":{"6":21.42,"7":20.42}},
+"picture of two fields, 4800 rows, ns per row":{"unit":"ns","base":{"6":79.89,"7":47.51},"native":{"6":83.35,"7":46.07}},
+"a counter of each thread, ns per use":{"unit":"ns","base":{"8":1.778,"9":0.8908},"native":{"8":1.793,"9":0.8984}},
+"test and access of an address, ns per access":{"unit":"ns","base":{"10":0.3475,"11":0.3489},"native":{"10":0.3559,"11":0.3557}},
+"list of commands, 3 of 4 in runs of 12 loads, ns per command":{"unit":"ns","base":{"12":1.607,"13":1.163},"native":{"12":1.603,"13":1.109}},
+"inner loop, an event per ~10 steps, ns per step":{"unit":"ns","base":{"14":0.9388,"15":0.8306},"native":{"14":0.929,"15":0.8256}},
+"inner loop, an event per ~1000 steps, ns per step":{"unit":"ns","base":{"14":0.5401,"15":0.5391},"native":{"14":0.5402,"15":0.5393}},
+"5 devices advanced, ns per step":{"unit":"ns","base":{"16":4.833,"17":2.024},"native":{"16":4.833,"17":2.023}},
+"transfers of 64 to 2000 bytes, ns per byte":{"unit":"ns","base":{"18":2.022,"19":0.1304},"native":{"18":1.949,"19":0.1306}},
+"50 tools made at the start, 2% used, ns per tool":{"unit":"ns","base":{"20":35.29,"21":1.892},"native":{"20":12.81,"21":1.453}},
+"50 tools made at the start, 100% used, ns per tool":{"unit":"ns","base":{"20":35.17,"21":45.7},"native":{"20":12.78,"21":18.85}}
+}}

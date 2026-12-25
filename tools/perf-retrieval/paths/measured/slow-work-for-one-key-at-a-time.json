@@ -1,0 +1,20 @@
+{"versions":["start: one lock","sqlite-176: a lock for each key in use","a lock for each key, kept for ever","adapted: rocksdb-106 one of 64 locks","tigerbeetle-021 shares the result in work","all others"],"cases":{
+"4,096 keys, evenly, short work, 1 threads":{"unit":"ns","base":{"0":203.6,"1":240.6,"2":209.5,"3":205.8,"4":239.6},"native":{"0":208.5,"1":241.6,"2":211.6,"3":205.6,"4":238.6}},
+"4,096 keys, evenly, short work, 8 threads":{"unit":"ns","base":{"0":358,"1":741.1,"2":261.8,"3":35.95,"4":699.9},"native":{"0":358.5,"1":775.1,"2":267.8,"3":35.7,"4":712.7}},
+"4,096 keys, evenly, short work, 8 threads, work done":{"unit":"%","base":{"4":99.89,"5":100},"native":{"4":99.91,"5":100}},
+"4,096 keys, evenly, long work, 1 threads":{"unit":"ns","base":{"0":15310,"1":15350,"2":15380,"3":15310,"4":15350},"native":{"0":15300,"1":15340,"2":15340,"3":15310,"4":15340}},
+"4,096 keys, evenly, long work, 8 threads":{"unit":"ns","base":{"0":17860,"1":2066,"2":2121,"3":2436,"4":2329},"native":{"0":18600,"1":2062,"2":2214,"3":2445,"4":2084}},
+"4,096 keys, evenly, long work, 8 threads, work done":{"unit":"%","base":{"4":99.92,"5":100},"native":{"4":99.96,"5":100}},
+"4,096 keys, skewed, short work, 1 threads":{"unit":"ns","base":{"0":208.2,"1":246.2,"2":216.1,"3":210.8,"4":245.3},"native":{"0":209.1,"1":243.7,"2":215.6,"3":210.7,"4":243.5}},
+"4,096 keys, skewed, short work, 8 threads":{"unit":"ns","base":{"0":369.3,"1":671.4,"2":268.9,"3":164.2,"4":596.3},"native":{"0":365.5,"1":707.3,"2":266.2,"3":167.3,"4":601.3}},
+"4,096 keys, skewed, short work, 8 threads, work done":{"unit":"%","base":{"4":83.11,"5":100},"native":{"4":83.1,"5":100}},
+"4,096 keys, skewed, long work, 1 threads":{"unit":"ns","base":{"0":15310,"1":15350,"2":15330,"3":15310,"4":15350},"native":{"0":15310,"1":15340,"2":15330,"3":15310,"4":15350}},
+"4,096 keys, skewed, long work, 8 threads":{"unit":"ns","base":{"0":18580,"1":7552,"2":7302,"3":7565,"4":2353},"native":{"0":17550,"1":7062,"2":7548,"3":7443,"4":2297}},
+"4,096 keys, skewed, long work, 8 threads, work done":{"unit":"%","base":{"4":73.03,"5":100},"native":{"4":73.48,"5":100}},
+"4 keys, short work, 1 threads":{"unit":"ns","base":{"0":207.1,"1":246.1,"2":208.7,"3":206.8,"4":245.1},"native":{"0":205.3,"1":241.2,"2":208.9,"3":208,"4":240.8}},
+"4 keys, short work, 8 threads":{"unit":"ns","base":{"0":374.9,"1":563.9,"2":249,"3":132,"4":544.5},"native":{"0":365.1,"1":573.4,"2":244.6,"3":128.1,"4":547.8}},
+"4 keys, short work, 8 threads, work done":{"unit":"%","base":{"4":64.32,"5":100},"native":{"4":64.21,"5":100}},
+"4 keys, long work, 1 threads":{"unit":"ns","base":{"0":15300,"1":15340,"2":15320,"3":15310,"4":15350},"native":{"0":15290,"1":15330,"2":15310,"3":15040,"4":14940}},
+"4 keys, long work, 8 threads":{"unit":"ns","base":{"0":19260,"1":6788,"2":6300,"3":6675,"4":2499},"native":{"0":18370,"1":6330,"2":6258,"3":6707,"4":2463}},
+"4 keys, long work, 8 threads, work done":{"unit":"%","base":{"4":40.04,"5":100},"native":{"4":40.15,"5":100}}
+}}

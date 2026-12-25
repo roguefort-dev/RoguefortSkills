@@ -26,6 +26,7 @@ Problem: Go through a sequence of records and replace those that pass a filter b
 
 ## Notes
 
+- See the path `stream-with-few-changed-places` if some places of a text get new values.
 - B needs a true upper bound for the output, here two records for each one. Without it the writes run past the end.
 - With E and F the input is lost if the work is stopped halfway.
 - Records of 20 bytes were measured, in sequences of 30 to 200,000.

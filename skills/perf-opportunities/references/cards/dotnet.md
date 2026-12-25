@@ -99,7 +99,7 @@ Why it is faster: Quicksort variants are tuned to use little extra memory and to
 Applies elsewhere: Web / backend: Sorting with a comparison that calls the locale functions. • Native / systems: Sorting pointers to records, external sorting. • Audio / DSP / graphics: Rarely; use integer keys and a radix sort there. • Embedded: Sorting records in slow memory.
 Watch out: Computing a cheap sort key once per item is often better still. The simple version here allocates on each level; a real one alternates between two arrays.
 Seen in .NET: 038f3623b1 2020-05-06 The ahead-of-time compiler sorts a lot so that its output is always the same. The most important sorts became a parallel merge sort. The message explains that the comparisons are expensive and that the sorts ran in phases that had been single-threaded. A large compilation took 82 instead of 106 s, and one of many assemblies 96.9 instead of 121.6 s. These gains contain both the algorithm and the parallelism.
-Where it doesn't help: for plain numbers or other cheap comparisons: quicksort ran 1.19-2.27x faster • for about 5,000 random rows and more: it tied with quicksort even with a costly comparison, 0.93-1.01x
+Where it doesn't help: for plain numbers or other cheap comparisons: quicksort ran 1.18-1.29x faster, the unstable sort of the library 4.53-6.60x • for 5,000 random rows and more: it tied with quicksort even with a costly comparison, 0.96-0.99x, and the unstable sort of the library ran 1.22-1.38x faster
 
 ### dotnet-053 — Clean a block when it is next used, not at the end of the phase
 Lens: laziness · Source: .NET
@@ -126,7 +126,7 @@ Why it is faster: The table is small and usually in the cache, and the lookup ha
 Applies elsewhere: Web / backend: Route by the first bits of a hash into a small table of shard facts. • Native / systems: Page flags, heap ownership tests, address classification in debuggers. • Audio / DSP / graphics: Tile property maps in place of rectangle lists. • Embedded: Memory map checks: flash, RAM, peripheral by the top address bits.
 Watch out: Ranges have to begin and end on region borders. Changing the table while other threads read it needs a rule for which value they may see.
 Seen in .NET: 063f7b761d 2022-08-09 Added a table with one byte per region that holds the current age group, the planned one and some flags. The mark phase and the write barrier, the code that runs when a pointer is stored, index into it. The barrier then records only pointers from old to young objects and sets single bits. The message notes that this costs an atomic operation when the bit is not yet set, and that less scanning more than made up for it in the tested cases. A setting selects cheaper barriers. • e2ad5fcc17 2025-05-17 Brought these barriers to 64-bit ARM. The message shows both sides: with the default setting two store microbenchmarks became 16 and 20 % slower, while in an allocation test on an 8-core machine the pauses of the youngest generation became 21 % shorter and those of the next one 14 %. These are numbers for Linux; on Windows the pauses improved by about 8 to 10 %.
-Where it doesn't help: when a later pass can cheaply visit some needless places: marking at every store without any question was 1.9-6.3x faster
+Where it doesn't help: when a later pass can cheaply visit some needless places: marking at every store without any question was 0.87-5.99x faster, and behind only in some runs with 256 MB and 5% young targets
 
 ### dotnet-116 — Give paired saves a position that cannot straddle a page
 Lens: cpu-microopt · Source: .NET

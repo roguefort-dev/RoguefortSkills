@@ -23,4 +23,5 @@ Problem: Two rising columns of a table are stored in few bytes and are read in o
 
 ## Notes
 
+- See the path `starts-of-packed-blocks` if there is one rising column of places in a file, and single entries are read.
 - Neither column may fall from one row to the next.

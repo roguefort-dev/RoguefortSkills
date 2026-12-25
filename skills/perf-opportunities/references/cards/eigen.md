@@ -79,7 +79,7 @@ Why it is faster: Only the small triangles have the slow chain of dependent step
 Applies elsewhere: Web / backend: Process dependent jobs in small groups and run the independent rest in bulk. • Native / systems: Use it for substitution, for prefix-dependent tables and for band solvers. • Audio / DSP / graphics: Apply long recursive filters as short recursions plus block convolutions. • Embedded: Even blocks of four rows allow unrolled multiply-accumulate loops.
 Watch out: The block should fit the first cache. For very small systems the plain loops are best. A zero on the diagonal must be handled before.
 Seen in Eigen: e77ccf2928 2008-07-26 Rewrote the solver so that it uses the fast matrix-vector product; the message says up to 6 times faster. • f4112dcff3 2009-07-25 Did the same for many right-hand sides with the packed matrix kernel; the message calls it very fast for lower triangles. • Also seen in OpenBLAS (openblas-006): 342bbc3871 2011-01-24 Present at the start: the triangular solve for one vector works in groups of a fixed number of rows, with vector operations inside the triangle and a matrix-vector product for the rest.
-Where it doesn't help: for one right side and up to 16 unknowns: the plain loop ran 1.20-2.63x faster • for one right side of any size: it was at most 1.2x faster than a row-by-row solve with sums in lanes
+Where it doesn't help: for one right side: a row-by-row solve with sums in lanes was as fast or up to 2.13x faster, and up to 16 unknowns the plain loop ran 1.07-1.43x faster than that
 
 ### eigen-011 — Cut a chain where the connection is too small to matter
 Lens: algorithms · Source: Eigen
@@ -367,7 +367,7 @@ Why it is faster: Indirect access per value prevents vector code and doubles the
 Applies elsewhere: Web / backend: Store rows with the same set of fields as one table with a header. • Native / systems: Group graph nodes with equal neighbour lists. • Audio / DSP / graphics: Store skinning weights in groups with the same bones. • Embedded: One index list for several channels saves RAM.
 Watch out: Groups of one or two columns have more overhead than gain, so handle them separately. Merging nearly equal columns adds zeros but makes larger blocks.
 Seen in Eigen: 773804691a 2012-07-13 First working sparse LU with such groups of columns, as the message says. • fea4220f37 2012-10-30 Added a special product kernel for the blocks and pads their columns, so that all of them are aligned. • 8f6d5eacb4 2012-07-29 Added a direct version for updates from a single column, the smallest case.
-Where it doesn't help: when groups have only one or two equal columns: it ran at 0.66-1.04x of the plain sparse product
+Where it doesn't help: when groups have only one or two equal columns: it ran at 0.68-1.03x of the plain sparse product
 
 ### eigen-095 — Trade memory for a simpler access pattern in a loop that runs often
 Lens: memory-layout · Source: Eigen

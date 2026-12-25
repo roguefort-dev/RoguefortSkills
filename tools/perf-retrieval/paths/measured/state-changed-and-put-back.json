@@ -1,0 +1,4 @@
+{"versions":["start: each value taken back by its reverse","stockfish-020","the same, luajit-014","all copied","all copied, mgba-128","x264-072: items copied, steps as a tree","jpegturbo-009, luajit-116: log of old values"],"cases":{
+"around 6 deep":{"unit":"ns","base":{"0":8.709,"1":6.02,"2":5.965,"3":9.428,"4":8.671,"5":7.876,"6":8.788},"native":{"0":8.549,"1":5.761,"2":5.833,"3":8.947,"4":7.955,"5":7.441,"6":8.709}},
+"around 60 deep":{"unit":"ns","base":{"0":8.831,"1":6.311,"2":6.253,"3":9.497,"4":9.236,"5":8.375,"6":9.139},"native":{"0":8.62,"1":6.072,"2":6.11,"3":9.029,"4":8.478,"5":7.821,"6":9.024}}
+}}

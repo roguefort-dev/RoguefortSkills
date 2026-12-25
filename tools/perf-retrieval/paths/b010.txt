@@ -428,6 +428,7 @@ A wider-format | if the format has no room for one more bit
 X sum-of-magnitudes-with-a-limit | if numbers are summed and each one has a limit
 N If a block does not fit, the output holds unusable values: throw it away.
 N The differences themselves must fit the type of the loop: 32-bit lanes for samples of up to 31 bits.
+X sum-of-many-long-numbers | if many long numbers are added up
 == sum-of-magnitudes-with-a-limit
 M difference-that-needs-one-more-bit
 P Sum the magnitudes of a block of 64-bit numbers, or report that one of them is above a limit of all one bits.

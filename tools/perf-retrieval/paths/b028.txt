@@ -1,0 +1,695 @@
+== stages-behind-a-queue
+P Send every item through two stages, in order; the second stage may run on another thread.
+S same
+0 one thread does both stages of an item, then takes the next one
+1 {threads} the item is handed to a second thread, and the first one waits for the answer
+2 {threads} `mgba-211` a queue with one place between the threads: the next item is prepared while the last one is worked on
+3 {threads} `pcsx2-051` a queue with 3 places
+4 {threads} `pcsx2-035` a queue with 32 places
+5 {threads memory} `pcsx2-035` a queue with 1,024 places, more than the largest burst holds
+6 {busy threads} `zstd-133` a ring of 16 buffers that are used again; only two counters pass between the threads, and a thread that waits asks in a loop before it gives its core away
+> shape: every item costs about the same, 2 us in each stage | ^two even stages of ~2 us
+> shape: every item costs about the same, 20 us in each stage, with a buffer of 256 KB | 256 KB each
+> shape: the cost of an item changes at random | ^stages of ~2 us, uneven
+> shape: bursts of 200 cheap items, then one long piece of work | ^bursts
+N With even stages of 2 us C to G are equally fast: take the simplest queue.
+N G waits in a loop, which keeps a core busy while there is nothing to do; the queues put a waiting thread to sleep. How much of the gain of G comes from that was not measured.
+N More places cost memory, and an item waits longer in the queue. A queue without a limit grows as long as the second stage is slower.
+N One thread puts in and one takes out. With more threads behind the queue the order is lost.
+A busy | if no core may be kept busy with waiting
+
+== start-of-a-pattern-of-classes
+P Find all places where a pattern of fixed length begins, if each place of the pattern allows a class of bytes, such as letter, letter, digit, comma.
+S same
+0 a search for the next byte of the first class, 16 positions at a time, then a test of the whole pattern there
+1 every position of the text is tested, place after place, without a filter
+2 `memchr-002` a search for the class with the fewest bytes in it, wherever it stands in the pattern
+3 `memchr-002` a search for the class whose bytes are rarest by a fixed table of byte frequencies
+4 `memchr-002` the class with the fewest bytes and the rarest one by that table are searched together, 16 positions at a time; if they are the same, the class behind it is the second
+5 `simdjson-069` the first three classes are searched together, 16 positions at a time, with small tables for the two halves of a byte
+6 `memchr-009` one word holds a bit for each place of the pattern; each byte of the text shifts it and masks it with the entry of a table
+> shape: one place allows only a few bytes, and these are rare in the data | ^(letter, letter|word, word)
+> shape: the smallest class holds a frequent byte, such as "e" | ^small class
+> shape: a few frequent bytes at every place, such as vowels and blanks | ^vowels
+> shape: a wide class at every place; use: text or numbers, where most positions fit the first places | ^every place.*(text|numbers)$
+> shape: a wide class at every place; use: random bytes, most of which are in no class | ^every place.*random
+N C and D run the same code if the smallest class is also the rarest. They differ only where the smallest class is frequent.
+N The table of D and E was made for English text and code. With other data D can choose the wrong class, as the random bytes show; count the bytes of a sample of the real data instead.
+N A and C to F use shuffle instructions of 16 bytes (SSSE3). A class may have at most 8 different rows in the table of byte halves.
+N F needs a pattern of three places or more, G one of at most 32 places for a word of 32 bits.
+X string-that-begins-with-a-run | if each place of the pattern allows one byte
+X find-substring | if you look for one fixed text
+== starts-of-packed-blocks
+P Find where block i of a file starts and ends, from a table in memory with the start of each packed block.
+S same
+A small | if a packed block can be larger than 64 KB
+0 a start of eight bytes for each block
+1 {small} `pebble-039` a start for every 16 blocks, and 20 bits for the distance of each block from it
+2 {small} `pebble-039` `tantivy-039` the same, but start and end of a block are cut from one load
+3 {small} `pebble-039` one line of 64 bytes holds a start and the distances of the 22 blocks behind it
+4 {small} `pebble-037` a start for every 32,768 blocks, and four bytes for the distance of each block from it
+5 `duckdb-070` for every 32 blocks a start and the smallest number of bits that holds their distances
+6 `nats-046` a start for every 16 blocks; the sizes stand behind it in groups of 7 bits and are added up
+> size: a table that fits into the first cache; order: any | ^1000 blocks
+> size: larger tables; order: rising block numbers | ^(200000|8000000) blocks, in order
+> size: 200,000 blocks or more; order: any; use: no question waits for the answer to the one before | ^(200000|8000000) blocks, any order
+> size: 200,000 blocks; order: any; use: each question depends on the answer to the one before | ^200000 blocks, one after
+N The gain in memory is the reason to leave A: B needs about 3 bytes for a block, E about 4. In time only large tables gain, and there mostly when a question waits for the answer to the one before.
+N Here every block was asked for on its own, also in rising order. A loop that unpacks a whole group at once was not measured.
+X two-columns-that-step-alike | if two rising columns are stored and mostly make the same step
+N The starts must rise. If a block in the middle can grow or move, all distances behind it in its group change.
+N Test the limit when the table is built: 15 blocks together must stay below 1 MB in B and C, 22 below 2 MB in D, 32,768 below 4 GB in E.
+> size: millions of blocks; order: any; use: each question depends on the answer to the one before | ^8000000 blocks, one after
+
+== starts-of-words-in-a-text
+P Write down where every word and every sign of a text begins; a word is a run of letters, digits, _, $ and bytes outside ASCII, and any other byte that is not blank is a sign of its own.
+S same
+A behind | if there are no 64 readable bytes behind the text
+0 a loop goes from byte to byte to the end of each run of word bytes or of blanks; every sign is written down at once
+1 a table gives the class of each byte; the position is always written, and the count goes up at a sign, and at a word byte if the byte before is none
+2 16 bytes are compared at once to one mask; the mask of the starts is tested bit by bit, and the last bytes go one at a time
+3 `dolphin-173` the same mask, but a loop takes only the set bits, the lowest first
+4 {behind} `simdjson-002` `simdjson-021` `dolphin-173` the same, and the last block is read past the end and cut with a mask
+5 {behind} `simdjson-002` `simdjson-016` `dolphin-173` masks of 64 bytes; one bit is carried from block to block, and a loop takes the set bits
+6 {behind} `simdjson-002` `simdjson-016` `dolphin-173` the same, but eight positions are written at a time, wanted or not, and the count is set right afterwards
+> size: any | , pieces of
+N G writes up to 8 places past the last position: give the output that much room.
+N Measured with pieces of 20 bytes to 1 MB, code, comments, tables of numbers and long strings, with instructions for 16 bytes (SSE2).
+N The positions of the signs are a part of the output here. A list of the words alone was not measured.
+
+== starts-that-reach-a-version
+P Which of 64 starting points, such as the heads of branches, reach a given version through the links to the parents?
+S same
+A levels | if no level number is stored with a version
+A age | if the versions have no known order in which parents come before their children
+0 a full search from each start, with a mark on every version seen
+1 {levels} `git-020` a search from each start that does not go below the level of the wanted version
+2 {levels} `git-020` `re2-011` the same, but marks are set only on versions where lines meet
+3 `re2-010` versions from which the wanted one was not reached stay marked for the next start
+4 {levels} `re2-010` `git-020` the same, cut at the level
+5 `esbuild-003` each version keeps its answer, yes or no, for all later starts
+6 {levels} `esbuild-003` `git-020` the same, cut at the level
+7 {levels} `redis-010` `git-020` one walk from all starts together through a heap sorted by level; each version collects a bit for each start
+8 {age} `box2d-001` one loop over all versions newer than the wanted one, from old to new: a version reaches it if a parent does
+9 {age memory} `box2d-001` the same over a second array that holds the parents in the order of age
+> size: tens of thousands of versions | ^20000 versions, wanted one (new|middle|old)$
+> size: hundreds of thousands of versions | ^500000 versions, wanted one (new|middle|old)$
+N I and J read every version newer than the wanted one, whether a start leads there or not. With one or a few starts close to the wanted version a search that is cut at the level reads much less; that was not measured.
+N A, D and F were measured with 20,000 versions only.
+N H holds at most 64 starts in one word.
+N Answers that stay in the versions (D to G) are for one wanted version only: clear them, or give each question a number of its own.
+X inputs-named-many-times | if every node that is reached has to be marked, and nodes name the same input several times
+== state-changed-and-put-back
+P A search changes a state on the way down and must have the old state again on the way back.
+S same
+0 each change is taken back by the reverse computation; the largest item is searched again only if it was the one that changed
+1 `stockfish-020` the values that are derived from the items stand in a record for each level; on the way back the old record is used again
+2 `stockfish-020` `luajit-014` the same, but the field that never changes at a level is written once, before the search
+3 the whole state is copied for each level
+4 `mgba-128` the state is copied for each level, but of the list only the part in use
+5 `x264-072` the items are copied; the steps so far are a tree with a link to the step before
+6 `jpegturbo-009` `luajit-116` each old value is written to a log before the change; on the way back the log is read backwards
+> size: any | ^around
+N B and C are equally fast: writing a constant field once more costs nothing here.
+N B to G keep a record or a log entry with derived values for each level, A only the change itself. Without a limit for the depth a deep search must not write past the last record.
+N Measured with 64 items of two bytes and around 6 and 60 levels. With a larger state D copies more for each level.
+X limits-passed-down-a-tree | if each node of a tree needs the range that is still possible for each key
+== state-copied-with-its-unused-end
+P Copy a state that has a small general part in front and a large part for vectors that most states do not use.
+S within the unused part, which can hold old values; the part in use is the same
+A front | if the vectors must be copied as well
+0 the whole state is copied
+1 `mesen2-063` a flag says whether the vectors are in use; one of two copies of fixed size
+2 `mesen2-063` the length in use is worked out from the flag, and a copy of that length is made
+3 blocks of 64 bytes are copied in a loop up to the last one in use
+4 `duckdb-146` the vectors stand in a block of their own with a count of its users; a copy counts up, and a change makes a block of its own first
+5 {front} `ffmpeg-215` a type that has only the general part is copied
+> rate: no state uses the vectors | , vectors in 0%$
+> rate: one state in ten uses them | , vectors in 10%$
+> rate: every state uses them | , vectors in 100%$
+N After B, C and D the unused part of the target holds what was there before: every reader must look at the flag first.
+N The flag must be set by everything that writes to the vectors.
+N Measured with 160 bytes in front and 1,232 in all.
+N In E and F the states do not hold the vectors themselves, so they lie closer together. The gain of both over B was larger with 20,000 states than with 64.
+
+== state-handed-down-a-tree
+P Walk through a tree and have at each node the set of all entries that were added on the way from the root to it.
+S same
+A walk | if several branches are walked at once
+0 every child gets a copy of the set of its parent; all sets stay until the end
+1 the same, but a set is freed when all children have their copy
+2 `rayon-042` the last child gets the set of the parent itself, the others a copy
+3 `rayon-042` the same, and the walk goes depth first
+4 {walk} `zstd-056` one set for the whole walk; the entries of a node are taken out when the walk leaves it
+5 `pebble-003` each node keeps only its own additions and a link to its parent; a question climbs from node to node
+> shape: long chains with few children; use: values that are not there are asked for as well | nodes, long chains$
+> shape: many children, a tree of few levels | nodes, up to six children$
+> shape: long chains with few children; use: the memory counts | long chains, most at one time$ | @entries per node
+> shape: many children; use: the memory counts | six children, most at one time$ | @entries per node
+N If the sets are needed after the walk, only A and F still have them.
+N F climbs from node to node until every value is found, and to the root for a value that is not there. In the long chains with missing values it climbed to the root at every node, 34 to 192 levels on average, and took 2.5 to 3.7 times as long in the plain build as with AVX-512.
+N A keeps every set, so in long chains its memory grows with the square of the depth. A and B were measured with up to 1,000 nodes.
+N E must take out only what the node itself put in: an entry that was there before must stay.
+X state-of-a-search-that-branches | if the state is a list of entries that a search extends and drops again
+> shape: long chains with few children; use: every value that is asked for was added a few nodes above | nodes, long chains, every value is there$
+
+== state-machines-over-a-text
+P Run many small state machines one after the other over a list of glyph numbers; most machines do nothing for most numbers.
+S same
+A end | if a machine acts at the end of the text or on numbers outside its classes
+0 the class of the number is searched by halves in a list of ranges, then the entry for state and class is read
+1 `jemalloc-006` a table with 256 places in front of the search keeps the class of numbers seen before
+2 `duckdb-094` the class of the last number is kept and used again if the next number is the same
+3 `harfbuzz-007` a short loop stays in the start state as long as the entry does nothing
+4 `harfbuzz-007` `jemalloc-006` that loop with the table for the classes
+5 `mgba-197` `jemalloc-006` a small bit filter of the numbers that can start something; all others are stepped over while the machine is in its start state
+6 `re2-061` `jemalloc-006` next state, marks and action of an entry are packed into 32 bits
+7 `re2-042` `jemalloc-006` one word for each class holds the next state for all states; a step is a shift
+8 {end} `harfbuzz-006` a bit summary of the whole text is compared with the numbers a machine needs; a machine that cannot start or cannot act is left out
+9 {end} `harfbuzz-006` `jemalloc-006` the same, and the table for the classes in the machines that run
+10 {end} `harfbuzz-006` `mgba-197` `jemalloc-006` machines are left out, and those that run step over numbers that cannot start anything
+> size: texts of about 8 numbers; shape: a small alphabet of 70 different numbers | ; 8 of 70 distinct
+> size: texts of 60 to 2,000 numbers; shape: a small alphabet of 70 different numbers | ; (60|2,000) of 70 distinct
+> size: texts of 2,000 numbers; shape: thousands of different numbers without a pattern | scattered ids
+N If a machine changes the text, the summary of I to K must be made again or extended before the next machine.
+N The table for the classes takes 2 KB for each machine, stays from one text to the next, and pays only if numbers come back. With scattered numbers it costs time.
+N H needs at most 8 states for 8 bits each in a word of 64 bits.
+X names-through-a-chain-of-scopes | if a name is looked for in one scope after the other
+== state-made-for-each-message
+P Compute a keyed checksum of each message; the tables made from the key are the same for all messages of a session.
+S same
+A alive | if the key can be freed or changed while a message is still open
+A one | if a session can have several messages open at once
+0 each message copies the key tables and allocates its changing state
+1 `nginx-054` the changing state is an array inside the handle; the key tables are copied
+2 {alive} `zstd-051` the handle holds a pointer to the key tables; the state is allocated
+3 {alive} `nginx-054` `zstd-051` a pointer to the key tables, and the state inside the handle
+4 {one} `nginx-082` the session keeps one context and sets its state back for each message
+5 {alive} `haproxy-064` a pointer to the key tables; the state is allocated when the first byte comes
+> size: messages of about 16 bytes | , 16 bytes, a message$
+> size: messages of 256 bytes | , 256 bytes(, half of them given up)?, a message$
+> size: messages of 4 KB | , 4096 bytes, a message$
+> use: many open contexts that have not seen data yet, and their memory counts | ^bytes for an open context | @bytes
+N From 256 bytes on the work on the message itself is nearly all of the time.
+N B and D need an upper limit for the size of the state: 208 bytes here. Check it when a new method is added.
+N Clear a state that depends on a secret key when the message is done.
+
+== state-of-a-paused-stream
+P Store the state of a search over a stream between two pieces of data, and load it when the next piece comes.
+S within the stored bytes, which differ; the reports afterwards are the same
+A cap | if it matters how far back a place lies beyond a fixed limit
+A over | if a finished stream can start again
+0 all words of the state are stored as they are
+1 `vectorscan-047` the mask of active counters is stored, then only the counters that are active
+2 {cap} `vectorscan-097` a place is stored as its distance from the present position in two bytes; everything beyond a limit is stored as the limit
+3 {bmi2} `vectorscan-117` of each word only the bits that can be set at all are gathered and stored
+4 `vectorscan-115` of the large set of bits only the blocks that are marked as valid are stored
+5 {over} `re2-002` `lz4-015` one byte says that the stream can report nothing more; nothing else is stored then
+6 {bmi2 cap over} `re2-002` `lz4-015` `vectorscan-047` `vectorscan-097` `vectorscan-115` `vectorscan-117` all of these together
+> rate: at most 4 of 32 counters are active; use: the time counts | ^(quiet streams|half of the streams are over), .*store and load$
+> rate: about 28 of 32 counters are active; use: the time counts | ^busy streams, .*store and load$
+> use: the size of a stored state counts | size of a stored state$ | @bytes
+N After loading with B or E the places of idle counters and invalid blocks hold old values: only the masks say what may be read.
+N C stores distances, so the position in the stream at the time of the save must be known when the state is loaded.
+N Without BMI2 a loop over the bits of D gives the same bytes; its time was not measured.
+N Test the length and the counts of a stored state before loading if it can come from outside.
+N Between 4 and 28 active counters nothing was measured. B pays only if it has something to leave out.
+
+== state-of-a-search-that-branches
+P Try several branches one after the other, each of which adds some entries to a long list of linked entries, and start each branch from the same state.
+S same
+A one | if the branches run side by side or a state is needed after its branch
+A append | if a branch changes entries that were there before
+0 a copy of everything for each branch: each entry in a heap block of its own, and a hash map from the key to the entry
+1 `croaring-075` the entries stand in one array and refer to each other by number; each branch gets a block copy
+2 {one} `croaring-075` `hashbrown-052` the same, but the copy goes into the arrays of the branch before
+3 `pebble-003` the first state is only read; a branch has a small layer of its own for new and changed entries and looks there first
+4 {one} `jpegturbo-009` one state; each place that a branch writes is noted with its old value and put back after the branch
+5 {one append} `luajit-116` one state; after a branch the arrays are cut to their old length
+6 {one} `luajit-116` `jpegturbo-009` the arrays are cut to their old length, and only old values of changed older entries are noted
+> size: a branch adds a twentieth of the entries or more; use: older entries stay as they are | ^(100 entries, 5|5000 entries, 500) added$
+> size: a branch adds a twentieth of the entries or more; use: older entries are changed too | ^(100 entries, 5|5000 entries, 500) added, older
+> size: a branch adds far less than the state holds; use: older entries stay as they are | ^(5000 entries, 5|200000 entries, \d+) added$
+> size: a branch adds far less than the state holds; use: older entries are changed too | ^(5000 entries, 5|200000 entries, \d+) added, older
+N Fill the arrays of the last copy again by hand in C: in Rust the derived clone_from of a struct makes a new copy.
+N Memory of freed copies was kept for the next one here. With an allocator that gives large blocks back to the system each copy in B costs more.
+N The heads of the hash table are part of the state: cutting the list back must also put back the heads that pointed to the removed entries.
+X saves-around-each-item | if the state is a record of fixed size that is saved and restored around drawing commands
+X state-handed-down-a-tree | if the state is a set that grows on the way down a tree
+X state-changed-and-put-back | if the state is small and a few numbers in it change at each step
+N B to G find the last entry of a key in an array, so the keys must be small numbers. With other keys the map must be copied, layered or put back as well.
+N F and G are equally fast where older entries stay as they are: which one is ahead changes with the build.
+X sets-that-follow-branches | if the arms of a branch meet again and their sets are joined
+== state-of-many-connections
+P Keep a record for each open connection: every event changes some counters and times, and a timer looks through the times of all connections.
+S same
+0 one record holds everything, in the order in which the fields were added, with flags of a byte between wide fields and room for the longest key and digest there is
+1 `haproxy-050` the fields are sorted by size, and flags, small numbers, keys and digests have only the width they need
+2 `haproxy-050` `varnish-041` `haproxy-064` the same, and what only the start phase needs is in a block of its own that is freed after it
+3 `haproxy-050` `varnish-041` `haproxy-064` the same, but the keys also stand in heap blocks behind pointers
+4 {layout} `haproxy-050` `varnish-041` `haproxy-064` `envoy-049` the 64 bytes that events and the timer use stand in one array, the rest in a second one
+> size: hundreds of connections; use: events on connections that stay open | ^200 connections, an event
+> size: a hundred thousand connections; use: they stay open for many events | ^100000 connections,
+> use: a connection is closed after about ten events | ^a connection made
+> use: the memory counts; rate: at most 3 in 100 connections are in the start phase | (none|3 in 100) in the start phase$ | @bytes
+> use: the memory counts; rate: all connections are in the start phase | , all in the start phase$ | @bytes
+N The way from D to C is `duckstation-283`: keys of a known largest size stand in the record itself, and each event saves two steps through memory.
+N The counters in the 64 bytes of E have 32 bits: they wrap at 4 GB, so add them to wide ones from time to time.
+N In E a connection is a number, not an address. A number that is used again needs a mark for its generation.
+N Clear the block of the start phase before it is freed: it holds keys.
+U ^200 connections, a look | all versions take about the same time
+N A look at the times of 200 connections took about the same time in all versions, 0.15 to 0.30 ns for each.
+
+== state-of-paths-in-random-order
+P Move many paths on by one step each: a list of numbers says which paths, and the step reads and changes a few values of each.
+S within the rounding of the weight in E, see the notes; the others give the same
+A distinct | if a path can stand twice in the list
+0 one array for each value
+1 `sqlite-059` one record for each path with the values of the step: 32 bytes for six wide ones, 16 bytes for four small ones
+2 one record of 128 bytes with everything that is known about the path
+3 {avx2 distinct} `box2d-046` `sqlite-059` eight records of 32 bytes are read and turned into one vector for each value, and turned back after the step
+> shape: six values that need all their digits; order: any, or rising with gaps; size: thousands of paths | ^4096 paths, (scattered|rising with gaps): ns
+> shape: six values that need all their digits; order: any, or rising with gaps; size: a million paths | ^1048576 paths, (scattered|rising with gaps): ns
+> shape: six values that need all their digits; order: all paths, one after the other | paths, all one after the other: ns
+N D works on groups of eight. The lists here had no rest; a rest needs a loop of its own.
+4 {approximate} `flycast-128` four small values are packed into one word of 32 bits
+> shape: four small values, such as a weight and counters; order: any; size: thousands of paths | ^4096 paths, scattered, small
+U ^1048576 paths, .*, small | the times change too much between runs
+N No advice for four small values of a million paths: the times changed too much between six runs, and the reason was not found. In any order E took from half to twice the time of B, while B was always faster than A. With rising lists E was the fastest or within 6% of it, and A and B changed places.
+N E keeps 12 bits for a weight from 0 to 1, 8 bits for the counter and 6 for each small number. Only the weight is rounded, and its error grows with every step. A value that needs more bits spoils its neighbour.
+> shape: four small values, such as a weight and counters; order: rising with gaps; size: thousands of paths | ^4096 paths, rising with gaps, small
+N With six values, a million paths and rising lists A and B change places between runs, too.
+
+== state-saved-and-restored
+P Save a state of 64 fields before a helper that may change some of them, and put it back afterwards.
+S same
+A known | if nobody can say which fields the helper writes
+0 all fields are copied away and copied back
+1 `mesa-026` a mask holds the fields that were ever changed from the default; only these are saved and put back
+2 `jpegturbo-009` the first write to a field notes its old value; afterwards only the noted fields are put back
+3 {known} `jpegturbo-009` the caller names the fields that the helper writes, and only these are saved
+> size: fields of 4 bytes; rate: about 4 writes before the state is put back | ^fields of 4 bytes, .*, 4 writes
+> size: fields of 64 bytes or more; rate: about 4 writes; use: only a few fields are ever changed | ^fields of (64|256) bytes, 5 of 64 .*, 4 writes
+> size: fields of 64 bytes or more; rate: about 4 writes; use: many fields are changed at some time | ^fields of (64|256) bytes, (20|64) of 64 .*, 4 writes
+> size: fields of 4 bytes; rate: hundreds of writes before the state is put back | ^fields of 4 bytes, .*, 400 writes
+> size: fields of 64 bytes or more; rate: hundreds of writes | ^fields of (64|256) bytes, .*, 400 writes
+N B and C need every write to go through one function. A write past it is not put back.
+N D is wrong as soon as the helper writes a field that the caller did not name.
+N The mask of B only grows. Clear a bit when a field gets its default again, or B ends as a slower A.
+N With hundreds of writes the writes themselves are most of the time, and the test at each write of C costs more than the copy of small fields.
+
+== state-table-of-a-pattern
+P Run an automaton over a text: for each byte find the next state.
+S same
+A small | if states times row length can be larger than 65,536
+0 the ranges of the state are compared with the byte one after the other
+1 the ranges of the state are searched by halves
+2 {memory} a table with 256 next states for each state
+3 `re2-041` a table maps each byte to its class, and each state has a row with one entry for each class
+4 {small} `re2-041` the same, with rows of a power of two and states of 16 bits that are already multiplied by the row length
+5 `re2-041` `re2-044` as D, and after every 8 bytes a test whether the automaton is in the state it never leaves
+> size: any | texts of
+N E saves the multiplication, and its entries are half as wide as those of D.
+N F gains only if many texts fail early: the texts here were read to their end.
+N Before a byte is used as an index, check that it is a byte: letters outside ASCII need an automaton over bytes, or a map from letters to classes.
+X rising-labels-in-the-ranges-of-a-state | if one state is asked for many letters in rising order
+
+== rising-labels-in-the-ranges-of-a-state
+M state-table-of-a-pattern
+P One state has a sorted list of ranges of letters: find the range for each letter of a rising list.
+S same
+A rising | if the letters do not come in rising order
+6 the ranges are compared from the first one on for each letter
+7 a search by halves over all ranges for each letter
+8 {rising} `netty-008` a search by halves from the range of the last letter to the end
+9 {rising} the comparison goes on at the range of the last letter
+10 {rising} `netty-008` steps of doubled length from the range of the last letter, then a search by halves in the last step
+> size: 10 ranges or fewer | ^(2|10) ranges
+> size: hundreds of ranges; rate: a handful of letters | ^500 ranges, 5 rising
+> size: hundreds of ranges; rate: dozens of letters or more | ^500 ranges, (60|3000) rising
+N D is slow if the letters lie far apart: it passes every range between two of them. E is the safe choice when the distances are not known.
+X state-table-of-a-pattern | if the letters come in any order, as in a text
+
+== state-update-with-unused-output
+P Run a state over data that is only absorbed: each step of the cipher changes the state and also makes an output that nobody reads.
+S same
+A inline | if the compiler cannot see into the step, as with assembly or a call into a library
+0 a call for each step that changes the state and returns the output
+1 `opus-012` a call for each step, to a second function that makes no output
+2 {inline} the step stands in the loop, and the output is worked out and thrown away
+3 {inline} the step stands in the loop; the output is not used, so the compiler leaves it out
+5 {inline} `opus-012` `sqlite-115` the loop without the output, two steps in a turn
+6 {inline} `opus-012` `sqlite-115` the loop without the output, four steps in a turn
+> size: a state of eight registers of 16 bytes | ^eight registers
+N Leaving the output out by hand took the same time as D.
+N More steps in a turn gained nothing here.
+N The state of eight registers was measured with AES instructions.
+X coordinate-nobody-reads-in-doublings | if the output is one coordinate of a point that is doubled again
+> size: a state of four words of 8 bytes | ^four words
+
+== coordinate-nobody-reads-in-doublings
+M state-update-with-unused-output
+P Multiply a point of a curve by a number: four doublings, then an addition from a table, again and again.
+S within the fourth coordinate, which C does not give at the end; the other three are the same
+A next | if an addition can be followed by another addition
+7 every step works out all four coordinates
+8 `opus-012` a doubling works out the fourth coordinate only if an addition comes next
+9 {next} `opus-012` the addition leaves the fourth coordinate out as well, because a doubling comes next
+> size: any | ^point
+N A function that returns such a point should return a type without the fourth coordinate: then nobody can read the missing value.
+N The entry of the table is chosen by a digit of the number. For secret numbers read all entries and pick with a mask.
+X state-update-with-unused-output | if a whole output of a step is not read
+
+== state-used-by-one-thread
+P Update a small table that only one thread uses.
+S same
+A one | if a second thread can come at the same time
+0 a lock around each update
+1 a lock for many readers or one writer around each update
+2 {one} `envoy-113` a flag is set and cleared around each update and stops the program if it is already set
+3 {one} `envoy-113` the update without any guard
+4 `jemalloc-115` the critical section of the system around each update
+5 `jemalloc-115` the slim lock of the system around each update
+6 a lock object of the kernel around each update
+> size: any | ^a small table
+N The locks were always free here. Nothing was measured with threads that wait for each other.
+N C is a good guard while a program is being changed: it finds the second thread instead of hiding it.
+X count-kept-by-one-thread | if the state is only a counter
+N E to G were measured with the locks of Windows, A and B with those of the Rust library.
+
+== count-kept-by-one-thread
+M state-used-by-one-thread
+P Count events that only one thread counts.
+S same
+A one | if a second thread reads or writes the counter
+3 {one} `envoy-113` a plain addition
+7 an atomic addition
+8 an atomic load, a plain addition and an atomic store
+> size: any | ^a counter
+N C needs no more time than A, and other threads may read the counter. With two threads that write, C loses counts and only B is right.
+N For many writers give each thread a counter of its own, updated as in C, and add them up when somebody asks.
+X state-used-by-one-thread | if the state is more than one number
+X handle-passed-to-a-call | if the number counts the users of an object
+
+== handle-passed-to-a-call
+M state-used-by-one-thread
+P Pass a shared object with a count of its users to a function that only uses it during the call.
+S same
+A one | if handles of the object are used by more than one thread
+A lent | if the function may keep the handle after it returns
+9 the count goes up before the call and down after it, with atomic additions
+10 {one} the count goes up and down with plain additions
+11 {lent} `tokio-064` the function gets a reference, and the count stays as it is
+12 `tokio-064` the function gets a reference and counts up itself only if it keeps the handle
+> size: any | ^a handle
+N In the measurement of D one call in 64 kept the handle.
+X count-kept-by-one-thread | if the count is a plain statistic
+
+== states-of-each-group-in-small-batches
+P Rows arrive in batches, each with a group number: bring the state of every group up to date after each batch.
+S same
+A rows | if the state of a group can only take a whole list of rows at once
+0 the rows go into a list for each group; after the batch a loop over all groups hands on the lists that are not empty
+1 `meshopt-009` the same lists, and the groups that got a row are noted; the loop goes over these only
+2 `duckdb-021` the rows are sorted by group with a count for every group, then each group gets its piece
+3 `duckdb-021` `meshopt-009` the same, with counts only for the groups that got a row
+4 {rows} `tantivy-071` one object holds the states of all groups in an array and takes each row together with its group number
+> size: about as many groups as rows in a batch, or fewer | ^batches of (1000 rows, 100 groups|8192 rows, (100|10000) groups)$
+> size: ten times as many groups as rows in a batch, or more | ^batches of (1000 rows, 10000 groups|\d+ rows, 1000000 groups)
+N The group numbers are dense, from 0 up. Keys must be turned into such numbers first.
+N A and B keep a list for each group, and its memory stays.
+N In B a group must be noted only at its first row of a batch, and the counts of D must be set back to zero for the noted groups.
+
+== statistics-of-a-block-and-its-parts
+P For a block of samples: sums of products for the whole, for each part, and for the whole without each part.
+S within rounding for floats, see the notes; whole numbers are the same
+A even | if the samples are floats and one part can be far louder than the rest
+0 whole, parts and rests each read their samples again
+1 {even} `astcenc-040` whole and parts are read; the sum of a rest is the whole minus the part
+2 {even} `libvips-002` `astcenc-040` only the parts are read; the whole is their sum, a rest is the whole minus the part
+3 only the parts are read; the whole and every rest are added up from the parts, in one pass from the left and one from the right
+4 {even} `brotli-017` running totals are kept at the borders of the parts; every sum is a difference of two totals
+> size: any | : ns per sample$
+N C, D and E are equally fast. D is the one that never subtracts: a quiet rest beside a loud part keeps its digits.
+N In B, C and E the last digits of a rest are lost with floats if a part is much larger than the rest. With whole numbers all versions are exact as long as no sum overflows.
+N The parts must cover the block without a gap and without overlap.
+N Each product joins a sample with an earlier one. A product across a border counts for the part of the newer sample, in all versions.
+
+== step-repeated-between-two-buffers
+P Repeat a step that combines block x with a second block and mixes the result into another place, so that each step reads what the last one wrote.
+S same
+0 x is combined with the second block, mixed into y, and y is copied back to x
+1 `kfr-002` the combination stands inside the mixing loop; y is copied back to x
+2 `liquiddsp-051` the pointers of x and y are exchanged after each step; combining is a loop of its own
+3 `liquiddsp-051` `kfr-002` the pointers are exchanged, and the combination stands inside the mixing loop
+4 `liquiddsp-051` two steps in a turn, from x to y and from y to x; combining is a loop of its own
+5 `liquiddsp-051` `kfr-002` two steps in a turn, and the combination stands inside the mixing loop
+> size: blocks of about 64 bytes | ^64 bytes,
+> size: blocks of 1 to 64 KB | ^(1|64) KB,
+> size: blocks of megabytes, beyond the second cache | ^4096 KB,
+N If the result must end in x, an odd number of steps needs one copy at the end.
+N Joining the two loops gained most in blocks of 64 bytes. From 1 KB on it gained little or lost.
+N C and E take the same time: exchange the pointers if the number of steps is not known.
+
+== step-that-joins-two-states
+P Can one move lead from the present state to one of the earlier states, if each state has a hash that is an exclusive or of its parts?
+S same
+A steps | if the hash is not an exclusive or of parts, or the kinds of moves do not fit into a table
+0 all moves are made, and each new hash is compared with every earlier one
+1 the earlier hashes are sorted first, and each new hash is searched by halves
+2 `mgba-197` a small bit filter of the earlier hashes is asked first for each new hash
+3 {steps} `stockfish-018` the present hash is combined with each earlier one; the difference is looked up in a table of all moves, and a move that is found is checked on the board
+> size: any | ^one step to one of
+N All versions take equal hashes for equal states.
+N The table of D has two places for each entry, chosen by different bits of the difference. It is built once.
+N A hit in the table is not enough: the moved piece must stand on one of the two squares and the other must be empty. For pieces that slide the squares between must be empty as well; the pieces here jump.
+X state-seen-before | if the question is whether the present state itself was there before
+
+== state-seen-before
+M step-that-joins-two-states
+P Has the present state occurred before since the last change that cannot be undone? The question can come several times for one state.
+S same
+4 the earlier states are searched at each question
+5 `sqlite-082` the first question searches and keeps the answer in the state; a mark says that it is known
+6 `rocksdb-088` the answer is worked out when the state is entered and kept in it
+> rate: one question for each state | , asked 1 times,
+> rate: about six questions for each state | , asked 6 times,
+N B is right for states that are often not asked at all. C has no test at the question, but always pays for the search.
+N The answer is right only as long as the earlier states stay the same: throw it away if the list of states is changed.
+X step-that-joins-two-states | if the question is whether the next move can repeat a state
+
+== steps-of-a-file-on-a-helper-thread
+P A main loop must not wait: read and decode files in steps, on helper threads or in the loop itself.
+S same
+A work | if the loop must not work on a whole file itself
+0 {threads} every step (open, 8 KB, close) is handed to a helper thread; the loop hands over the next one when the answer is there
+1 {threads} `tokio-096` one hand-over for the whole file
+2 {threads} `tokio-096` one hand-over for every 128 KB
+3 {work threads} `uv-092` files below 32 KB are done in the loop, larger ones handed over whole; if as many are handed over as are allowed at once, the loop does the next large one too
+4 {work} the loop does everything
+> threads: one file under way | , 1 under way$
+> threads: 16 files under way; size: files of 2 KB, alone or with a few large ones between them | (^files of 2 KB|others 1 MB), 16 under way$
+> threads: 16 files under way; size: files of 64 KB or more | ^files of (64 KB|1 MB), 16 under way$
+N In D the loop is held up for the time of a whole large file as soon as the allowed number of files is handed over: with one file under way that is every second large file. If that must not happen, take B.
+N Two helper threads did the work.
+N The steps were pure work for the processor, without a disk. A read that waits for a disk must not run in the loop, however small it is.
+N C lets the loop stop a large file or change its order after every 128 KB; B cannot.
+
+== steps-of-a-transaction-that-may-fail
+P Store many items in a database when a step can fail for a reason that passes, such as a lock that is held by somebody else.
+S same
+0 a transaction for each item; after a failure the item is tried again
+1 `disruptor-048` a transaction for 1,000 items; after a failure the same batch is tried again
+2 `disruptor-048` `aeron-029` the same with 100 items
+3 `disruptor-048` `aeron-029` the same with 10 items
+4 `disruptor-048` up to 1,000 items; half as many after a failure, twice as many after a success
+5 `sqlite-171` 1,000 items; after a failure the items of this batch go one by one
+6 `sqlite-171` 100 items; after a failure the items of this batch go one by one
+> rate: no failure or at most 1 step in 10,000 | ^(no failures|1 step in 10,000 fails): time
+> rate: 1 step in 1,000 to 1 in 100 fails | ^1 step in (1,000|100) fails: time
+> rate: 1 step in 10 fails | ^1 step in 10 fails: time
+N Nothing was timed: the times are counted with 200 us for a commit, 20 us for a cancelled transaction and 5 us for each item. Failures are independent of each other.
+N A fixed batch that is large for the rate of failures hardly ever gets through: 1,000 items at 1 in 100, and 100 items at 1 in 10. E finds the size by itself.
+N An item that fails every time stops A to E for ever: count the tries and put such an item aside.
+N Only the database may change within the transaction. Mails, files and counters outside it would happen again with each try.
+N Only storing an item can fail in the count, never the commit itself.
+
+== nested-asynchronous-calls
+M steps-of-an-asynchronous-task
+P Await a function that awaits another one, five levels deep, when every result is ready at once.
+S same
+0 each called function gets a frame of its own on the heap
+1 `seastar-099` the frame of a called function is a part of the frame of its caller
+> size: any | ^5 nested
+N A function that calls itself, or one chosen at run time, still needs a frame on the heap.
+X asynchronous-result-that-may-be-ready | if the cost is the shared block behind each result
+X steps-without-a-wait-between-them | if the steps follow each other instead of being nested
+
+== asynchronous-result-that-may-be-ready
+M steps-of-an-asynchronous-task
+P Hand a result to a caller that may have to wait for it, though it is often there at once.
+S same
+2 each result has a shared block on the heap that both sides point to
+3 `seastar-089` the value stands in the result itself; a shared block is made only if somebody must wait
+> rate: at least 9 of 10 results are ready at once | ^results of which (0|10)%
+> rate: every result comes later | ^results of which 100%
+X nested-asynchronous-calls | if the cost is a frame for each called function
+
+== steps-without-a-wait-between-them
+M steps-of-an-asynchronous-task
+P Do four short steps after an asynchronous result, none of which waits for anything.
+S same
+4 each step is a continuation of its own that goes through the queue of tasks
+5 `seastar-092` one continuation does all four steps
+> size: any | ^4 steps
+N One long continuation keeps other tasks waiting: this is for steps that are short together.
+X loop-with-asynchronous-steps | if the steps are the turns of a loop
+
+== loop-with-asynchronous-steps
+M steps-of-an-asynchronous-task
+P Run a loop of a few hundred turns, some of which must wait for a result.
+S same
+6 a new continuation is allocated for each turn
+7 `seastar-094` one object holds the state of the loop; it is put into the queue again when it had to wait, and goes on at once when the result is ready
+> size: any | ^loop of 200
+N A loop that never waits must give the thread back after some turns, or other tasks stand still.
+X steps-without-a-wait-between-them | if there is no loop, only a few steps in a row
+
+== errors-through-asynchronous-layers
+M steps-of-an-asynchronous-task
+P Pass an error of an asynchronous call through four levels to the one that handles it.
+S same
+8 each level catches the exception and throws it again
+9 `seastar-096` the error is a value in the result; each level looks at a flag and passes it on
+> rate: no errors | ^error in 0%
+> rate: 1 call in 100 fails, or more | ^error in (1|100)%
+N Without errors both take the same time: the look at the flag costs nothing that could be measured for certain.
+N Measured with plain nested calls, without a queue or a wait.
+
+== value-through-asynchronous-layers
+M steps-of-an-asynchronous-task
+P Pass a value of 32 to 512 bytes through four layers of a library to the function that uses it.
+S same
+10 each layer takes the value and moves it on to the next one
+11 `seastar-101` the value stays in one place, and the layers pass a reference
+> size: any | ^value of
+N The place of the value must live until the last layer is done. If the caller can go away while a layer waits, move the value once into the state that stays.
+N Measured with plain nested calls, without a queue or a wait.
+
+== waker-that-fires-once
+M steps-of-an-asynchronous-task
+P Wake a task when its event fires; the event keeps the handle by which the task is woken.
+S same
+12 the handle stays with the event after it has fired
+13 `tokio-065` the handle is taken out when the event fires, and a task that waits again puts in a new one
+> size: any | ^\d+ tasks, 4 events
+N An old handle does harm if its event fires while the task waits for another one. With four events, any of which could be the next, it more than doubled the number of times a task was woken.
+N A wake that takes a lock or a call into the system costs more than the one measured here, which puts a number into a list.
+
+== steps-of-two-parts-in-turn
+P Two parts of a program take turns after every small step, each with its own loop and its own local values.
+S same
+A merge | if the two parts cannot be written as step functions, for example code of a stranger
+A machine | if the program must also run on other processors than x86-64, or without machine code of its own
+0 {threads} two threads; each sleeps until the other wakes it
+1 {threads} two threads; each asks in a loop whether it is its turn
+2 two fibers of the operating system on one thread
+3 {machine} `seastar-083` two stacks on one thread; a routine of machine code stores the registers of one part, then loads those of the other
+4 {machine} `seastar-083` `ares-074` the same routine, with each store beside the load of the same register, and a jump at its end
+5 {merge} `ares-043` the local values of both parts stand in records; one loop calls the step of the first, then the step of the second
+> size: any | ^two parts, one step each
+N D and E were written for x86-64 on Windows and do not store the control words of the float units. The stack of each part has a fixed size and needs a guard page.
+N The two loops of B keep two cores busy, and B is slow when there are fewer free cores than threads.
+X numbers-from-a-coroutine | if one part only makes values for the other
+X clock-of-two-simulated-parts | if the parts need each other's state only now and then
+
+== numbers-from-a-coroutine
+M steps-of-two-parts-in-turn
+P One part makes numbers in a loop of its own, and another one takes them.
+S same
+A ahead | if a number must not be made before it is asked for
+6 a switch to the maker and back for each number
+7 {ahead} `seastar-100` the maker fills a buffer with 16 numbers before it switches back
+> size: any | ^numbers from a coroutine
+N With the buffer up to 15 numbers are made that nobody may take. Do not do this if making one has an effect that others see.
+X steps-of-two-parts-in-turn | if both parts need something from each other at every step
+
+== clock-of-two-simulated-parts
+M steps-of-two-parts-in-turn
+P Simulate two parts with clocks of their own; the first one reads the state of the second only at some ticks.
+S same
+A known | if nobody can say in advance when the first part reads the second
+8 the second part is brought up to date after every tick
+9 `ares-087` it is brought up to date after every 8 ticks and before each read
+10 `ares-087` after every 64 ticks and before each read
+11 {known} `pcsx2-279` only before each read
+> rate: a read about every 20 ticks | needed every 20 ticks
+> rate: a read about every 200 ticks or less often | needed every (200|2000) ticks
+N The versions are equal only if the second part never changes the first one by itself. If it can raise an interrupt, bring it up to date at the tick of its next one.
+X steps-of-two-parts-in-turn | if the parts need each other at every step
+
+== steps-over-parts-nobody-needs
+P Send the functions of a program through several costly steps; only those that can be reached from the start are wanted in the end.
+S same
+0 `curl-108` all functions go through all steps, and unreached ones are removed at the end
+1 before the steps the functions are removed that no other one names
+2 `ispc-033` before the steps a walk from the roots marks everything that can be reached, and only that goes on
+> rate: at most half of the functions are reached | ^(2|50)% reached, \d+ steps
+> rate: all functions are reached | ^100% reached, \d+ steps
+N The list of roots must be complete: entry points, exported functions, and everything whose address is taken or whose name is put together at run time.
+N B keeps two unneeded functions that call each other, and everything they name.
+
+== steps-that-cancel-out
+P Plan a conversion between two colour spaces: the list of steps without those that cancel each other.
+S same
+0 all steps are put into a list on the heap; then neighbours that cancel each other are taken out
+1 the same with a list of fixed length on the stack
+2 `skia-030` the inner step, the matrix, is decided first; if it is not needed, the outer steps are compared directly
+3 `ppsspp-086` one test at the start whether both spaces are equal; else the list on the stack is built and cleaned
+4 `sqlite-084` the last four pairs and their plans are kept and compared first
+> rate: most pairs have two equal spaces | same space,
+> rate: the spaces always differ; use: always the same pair | ^(only the|both).*, one pair
+> rate: only the curves differ; use: many pairs | ^only the curve differs, .* pairs
+> rate: the matrices differ; use: many pairs | ^(only the gamut differs|both differ), .* pairs
+N Equal means equal in all numbers, without a tolerance. Two profiles that mean the same with other last digits go the long way, and the result is still right.
+N Of the gain of C and D a part comes from the list on the stack: compare with B.
+N The kept plans of E cost a comparison with four pairs each time: with more than four pairs in turn nothing is ever found.
+
+== steps-that-few-items-need
+P Every particle goes through six steps, most of which only some particles need.
+S same
+0 a branch for each step and particle
+1 {avx2} `duckdb-095` eight particles at once go through all steps; after each operation a mask picks the old or the new value
+2 {avx2} `duckdb-095` `ispc-038` the same, but a mask picks only where a value is kept, not for values used inside a step
+3 {avx2} `embree-046` `ispc-038` before each step a test whether any of the eight particles needs it
+4 {avx2} `zlibng-017` `ispc-038` that test stands only before the costly steps; the cheap ones always run
+> rate: at most 1 in 10 particles needs a costly step | ^(nobody|1 of|10 of)
+> rate: half of the particles need one | ^half
+N Work on groups of eight; the last particles need a group of their own that is filled up.
+N A division by zero or a root of a negative number inside a hidden lane gives no wrong result, because the mask drops it, but it sets the error marks of the processor.
+N With particles that need a step side by side, more groups are free of it than with the same number at random places.
+N In A the compiler was kept from replacing the branches by selections or lanes. Look at what yours makes of the plain loop first.
+
+== steps-that-must-not-expose-the-king
+P List all moves of a chess position that do not leave the own king open to capture.
+S same
+0 every move is played on a copy, and the king is tested afterwards
+1 `re2-025` only suspicious moves are played: moves of the king, moves of pinned pieces, and all moves while the king is attacked; the pins are worked out for each move
+2 `re2-025` `duckdb-096` `ppsspp-005` the same, with pins and attacks worked out once for the position
+3 `stockfish-011` `ares-142` the allowed target squares are worked out first: the line of the pin for a pinned piece, the attacker and the squares before it if the king is attacked; only such moves are made
+> size: any | ^all moves,
+N Castling, taking in passing and promotion were left out. Taking in passing removes two pieces from one row and needs a test of its own.
+N For a move of the king take the king off the board before the attacks are worked out, or it hides the square behind it.
+X one-remembered-move-tested | if only one move from a table is to be tested
+
+== one-remembered-move-tested
+M steps-that-must-not-expose-the-king
+P Test one remembered chess move: there is one, it was not tried before, it is possible in the present position, and it does not leave the own king open to capture.
+S same
+4 all tables are read and the full test for the king runs at the top; then the conditions are asked
+5 `aeron-017` each table is read in the branch that uses it, and the test for the king runs only for a possible move; whether there is a move at all is asked last
+6 `aeron-017` `mgba-177` `duckdb-045` the same, but the two cheap conditions come first: there is a remembered move, and it is not the one tried before
+> size: any | ^a remembered move,
+N A test may move forward only if it is right without the ones that stood before it.
+N The gain of C over B depends on how often there is no remembered move (4 of 10 questions here) or one that was tried already (3 of 10).
+X steps-that-must-not-expose-the-king | if all moves of a position are wanted

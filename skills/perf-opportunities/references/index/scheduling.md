@@ -86,7 +86,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - filament-073 | Spend a fixed time budget per frame on background jobs | Without a worker thread, long queues must run on the main thread. [path: background-work-beside-requests, cleaning-paid-by-those-who-take]
 - flac-044 | Put surplus threads to sleep when they keep finding no work | Count how often threads look for work in vain and how often work piles up. [path: blocks-coded-by-threads-written-in-order]
 - flycast-131 | Measure throughput and shed optional work when behind | Track real speed over a short sliding window.
-- folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task.
+- folly-140 | Wake one worker at a time during bursts of tiny tasks | Do not wake a thread for each submitted task. [path: submit-tasks-to-sleeping-workers]
 - folly-141 | Start the batching timer at the first event | Wait without limit for the first event, and then wait a short, bounded time for more. (also: Caffeine) [path: single-loads-of-a-slow-source]
 - folly-146 | Run I/O threads on the memory node of their device | On machines with several memory nodes, bind the threads that process packets to the node where the network card delivers them.
 - golang-181 | Run the task that was just woken next, within the same time slice | When a running task wakes another one and then blocks itself, the two usually work as a pair, such as a request and its answer. [path: partners-that-wake-each-other]
@@ -176,7 +176,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - openblas-078 | Split the work in two dimensions so that the pieces are nearly square | For a two-dimensional job, arrange the threads as a grid.
 - openblas-085 | Answer "one thread" when asked from inside a parallel job | Mark each thread while it runs a part of a parallel job. [path: parallel-call-inside-a-parallel-job]
 - oxc-114 | Run independent steps of an automatic build side by side | Look at which steps of a build job need the results of others.
-- pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing.
+- pcsx2-279 | Sync coprocessors at their next event, not on a fixed time slice | Synchronizing two simulated processors on a fixed small interval forces many context switches that change nothing. [path: clock-of-two-simulated-parts]
 - polars-101 | Wake a worker close to the data first | On machines with several memory regions, record which region each worker belongs to.
 - polars-104 | Divide the last pieces of work among all threads | With one large task per thread, the final tasks leave most threads idle. [path: share-out-last-tasks]
 - polars-105 | Ask for memory before starting work, and wait for relief in progress | Operators reserve memory for state that cannot be spilled from one shared pool, before allocating. (also: Cycles)
@@ -185,7 +185,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - questdb-089 | Give the queue slot back before you run the task | If results may arrive in any order, a worker needs the queue slot only to learn what to do. [path: queue-place-of-a-running-task, thread-that-fills-a-full-ring]
 - rayon-061 | Split work a little at first and split again only when a piece gets stolen | Give a parallel loop a small splitting budget, about one piece per worker, that halves at each split. (also: oneTBB) [path: rows-of-uneven-length-in-threads]
 - rayon-062 | Let callers bound the piece length from below and above | Automatic splitting cannot see how much one item costs.
-- rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching. (also: Eigen)
+- rayon-064 | Wake only as many sleepers as the awake idle threads cannot cover | When new jobs arrive, compare their number with the threads that are awake and already searching. (also: Eigen) [path: submit-tasks-to-sleeping-workers]
 - rayon-066 | Get first-in-first-out order out of a stack by queuing tokens | If some jobs must run oldest first but the scheduler works newest first, put the real jobs in a side queue and push a token on the normal stack for each of them.
 - rayon-067 | Pop and run until you meet your own job instead of tracking depth | After finishing its first half, a worker needs the second half back, but nested calls may have queued more on top of it.
 - rayon-069 | Parallelise the outer loop and keep short inner loops serial | If the outer loop already gives enough independent work, run inner loops as plain loops inside the current task. (also: Faiss, Cycles)
@@ -215,8 +215,8 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - tokio-011 | Steal half of the victim's queue in one claim, and run one stolen task immediately | An idle worker should take a batch (half of what the victim has), not one item. (also: crossbeam, Git) [path: partners-for-differences-in-a-window, partners-that-wake-each-other]
 - tokio-012 | Spill and refill in batches: one lock per half-queue, and spill the newest half | When a bounded local queue overflows, move half of it to the shared queue in one locked operation.
 - tokio-013 | Check the shared queue first every N ticks, with N tuned from measured task cost | Prefer cheap local work, but every Nth scheduling tick look at the shared queue first.
-- tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d, Rayon)
-- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon, crossbeam, Bun) [path: short-job-for-a-waiting-team]
+- tokio-015 | Throttle idle-worker wakeups: cap searchers, wake only when nobody is searching, chain the rest | When new work appears, wake a sleeping worker only if no worker is already looking for work, and let the last searcher that finds work wake exactly one more. (also: dav1d, Rayon) [path: submit-tasks-to-sleeping-workers]
+- tokio-016 | Signal a thread only if it is actually parked; coalesce repeated wakes into one | Before issuing a wakeup syscall, check (with one atomic swap) whether the target is asleep and whether a wake is already pending. (also: libuv, NATS, Netty, Filament, Folly, Rayon, crossbeam, Bun) [path: short-job-for-a-waiting-team, submit-tasks-to-sleeping-workers]
 - tokio-017 | Make the event poller the thread parker, and let one idle worker at a time own it | Implement "sleep until there is work" as "block in the I/O poller with a timeout for the next timer".
 - tokio-018 | Spin briefly before parking, and measure how brief | An idle worker should make a few cheap attempts to find work (spin with yield, or extra steal rounds) before paying for sleep and wakeup. (also: Rayon, Box2D, OpenBLAS) [path: short-job-for-a-waiting-team]
 - tokio-019 | When a task must block, hand off the worker's queues, not the task | If code on a scheduler thread is about to block, give that thread's scheduling state (run queue, driver role) to another thread and block in place. (also: .NET)
@@ -231,7 +231,7 @@ Format: `id | title | principle (first sentence)`. `[path: x]` names the page of
 - tokio-110 | Quantize time to integer ticks at the API edge | Convert wall-clock or monotonic instants into coarse integer ticks once, when a timer is created or reset.
 - tokio-111 | Guard a rarely used time mode with a global "ever used" flag | If an expensive alternative clock (paused or mocked time) is almost never enabled, record its first use in a static atomic. [path: features-that-are-mostly-off]
 - tokio-112 | When firing everything, walk occupied slots directly instead of simulating time | A hierarchical timer structure normally advances level by level, cascading entries downward.
-- uv-092 | Move decoding off the event loop only when the input is large | Decode small inputs directly on the event loop.
+- uv-092 | Move decoding off the event loop only when the input is large | Decode small inputs directly on the event loop. [path: steps-of-a-file-on-a-helper-thread]
 - v8-198 | Let the threshold for improving something grow with the price of improving it | If work is started after a certain amount of use, make that amount depend on the size of the work. [path: effort-for-functions-that-get-hot]
 - varnish-123 | A background pre-evaluator keeps lazily checked work short, and bounds it when it falls behind | If invalidation rules are checked lazily at lookup time, the rule list grows with time.
 - varnish-126 | Run periodic jobs from one deadline heap on the shared pool, not one thread each | Keep periodic jobs (health probes) in a single priority queue ordered by due time. (also: RocksDB)

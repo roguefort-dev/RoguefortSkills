@@ -19,6 +19,7 @@ Problem: Find the stored line (a point and a direction) that fits a small group 
 
 - See the path `candidates-with-lower-bounds` if the candidates are not lines.
 - See the path `pattern-with-the-best-fit` if the candidates are ways to split one block into two groups.
+- See the path `best-of-a-list-by-a-costly-score` if there is no lower bound and a slightly worse choice is allowed.
 - The bound must never be larger than the true error, rounding included, or the best line can be lost.
 - The middle, the products and the main direction of the points are worked out before; that time is not in the numbers.
 - The version with the eight smallest bounds needs at least eight lines.

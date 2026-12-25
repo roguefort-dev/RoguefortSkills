@@ -526,3 +526,4 @@ S same
 > size: hundreds of states or more | ^(300|4000) states
 A ssse3 | if the processor has no byte shuffle (SSSE3)
 N Only the state at the end is wanted here; a report after each step costs more.
+X sparse-table-of-states | if there are hundreds of states and the table is mostly empty

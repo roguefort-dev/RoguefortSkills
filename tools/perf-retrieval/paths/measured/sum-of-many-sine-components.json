@@ -1,0 +1,18 @@
+{"versions":["start: library sine for all","faust-018","kfr-027 turned in lanes, all","kfr-027 with faust-018","kfr-027, haproxy-012 adapted: list of the audible","pffft-005 table, all","pffft-005 table with faust-018"],"cases":{
+"40 components, a quarter too quiet, largest error":{"unit":"of full scale","base":{"0":9.716e-7,"1":0.0004264,"2":1.053e-7,"3":0.0004263,"4":0.0004263,"5":0.0001568,"6":0.0004483},"native":{"0":9.716e-7,"1":0.0004264,"2":1.053e-7,"3":0.0004263,"4":0.0004263,"5":0.0001568,"6":0.0004483}},
+"40 components, a quarter too quiet, amplitudes left out":{"unit":"of full scale","base":{"1":0.0006254},"native":{"1":0.0006254}},
+"40 components, a quarter too quiet, blocks of 64":{"unit":"ns","base":{"0":171.9,"1":70.27,"2":24.64,"3":11.4,"4":10.95,"5":10.06,"6":4.575},"native":{"0":178.2,"1":65.75,"2":24.44,"3":11.17,"4":10.67,"5":10.72,"6":4.868}},
+"40 components, a quarter too quiet, blocks of 512":{"unit":"ns","base":{"0":148.2,"1":58.43,"2":12.04,"3":5.316,"4":5.172,"5":10.03,"6":4.241},"native":{"0":138.3,"1":50.7,"2":9.648,"3":4.206,"4":4.152,"5":8.935,"6":3.847}},
+"40 components, nine of ten too quiet, largest error":{"unit":"of full scale","base":{"0":3.085e-7,"1":0.00006955,"2":2.863e-8,"3":0.00006955,"4":0.00006955,"5":0.00006317,"6":0.0001185},"native":{"0":3.085e-7,"1":0.00006955,"2":2.863e-8,"3":0.00006955,"4":0.00006955,"5":0.00006317,"6":0.0001185}},
+"40 components, nine of ten too quiet, amplitudes left out":{"unit":"of full scale","base":{"1":0.00007102},"native":{"1":0.00007102}},
+"40 components, nine of ten too quiet, blocks of 64":{"unit":"ns","base":{"0":186.6,"1":16.29,"2":26.4,"3":2.764,"4":2.715,"5":11.72,"6":1.306},"native":{"0":181.2,"1":14.48,"2":25.79,"3":2.641,"4":2.569,"5":12.91,"6":1.383}},
+"40 components, nine of ten too quiet, blocks of 512":{"unit":"ns","base":{"0":160.7,"1":14.55,"2":12.69,"3":1.258,"4":1.256,"5":11.19,"6":1.023},"native":{"0":143.4,"1":12.39,"2":10.04,"3":1.009,"4":1.008,"5":11.12,"6":0.9464}},
+"600 components, a quarter too quiet, largest error":{"unit":"of full scale","base":{"0":0.000001151,"1":0.001428,"2":5.238e-7,"3":0.001428,"4":0.001575,"5":0.0002724,"6":0.001428},"native":{"0":0.000001151,"1":0.001428,"2":5.238e-7,"3":0.001428,"4":0.001575,"5":0.0002724,"6":0.001428}},
+"600 components, a quarter too quiet, amplitudes left out":{"unit":"of full scale","base":{"1":0.004989},"native":{"1":0.004989}},
+"600 components, a quarter too quiet, blocks of 64":{"unit":"ns","base":{"0":2805,"1":1378,"2":370.5,"3":210.2,"4":181.3,"5":149.8,"6":75.43},"native":{"0":3020,"1":1494,"2":366.8,"3":204.4,"4":177.5,"5":159.8,"6":80.06}},
+"600 components, a quarter too quiet, blocks of 512":{"unit":"ns","base":{"0":2399,"1":1154,"2":180.6,"3":90.78,"4":86.52,"5":149.5,"6":73.79},"native":{"0":2412,"1":1176,"2":144.8,"3":73.73,"4":69.66,"5":134.2,"6":65.69}},
+"600 components, nine of ten too quiet, largest error":{"unit":"of full scale","base":{"0":3.436e-7,"1":0.0004736,"2":6.079e-8,"3":0.0004736,"4":0.0004528,"5":0.00009311,"6":0.0005142},"native":{"0":3.436e-7,"1":0.0004736,"2":6.079e-8,"3":0.0004736,"4":0.0004528,"5":0.00009311,"6":0.0005142}},
+"600 components, nine of ten too quiet, amplitudes left out":{"unit":"of full scale","base":{"1":0.0007973},"native":{"1":0.0007973}},
+"600 components, nine of ten too quiet, blocks of 64":{"unit":"ns","base":{"0":3222,"1":152.8,"2":391.4,"3":25.65,"4":23.18,"5":166.4,"6":11.21},"native":{"0":2971,"1":148.2,"2":382.1,"3":24.03,"4":21.73,"5":192.7,"6":11.86}},
+"600 components, nine of ten too quiet, blocks of 512":{"unit":"ns","base":{"0":2788,"1":125.4,"2":189.3,"3":10.51,"4":10.14,"5":158.5,"6":8.468},"native":{"0":2478,"1":117.9,"2":151,"3":8.475,"4":8.123,"5":168.5,"6":7.673}}
+}}

@@ -1,0 +1,17 @@
+{"versions":["a transfer for each picture","duckstation-006 copy in memory, one box","duckstation-331 copy in memory, near ones joined to boxes","flycast-126 one submission, a command for each picture"],"cases":{
+"model, 1 new letter for each frame, time for each frame":{"unit":"ns by the model","base":{"0":2317,"1":2322,"2":2322,"3":2317},"native":{"0":2317,"1":2322,"2":2322,"3":2317}},
+"model, 1 new letter for each frame, copy commands for each frame":{"unit":"commands","base":{"0":1,"1":1,"2":1,"3":1},"native":{"0":1,"1":1,"2":1,"3":1}},
+"model, 1 new letter for each frame, bytes sent for each frame":{"unit":"bytes","base":{"0":172.1,"1":172.1,"2":172.1,"3":172.1},"native":{"0":172.1,"1":172.1,"2":172.1,"3":172.1}},
+"model, 8 letters side by side, time for each frame":{"unit":"ns by the model","base":{"0":18530,"1":2748,"2":2527,"3":4535},"native":{"0":18530,"1":2748,"2":2527,"3":4535}},
+"model, 8 letters side by side, copy commands for each frame":{"unit":"commands","base":{"0":8,"1":1,"2":1.075,"3":8},"native":{"0":8,"1":1,"2":1.075,"3":8}},
+"model, 8 letters side by side, bytes sent for each frame":{"unit":"bytes","base":{"0":1348,"1":4080,"2":1642,"3":1348},"native":{"0":1348,"1":4080,"2":1642,"3":1348}},
+"model, 150 letters side by side, time for each frame":{"unit":"ns by the model","base":{"0":347500,"1":10550,"2":7496,"3":49500},"native":{"0":347500,"1":10550,"2":7496,"3":49500}},
+"model, 150 letters side by side, copy commands for each frame":{"unit":"commands","base":{"0":150,"1":1,"2":2.175,"3":150},"native":{"0":150,"1":1,"2":2.175,"3":150}},
+"model, 150 letters side by side, bytes sent for each frame":{"unit":"bytes","base":{"0":25040,"1":74970,"2":40920,"3":25040},"native":{"0":25040,"1":74970,"2":40920,"3":25040}},
+"model, 4 letters anywhere, time for each frame":{"unit":"ns by the model","base":{"0":9271,"1":40860,"2":3283,"3":3271},"native":{"0":9271,"1":40860,"2":3283,"3":3271}},
+"model, 4 letters anywhere, copy commands for each frame":{"unit":"commands","base":{"0":4,"1":1,"2":3.9,"3":4},"native":{"0":4,"1":1,"2":3.9,"3":4}},
+"model, 4 letters anywhere, bytes sent for each frame":{"unit":"bytes","base":{"0":707.1,"1":385400,"2":915.6,"3":707.1},"native":{"0":707.1,"1":385400,"2":915.6,"3":707.1}},
+"model, 60 letters anywhere, time for each frame":{"unit":"ns by the model","base":{"0":139000,"1":102200,"2":18050,"3":21010},"native":{"0":139000,"1":102200,"2":18050,"3":21010}},
+"model, 60 letters anywhere, copy commands for each frame":{"unit":"commands","base":{"0":60,"1":1,"2":37,"3":60},"native":{"0":60,"1":1,"2":37,"3":60}},
+"model, 60 letters anywhere, bytes sent for each frame":{"unit":"bytes","base":{"0":10070,"1":995700,"2":46520,"3":10070},"native":{"0":10070,"1":995700,"2":46520,"3":10070}}
+}}

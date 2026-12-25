@@ -29,6 +29,7 @@ Problem: Write small differences into a bit stream, each as a code for its size 
 ## Notes
 
 - See the path `codes-of-zeros-and-low-bits-written` if a code also counts the zeros before a value.
+- See the path `stream-behind-a-partial-byte` if whole bytes are appended behind a partly used one.
 - The versions with whole words write up to 8 bytes behind the end of the stream, so leave room there.
 - Storing a word each time takes at most 56 new bits for a write. Codes had up to 6 bits here; longer ones allow fewer values for each write.
 - The lanes take the codes from a table of 16 bytes, so no code can be longer than 8 bits there.

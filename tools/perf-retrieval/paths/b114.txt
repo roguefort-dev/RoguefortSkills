@@ -269,6 +269,7 @@ A simple | if the graph has cycles and only paths that meet no node twice may co
 > use: the mark depends on the kind of the path to the node | , result by path$
 N D and E do the work of a node once. If the work must be done for each path (a sum over all paths), they are wrong; keep the result of the node and use it again.
 N E needs a small number of kinds. C is slow for nodes with very many inputs.
+X starts-that-reach-a-version | if you need to know which of several starts reach one node, not only what is reached
 == logarithm-of-one-plus-x
 P Work out ln(1 + x) for 64-bit floats, also for x close to zero.
 S within a few units in the last place and the sign of a zero; B and I lose all digits for x close to zero

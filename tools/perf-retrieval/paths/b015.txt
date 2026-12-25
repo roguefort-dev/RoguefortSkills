@@ -339,6 +339,7 @@ U with remainder$ | another job: wide inputs with a remainder, and no technique 
 N D is exact only because a float of 64 bits holds every input of 32 bits. For inputs of 64 bits the result needs a correction, and a float of 32 bits is not enough even here.
 N The table of G takes 64 KB of the cache.
 > size: inputs of 16 bits; use: each input depends on the last result | 16-bit inputs, each needs the last result$
+X square-root-of-64-bit-numbers | if the numbers have 64 bits
 == interleave-many-columns
 P Interleave 16 or more columns of a matrix into one buffer, row after row.
 S same
@@ -385,6 +386,7 @@ X formulas-on-a-stack-machine | if the code is made of formulas on a stack and h
 N Multiply and add must round twice, as the two instructions did. A fused instruction of the processor changes the last bit.
 N Join two instructions only if nothing jumps to the second one and nobody else reads the value between them.
 N Source and target of a joined move overlap: it must give the same as moves that begin at the last cell.
+X small-machine-with-calls-and-fields | for general code with loops, calls and objects with fields
 == inverse-and-product-of-simple-matrices
 P Multiply pairs of 3 x 3 matrices and invert the products, when most of them only move and scale.
 S within the last bits, for finite numbers: scales that are no powers of two round differently

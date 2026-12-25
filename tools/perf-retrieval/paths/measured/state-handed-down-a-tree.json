@@ -1,0 +1,17 @@
+{"versions":["start: a copy for each child, all kept","copies, but released after use","rayon-042: the last child gets the original","the same, depth first","zstd-056 adapted: one set, additions undone","pebble-003 adapted: own additions, link to the parent"],"cases":{
+"100 nodes, long chains, most at one time":{"unit":"entries per node","base":{"0":99.44,"1":5.86,"2":4.43,"3":3.17,"4":1.72,"5":3},"native":{"0":99.44,"1":5.86,"2":4.43,"3":3.17,"4":1.72,"5":3}},
+"100 nodes, long chains":{"unit":"ns","base":{"0":71.78,"1":69.93,"2":57.68,"3":65.28,"4":62.77,"5":89.49},"native":{"0":76.31,"1":73.68,"2":64.36,"3":71.7,"4":65.51,"5":32.44}},
+"100 nodes, up to six children, most at one time":{"unit":"entries per node","base":{"0":9.18,"1":3.03,"2":2.97,"3":0.51,"4":0.19,"5":3},"native":{"0":9.18,"1":3.03,"2":2.97,"3":0.51,"4":0.19,"5":3}},
+"100 nodes, up to six children":{"unit":"ns","base":{"0":66.47,"1":65.86,"2":63,"3":70.59,"4":52.44,"5":11.84},"native":{"0":67,"1":67.35,"2":63.88,"3":73.26,"4":54.62,"5":4.03}},
+"100 nodes, long chains, every value is there":{"unit":"ns","base":{"0":59.19,"1":56.92,"2":46.23,"3":53.47,"4":50.33,"5":29.6},"native":{"0":59.72,"1":57.24,"2":50.25,"3":56.04,"4":50.92,"5":19.14}},
+"1000 nodes, long chains, most at one time":{"unit":"entries per node","base":{"0":258.7,"1":4.746,"2":4.436,"3":1.693,"4":0.518,"5":3},"native":{"0":258.7,"1":4.746,"2":4.436,"3":1.693,"4":0.518,"5":3}},
+"1000 nodes, long chains":{"unit":"ns","base":{"0":86.38,"1":74.08,"2":57.85,"3":68.7,"4":56.08,"5":247.5},"native":{"0":90.33,"1":78.83,"2":63.9,"3":73.72,"4":57.93,"5":98.16}},
+"1000 nodes, up to six children, most at one time":{"unit":"entries per node","base":{"0":15.58,"1":4.286,"2":4.274,"3":0.155,"4":0.03,"5":3},"native":{"0":15.58,"1":4.286,"2":4.274,"3":0.155,"4":0.03,"5":3}},
+"1000 nodes, up to six children":{"unit":"ns","base":{"0":68.32,"1":68.36,"2":65.83,"3":69.5,"4":45.14,"5":19.45},"native":{"0":69.24,"1":69.96,"2":65.14,"3":72.84,"4":46.3,"5":8.803}},
+"1000 nodes, long chains, every value is there":{"unit":"ns","base":{"0":73.1,"1":62.1,"2":45.07,"3":55.37,"4":43.65,"5":32.8},"native":{"0":72.92,"1":63.94,"2":50.7,"3":58.23,"4":44.01,"5":23.17}},
+"5000 nodes, long chains, most at one time":{"unit":"entries per node","base":{"2":2.747,"3":1.007,"4":0.184,"5":3},"native":{"2":2.747,"3":1.007,"4":0.184,"5":3}},
+"5000 nodes, long chains":{"unit":"ns","base":{"2":61.99,"3":65.82,"4":52.79,"5":492.3},"native":{"2":63.66,"3":70.66,"4":54.16,"5":131.6}},
+"5000 nodes, up to six children, most at one time":{"unit":"entries per node","base":{"2":4.772,"3":0.0496,"4":0.0076,"5":3},"native":{"2":4.772,"3":0.0496,"4":0.0076,"5":3}},
+"5000 nodes, up to six children":{"unit":"ns","base":{"2":59.72,"3":63,"4":44.86,"5":23.5},"native":{"2":59.92,"3":63.7,"4":44.86,"5":10.67}},
+"5000 nodes, long chains, every value is there":{"unit":"ns","base":{"2":48.97,"3":55.08,"4":38.68,"5":32.73},"native":{"2":51.66,"3":58.16,"4":38.45,"5":23.15}}
+}}

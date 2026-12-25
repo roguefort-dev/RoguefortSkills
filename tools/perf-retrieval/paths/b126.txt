@@ -54,7 +54,7 @@ N E, F and G also use fused multiply-add.
 N Without AVX2, C and D are the fast ways if their error is allowed.
 N In H the step is rounded to a whole number, so the pitch is off by a tiny part of a turn for each step.
 N The errors are absolute: a sine or cosine close to zero has fewer right digits.
-
+X sum-of-many-sine-components | if each angle grows by a fixed step
 == sine-and-cosine-of-small-angles
 P The sine and the cosine of angles in 64-bit floats that nearly always lie within an eighth of a turn.
 S within the error of the method: D is right to about the last digit of a 64-bit float, B and C to eight digits, F to six, E to three
@@ -559,6 +559,8 @@ N Each thread held up to 4 of 64 slots for each thread. The own list of C holds 
 N Give the lock, the shared list and each own list a cache line of its own.
 N Eight threads ran on two dies of the processor, two threads on one.
 N Empty the own list of C when a thread ends.
+X stack-shared-by-threads | if the shared list must be one stack, last in first out
+X spare-object-pool | if objects with contents are kept for later use
 == slots-of-a-small-pool-for-all-threads
 M slots-of-a-pool-for-all-threads
 P Several threads take free slots from one pool and give them back; the threads would like to hold more slots than there are.

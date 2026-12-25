@@ -1,0 +1,13 @@
+{"versions":["row by row, one sum","row by row, sum in lanes","one right side after another","one after another, copied to a row","eigen 8 right sides in lanes, dividing","eigen in lanes, pivot inverted once","eigen blocks of 16, rest as product","eigen blocks of 16 and lanes","eigen blocks of 64, rest as product","eigen blocks of 64 and lanes"],"cases":{
+"4 unknowns, 1 right side":{"unit":"ps","base":{"0":719.8,"1":968.1},"native":{"0":705.4,"1":1012}},
+"4 unknowns, 64 right sides":{"unit":"ps","base":{"2":716.2,"3":1078,"4":197.6,"5":140.1},"native":{"2":821.4,"3":1140,"4":139.5,"5":115.8}},
+"16 unknowns, 1 right side":{"unit":"ps","base":{"0":547.6,"1":583.2},"native":{"0":551.7,"1":595.8}},
+"16 unknowns, 64 right sides":{"unit":"ps","base":{"2":557.1,"3":678.2,"4":106.4,"5":87.27},"native":{"2":573.4,"3":723.4,"4":70.4,"5":55.01}},
+"64 unknowns, 1 right side":{"unit":"ps","base":{"0":367.9,"1":203.6,"6":250.2},"native":{"0":371.7,"1":189,"6":219}},
+"64 unknowns, 64 right sides":{"unit":"ps","base":{"2":446.1,"3":224.5,"4":87.18,"5":79.94,"7":73.78},"native":{"2":464.9,"3":209,"4":57.01,"5":55.11,"7":40.78}},
+"256 unknowns, 1 right side":{"unit":"ps","base":{"0":462.2,"1":123.5,"6":157,"8":124},"native":{"0":463.5,"1":82.48,"6":127.2,"8":99.66}},
+"256 unknowns, 64 right sides":{"unit":"ps","base":{"2":523.3,"3":132.1,"4":80.68,"5":79.67,"7":71.98,"9":74.57},"native":{"2":534.8,"3":98.99,"4":75.87,"5":76.23,"7":32.78,"9":36.54}},
+"1024 unknowns, 1 right side":{"unit":"ps","base":{"0":534.6,"1":122.3,"6":192.5,"8":140.5},"native":{"0":533.7,"1":85.47,"6":179.5,"8":81.94}},
+"1024 unknowns, 64 right sides":{"unit":"ps","base":{"2":557.4,"3":127.4,"4":79.76,"5":79.66,"7":80.67,"9":79.59},"native":{"2":558.6,"3":89.08,"4":87,"5":86.72,"7":32.63,"9":32.26}},
+"2048 unknowns, 1 right side":{"unit":"ps","base":{"0":539,"1":117.5,"6":191.5,"8":150.9},"native":{"0":534.8,"1":87.31,"6":186.3,"8":88.44}}
+}}

@@ -35,6 +35,7 @@ Problem: Put lists of up to 64 records (a 32-bit score and a 32-bit move) in fal
 
 ## Notes
 
+- See the path `sort-few-small-items` if there are never more than 8 items, a float key and rising order.
 - See the path `visit-hit-children` if the items are the hit children of a node and come with a mask.
 - C to M are written for at most 64 records and need another way for longer lists. F to H and J do work that grows with the square of the length.
 - K loses a record that has the lowest possible 32-bit score, because empty lanes hold that number.

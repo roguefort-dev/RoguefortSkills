@@ -895,7 +895,7 @@ Lens: compiler-build · Source: mGBA
 Principle: If a bounds check masks the value one way and the access masks it slightly differently, the compiler has to compute both. Write the check on the same expression the access uses, and common-subexpression elimination computes it once.
 Why it is faster: —
 Applies elsewhere: compute `i = h & (cap-1)` once and use it for both the bounds check and the index, rather than checking `h % cap` and then indexing with a mask.
-Watch out: —
+Watch out: Measured for this catalogue on a Ryzen 9 7900X: with the same load behind both forms there was nothing to gain, 0.99-1.01x. Look first whether the compiler already shares the expression.
 Seen in mGBA: The cartridge load checks `(addr & (SIZE_ROM0-1)) < romSize` became `(addr & (SIZE_ROM0-4))` (or `-2`), which is the same mask `LOAD_32`/`LOAD_16` uses. That saves one AND and one live register on every ROM access. fd0deaaec 2023-03 “GBA Memory: Play slightly nicer with CSE”
 
 ### mgba-180 — Fold adjustments that cancel out; skip single-use temporaries

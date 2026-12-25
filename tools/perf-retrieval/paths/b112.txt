@@ -459,7 +459,8 @@ N The table of frequencies for E and P was made from the kind of text that was s
 N Test for an empty needle first: most versions fail or never end with it.
 X closing-tag-in-a-string | if you look for a fixed phrase in any case that begins with a rare sign
 N O is good only if the first byte that it looks for is rare in the text. In ordinary text it hits often and at random, and each such branch costs more than the second test.
-
+X string-that-begins-with-a-run | if the string holds a run of equal bytes
+X start-of-a-pattern-of-classes | if each place of the pattern allows a class of bytes, not one byte
 == finished-groups-that-stay
 P Build thousands of small sorted groups without double entries once, and keep them for the whole run.
 S same

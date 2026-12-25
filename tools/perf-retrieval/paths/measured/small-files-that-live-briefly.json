@@ -1,0 +1,14 @@
+{"versions":["every file on disk at once","lucene-137, small files in memory","tigerbeetle-125, 20 flushes held back as one"],"cases":{
+"sync after 1 flushes, bytes written":{"unit":"per byte flushed","base":{"0":5,"1":4.746,"2":5},"native":{"0":5,"1":4.746,"2":5}},
+"sync after 1 flushes, files written":{"unit":"per flush","base":{"0":1.111,"1":1.001,"2":1.111},"native":{"0":1.111,"1":1.001,"2":1.111}},
+"sync after 1 flushes, largest memory":{"unit":"MB","base":{"0":0,"1":5.547,"2":0.079},"native":{"0":0,"1":5.547,"2":0.079}},
+"sync after 10 flushes, bytes written":{"unit":"per byte flushed","base":{"0":5,"1":3.846,"2":4},"native":{"0":5,"1":3.846,"2":4}},
+"sync after 10 flushes, files written":{"unit":"per flush","base":{"0":1.111,"1":0.1006,"2":0.1111},"native":{"0":1.111,"1":0.1006,"2":0.1111}},
+"sync after 10 flushes, largest memory":{"unit":"MB","base":{"0":0,"1":5.547,"2":0.674},"native":{"0":0,"1":5.547,"2":0.674}},
+"sync after 100 flushes, bytes written":{"unit":"per byte flushed","base":{"0":5,"1":2.946,"2":4},"native":{"0":5,"1":2.946,"2":4}},
+"sync after 100 flushes, files written":{"unit":"per flush","base":{"0":1.111,"1":0.0106,"2":0.0556},"native":{"0":1.111,"1":0.0106,"2":0.0556}},
+"sync after 100 flushes, largest memory":{"unit":"MB","base":{"0":0,"1":10,"2":1.238},"native":{"0":0,"1":10,"2":1.238}},
+"sync after 5000 flushes, bytes written":{"unit":"per byte flushed","base":{"0":5,"1":2.398,"2":4},"native":{"0":5,"1":2.398,"2":4}},
+"sync after 5000 flushes, files written":{"unit":"per flush","base":{"0":1.111,"1":0.005,"2":0.0556},"native":{"0":1.111,"1":0.005,"2":0.0556}},
+"sync after 5000 flushes, largest memory":{"unit":"MB","base":{"0":0,"1":48.15,"2":1.238},"native":{"0":0,"1":48.15,"2":1.238}}
+}}

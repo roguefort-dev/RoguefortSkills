@@ -286,6 +286,7 @@ U ^gaps of | reading has a page of its own
 N Creating the file is part of the time and is most of it with 20 records: B, C and D are then the same. D holds the whole file in memory.
 N Write out the rest of the buffer at the end and look at the error of that call. What is still in the buffer is lost if the program dies.
 X records-a-short-jump-apart | if the small pieces are read
+X small-records-to-file | if records of several kilobytes are among them
 == records-built-in-uncached-memory
 P Build a list of records of 64 bytes, with a header that counts them, in memory that a device reads.
 S same

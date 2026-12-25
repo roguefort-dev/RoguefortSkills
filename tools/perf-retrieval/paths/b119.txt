@@ -63,6 +63,7 @@ A own-format | if the stored form is given
 N Keep the start of the column apart, one step before the first number. If the first number itself is stored as a difference to zero, the first block holds one very large difference and C cannot use the formula for it.
 X packed-numbers-of-one-width | if the packed format is given and only the reading can be changed
 X numbers-with-a-common-step-in-few-bits | if single rows are read at random, or the numbers have a common step
+X sorted-ids-in-few-bytes | if the numbers are sorted ids of 32 bits
 == numbers-below-a-bound-from-a-byte-stream
 P Draw 256 numbers below a bound from the byte stream of a hash (Keccak) with a public seed: numbers that are too large are thrown away.
 S same
@@ -409,7 +410,7 @@ S same
 U , copied$ | another task: see numbers-with-a-mark-for-missing
 X numbers-with-a-mark-for-missing | if the values are copied
 N All versions add in the same order, so the sum is the same to the last bit; only the bits of a "not a number" as the sum can differ. That order also keeps the sum itself out of vectors.
-
+X sum-under-a-mask-word | if bits tell which values count
 == numbers-wrapped-in-objects
 P Hand each number of a stream to an interface that wants a pointer to an object with the number in it.
 S same
@@ -438,6 +439,7 @@ A ends-in-call | if the object can outlive the call or is too large for the stac
 X context-for-each-request | if the object owns several other objects
 N `haproxy-063` is the step from D back to A. With one thread D was faster than the allocator used here, with eight threads it was far slower.
 N In E an object that is given back by another thread goes into the list of that thread. The memory is never given back to the system, and the list of a thread that ends is lost unless another thread takes it over.
+X spare-object-pool | if the object is costly to make, not only to allocate
 == context-for-each-request
 M object-for-each-call
 P Have a context with several parts of its own (buffers, a list, a hash table) ready for each request.

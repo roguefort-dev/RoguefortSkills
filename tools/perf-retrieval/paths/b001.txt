@@ -583,6 +583,7 @@ S same
 X totals-by-a-short-key | if the key has 2, 4 or 8 bytes and values are added up
 X count-keys-in-threads | if several threads count
 N A slot with the key 0 counts as empty here: count the key 0 apart, or mark the used slots in another way.
+X sum-per-hashed-key | if a value is added up for each key
 == counters-of-many-objects
 P Each of many objects has a counter that several threads raise; any object may become the busy one.
 S same
@@ -922,3 +923,4 @@ S same
 > size: about 1,000 items; order: all far off, all about equal, or the error at the end | ^1024 items, (all|error)
 N Carry the best sum of an earlier search in as the first limit (`x264-013`): the tests pay only with a good limit.
 N The same result holds for whole numbers. With other floats another order of additions changes the last digits, and the limit from stored lengths (G) needs a small margin.
+X sum-that-is-compared-with-a-limit | if the sum has cheap and expensive terms and a fixed limit

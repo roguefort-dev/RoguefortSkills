@@ -27,5 +27,6 @@ Problem: Find the candidate with the smallest sum of squared errors against one 
 
 ## Notes
 
+- See the path `sum-that-is-compared-with-a-limit` if the sum has cheap and expensive terms and a fixed limit.
 - Carry the best sum of an earlier search in as the first limit (`x264-013`): the tests pay only with a good limit.
 - The same result holds for whole numbers. With other floats another order of additions changes the last digits, and the limit from stored lengths (G) needs a small margin.

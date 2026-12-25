@@ -10,7 +10,7 @@ S same
 > size: parts of 64 numbers or more; shape: the sum of a part fits 32 bits | ^values below 2\^(12|16|20), parts of (64|256|4096)
 > size: parts of 256 numbers or more; shape: the sum of a part does not fit 32 bits | ^values below 2\^(25|28),
 N B, C and D are wrong if a residual has more bits than was promised; A and E do not use the promise.
-
+X sum-of-a-list-of-whole-numbers | if the bytes themselves are added
 == many-active-states
 P Run a machine that can be in many states at once over a text.
 S same
@@ -83,7 +83,7 @@ N The time to build the table is not in the time of a product.
 N Every entry of a row must be read for each digit, else the cache shows the secret number.
 N The addition must be right for any two points, also for zero and for equal ones. Special cases for them would show the number through the time.
 N The digits must cover every bit that the number can have. The point can come out with another scale in each version: divide by it before points are compared or sent.
-
+X sum-of-multiples-of-points | if multiples of several points are added and the factors are public
 == table-of-one-base-with-scale-one
 M many-multiples-of-one-point
 P Build a table of sums of one point whose entries all have scale one.
@@ -248,7 +248,8 @@ A ssse3 | if the processor has no byte shuffle (SSSE3)
 11 `memchr-001` one string only: its first and its last byte are compared at 16 places at once
 > size: about 24 strings; shape: text | ^24 strings, \d+ B of text$
 N How often the first three bytes of a string occur in the text counts as much as the number of strings: on text the 16-entry tables lead up to about 16 strings, on random bytes with 128 too.
-
+X strings-shared-out-among-buckets | if a filter with eight buckets is used and lets too many places pass
+X strings-that-end-alike | if some of the strings are the ends of others
 == many-texts-with-repeats-to-write
 P Copy a column of texts, many of which repeat, into a write buffer, and note the place of the text of each row.
 S within which bytes a row points to; the text of each row is the same

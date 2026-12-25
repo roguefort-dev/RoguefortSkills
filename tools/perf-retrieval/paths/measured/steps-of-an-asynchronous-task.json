@@ -1,0 +1,17 @@
+{"versions":["a frame on the heap for each","frames inside the caller's (seastar-099)","shared block for each result","value in the result itself, block only to wait (seastar-089)","a queued continuation for each","one continuation does all four (seastar-092)","a continuation for each step","one state object, queued again (seastar-094)","caught and thrown again at each level","passed on as a value (seastar-096)","moved at each layer","stays in one place, passed by reference (seastar-101)","waker stays after it has fired","waker taken out when it fires (tokio-065)"],"cases":{
+"5 nested asynchronous calls, all ready":{"unit":"ns","base":{"0":113.6,"1":1.097},"native":{"0":116.6,"1":0.9146}},
+"results of which 0% come later":{"unit":"ns","base":{"2":23.13,"3":1.1},"native":{"2":23.49,"3":1.089}},
+"results of which 10% come later":{"unit":"ns","base":{"2":30.05,"3":8.982},"native":{"2":30.02,"3":8.73}},
+"results of which 100% come later":{"unit":"ns","base":{"2":107.3,"3":106.2},"native":{"2":104.9,"3":105}},
+"4 steps without a wait between them":{"unit":"ns","base":{"4":106.2,"5":27.46},"native":{"4":109.8,"5":27.78}},
+"loop of 200 steps, one in 1 waits":{"unit":"ns","base":{"6":27.21,"7":1.742},"native":{"6":27.21,"7":1.703}},
+"loop of 200 steps, one in 10 waits":{"unit":"ns","base":{"6":24.09,"7":1.355},"native":{"6":24.1,"7":1.327}},
+"error in 0% of the calls, 4 levels up":{"unit":"ns","base":{"8":5.511,"9":5.678},"native":{"8":5.352,"9":4.763}},
+"error in 1% of the calls, 4 levels up":{"unit":"ns","base":{"8":90.84,"9":5.994},"native":{"8":89.92,"9":5.267}},
+"error in 100% of the calls, 4 levels up":{"unit":"ns","base":{"8":8543,"9":24.06},"native":{"8":8491,"9":24.15}},
+"value of 32 bytes through 4 layers":{"unit":"ns","base":{"10":30.56,"11":4.516},"native":{"10":32.75,"11":3.956}},
+"value of 128 bytes through 4 layers":{"unit":"ns","base":{"10":30.95,"11":4.694},"native":{"10":49.04,"11":3.957}},
+"value of 512 bytes through 4 layers":{"unit":"ns","base":{"10":60.35,"11":4.517},"native":{"10":64.55,"11":3.958}},
+"8 tasks, 4 events":{"unit":"ns","base":{"12":24.36,"13":14.92},"native":{"12":23.73,"13":14.46}},
+"64 tasks, 4 events":{"unit":"ns","base":{"12":185.1,"13":98.43},"native":{"12":181.9,"13":99.72}}
+}}

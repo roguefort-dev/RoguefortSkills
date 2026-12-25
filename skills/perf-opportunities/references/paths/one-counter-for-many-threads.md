@@ -25,6 +25,7 @@ Problem: Count events in one counter or in a few hundred, which several threads 
 - See the path `count-in-many-threads` if reports, threads that end, and the place of the copies in memory matter.
 - See the path `counters-of-many-objects` if there are thousands of counters and only a few of them are busy.
 - See the path `one-counter-with-one-writer` if only one thread ever writes the counter.
+- See the path `count-from-many-threads` if the total of a few counters is wanted and each thread can have a cache line of its own.
 - The time to add up the copies of D is not in the figures.
 - Give the copies of each thread cache lines of their own.
 - A plain load, add and store loses most counts when several threads raise one counter; it is right only with one writer.

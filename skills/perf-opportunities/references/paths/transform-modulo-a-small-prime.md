@@ -26,5 +26,7 @@ Problem: A number transform of 256 values modulo a small prime (3,329) in passes
 - See the path `chain-of-loose-differences` if a chain of sums and differences of long numbers is worked out.
 - See the path `sum-of-loose-differences` if differences of long numbers are added up.
 - See the path `power-modulo-a-long-number` if the modulus has several words.
+- See the path `sum-of-products-modulo-a-prime` if products of two lists are added up.
+- See the path `sum-of-products-of-polynomials` if products of polynomials are added up.
 - The inputs must be below the prime, and the growth must fit into 16 bits for your prime and number of passes: work out the bound anew for another prime.
 - For secret values look at the machine code: a compiler may turn the masks into a branch.

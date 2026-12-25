@@ -19,5 +19,6 @@ Problem: Sort members by a floating-point score and, where scores are equal, by 
 
 - See the path `search-by-score-then-name` if one member is looked up in the sorted list.
 - See the path `packed-times-compared-field-by-field` if all fields are small numbers packed into one value.
+- See the path `sort-by-several-columns` if the keys lie in columns, and the text is short.
 - NaN has no place in the order of A. Add +0.0 to a score before it is turned into a whole number, or -0 and +0 stop being equal.
 - Two members with the same score and the same name can change places.

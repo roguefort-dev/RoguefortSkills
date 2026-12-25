@@ -17,5 +17,6 @@ Problem: Find the place of a member in a list that is sorted by a floating-point
 ## Notes
 
 - See the path `order-by-score-then-name` if the whole list is to be sorted.
+- See the path `sort-by-several-columns` if rows of several columns are to be sorted.
 - NaN has no place in the order. Add +0.0 to a score before it is turned into a whole number, or -0 and +0 stop being equal.
 - All versions were measured with the same halving loop: without a branch in lists of a thousand, with a branch in longer ones.

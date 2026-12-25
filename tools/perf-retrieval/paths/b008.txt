@@ -335,6 +335,7 @@ X chain-of-squares-modulo-a-prime | if the two factors are the same number
 N Pieces of 51 bits also allow a few additions between two products without a carry, which this timing does not show.
 N The scaled form is for a modulus that is not close to a power of two.
 X power-modulo-a-long-number | if the modulus has several words
+X products-and-sums-for-curve25519 | if sums and differences stand between the products
 == change-element-of-shared-list
 P Replace one element of a packed list (length byte and text for each element) that others may still hold in its old state.
 S same

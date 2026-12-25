@@ -19,6 +19,7 @@ Problem: Tell for each of many public signatures whether its equation on the cur
 
 ## Notes
 
+- See the path `sum-of-multiples-of-points` if the sum of the multiples itself is wanted.
 - The times depend on the numbers: this is for checking public data, not for signing.
 - The weights must be random and unknown to the sender.
 - On a curve with a cofactor, such as Ed25519, multiply the equation by the cofactor in every version: otherwise errors of small order can cancel in the sum, and D and E accept what A refuses.

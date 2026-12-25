@@ -26,5 +26,6 @@ Problem: Compute the rounded-down square root of whole numbers of up to 32 bits.
 
 ## Notes
 
+- See the path `square-root-of-64-bit-numbers` if the numbers have 64 bits.
 - D is exact only because a float of 64 bits holds every input of 32 bits. For inputs of 64 bits the result needs a correction, and a float of 32 bits is not enough even here.
 - The table of G takes 64 KB of the cache.
